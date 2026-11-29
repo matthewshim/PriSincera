@@ -14,6 +14,7 @@ import { fileURLToPath } from 'url';
 import { fetchAllFeeds, deduplicateArticles } from './lib/rss.mjs';
 import { getTodayKST } from './lib/storage.mjs';
 import { getDailySignal, saveDailySignal } from './repositories/DailyRepository.mjs';
+import { withJobRun } from './lib/job-run.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -80,7 +81,7 @@ async function main() {
   console.log('═══════════════════════════════════════');
 }
 
-main().catch(err => {
+withJobRun('collector', main).catch(err => {
   console.error('❌ Collector 실패:', err.message);
   console.error(err.stack);
   process.exit(1);

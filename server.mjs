@@ -214,28 +214,51 @@ app.use('/api/pristudy', apiLimiter, express.json({ limit: '5kb' }), studyRouter
 app.use('/api/pacenote', apiLimiter, express.json({ limit: '5kb' }), pacenoteRouter);
 app.use('/api/waymark', apiLimiter, express.json({ limit: '32kb' }), waymarkRouter);
 
-// --- BuildersLog API ---
-app.post('/api/builderslog/:slug/view', apiLimiter, express.json(), async (req, res) => {
+// --- 콘텐츠 조회수 집계 ---
+/* 섹션 → Firestore 컬렉션. **새 발행 섹션이 생기면 여기에 한 줄 추가한다.**
+   이 핸들러가 Builder's Log 전용으로 박혀 있던 탓에 Planner's View 30편이
+   3개월간 집계 밖에 있었고, 그 사실이 어디에도 적히지 않아 대시보드에서
+   조용히 사라져 있었다(admin_redesign_plan G1, 2026-11-27 해소). */
+const VIEW_COLLECTIONS = {
+  builderslog: 'builderslog_stats',
+  plannersview: 'plannersview_stats',
+};
+
+async function recordContentView(section, req, res) {
   try {
     const slug = req.params.slug;
     if (!slug || !/^[a-zA-Z0-9-_]+$/.test(slug)) {
       return res.status(400).json({ error: 'Invalid slug format' });
     }
+    const collection = VIEW_COLLECTIONS[section];
+    if (!collection) return res.status(400).json({ error: 'Unknown section' });
+
     const { db } = await import('./pipeline/src/lib/firestore.mjs');
     const { FieldValue } = await import('firebase-admin/firestore');
-    
+
     const kstDate = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const docRef = db.collection('builderslog_stats').doc(slug);
-    await docRef.set({ 
+    const docRef = db.collection(collection).doc(slug);
+    /* **중첩 맵으로 쓴다.** 구현은 `[\`dailyViews.${kstDate}\`]` 였는데,
+       set({merge:true}) 는 점을 **필드명의 일부**로 본다(점 경로는 update() 에서만
+       중첩으로 해석된다). 그래서 Firestore 에 "dailyViews.2026-11-16" 이라는
+       평면 필드가 생겼고, 읽기 쪽 data.dailyViews[date] 는 **항상 undefined** 였다
+       — 일일 조회수가 구조적으로 0 이었다(2026-11-29 발견, Builder's Log 도 동일). */
+    await docRef.set({
       totalViews: FieldValue.increment(1),
-      [`dailyViews.${kstDate}`]: FieldValue.increment(1)
+      dailyViews: { [kstDate]: FieldValue.increment(1) }
     }, { merge: true });
-    
+
     res.json({ success: true });
   } catch (err) {
+    /* 원본 핸들러는 err 을 삼켰다 — 조회 기록이 깨져도 로그에 아무것도 남지 않아
+       "집계가 0인 것"과 "집계가 고장난 것"을 구별할 수 없었다. */
+    console.warn(`[view] ${section}/${req.params.slug} 기록 실패:`, err.message);
     res.status(500).json({ error: 'View record failed' });
   }
-});
+}
+
+app.post('/api/builderslog/:slug/view', apiLimiter, express.json(), (req, res) => recordContentView('builderslog', req, res));
+app.post('/api/plannersview/:slug/view', apiLimiter, express.json(), (req, res) => recordContentView('plannersview', req, res));
 
 // --- Subscriber Management (GCS JSON / Firestore) ---
 

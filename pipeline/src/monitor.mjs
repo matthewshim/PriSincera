@@ -8,6 +8,7 @@
  * 3. 실패 시 ERROR 레벨 로그 출력 (Cloud Monitoring 알림 트리거)
  */
 import { getRecentEmails } from './lib/buttondown.mjs';
+import { withJobRun } from './lib/job-run.mjs';
 
 async function main() {
   console.log('═══════════════════════════════════════');
@@ -96,7 +97,7 @@ function logAlert(code, message) {
   console.error(JSON.stringify(alertPayload));
 }
 
-main().catch(err => {
+withJobRun('monitor', main).catch(err => {
   console.error('❌ Monitor 실패:', err.message);
   logAlert('MONITOR_CRASH', err.message);
   process.exit(1);

@@ -124,6 +124,11 @@ export default function PlannersViewDetail() {
         if (!cancelled) { setContent(t('plannersView.loadFail')); setLoading(false); }
       });
 
+    /* 조회수 기록 — Builder's Log와 같은 집계 경로(server.mjs VIEW_COLLECTIONS).
+       이 호출이 없어서 Planner's View 30편이 어드민 대시보드에 한 번도 뜨지 않았다
+       (admin_redesign_plan G1). 실패해도 본문에는 영향이 없다. */
+    fetch(`/api/plannersview/${currentSlug}/view`, { method: 'POST' }).catch(() => {});
+
     return () => { cancelled = true; };
   }, [currentSlug, locale, t]);
 

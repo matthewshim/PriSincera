@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { callGemini } from './lib/gemini.mjs';
 import { saveStudyContent } from './repositories/StudyRepository.mjs';
+import { withJobRun } from './lib/job-run.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -92,4 +93,4 @@ async function main() {
   }
 }
 
-main();
+withJobRun('study-composer', main);

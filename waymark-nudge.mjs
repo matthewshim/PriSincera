@@ -5,6 +5,7 @@
 import { db, auth, FieldValue, messaging } from './pipeline/src/lib/firestore.mjs';
 import { sendEmail } from './pipeline/src/lib/mailer.mjs';
 import { COLLECTIONS } from './src/data/waymarkModel.mjs';
+import { withJobRun } from './pipeline/src/lib/job-run.mjs';
 
 const APP_BASE = 'https://www.prisincera.com/waymark/app';
 
@@ -105,4 +106,4 @@ async function run() {
   console.log(`[waymark-nudge] 완료: sent=${sent} skipped(quiet)=${skipped} canceled=${canceled} (총 scheduled ${snap.size})`);
 }
 
-run().then(() => process.exit(0)).catch((e) => { console.error('[waymark-nudge] fatal:', e); process.exit(1); });
+withJobRun('waymark-nudge', run).then(() => process.exit(0)).catch((e) => { console.error('[waymark-nudge] fatal:', e); process.exit(1); });

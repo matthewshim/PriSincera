@@ -22,6 +22,7 @@ import { filterAndCapArticles, mapEditorComments } from './services/ScoringServi
 import { dispatchDailyEmail, isEmailAlreadySent } from './services/MailService.mjs';
 import { getActiveSubscribers } from './lib/subscribers.mjs';
 import { db } from './lib/firestore.mjs';
+import { withJobRun } from './lib/job-run.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -218,7 +219,7 @@ async function saveAndExit(todayStr, articles, dmPicks) {
 
 
 
-main().catch(err => {
+withJobRun('composer', main).catch(err => {
   console.error('❌ Composer 실패:', err.message);
   console.error(err.stack);
   process.exit(1);

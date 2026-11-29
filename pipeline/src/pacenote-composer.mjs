@@ -1,6 +1,7 @@
 import { callGemini } from './lib/gemini.mjs';
 import { db } from './lib/firestore.mjs';
 import { kstDateOf, computePractice } from './lib/practice-stats.mjs';
+import { withJobRun } from './lib/job-run.mjs';
 
 // 카테고리/도메인 → affinity 키 ('AI/LLM'→'ai_llm') — pacenote-api와 동일 규칙
 function affinityKey(category) {
@@ -230,4 +231,4 @@ async function main() {
   }
 }
 
-main();
+withJobRun('pacenote-composer', main);
