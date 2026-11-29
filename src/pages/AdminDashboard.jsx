@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import './AdminDashboard.css';
 import Icon, { IconOrGlyph } from '../components/common/Icon';
+/* Planner's View 메타는 API가 아니라 번들 정본을 직접 읽는다 — 공개 지면과 같은 소스다. */
+import plannersViewMeta from '../data/plannersViewMeta.json';
 
 // 서비스 문서 허브 — docs 전체를 번들하므로 별도 청크로 lazy 로드
 const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
@@ -105,10 +107,10 @@ function LoginForm({ onLogin }) {
             value={password} onChange={e => setPassword(e.target.value)} required
           />
           {error && <div className="admin-error">{error}</div>}
-          <button id="admin-login-btn" type="submit" className="btn-primary" disabled={loading} style={{ marginBottom: 12 }}>
+          <button id="admin-login-btn" type="submit" className="btn-primary" disabled={loading} className="adm-mb-12">
             {loading ? '인증 중...' : '이메일로 로그인'}
           </button>
-          <button type="button" onClick={handleGoogleLogin} disabled={loading} style={{ background: 'var(--admin-google-blue)', width: '100%', padding: '12px', borderRadius: '8px', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>
+          <button type="button" className="adm-btn-google" onClick={handleGoogleLogin} disabled={loading}>
             Google 계정으로 로그인
           </button>
         </form>
@@ -197,17 +199,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
   // Builder's Log
   const [buildersLogMeta, setBuildersLogMeta] = useState([]);
   const [buildersLogStats, setBuildersLogStats] = useState({});
-  const [buildersLogModal, setBuildersLogModal] = useState(null);
-  const [buildersLogForm, setBuildersLogForm] = useState({
-    id: '', slug: '', chapterNo: '',
-    title: { ko: '', en: '', ja: '' },
-    subtitle: { ko: '', en: '', ja: '' },
-    description: { ko: '', en: '', ja: '' },
-    date: '', tags: '', accent: 'var(--color-indigo)', commits: '',
-    markdown: { ko: '', en: '', ja: '' }
-  });
-  const [buildersLogAction, setBuildersLogAction] = useState(null);
-  const [buildersLogActiveTab, setBuildersLogActiveTab] = useState('ko');
+  const [plannersViewStats, setPlannersViewStats] = useState({});
+  const [jobRuns, setJobRuns] = useState(null);
 
   const isSuperAdmin = role === 'super_admin';
 
@@ -367,8 +360,16 @@ function Dashboard({ token, adminEmail, onLogout }) {
       const res = await fetchApi('/pristudy/stats');
       setPriStudyStats(res);
       // Fetch Builder's Log stats as well
-      const logRes = await fetchApi('/builderslog/stats');
-      setBuildersLogStats(logRes);
+      const [logRes, pvRes, jobRes] = await Promise.allSettled([
+        fetchApi('/builderslog/stats'),
+        fetchApi('/plannersview/stats'),
+        fetchApi('/jobs/runs?days=14'),
+      ]);
+      /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
+      if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
+      if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
+      /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
+      if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
     } catch (e) {
       if (e.message === 'AUTH_EXPIRED') onLogout();
     }
@@ -592,113 +593,6 @@ function Dashboard({ token, adminEmail, onLogout }) {
     }
   }
 
-  function openCreateBuildersLog() {
-    const today = new Date().toISOString().split('T')[0];
-    setBuildersLogForm({
-      id: `ep${buildersLogMeta.length + 1}`, slug: '', chapterNo: String(buildersLogMeta.length + 1).padStart(2, '0'),
-      title: { ko: '', en: '', ja: '' },
-      subtitle: { ko: '', en: '', ja: '' },
-      description: { ko: '', en: '', ja: '' },
-      date: today, tags: '', accent: 'var(--color-indigo)', commits: '[]',
-      markdown: { ko: '', en: '', ja: '' }
-    });
-    setBuildersLogActiveTab('ko');
-    setBuildersLogAction(null);
-    setBuildersLogModal('create');
-  }
-
-  async function openEditBuildersLog(item) {
-    setBuildersLogAction({ type: 'loading', msg: '마크다운 및 다국어 정보 불러오는 중...' });
-    setBuildersLogModal({ mode: 'edit', slug: item.slug });
-    setBuildersLogActiveTab('ko');
-    setBuildersLogForm({
-      id: item.id, slug: item.slug, chapterNo: item.chapterNo,
-      title: parseLocaleField(item.title),
-      subtitle: parseLocaleField(item.subtitle),
-      description: parseLocaleField(item.description),
-      date: item.date, tags: (item.tags || []).join(', '),
-      accent: item.accent || 'var(--color-indigo)', commits: JSON.stringify(item.commits || [], null, 2),
-      markdown: { ko: '', en: '', ja: '' }
-    });
-    try {
-      const [koRes, enRes, jaRes] = await Promise.allSettled([
-        fetchApi(`/builderslog/content/${item.slug}?lang=ko`),
-        fetchApi(`/builderslog/content/${item.slug}?lang=en`),
-        fetchApi(`/builderslog/content/${item.slug}?lang=ja`)
-      ]);
-      setBuildersLogForm(prev => ({
-        ...prev,
-        markdown: {
-          ko: koRes.status === 'fulfilled' ? koRes.value.content : '',
-          en: enRes.status === 'fulfilled' ? enRes.value.content : '',
-          ja: jaRes.status === 'fulfilled' ? jaRes.value.content : ''
-        }
-      }));
-      setBuildersLogAction(null);
-    } catch (err) {
-      setBuildersLogAction({ type: 'error', msg: `본문 로드 실패: ${err.message}` });
-    }
-  }
-
-  async function handleAiTranslate() {
-    const { title, subtitle, description, markdown } = buildersLogForm;
-    if (!title.ko) {
-      setBuildersLogAction({ type: 'error', msg: 'AI 완역을 진행하려면 최소한 한국어 제목이 필요합니다.' });
-      return;
-    }
-    setBuildersLogAction({ type: 'loading', msg: 'AI가 한국어 원문을 바탕으로 영어 및 일본어로 자동 완역 중입니다...' });
-    try {
-      const res = await fetchApi('/builderslog/translate', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.ko,
-          subtitle: subtitle.ko,
-          description: description.ko,
-          markdown: markdown.ko
-        })
-      });
-      setBuildersLogForm(prev => ({
-        ...prev,
-        title: {
-          ko: prev.title.ko,
-          en: res.en?.title || prev.title.en || '',
-          ja: res.ja?.title || prev.title.ja || ''
-        },
-        subtitle: {
-          ko: prev.subtitle.ko,
-          en: res.en?.subtitle || prev.subtitle.en || '',
-          ja: res.ja?.subtitle || prev.subtitle.ja || ''
-        },
-        description: {
-          ko: prev.description.ko,
-          en: res.en?.description || prev.description.en || '',
-          ja: res.ja?.description || prev.description.ja || ''
-        },
-        markdown: {
-          ko: prev.markdown.ko,
-          en: res.en?.markdown || prev.markdown.en || '',
-          ja: res.ja?.markdown || prev.markdown.ja || ''
-        }
-      }));
-      setBuildersLogAction({ type: 'success', msg: 'AI 번역 완료! 각 탭에서 번역된 내용을 확인하실 수 있습니다.' });
-    } catch (err) {
-      setBuildersLogAction({ type: 'error', msg: `AI 완역 실패: ${err.message}` });
-    }
-  }
-
-  const handleFetchRecentCommits = async () => {
-    try {
-      setBuildersLogAction({ type: 'loading', msg: '최근 커밋을 불러오는 중...' });
-      const res = await fetchApi('/builderslog/recent-commits');
-      if (res.commits) {
-        setBuildersLogForm(f => ({ ...f, commits: JSON.stringify(res.commits, null, 2) }));
-        setBuildersLogAction({ type: 'success', msg: '최근 커밋 10개를 불러왔습니다. 불필요한 내역은 지워주세요.' });
-      }
-    } catch (err) {
-      setBuildersLogAction({ type: 'error', msg: `커밋 불러오기 실패: ${err.message}` });
-    }
-  };
-
   async function handlePoolAiTranslate() {
     if (!poolForm.title || !poolForm.title.ko) {
       setPoolAction({ type: 'error', msg: 'AI 완역을 진행하려면 최소한 한국어 목표가 필요합니다.' });
@@ -706,7 +600,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
     }
     setPoolAction({ type: 'loading', msg: 'AI가 한국어 목표를 바탕으로 영어 및 일본어로 자동 완역 중입니다...' });
     try {
-      const res = await fetchApi('/builderslog/translate', {
+      const res = await fetchApi('/ai/translate', {
         method: 'POST',
         body: JSON.stringify({
           title: poolForm.title.ko
@@ -723,71 +617,6 @@ function Dashboard({ token, adminEmail, onLogout }) {
       setPoolAction({ type: 'success', msg: 'AI 번역 완료! 각 탭에서 번역된 내용을 확인하실 수 있습니다.' });
     } catch (err) {
       setPoolAction({ type: 'error', msg: `AI 완역 실패: ${err.message}` });
-    }
-  }
-
-  async function handleBuildersLogSubmit(e) {
-    e.preventDefault();
-    setBuildersLogAction({ type: 'loading', msg: 'GitHub 배포(Commit & Push) 중...' });
-    try {
-      let parsedTags = buildersLogForm.tags.split(',').map(s => s.trim()).filter(Boolean);
-      let parsedCommits = [];
-      try { if (buildersLogForm.commits) parsedCommits = JSON.parse(buildersLogForm.commits); } catch (e) {}
-
-      const newMetaObj = {
-        id: buildersLogForm.id, slug: buildersLogForm.slug, chapterNo: buildersLogForm.chapterNo,
-        title: buildersLogForm.title, subtitle: buildersLogForm.subtitle, description: buildersLogForm.description,
-        date: buildersLogForm.date, tags: parsedTags, accent: buildersLogForm.accent, commits: parsedCommits
-      };
-
-      let updatedMetaArray = [...buildersLogMeta];
-      if (buildersLogModal === 'create') {
-        updatedMetaArray.unshift(newMetaObj);
-      } else {
-        updatedMetaArray = updatedMetaArray.map(m => m.id === newMetaObj.id ? newMetaObj : m);
-      }
-
-      // 1. 한국어 배포
-      const bodyKo = {
-        metaArray: updatedMetaArray,
-        currentSlug: buildersLogForm.slug,
-        markdown: buildersLogForm.markdown.ko || '',
-        skipAiReview: true,
-        locale: 'ko'
-      };
-      setBuildersLogAction({ type: 'loading', msg: '한국어(KO) 버전 배포 중...' });
-      await fetchApi('/builderslog/publish', { method: 'POST', body: JSON.stringify(bodyKo) });
-
-      // 2. 영어 배포 (본문이 존재하면)
-      if (buildersLogForm.markdown.en && buildersLogForm.markdown.en.trim()) {
-        const bodyEn = {
-          metaArray: updatedMetaArray,
-          currentSlug: buildersLogForm.slug,
-          markdown: buildersLogForm.markdown.en,
-          skipAiReview: true,
-          locale: 'en'
-        };
-        setBuildersLogAction({ type: 'loading', msg: '영어(EN) 버전 배포 중...' });
-        await fetchApi('/builderslog/publish', { method: 'POST', body: JSON.stringify(bodyEn) });
-      }
-
-      // 3. 일본어 배포 (본문이 존재하면)
-      if (buildersLogForm.markdown.ja && buildersLogForm.markdown.ja.trim()) {
-        const bodyJa = {
-          metaArray: updatedMetaArray,
-          currentSlug: buildersLogForm.slug,
-          markdown: buildersLogForm.markdown.ja,
-          skipAiReview: true,
-          locale: 'ja'
-        };
-        setBuildersLogAction({ type: 'loading', msg: '일본어(JA) 버전 배포 중...' });
-        await fetchApi('/builderslog/publish', { method: 'POST', body: JSON.stringify(bodyJa) });
-      }
-
-      setBuildersLogAction({ type: 'success', msg: '전 언어 버전 배포 완료!' });
-      setTimeout(() => { setBuildersLogModal(null); loadBuildersLogMeta(); }, 1500);
-    } catch (err) {
-      setBuildersLogAction({ type: 'error', msg: `${err.message}` });
     }
   }
 
@@ -856,11 +685,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
     if (activeTab === 'subscribers') { loadSubscribers(); loadEmailLogs(); }
     if (activeTab === 'admins' && isSuperAdmin) loadAdmins();
     if (activeTab === 'waymark' && isSuperAdmin) loadWaymarkAccess();
-    if (activeTab === 'overview') { loadPriStudyStats(); loadBuildersLogMeta(); loadEmailLogs(); }
+    if (activeTab === 'overview') {
+      loadPriStudyStats(); loadBuildersLogMeta(); loadEmailLogs();
+      /* Q2 '내가 지금 처리할 것'이 승인 대기 건수를 쓰므로 overview 에서도 읽는다. */
+      if (isSuperAdmin) loadWaymarkAccess();
+    }
     if (activeTab === 'content') loadDailyContent();
     if (activeTab === 'pacenotes') { loadPacers(); loadPaceInsights(); }
     if (activeTab === 'pacenote_pool') loadPacePool();
-    if (activeTab === 'builderslog') loadBuildersLogMeta();
   }, [activeTab]);
 
   useEffect(() => {
@@ -874,8 +706,82 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const ROLE_LABEL = { super_admin: '슈퍼 관리자', admin: '관리자' };
   const WM_STATUS = { pending: '대기', approved: '승인됨', rejected: '거절됨' };
 
-  // 1Depth 순서는 프론트 GNB와 동일: Common → Builder's Log → ReLearn
-  // (구 Daily Digest·Pace Note 그룹은 리런 승계에 따라 ReLearn 단일 그룹으로 병합 — docs/core/admin_console_specification.md)
+  /* ── 통합 대시보드 데이터 (Q1~Q5) — admin_redesign_plan §3-2 ──────────────
+     지면 순서 = 매일 아침 묻는 순서다. 누적 집계가 아니라 **질문의 답**을 만든다.
+     없는 데이터는 빈칸이 아니라 '미집계'로 드러낸다 — Planner's View 가 3개월간
+     대시보드에서 사라져 있던 이유가 '없다는 사실이 아무 데도 없어서'였다. */
+  const ov = useMemo(() => {
+    const titleOf = (a) => (a && typeof a.title === 'object' ? a.title.ko : a?.title) || a?.slug || '';
+    const sumTotal = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.total || 0), 0);
+    const sumDaily = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.daily || 0), 0);
+
+    // Q1 — job_runs 에서 읽는다(G2). 기록 없는 잡은 숨기지 않고 '기록 없음'으로 선다.
+    const okCollector = pipeline?.collector?.status === 'success';
+    const today = jobRuns?.days?.[jobRuns.days.length - 1];
+    const jobs = (jobRuns?.jobs || []).map((j) => {
+      const todayCell = j.cells.find((c) => c.date === today);
+      const st = todayCell?.status || 'none';
+      const state = !j.everRan ? '기록 없음'
+        : st === 'success' ? (todayCell.runs > 1 ? `오늘 ${todayCell.runs}회 성공` : '오늘 성공')
+        : st === 'failed' ? `실패 — ${todayCell.error || '사유 미기록'}`
+        : st === 'running' ? '실행 중'
+        : `미실행 (최근 ${j.last?.date || '-'})`;
+      return { id: j.job, name: j.label, cells: j.cells, state, bad: st === 'failed', everRan: j.everRan };
+    });
+    const jobsOk = jobs.filter((j) => !j.bad && j.everRan).length;
+
+    // Q2 — 흩어져 있던 대기를 한곳에
+    const pendingWaymark = waymarkUsers.filter((u) => (u.status || 'pending') === 'pending').length;
+    const approvedWaymark = waymarkUsers.filter((u) => u.status === 'approved').length;
+    const failedSends = emailLogs.reduce(
+      (n, l) => n + Math.max(0, (l.totalRecipients || 0) - (l.successCount || 0)), 0);
+    const queue = [
+      { n: pendingWaymark, label: '체험신청 승인 대기', tab: 'waymark' },
+      { n: failedSends, label: '발송 실패 누적', tab: 'subscribers' },
+      { n: 2, label: '미집계 지표 G2·G3', tab: null, warn: true },
+    ];
+
+    // Q3 — 포트폴리오 5종 전부. 빠진 제품이 생기면 여기에 줄을 추가한다.
+    const blViews = sumTotal(buildersLogStats);
+    const pvViews = sumTotal(plannersViewStats);
+    const products = [
+      { name: 'ReLearn', role: '플래그십 · 성장 루프',
+        size: `콘텐츠 ${priStudyStats?.totalContent || 0}`,
+        active: `학습자 ${priStudyStats?.totalLearners || 0}`,
+        state: okCollector ? '수집 정상' : '수집 대기', gap: false },
+      { name: "Builder's Log", role: '브랜딩 · 제작 기록',
+        size: `${buildersLogMeta.length}편`, active: `조회 ${blViews}`,
+        state: '수집 정상', gap: false },
+      { name: "Planner's View", role: '브랜딩 · 관점 에세이',
+        size: `${plannersViewMeta.length}편`, active: `조회 ${pvViews}`,
+        state: '수집 시작 2026-11-27', gap: false },
+      { name: 'Sylphio', role: '확장 제품 · 맥 앱',
+        size: '랜딩 3지면', active: '—', state: '웹 지표 미집계', gap: true },
+      { name: 'Waymark', role: '신제품 · 초대제 베타',
+        size: `승인 ${approvedWaymark}`, active: `대기 ${pendingWaymark}`,
+        state: 'M1 운영 중', gap: false },
+    ];
+
+    // Q4 — 두 섹션 합산. 한쪽만 보여주던 것이 G1 이전의 상태였다.
+    const rows = [
+      ...buildersLogMeta.map((a) => ({ sec: 'BL', title: titleOf(a), slug: a.slug, ...(buildersLogStats[a.slug] || {}) })),
+      ...plannersViewMeta.map((a) => ({ sec: 'PV', title: titleOf(a), slug: a.slug, ...(plannersViewStats[a.slug] || {}) })),
+    ].map((r) => ({ ...r, total: r.total || 0, daily: r.daily || 0 }))
+      .sort((a, b) => b.total - a.total || b.daily - a.daily)
+      .slice(0, 10);
+
+    return {
+      jobs, jobsOk, jobsUnavailable: Boolean(jobRuns?.unavailable), jobs7: jobs.length,
+      queue, products, rows,
+      todayViews: sumDaily(buildersLogStats) + sumDaily(plannersViewStats),
+    };
+  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns]);
+
+  /* 1Depth 그룹: Common → ReLearn → Waymark (제품 단위).
+     구 Daily Digest·Pace Note 는 리런 승계로 ReLearn 단일 그룹에 병합됐고,
+     구 Builder's Log 그룹은 아티클 퍼블리싱 제거와 함께 소멸했다.
+     Waymark 는 제품이 커지면서 Common 에 얹혀 있던 베타 승인 탭을 꺼내 세운 그룹이다.
+     정본: docs/core/admin_console_specification.md */
   const menuGroups = [
     {
       id: 'common',
@@ -883,14 +789,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
       items: [
         { id: 'overview', label: '대시보드' },
         { id: 'docs', label: '서비스 문서' },
-        ...(isSuperAdmin ? [{ id: 'admins', label: '관리자' }, { id: 'waymark', label: 'Waymark 베타' }] : [])
-      ]
-    },
-    {
-      id: 'builderslog_group',
-      label: 'Builder\'s Log',
-      items: [
-        { id: 'builderslog', label: '아티클 퍼블리싱' }
+        ...(isSuperAdmin ? [{ id: 'admins', label: '관리자' }] : [])
       ]
     },
     {
@@ -902,8 +801,17 @@ function Dashboard({ token, adminEmail, onLogout }) {
         { id: 'pacenotes', label: '학습자 현황' },
         { id: 'pacenote_pool', label: 'AI 추천 풀' },
       ]
-    }
-  ];
+    },
+    {
+      id: 'waymark',
+      label: 'Waymark',
+      items: [
+        ...(isSuperAdmin ? [{ id: 'waymark', label: '체험신청 현황' }] : [])
+      ]
+    },
+    /* 사이드바는 헤더를 무조건 그리고 items 만 조건부로 그린다 — 권한에 따라 빈 그룹이
+       생기면 라벨만 떠 있는 유령 섹션이 된다. 그릴 것이 없는 그룹은 여기서 뺀다. */
+  ].filter(group => group.items.length > 0);
 
   return (
     <div className="admin-dashboard">
@@ -974,94 +882,172 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
         {activeTab === 'overview' && stats && (
           <div className="admin-overview">
-            <div className="admin-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+            <div className="admin-section-header">
               <h2><Icon name="chart" /> 통합 대시보드</h2>
-            </div>
-            <div className="admin-stat-grid" style={{ marginBottom: '24px' }}>
-              <StatCard label="활성 구독자" value={stats.subscribers.active} icon="users" color="var(--admin-accent)" onClick={() => setActiveTab('subscribers')} />
-              <StatCard label="해지" value={stats.subscribers.unsubscribed} icon="exit" color="var(--admin-orange)" onClick={() => setActiveTab('subscribers')} />
-              <StatCard label="발송 이력" value={stats.emails.totalSent} icon="mail" color="var(--admin-green)" onClick={() => setActiveTab('subscribers')} />
-              <StatCard label="누적 콘텐츠" value={priStudyStats?.totalContent || 0} icon="book" color="var(--admin-blue)" onClick={() => setActiveTab('content')} />
-              <StatCard label="학습자" value={`${priStudyStats?.totalLearners || 0}명`} icon="trail" color="var(--admin-blue)" onClick={() => setActiveTab('pacenotes')} />
-              <StatCard 
-                label="방문자 통계" 
-                value="GA4" 
-                icon="chart" 
-                color="#60A5FA" 
-                onClick={() => window.open('https://analytics.google.com/analytics/web/?utm_source=OGB&utm_medium=app&authuser=0#/a391399503p533055438/reports/intelligenthome', '_blank')} 
-              />
-              
-              {/* Pipeline Status Card (Spans 2 columns) */}
-              {pipeline && (
-                <div className="admin-stat-card stat-span-2" style={{ '--card-accent': pipeline.collector.status === 'success' ? 'var(--admin-green)' : 'var(--admin-orange)' }}>
-                  <div className="pipeline-header">
-                    <div className="admin-stat-icon adm-m0" ><Icon name="tools" size={22} /></div>
-                    <div className={`admin-pipeline-badge ${pipeline.collector.status}`}>
-                      {pipeline.collector.status === 'success' ? '오늘 수집 완료' : '대기 중'}
-                    </div>
-                  </div>
-                  <div className="admin-stat-label" style={{ marginBottom: '16px' }}>데이터 수집 상태</div>
-                  <div className="pipeline-details">
-                    <div className="detail-item">
-                      <div className="detail-value">{pipeline.collector.lastRun || 'N/A'}</div>
-                      <div className="detail-label">최근 실행일</div>
-                    </div>
-                    <div className="detail-item">
-                      <div className="detail-value">{pipeline.totalDates}일</div>
-                      <div className="detail-label">누적 데일리</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-            
-            <div className="admin-overview-section adm-mt-xl" >
-              <div className="admin-chart-container" style={{ background: 'var(--bg-surface)', padding: '24px', borderRadius: '16px', border: '1px solid var(--glass-border)' }}>
-                <h3 style={{ marginTop: 0, marginBottom: '8px', fontSize: '1.1rem', color: 'var(--admin-accent-soft)' }}>Builder's Log 성과</h3>
-                <p style={{ color: 'var(--text-muted)', marginBottom: '20px', fontSize: '0.9rem' }}>아티클 누적 및 일일 조회수 현황 (누적 조회수가 높은 순서로 정렬됩니다)</p>
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead>
-                      <tr><th>아티클 (Title)</th><th>Slug</th><th>일일 조회수 (오늘)</th><th>누적 조회수</th></tr>
-                    </thead>
-                    <tbody>
-                      {buildersLogMeta
-                        .map(article => {
-                          const stat = buildersLogStats[article.slug] || { total: 0, daily: 0 };
-                          // stats endpoint returns { total: X, daily: Y } for each slug
-                          const total = stat.total !== undefined ? stat.total : (stat || 0);
-                          const daily = stat.daily !== undefined ? stat.daily : 0;
-                          return { ...article, totalViews: total, dailyViews: daily };
-                        })
-                        .sort((a, b) => b.totalViews - a.totalViews)
-                        .slice(0, 10) // Top 10만 노출
-                        .map((article, i) => (
-                          <tr key={i}>
-                            <td className="admin-subject-cell">{typeof article.title === 'object' ? article.title.ko : article.title}</td>
-                            <td style={{ color: 'var(--text-muted)' }}>{article.slug}</td>
-                            <td><strong style={{ color: 'var(--admin-green)' }}>{article.dailyViews.toLocaleString()}회</strong></td>
-                            <td><strong style={{ color: 'var(--admin-blue)' }}>{article.totalViews.toLocaleString()}회</strong></td>
-                          </tr>
-                        ))}
-                      {buildersLogMeta.length === 0 && (
-                        <tr><td colSpan={4} className="admin-empty">퍼블리싱된 아티클이 없습니다.</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <span className="adm-panel-aside">오늘 조회 {ov.todayViews}회</span>
             </div>
 
-            {/* Chart Area */}
+            {/* Q1 — 자동화가 다 돌았나 */}
+            <section className="adm-panel" aria-labelledby="ov-q1">
+              <div className="adm-panel-head">
+                <h3 id="ov-q1">오늘 자동화가 다 돌았나</h3>
+                <div className="adm-legend">
+                  <span><i className="adm-cell is-success" aria-hidden="true" />성공</span>
+                  <span><i className="adm-cell is-failed" aria-hidden="true" />실패</span>
+                  <span><i className="adm-cell" aria-hidden="true" />미실행</span>
+                </div>
+              </div>
+              <div className="adm-grid">
+                {ov.jobs.map(j => (
+                  <div className="adm-grid-row" key={j.id}>
+                    <span className="adm-grid-name">{j.name}</span>
+                    <span className="adm-cells">
+                      {j.cells.map(c => (
+                        <i key={c.date}
+                          className={`adm-cell${c.status === 'success' ? ' is-success' : c.status === 'failed' ? ' is-failed' : c.status === 'running' ? ' is-running' : ''}`}
+                          title={`${j.name} ${c.date} ${c.status === 'success' ? '성공' : c.status === 'failed' ? '실패' : c.status === 'running' ? '실행 중' : '미실행'}`} />
+                      ))}
+                    </span>
+                    <span className={`adm-grid-state${j.bad ? ' is-bad' : ''}`}>{j.state}</span>
+                  </div>
+                ))}
+                {ov.jobs.length === 0 && <div className="admin-empty">잡 이력을 불러오지 못했습니다.</div>}
+              </div>
+              {ov.jobs.length > 0 && (
+                <div className="adm-grid-axis"><span>14일 전</span><span>오늘</span></div>
+              )}
+              <p className="adm-note">
+                {ov.jobsUnavailable
+                  ? <>이력 저장소를 읽지 못했습니다 — <strong>기록이 없는 것과 조회가 실패한 것은 다릅니다.</strong> 지금 화면은 후자입니다.</>
+                  : <>잡 {ov.jobs7}종 중 <strong>{ov.jobsOk}종</strong>이 오늘 정상입니다. 한 번도 기록이 없는 잡은 <strong>실제로 돌지 않는 잡</strong>일 수 있습니다 — 은퇴 판단의 근거로 씁니다.</>}
+              </p>
+            </section>
+
+            {/* Q2 — 내가 지금 처리할 것 */}
+            <section className="adm-panel" aria-labelledby="ov-q2">
+              <div className="adm-panel-head"><h3 id="ov-q2">내가 지금 처리할 것</h3></div>
+              <div className="adm-queue">
+                {ov.queue.map(q => (
+                  <button key={q.label} type="button" className="adm-queue-item"
+                    onClick={() => q.tab && setActiveTab(q.tab)}>
+                    <span className={`adm-queue-n${q.warn ? ' is-warn' : ''}`}>{q.n}</span>
+                    <span>{q.label}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Q3 — 제품이 쓰이고 있나 */}
+            <section className="adm-panel" aria-labelledby="ov-q3">
+              <div className="adm-panel-head">
+                <h3 id="ov-q3">제품이 쓰이고 있나</h3>
+                <span className="adm-panel-aside">포트폴리오 5종 전부</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr><th>제품</th><th>규모</th><th>활성</th><th>상태</th></tr>
+                  </thead>
+                  <tbody>
+                    {ov.products.map(p => (
+                      <tr key={p.name}>
+                        <td className="admin-subject-cell">
+                          {p.name}<div className="adm-sec-tag">{p.role}</div>
+                        </td>
+                        <td className="adm-muted">{p.size}</td>
+                        <td><strong>{p.active}</strong></td>
+                        <td>
+                          <span className="adm-sec-tag">
+                            {p.gap && <Icon name="warning" size={12} />} {p.state}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* Q4 — 콘텐츠가 읽히고 있나 */}
+            <section className="adm-panel" aria-labelledby="ov-q4">
+              <div className="adm-panel-head">
+                <h3 id="ov-q4">콘텐츠가 읽히고 있나</h3>
+                <span className="adm-panel-aside">두 섹션 합산 · 누적순 상위 10</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr><th>섹션</th><th>아티클</th><th>오늘</th><th>누적</th></tr>
+                  </thead>
+                  <tbody>
+                    {ov.rows.map(r => (
+                      <tr key={r.sec + r.slug}>
+                        <td><span className="adm-sec-tag">{r.sec}</span></td>
+                        <td className="admin-subject-cell">
+                          {r.title}<div className="adm-sec-tag">{r.slug}</div>
+                        </td>
+                        <td><strong>{r.daily}</strong></td>
+                        <td><strong>{r.total}</strong></td>
+                      </tr>
+                    ))}
+                    {ov.rows.length === 0 && (
+                      <tr><td colSpan={4} className="admin-empty">집계된 아티클이 없습니다.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <p className="adm-note">
+                Planner&apos;s View는 <strong>2026-11-27에 수집이 붙었습니다</strong> — 그 전 조회는 남아 있지 않으므로
+                한동안 0에서 시작합니다. 소급 복원은 불가능합니다.
+              </p>
+            </section>
+
+            <div className="adm-ov-grid">
+              {/* Q5 — 한도가 새고 있나 */}
+              <section className="adm-panel" aria-labelledby="ov-q5">
+                <div className="adm-panel-head">
+                  <h3 id="ov-q5">한도가 새고 있나</h3>
+                  <span className="adm-panel-aside">전부 미집계 · 공백 G3</span>
+                </div>
+                {[
+                  { label: 'Gemini (어드민 완역)', limit: '일 1,500' },
+                  { label: 'Groq (Waymark 체험)', limit: '월 20' },
+                  { label: 'Firestore 읽기', limit: '일 50,000' },
+                ].map(u => (
+                  <div className="adm-meter-row" key={u.label}>
+                    <div className="adm-meter-head"><span>{u.label}</span><em>사용량 미집계 · 한도 {u.limit}</em></div>
+                    <div className="adm-meter" role="img" aria-label={`${u.label} 사용량 미집계`}><div className="adm-meter-fill" style={{ width: 0 }} /></div>
+                  </div>
+                ))}
+                <p className="adm-note">무료 티어 소진은 서비스가 조용히 멈추는 방식입니다. 수집이 붙기 전까지는 <strong>알 수 없습니다.</strong></p>
+              </section>
+
+              {/* 외부 도구 — 지표가 아니라 링크다 */}
+              <section className="adm-panel is-side" aria-labelledby="ov-ext">
+                <div className="adm-panel-head"><h3 id="ov-ext">외부 도구</h3></div>
+                <p className="adm-note adm-m0">지표가 아니라 링크입니다. 숫자 자리에서 뺐습니다.</p>
+                <div className="adm-meter-row">
+                  <a className="adm-meter-head" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">
+                    <span>GA4 방문자 통계</span><Icon name="external" size={13} />
+                  </a>
+                  <a className="adm-meter-head" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">
+                    <span>Search Console</span><Icon name="external" size={13} />
+                  </a>
+                </div>
+              </section>
+            </div>
+
+            {/* 발송 추이 — 기존 차트 유지 */}
             {emailLogs && emailLogs.length > 0 && (
               <div className="admin-overview-section adm-mt-xl" >
-                <div className="admin-chart-container" style={{ background: 'var(--bg-surface)', padding: '24px', borderRadius: '16px', border: '1px solid var(--glass-border)' }}>
-                  <h3 style={{ marginTop: 0, marginBottom: '20px', fontSize: '1.1rem', color: 'var(--admin-accent-soft)' }}>최근 데일리 발송 추이</h3>
+                <div className="admin-chart-container adm-panel is-plain">
+                  <h3 className="adm-panel-title">최근 데일리 발송 추이</h3>
                   <div style={{ width: '100%', height: 300 }}>
                     <ResponsiveContainer>
                       <LineChart data={[...emailLogs].reverse().slice(-14)} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                         {/* Recharts 축/격자 색은 SVG 프레젠테이션 속성으로 전달되어 var()가 통하지 않는다 — 생값 유지 */}
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                        {/* 점선 격자는 금지 — 노이즈이고 "임계/추정"으로 읽힌다(design_system §10-3). 실선 헤어라인. */}
+                        <CartesianGrid stroke="rgba(255,255,255,0.07)" />
                         <XAxis dataKey="date" stroke="#9CA3AF" fontSize={12} tickFormatter={str => str.substring(5)} />
                         <YAxis stroke="#9CA3AF" fontSize={12} allowDecimals={false} />
                         <Tooltip 
@@ -1138,7 +1124,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'waymark' && isSuperAdmin && (
           <div className="admin-admins">
             <div className="admin-section-header">
-              <h2><Icon name="users" /> Waymark 초대제 베타</h2>
+              <h2><Icon name="users" /> 체험신청 현황</h2>
               <button className="admin-btn-secondary" onClick={loadWaymarkAccess}>새로고침</button>
             </div>
             <div className="admin-table-wrap">
@@ -1226,18 +1212,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
               )}
             </div>
 
-            {/* 서브탭 토글 — track(자동 생성)이 기본 운영 대상 */}
-            <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+            {/* 서브탭 토글 — track(자동 생성)이 기본 운영 대상.
+                인라인 8속성으로 직접 그리던 것을 공용 세그먼트 컨트롤로 교체(2026-11-29). */}
+            <div className="adm-tabs is-bare">
               {[{ id: 'track', label: '테크 트랙' }, { id: 'legacy', label: '수동 콘텐츠' }, { id: 'pipeline', label: '수집 파이프라인' }].map(st => (
                 <button
                   key={st.id}
+                  type="button"
+                  className={`adm-tab ${contentSubTab === st.id ? 'active' : ''}`}
                   onClick={() => setContentSubTab(st.id)}
-                  style={{
-                    padding: '8px 16px', borderRadius: 10, cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem',
-                    border: contentSubTab === st.id ? '1px solid var(--admin-accent)' : '1px solid rgba(148,163,184,0.25)',
-                    background: contentSubTab === st.id ? 'rgba(167,139,250,0.14)' : 'transparent',
-                    color: contentSubTab === st.id ? 'var(--admin-accent)' : 'var(--admin-text-muted)',
-                  }}
                 >{st.label}</button>
               ))}
             </div>
@@ -1246,9 +1229,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
             {contentSubTab === 'pipeline' && pipeline && (
               <div className="admin-pipeline">
                 <div className="admin-stat-grid">
+                  {/* 상태 카드만 색을 쓴다(design_system §10-2) — 색+아이콘+단어 삼중이라
+                      orange↔red 의 ΔE 14.6 결함에서도 판독이 색에 의존하지 않는다 */}
                   <StatCard label="Collector" value={pipeline.collector.status === 'success' ? '정상' : '대기'}
-                    icon="antenna" color={pipeline.collector.status === 'success' ? 'var(--admin-green)' : 'var(--admin-orange)'} />
-                  <StatCard label="누적 데일리" value={`${pipeline.totalDates}일`} icon="calendar" color="var(--admin-blue)" />
+                    icon={pipeline.collector.status === 'success' ? 'check' : 'timer'}
+                    color={pipeline.collector.status === 'success' ? 'var(--admin-green)' : 'var(--admin-orange)'} />
+                  {/* 지표 카드 — 상태가 아니므로 색을 배정하지 않는다 */}
+                  <StatCard label="누적 데일리" value={`${pipeline.totalDates}일`} icon="calendar" />
                 </div>
                 <h3>최근 7일</h3>
                 <div className="admin-recent-dates">
@@ -1284,12 +1271,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
             {contentSubTab === 'track' && (
               <div>
                 {/* 상태 배너 */}
-                <div style={{
-                  display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between',
-                  padding: '14px 18px', borderRadius: 12, marginBottom: 18,
-                  border: '1px solid rgba(148,163,184,0.2)', background: 'rgba(255,255,255,0.02)',
-                }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center', fontSize: '0.88rem' }}>
+                <div className="adm-panel is-row">
+                  <div className="adm-panel-meta">
                     <span className="adm-muted"><Icon name="timer" /> 스케줄: <strong className="adm-accent">{trackStatus?.schedule || '매일 06:45 (Asia/Seoul)'}</strong></span>
                     <span className="adm-muted">index v: <strong className="adm-accent">{trackStatus?.indexVersion ?? '—'}</strong></span>
                     <span className="adm-muted">
@@ -1301,7 +1284,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       ) : <strong className="adm-muted">기록 없음</strong>}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div className="adm-panel-actions">
                     <button className="admin-btn-primary btn-primary" onClick={loadTrackStatus} disabled={trackLoading}><Icon name="cycle" /> 새로고침</button>
                     <button className="admin-btn-primary btn-primary" onClick={runTechComposer} disabled={trackRunning}
                       style={{ background: trackRunning ? '#6B7280' : undefined }}>
@@ -1329,7 +1312,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                             <td><span className="admin-date-chip">{row.date}</span></td>
                             <td>{cell(row.junior)}</td>
                             <td>{cell(row.senior)}</td>
-                            <td style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)' }}>{(row.junior.domains || []).join(', ') || '—'}</td>
+                            <td style={{ fontSize: 'var(--afs-sm)', color: 'var(--admin-text-muted)' }}>{(row.junior.domains || []).join(', ') || '—'}</td>
                             <td>{acTotal ? `${acDone}/${acTotal}` : '—'}</td>
                             <td><strong style={{ color: badge.c }}>{badge.t}</strong></td>
                             <td className="admin-actions-cell">
@@ -1349,59 +1332,59 @@ function Dashboard({ token, adminEmail, onLogout }) {
           </div>
         )}
 
-        {/* 트랙 상세 검수 모달 */}
+        {/* 트랙 상세 검수 모달 — 기존 모달 시스템 재사용(2026-11-29) */}
         {trackDetail && (
-          <div className="admin-modal-overlay" onClick={() => setTrackDetail(null)}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div onClick={e => e.stopPropagation()}
-              style={{ width: 'min(820px, 92vw)', maxHeight: '86vh', overflowY: 'auto', background: '#1a1730', borderRadius: 16, padding: 24, border: '1px solid rgba(148,163,184,0.2)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <h3 className="adm-m0"><Icon name="satellite" /> 트랙 피드 검수 — {trackDetail.date}</h3>
-                <button className="admin-action-btn" onClick={() => setTrackDetail(null)} style={{ cursor: 'pointer' }}><Icon name="close" label="닫기" /></button>
+          <div className="admin-modal-overlay" onClick={() => setTrackDetail(null)}>
+            <div className="admin-modal is-wide" onClick={e => e.stopPropagation()}>
+              <div className="admin-modal-header">
+                <h3><Icon name="satellite" /> 트랙 피드 검수 — {trackDetail.date}</h3>
+                <button className="admin-modal-close" onClick={() => setTrackDetail(null)}><Icon name="close" label="닫기" /></button>
               </div>
-              {trackDetailLoading ? (
-                <div className="admin-empty">불러오는 중…</div>
-              ) : (
-                ['junior', 'senior'].map(tk => (
-                  <div key={tk} style={{ marginBottom: 20 }}>
-                    <h4 style={{ color: 'var(--admin-accent-soft)', borderBottom: '1px solid rgba(148,163,184,0.2)', paddingBottom: 6 }}>
-                      {tk === 'junior' ? '주니어-미드' : '시니어-리더'} {trackDetail[tk] ? `(${(trackDetail[tk].cards || []).length}카드)` : '(없음)'}
-                    </h4>
-                    {!trackDetail[tk] && <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.85rem' }}>피드 없음</div>}
-                    {(trackDetail[tk]?.cards || []).map(card => (
-                      <div key={card.id} style={{ padding: '10px 0', borderBottom: '1px dashed rgba(148,163,184,0.15)' }}>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--admin-accent)', marginBottom: 2 }}>{card.domain} · {(card.tags || []).map(t => '#' + t).join(' ')}</div>
-                        <div style={{ fontWeight: 600 }}>{card.title}</div>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--admin-text-muted)', margin: '2px 0 6px' }}>{card.summary}</div>
-                        {card.learning && (card.learning.concept || (card.learning.key_points || []).length > 0) && (
-                          <div style={{ fontSize: '0.82rem', background: 'rgba(165,180,252,0.06)', borderLeft: '3px solid var(--admin-accent)', borderRadius: '0 6px 6px 0', padding: '8px 10px', margin: '0 0 8px' }}>
-                            <div style={{ fontWeight: 700, fontSize: '0.72rem', color: 'var(--admin-accent)', marginBottom: 4 }}><Icon name="book" /> 학습</div>
-                            {card.learning.concept && <div style={{ color: '#E2E8F0', lineHeight: 1.6 }}>{card.learning.concept}</div>}
-                            {(card.learning.key_points || []).length > 0 && (
-                              <ul style={{ margin: '6px 0 0', paddingLeft: 16, color: '#94A3B8' }}>
-                                {card.learning.key_points.map((p, i) => (<li key={i}>{p}</li>))}
-                              </ul>
-                            )}
-                          </div>
-                        )}
-                        {card.action_challenge && (
-                          <div style={{ fontSize: '0.82rem', color: '#CBD5E1' }}>
-                            <Icon name="target" /> {card.action_challenge.title}
-                            <ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-                              {(card.action_challenge.tasks || []).map(tsk => (<li key={tsk.seq}>{tsk.text}</li>))}
-                            </ol>
-                          </div>
-                        )}
-                        {card.sourceUrl && (
-                          <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: '0.8rem', color: '#22D3EE', textDecoration: 'none' }}>
-                            <Icon name="link" /> {card.sourceName || '원문'} 읽기 <Icon name="arrowRight" />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ))
-              )}
+              <div className="admin-modal-body">
+                {trackDetailLoading ? (
+                  <div className="admin-empty">불러오는 중…</div>
+                ) : (
+                  ['junior', 'senior'].map(tk => (
+                    <div key={tk} className="adm-track-group">
+                      <h4>
+                        {tk === 'junior' ? '주니어-미드' : '시니어-리더'} {trackDetail[tk] ? `(${(trackDetail[tk].cards || []).length}카드)` : '(없음)'}
+                      </h4>
+                      {!trackDetail[tk] && <div className="adm-card-summary">피드 없음</div>}
+                      {(trackDetail[tk]?.cards || []).map(card => (
+                        <div key={card.id} className="adm-card">
+                          <div className="adm-card-meta">{card.domain} · {(card.tags || []).map(t => '#' + t).join(' ')}</div>
+                          <div className="adm-card-title">{card.title}</div>
+                          <div className="adm-card-summary">{card.summary}</div>
+                          {card.learning && (card.learning.concept || (card.learning.key_points || []).length > 0) && (
+                            <div className="adm-learn">
+                              <div className="adm-learn-head"><Icon name="book" /> 학습</div>
+                              {card.learning.concept && <div className="adm-learn-body">{card.learning.concept}</div>}
+                              {(card.learning.key_points || []).length > 0 && (
+                                <ul>
+                                  {card.learning.key_points.map((pt, i) => (<li key={i}>{pt}</li>))}
+                                </ul>
+                              )}
+                            </div>
+                          )}
+                          {card.action_challenge && (
+                            <div className="adm-card-task">
+                              <Icon name="target" /> {card.action_challenge.title}
+                              <ol>
+                                {(card.action_challenge.tasks || []).map(tsk => (<li key={tsk.seq}>{tsk.text}</li>))}
+                              </ol>
+                            </div>
+                          )}
+                          {card.sourceUrl && (
+                            <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="adm-card-link">
+                              <Icon name="link" /> {card.sourceName || '원문'} 읽기 <Icon name="arrowRight" />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1427,7 +1410,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
             </div>
 
             <h3><Icon name="insight" /> 유저 커스텀 목표 인사이트</h3>
-            <p style={{ color: 'var(--admin-text-muted)', marginBottom: '24px' }}>
+            <p className="adm-lead">
               학습자들이 AI 추천에 의존하지 않고 직접 등록한 목표들을 분석하여, 향후 서비스 및 AI 추천 고도화에 활용할 수 있습니다.
             </p>
             <div className="admin-table-wrap">
@@ -1459,18 +1442,18 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <button className="admin-btn-primary btn-primary" onClick={openCreatePool}><Icon name="plus" /> 항목 수동 추가</button>
             </div>
 
-            <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', marginBottom: '1.5rem', borderLeft: '4px solid var(--admin-accent)' }}>
-              <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', color: 'var(--admin-accent)', display: 'flex', alignItems: 'center', gap: '8px' }}><Icon name="rocket" /> 파이프라인 최근 실행 로그</h3>
+            <div className="adm-panel is-callout">
+              <h3 className="adm-callout-title"><Icon name="rocket" /> 파이프라인 최근 실행 로그</h3>
               {paceMeta && paceMeta.lastRunTime ? (
                 <>
-                  <p style={{ fontSize: '0.9rem', marginBottom: '0.3rem' }}><strong>실행 일시:</strong> {new Date(paceMeta.lastRunTime).toLocaleString()}</p>
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: '1.4' }}><strong>상세 내역:</strong> {paceMeta.lastRunLog}</p>
+                  <p className="adm-callout-line"><strong>실행 일시:</strong> {new Date(paceMeta.lastRunTime).toLocaleString()}</p>
+                  <p className="adm-callout-line is-detail"><strong>상세 내역:</strong> {paceMeta.lastRunLog}</p>
                 </>
               ) : (
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>아직 파이프라인이 실행되지 않아 기록된 로그가 없습니다.</p>
+                <p className="adm-callout-line is-detail">아직 파이프라인이 실행되지 않아 기록된 로그가 없습니다.</p>
               )}
             </div>
-            <p style={{ color: 'var(--admin-text-muted)', marginBottom: '24px' }}>
+            <p className="adm-lead">
               LLM 파이프라인이 매일 생성하는 목표들이 누적되며, 사용자는 이 풀에서 무작위 3개를 추천받습니다.
             </p>
             <div className="admin-table-wrap">
@@ -1479,7 +1462,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 <tbody>
                   {pacePool.map((item, i) => (
                     <tr key={i}>
-                      <td><span className="admin-date-chip" style={{ backgroundColor: item.color || '#60A5FA', color: '#111' }}>{item.category}</span></td>
+                      <td><span className="admin-date-chip is-tinted" style={{ backgroundColor: item.color || undefined }}>{item.category}</span></td>
                       <td className="admin-subject-cell" style={{ opacity: item.isActive === false ? 0.5 : 1 }}>{typeof item.title === 'object' ? item.title.ko : item.title}</td>
                       <td>{item.isActive !== false ? '활성' : '비활성'}</td>
                       <td>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('ko') : '-'}</td>
@@ -1496,34 +1479,6 @@ function Dashboard({ token, adminEmail, onLogout }) {
           </div>
         )}
 
-        {activeTab === 'builderslog' && (
-          <div className="admin-builderslog">
-            <div className="admin-section-header">
-              <h2><Icon name="document" /> Builder's Log 퍼블리싱</h2>
-              <button className="admin-btn-primary btn-primary" onClick={openCreateBuildersLog}><Icon name="document" /> 새 아티클 작성</button>
-            </div>
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead><tr><th>Chapter</th><th>Slug</th><th>Title</th><th>Date</th><th>관리</th></tr></thead>
-                <tbody>
-                  {buildersLogMeta.map((item, i) => (
-                    <tr key={i}>
-                      <td><span className="admin-date-chip" style={{ backgroundColor: item.accent || 'var(--color-indigo)', color: 'var(--bg-void)' }}>EP. {item.chapterNo}</span></td>
-                      <td className="adm-muted">{item.slug}</td>
-                      <td className="admin-subject-cell">{typeof item.title === 'object' ? item.title.ko : item.title}</td>
-                      <td>{item.date}</td>
-                      <td className="admin-actions-cell">
-                        <button className="admin-action-btn edit" onClick={() => openEditBuildersLog(item)} title="수정/배포"><Icon name="pen" label="수정/배포" /></button>
-                      </td>
-                    </tr>
-                  ))}
-                  {buildersLogMeta.length === 0 && (<tr><td colSpan={5} className="admin-empty">아티클이 없습니다.</td></tr>)}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
         {/* Pool Modal */}
         {poolModal && (
           <div className="admin-modal-overlay" onClick={() => setPoolModal(null)}>
@@ -1534,13 +1489,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </div>
               <form onSubmit={handlePoolSubmit}>
                 <div className="admin-modal-body">
-                  <div className="admin-modal-tabs" style={{ marginBottom: '12px', borderBottom: 'none', display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="adm-tabs is-bare is-split">
                     <div style={{ display: 'flex' }}>
                       {['ko', 'en', 'ja'].map(lang => (
                         <button
                           key={lang}
                           type="button"
-                          className={`admin-modal-tab ${poolFormLocale === lang ? 'active' : ''}`}
+                          className={`adm-tab ${poolFormLocale === lang ? 'active' : ''}`}
                           onClick={() => setPoolFormLocale(lang)}
                         >
                           {lang.toUpperCase()}
@@ -1551,11 +1506,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       type="button"
                       className="admin-btn-primary btn-primary"
                       onClick={handlePoolAiTranslate}
-                      style={{
-                        padding: '6px 12px',
-                        fontSize: '13px',
-                        border: 'none'
-                      }}
+                      className="adm-btn-compact"
                     >
                       <Icon name="core" /> AI 자동 완역 (en / ja)
                     </button>
@@ -1564,7 +1515,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                     <input type="text" required value={poolForm.title[poolFormLocale] || ''} onChange={e => setPoolForm({ ...poolForm, title: { ...poolForm.title, [poolFormLocale]: e.target.value } })} />
                   </label>
                   <label className="admin-form-label">카테고리
-                    <select required value={poolForm.category} onChange={e => setPoolForm({ ...poolForm, category: e.target.value })} style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--glass-border)', background: 'var(--bg-surface)', color: 'var(--text-primary)', marginTop: '6px' }}>
+                    <select required value={poolForm.category} onChange={e => setPoolForm({ ...poolForm, category: e.target.value })} className="adm-select">
                       <option value="">카테고리 선택</option>
                       {PACENOTE_CATEGORIES.map(cat => (
                         <option key={cat} value={cat}>{cat}</option>
@@ -1576,170 +1527,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   </label>
                   <label className="admin-form-label" style={{ flexDirection: 'row', alignItems: 'center' }}>
                     활성화 여부 (추천 리스트 노출)
-                    <input type="checkbox" style={{ width: 'auto', marginLeft: '12px' }} checked={poolForm.isActive} onChange={e => setPoolForm({ ...poolForm, isActive: e.target.checked })} />
+                    <input type="checkbox" className="adm-check" checked={poolForm.isActive} onChange={e => setPoolForm({ ...poolForm, isActive: e.target.checked })} />
                   </label>
                   {poolAction && <div className={`admin-send-status ${poolAction.type}`}>{poolAction.msg}</div>}
                 </div>
                 <div className="admin-modal-footer">
                   <button type="button" className="admin-btn-secondary btn-secondary" onClick={() => setPoolModal(null)}>취소</button>
                   <button type="submit" className="admin-btn-primary btn-primary">저장</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* Builders Log Modal */}
-        {buildersLogModal && (
-          <div className="admin-modal-overlay admin-content-modal" onClick={() => setBuildersLogModal(null)}>
-            <div className="admin-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '800px', width: '90%' }}>
-              <div className="admin-modal-header">
-                <h3>{buildersLogModal === 'create' ? '새 아티클 작성' : '아티클 수정 및 재배포'}</h3>
-                <button className="admin-modal-close" onClick={() => setBuildersLogModal(null)}><Icon name="close" label="닫기" /></button>
-              </div>
-              <form onSubmit={handleBuildersLogSubmit}>
-                <div className="admin-modal-body" style={{ display: 'grid', gap: '1rem', gridTemplateColumns: '1fr 1fr', maxHeight: '70vh', overflowY: 'auto' }}>
-                  
-                  <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <div className="admin-modal-tabs" style={{ margin: 0, borderBottom: 'none' }}>
-                      {['ko', 'en', 'ja'].map(lang => (
-                        <button
-                          key={lang}
-                          type="button"
-                          className={`admin-modal-tab ${buildersLogActiveTab === lang ? 'active' : ''}`}
-                          onClick={() => setBuildersLogActiveTab(lang)}
-                        >
-                          {lang.toUpperCase()}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      className="admin-btn-primary btn-primary"
-                      onClick={handleAiTranslate}
-                      style={{
-                        padding: '6px 12px',
-                        fontSize: '13px',
-                        border: 'none'
-                      }}
-                    >
-                      <Icon name="core" /> AI 자동 완역
-                    </button>
-                  </div>
-
-                  <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                    <label className="admin-form-label" style={{ marginBottom: 0, width: '100%' }}>
-                      본문 Markdown ({buildersLogActiveTab.toUpperCase()} - AI 윤문 및 검열 파이프라인 연동)
-                    </label>
-                    <label className="admin-btn-secondary btn-secondary" style={{ cursor: 'pointer', whiteSpace: 'nowrap', padding: '4px 12px', fontSize: '12px' }}>
-                      <Icon name="folder" /> .md 파일 불러오기
-                      <input 
-                        type="file" 
-                        accept=".md" 
-                        style={{ display: 'none' }} 
-                        onChange={async e => {
-                          const file = e.target.files[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = async (evt) => {
-                            const rawMarkdown = evt.target.result;
-                            setBuildersLogForm(f => ({ ...f, markdown: { ...f.markdown, ko: rawMarkdown } }));
-                            setBuildersLogAction({ type: 'loading', msg: 'AI가 초안을 분석하여 톤앤매너 교정 및 항목을 자동 작성 중입니다...' });
-                            try {
-                              const res = await fetchApi('/builderslog/analyze', { 
-                                method: 'POST', 
-                                body: JSON.stringify({ markdown: rawMarkdown }) 
-                              });
-                              setBuildersLogForm(f => ({
-                                ...f,
-                                title: { ...f.title, ko: res.title || f.title.ko },
-                                subtitle: { ...f.subtitle, ko: res.subtitle || f.subtitle.ko },
-                                description: { ...f.description, ko: res.description || f.description.ko },
-                                slug: res.slug || f.slug,
-                                tags: res.tags && res.tags.length > 0 ? res.tags.join(', ') : f.tags,
-                                markdown: { ...f.markdown, ko: res.refinedMarkdown || rawMarkdown },
-                                commits: res.commits && res.commits.length > 0 ? JSON.stringify(res.commits, null, 2) : f.commits
-                              }));
-                              if (res._warning) {
-                                setBuildersLogAction({ type: 'warning', msg: `${res._warning}` });
-                              } else {
-                                setBuildersLogAction({ type: 'success', msg: 'AI 분석 및 자동 작성 완료. 내용을 확인하고 Publish를 눌러주세요.' });
-                              }
-                            } catch(err) {
-                              setBuildersLogAction({ type: 'error', msg: `AI 분석 실패: ${err.message}` });
-                            }
-                          };
-                          reader.readAsText(file);
-                        }} 
-                      />
-                    </label>
-                  </div>
-                  <textarea required rows={15} value={buildersLogForm.markdown[buildersLogActiveTab] || ''} onChange={e => setBuildersLogForm(f => ({ ...f, markdown: { ...f.markdown, [buildersLogActiveTab]: e.target.value } }))} placeholder="# 작성된 마크다운 초고를 여기에 붙여넣거나 파일을 불러오세요... (이모지는 쓰지 않습니다 — 발행 시 거부됩니다. publishing_guide §6)" style={{ gridColumn: 'span 2', fontFamily: 'var(--font-mono)', fontSize: '14px', lineHeight: '1.6', background: 'rgba(255,255,255,0.05)', color: 'var(--admin-text)', padding: '12px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '4px' }} />
-
-                  {buildersLogAction && (
-                    <div className={`admin-send-status ${buildersLogAction.type} adm-span-2`} >{buildersLogAction.msg}</div>
-                  )}
-
-                  <hr style={{ gridColumn: 'span 2', borderColor: 'rgba(255,255,255,0.1)', margin: '0.5rem 0' }} />
-
-                  <label className="admin-form-label">
-                    ID (자동)
-                    <input type="text" value={buildersLogForm.id} disabled />
-                  </label>
-                  <label className="admin-form-label">
-                    Chapter No (예: 01)
-                    <input type="text" required value={buildersLogForm.chapterNo} onChange={e => setBuildersLogForm(f => ({ ...f, chapterNo: e.target.value }))} />
-                  </label>
-                  <label className="admin-form-label adm-span-2" >
-                    Slug (URL 경로, 영문/하이픈)
-                    <input type="text" required value={buildersLogForm.slug} onChange={e => setBuildersLogForm(f => ({ ...f, slug: e.target.value }))} placeholder="my-awesome-update" />
-                  </label>
-                  <label className="admin-form-label adm-span-2" >
-                    Title (메인 제목 - {buildersLogActiveTab.toUpperCase()})
-                    <input type="text" required value={buildersLogForm.title[buildersLogActiveTab] || ''} onChange={e => setBuildersLogForm(f => ({ ...f, title: { ...f.title, [buildersLogActiveTab]: e.target.value } }))} />
-                  </label>
-                  <label className="admin-form-label adm-span-2" >
-                    Subtitle (부제목/요약 - {buildersLogActiveTab.toUpperCase()})
-                    <input type="text" value={buildersLogForm.subtitle[buildersLogActiveTab] || ''} onChange={e => setBuildersLogForm(f => ({ ...f, subtitle: { ...f.subtitle, [buildersLogActiveTab]: e.target.value } }))} />
-                  </label>
-                  <label className="admin-form-label adm-span-2" >
-                    Description (요약 및 SEO 설명 - {buildersLogActiveTab.toUpperCase()})
-                    <textarea rows={2} value={buildersLogForm.description[buildersLogActiveTab] || ''} onChange={e => setBuildersLogForm(f => ({ ...f, description: { ...f.description, [buildersLogActiveTab]: e.target.value } }))} placeholder="검색 엔진 및 리스트 카드에서 노출될 요약 정보입니다." />
-                  </label>
-                  <label className="admin-form-label">
-                    Date (YYYY-MM-DD)
-                    <input type="date" required value={buildersLogForm.date} onChange={e => setBuildersLogForm(f => ({ ...f, date: e.target.value }))} />
-                  </label>
-                  <label className="admin-form-label">
-                    Accent (design_system §1-3 브랜드 4색)
-                    {/* 자유 hex 입력이 비브랜드 색 8종을 14개 아티클에 흩뿌린 원인이었다(P0-3b).
-                        §9-10은 카테고리·강조색을 브랜드 4색으로 제한한다 — 입력에서 막는다. */}
-                    <select value={buildersLogForm.accent} onChange={e => setBuildersLogForm(f => ({ ...f, accent: e.target.value }))}>
-                      <option value="var(--color-indigo)">Indigo — 브랜드·디자인·제품 아이덴티티</option>
-                      <option value="var(--color-cyan)">Cyan — 테크 시그널(API·보안·백엔드)</option>
-                      <option value="var(--color-gold)">Gold — 플랫폼 기반·운영</option>
-                      <option value="var(--prism-rose)">Silver — 중립</option>
-                    </select>
-                  </label>
-                  <label className="admin-form-label adm-span-2" >
-                    Tags (콤마 분리)
-                    <input type="text" value={buildersLogForm.tags} onChange={e => setBuildersLogForm(f => ({ ...f, tags: e.target.value }))} placeholder="Design, Architecture, Vercel" />
-                  </label>
-                  <label className="admin-form-label adm-span-2" >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <span>관련 커밋 (JSON 배열 - 옵션)</span>
-                      <button type="button" onClick={handleFetchRecentCommits} className="admin-btn-secondary btn-secondary" style={{ padding: '4px 8px', fontSize: '0.8rem', height: 'auto' }}>
-                        최근 커밋 10개 불러오기 <Icon name="download" />
-                      </button>
-                    </div>
-                    <textarea rows={3} value={buildersLogForm.commits} onChange={e => setBuildersLogForm(f => ({ ...f, commits: e.target.value }))} placeholder='[{"message": "feat: init", "url": "https..."}]' />
-                  </label>
-                </div>
-                <div className="admin-modal-footer">
-                  <button type="button" className="admin-btn-secondary btn-secondary" onClick={() => setBuildersLogModal(null)}>취소</button>
-                  <button type="submit" className="admin-btn-primary btn-primary" disabled={buildersLogAction?.type === 'loading'}>
-                    {buildersLogAction?.type === 'loading' ? '배포 중...' : 'GitHub 커밋 및 배포'}
-                  </button>
                 </div>
               </form>
             </div>
@@ -1812,27 +1606,27 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </div>
               <form onSubmit={handleContentSubmit}>
                 <div className="admin-modal-body">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <div className="admin-modal-tabs" style={{ margin: 0, borderBottom: 'none' }}>
+                  <div className="adm-row-between">
+                    <div className="adm-tabs is-bare is-flush">
                       {['ko', 'en', 'ja'].map(lang => (
                         <button
                           key={lang}
                           type="button"
-                          className={`admin-modal-tab ${contentFormLocale === lang ? 'active' : ''}`}
+                          className={`adm-tab ${contentFormLocale === lang ? 'active' : ''}`}
                           onClick={() => setContentFormLocale(lang)}
                         >
                           {lang.toUpperCase()}
                         </button>
                       ))}
                     </div>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>* 다국어 입력 선택</span>
+                    <span style={{ fontSize: 'var(--afs-sm)', color: 'var(--text-muted)' }}>* 다국어 입력 선택</span>
                   </div>
 
-                  <div className="admin-modal-tabs">
-                    <button type="button" className={`admin-modal-tab ${contentModalTab === 'basic' ? 'active' : ''}`} onClick={() => setContentModalTab('basic')}><Icon name="calendar" /> 기본 정보</button>
-                    <button type="button" className={`admin-modal-tab ${contentModalTab === 'signal' ? 'active' : ''}`} onClick={() => setContentModalTab('signal')}><Icon name="news" /> IT Signal</button>
-                    <button type="button" className={`admin-modal-tab ${contentModalTab === 'prompt' ? 'active' : ''}`} onClick={() => setContentModalTab('prompt')}><Icon name="prompt" /> AI 프롬프트</button>
-                    <button type="button" className={`admin-modal-tab ${contentModalTab === 'jp' ? 'active' : ''}`} onClick={() => setContentModalTab('jp')}>일본어</button>
+                  <div className="adm-tabs">
+                    <button type="button" className={`adm-tab ${contentModalTab === 'basic' ? 'active' : ''}`} onClick={() => setContentModalTab('basic')}><Icon name="calendar" /> 기본 정보</button>
+                    <button type="button" className={`adm-tab ${contentModalTab === 'signal' ? 'active' : ''}`} onClick={() => setContentModalTab('signal')}><Icon name="news" /> IT Signal</button>
+                    <button type="button" className={`adm-tab ${contentModalTab === 'prompt' ? 'active' : ''}`} onClick={() => setContentModalTab('prompt')}><Icon name="prompt" /> AI 프롬프트</button>
+                    <button type="button" className={`adm-tab ${contentModalTab === 'jp' ? 'active' : ''}`} onClick={() => setContentModalTab('jp')}>일본어</button>
                   </div>
 
                   {contentModalTab === 'basic' && (

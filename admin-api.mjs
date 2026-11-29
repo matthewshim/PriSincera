@@ -1050,335 +1050,9 @@ router.get('/builderslog/meta', async (req, res) => {
   }
 });
 
-router.get('/builderslog/recent-commits', async (req, res) => {
-  try {
-    // Secret Manager 페이로드는 바이트 그대로 주입되므로 저장 시 딸려온 개행·공백이 값에 남는다.
-    // fetch 전송 계층은 헤더 값 앞뒤 공백을 정규화해주지만 그것에 기대지 않는다(전송 계층이
-    // 바뀌거나 이 값을 curl 등에 그대로 쓰면 Authorization 헤더가 깨진다).
-    const githubToken = process.env.GITHUB_TOKEN?.trim();
-    const { Octokit } = await import('@octokit/rest');
-    // Token is optional for public repos, but increases rate limit
-    const octokit = githubToken ? new Octokit({ auth: githubToken }) : new Octokit();
-    
-    const owner = 'matthewshim';
-    const repo = 'PriSincera';
-    const branch = 'main';
-
-    const response = await octokit.rest.repos.listCommits({
-      owner,
-      repo,
-      sha: branch,
-      per_page: 100
-    });
-
-    const commits = response.data.map(commit => {
-      const fullMsg = commit.commit.message.split('\n')[0]; // Get first line
-      const hash = commit.sha.substring(0, 7);
-      
-      // Try to parse conventional commit type
-      let type = 'chore';
-      let msg = fullMsg;
-      const match = fullMsg.match(/^([a-z]+)(\([^)]+\))?:\s*(.+)$/);
-      if (match) {
-        type = match[1];
-        msg = match[3];
-      }
-
-      return { type, hash, msg };
-    });
-
-    res.json({ commits });
-  } catch (err) {
-    console.error('[BuildersLog] Fetch commits error:', err);
-    res.status(500).json({ error: '최근 커밋을 불러오는데 실패했습니다.' });
-  }
-});
-
-router.get('/builderslog/content/:slug', async (req, res) => {
-  try {
-    const { slug } = req.params;
-    const lang = req.locale || 'ko';
-    const suffix = lang && lang !== 'ko' ? `_${lang}` : '';
-    const contentPath = path.join(__dirname, 'public', 'content', 'logs', `${slug}${suffix}.md`);
-    if (!fs.existsSync(contentPath)) return res.json({ content: '' });
-    const content = fs.readFileSync(contentPath, 'utf8');
-    res.json({ content });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: '본문 내용 조회 실패' });
-  }
-});
-
-/**
- * JSON 문자열 내의 유효하지 않은 백슬래시 이스케이프 시퀀스를 감지하여 이중 이스케이프 처리 (자가 치유)
- */
-function repairJSONBackslashes(str) {
-  let result = '';
-  let i = 0;
-  while (i < str.length) {
-    if (str[i] === '\\') {
-      const next = str[i + 1];
-      if (next === undefined) {
-        result += '\\\\';
-        i++;
-      } else if (next === '\\') {
-        result += '\\\\';
-        i += 2;
-      } else if (['"', '/', 'b', 'f', 'n', 'r', 't'].includes(next)) {
-        result += '\\' + next;
-        i += 2;
-      } else if (next === 'u') {
-        const hex = str.slice(i + 2, i + 6);
-        if (/^[0-9a-fA-F]{4}$/.test(hex)) {
-          result += '\\u' + hex;
-          i += 6;
-        } else {
-          result += '\\\\u';
-          i += 2;
-        }
-      } else {
-        result += '\\\\' + next;
-        i += 2;
-      }
-    } else {
-      result += str[i];
-      i++;
-    }
-  }
-  return result;
-}
-
-router.post('/builderslog/analyze', async (req, res) => {
-  try {
-    const { markdown } = req.body;
-    if (!process.env.GEMINI_API_KEY) {
-      // Graceful fallback
-      return res.json({
-        title: '',
-        subtitle: '',
-        slug: '',
-        tags: [],
-        refinedMarkdown: markdown,
-        _warning: 'GEMINI_API_KEY가 설정되지 않아 AI 윤문 및 메타데이터 자동 추출이 생략되었습니다.'
-      });
-    }
-
-
-    
-    // Fetch recent commits to let AI choose relevant ones
-    let recentCommitsText = "최근 커밋 내역 없음";
-    try {
-      const githubToken = process.env.GITHUB_TOKEN?.trim();
-      const { Octokit } = await import('@octokit/rest');
-      const octokit = githubToken ? new Octokit({ auth: githubToken }) : new Octokit();
-      const response = await octokit.rest.repos.listCommits({
-        owner: 'matthewshim', repo: 'PriSincera', sha: 'main', per_page: 100
-      });
-      const commitsList = response.data.map(c => {
-        const fullMsg = c.commit.message.split('\n')[0];
-        const hash = c.sha.substring(0, 7);
-        let type = 'chore';
-        let msg = fullMsg;
-        const match = fullMsg.match(/^([a-z]+)(\([^)]+\))?:\s*(.+)$/);
-        if (match) { type = match[1]; msg = match[3]; }
-        return { type, hash, msg };
-      });
-      recentCommitsText = JSON.stringify(commitsList, null, 2);
-    } catch (e) {
-      console.error('[BuildersLog] Failed to fetch commits for AI analysis:', e.message);
-    }
-
-    const prompt = `
-너는 PriSincera의 수석 테크니컬 라이터야. 전달된 초안 마크다운 문서를 분석해서 다음 작업을 수행해:
-1. 이 아티클에 가장 어울리는 Title, Subtitle, 영문 Slug(소문자와 하이픈만), Tags(최대 4개)를 추출해.
-2. 이 아티클을 150~200자 내외로 명확하게 요약한 SEO용 한국어 설명문(description)을 작성해.
-3. 아래 제공된 [최근 커밋 리스트]를 분석하여, 이 아티클의 내용과 실제로 관련된 커밋들만 선별(최대 5개)하여 JSON 배열로 반환해. 연관된 것이 없다면 빈 배열 []을 반환해.
-
-[작성 규범 — 반드시 지켜라]
-- **이모지를 쓰지 마라.** title·subtitle·description·tags·commits[].msg 어디에도 이모지를 넣지 마라. 제목 선두 글리프(예: "🚀 제목")도 금지다. 발행 아티클은 이모지를 쓰지 않는다(docs/builders-log/publishing_guide.md §6).
-- 초안 본문에 이모지가 있더라도 메타로 옮겨 적지 마라.
-- 화살표가 필요하면 딩뱃(➡️·➔)이 아니라 '→'(U+2192)를 써라.
-
-반드시 아래 JSON 형식으로만 응답해 (Markdown code block 표시 없이 순수 JSON 문자열만 출력):
-{
-  "title": "추출한 제목",
-  "subtitle": "추출한 부제목",
-  "slug": "extracted-english-slug",
-  "description": "추출한 SEO용 설명문",
-  "tags": ["Tag1", "Tag2"],
-  "commits": [
-    { "type": "feat", "hash": "abc1234", "msg": "커밋 메시지" }
-  ]
-}
-
-[원본 초안]
-${markdown}
-
-[최근 커밋 리스트]
-${recentCommitsText}
-`;
-
-    const { GoogleGenerativeAI } = await import('@google/generative-ai');
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const modelsToTry = ['gemini-flash-latest', 'gemini-2.5-flash'];
-    let resultText = null;
-    let errors = [];
-
-    for (const modelName of modelsToTry) {
-      try {
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          generationConfig: { responseMimeType: "application/json" }
-        });
-        const response = await model.generateContent(prompt);
-        resultText = response.response.text();
-        if (resultText) break; // Success!
-      } catch (err) {
-        console.warn(`[BuildersLog] Model ${modelName} failed:`, err.message);
-        errors.push(`[${modelName}]: ${err.message}`);
-      }
-    }
-
-    if (!resultText) {
-      console.error(`[BuildersLog] 모든 AI 모델 호출 실패.\n${errors.join('\n')}`);
-      return res.json({
-        title: '',
-        subtitle: '',
-        slug: '',
-        tags: [],
-        refinedMarkdown: markdown,
-        _warning: 'AI API 호출에 실패했습니다 (할당량 부족 또는 API 키 문제). 초안이 그대로 반환되었습니다. 제목과 메타데이터를 수동으로 입력해주세요.'
-      });
-    }
-
-    // Strip markdown formatting if Gemini hallucinated it
-    resultText = resultText.replace(/^```(json)?\n?/i, '').replace(/```$/i, '').trim();
-
-    try {
-      const parsed = JSON.parse(resultText);
-      // 원본 본문은 AI 윤문 없이 그대로 유지하여 품질 저하 및 코드 훼손을 원천 차단
-      parsed.refinedMarkdown = markdown;
-      res.json(parsed);
-    } catch (parseError) {
-      console.warn('[BuildersLog] AI JSON Parse failed, initiating self-healing recovery...');
-      try {
-        // Automatically escape invalid backslashes (like in Windows paths d:\... or markdown escapes \*,\#)
-        const recoveredText = repairJSONBackslashes(resultText);
-        const parsed = JSON.parse(recoveredText);
-        parsed.refinedMarkdown = markdown;
-        console.log('[BuildersLog] AI JSON Parse successfully recovered and parsed via self-healing!');
-        res.json(parsed);
-      } catch (recoveryError) {
-        console.error('[BuildersLog] AI JSON Parse recovery also failed:', recoveryError.message);
-        console.error('[BuildersLog] Raw result text:', resultText);
-        throw new Error(`JSON 파싱 오류: ${parseError.message}`);
-      }
-    }
-  } catch (err) {
-    console.error('[BuildersLog] AI Analyze error:', err.message);
-    res.status(500).json({ error: `서버 에러가 발생했습니다: ${err.message}` });
-  }
-});
-
-router.post('/builderslog/publish', async (req, res) => {
-  try {
-    const { metaArray, currentSlug, markdown, skipAiReview, locale } = req.body;
-    let finalMarkdown = markdown;
-
-    // 1. AI 윤문 및 문맥 필터링을 생략하고 원본 마크다운 품질 그대로 유지하여 발행 (불필요한 인젝션 제거)
-
-    // 2. 정규식 기반 시크릿 스캐너 — docs/save와 동일한 패턴 집합을 공유한다(§DOC_SECRET_PATTERNS).
-    //    두 경로 모두 public 저장소 main에 직접 커밋하므로 탐지 강도가 갈리면 안 된다.
-    for (const pattern of DOC_SECRET_PATTERNS) {
-      if (pattern.test(finalMarkdown)) {
-        return res.status(400).json({ error: '보안 위반: 민감 정보(Secret) 패턴이 발견되어 퍼블리싱이 차단되었습니다.' });
-      }
-    }
-
-    // 3. 이모지 게이트 — 발행물에 이모지를 쓰지 않는다(publishing_guide §6).
-    //    빌드(ci/design-check.mjs articleEmojiGate)가 어차피 막지만, 거기서 막히면
-    //    이미 main에 커밋된 뒤라 배포가 깨진 상태로 발견된다. 커밋 전에 되돌린다.
-    //    화살표(→, U+2192)는 타이포그래피이므로 대상이 아니다.
-    const found = [
-      ...new Set([
-        ...(finalMarkdown.match(ARTICLE_EMOJI) || []),
-        ...(JSON.stringify(metaArray || '').match(ARTICLE_EMOJI) || []),
-      ]),
-    ];
-    if (found.length) {
-      return res.status(400).json({
-        error: `규범 위반: 발행 아티클에 이모지를 쓰지 않습니다 — ${found.join(' ')} (${found.length}종). `
-          + '본문과 메타(제목·부제·요약·태그·커밋 메시지)에서 제거한 뒤 다시 발행하십시오. '
-          + '의미를 지닌 글리프는 텍스트로 승계합니다(예: (🔴 Critical) → (Critical)). '
-          + '규범: docs/builders-log/publishing_guide.md §6',
-      });
-    }
-
-    const suffix = locale && locale !== 'ko' ? `_${locale}` : '';
-
-    // 4. GitHub API를 통한 커밋 푸시
-    const githubToken = process.env.GITHUB_TOKEN?.trim();
-    if (!githubToken) {
-      // 로컬 테스트용: 직접 파일 쓰기
-      const metaPath = path.join(__dirname, 'src', 'data', 'buildersLogMeta.json');
-      fs.writeFileSync(metaPath, JSON.stringify(metaArray, null, 2));
-      const contentDir = path.join(__dirname, 'public', 'content', 'logs');
-      if (!fs.existsSync(contentDir)) fs.mkdirSync(contentDir, { recursive: true });
-      const contentPath = path.join(contentDir, `${currentSlug}${suffix}.md`);
-      fs.writeFileSync(contentPath, finalMarkdown);
-      return res.json({ success: true, message: '로컬 환경에 성공적으로 저장되었습니다 (GITHUB_TOKEN 없음).' });
-    }
-
-    const { Octokit } = await import('@octokit/rest');
-    const octokit = new Octokit({ auth: githubToken });
-    const owner = 'matthewshim';
-    const repo = 'PriSincera';
-    const branch = 'main';
-
-    const ref = await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
-    const commitSha = ref.data.object.sha;
-    const commit = await octokit.rest.git.getCommit({ owner, repo, commit_sha: commitSha });
-    const treeSha = commit.data.tree.sha;
-
-    const metaBlob = await octokit.rest.git.createBlob({
-      owner, repo, content: JSON.stringify(metaArray, null, 2), encoding: 'utf-8'
-    });
-    const markdownBlob = await octokit.rest.git.createBlob({
-      owner, repo, content: finalMarkdown, encoding: 'utf-8'
-    });
-
-    const newTree = await octokit.rest.git.createTree({
-      owner, repo, base_tree: treeSha,
-      tree: [
-        { path: 'src/data/buildersLogMeta.json', mode: '100644', type: 'blob', sha: metaBlob.data.sha },
-        { path: `public/content/logs/${currentSlug}${suffix}.md`, mode: '100644', type: 'blob', sha: markdownBlob.data.sha }
-      ]
-    });
-
-    const newCommit = await octokit.rest.git.createCommit({
-      owner, repo, message: `feat(builders-log): publish ${currentSlug}${suffix} via Admin`,
-      tree: newTree.data.sha, parents: [commitSha]
-    });
-
-    await octokit.rest.git.updateRef({
-      owner, repo, ref: `heads/${branch}`, sha: newCommit.data.sha
-    });
-
-    res.json({ success: true, message: 'GitHub main 브랜치에 성공적으로 커밋되었습니다.' });
-  } catch (err) {
-    console.error('[BuildersLog] Final Publish error:', err);
-    res.status(500).json({ error: `아티클 저장 중 서버 에러가 발생했습니다: ${err.message}` });
-  }
-});
-
 // ─── 서비스 문서 인라인 수정 (GitHub 커밋 = 버전 이력) ──────────────────
 // 저장 = docs/**.md 1파일을 GitHub main에 커밋. 매 수정이 곧 커밋 1건이라
 // 별도 히스토리 저장소 없이 listCommits({path})로 콘텐츠별 이력을 제공한다.
-
-/* 발행 아티클 이모지 게이트의 문자 집합 — ci/design-check.mjs의 articleEmojiGate와
-   동일하게 유지한다. 화살표 블록(U+2190–21FF)은 포함하지 않는다: 본문의 `→`는 이모지가
-   아니라 타이포그래피다. 규범: docs/builders-log/publishing_guide.md §6 */
-const ARTICLE_EMOJI = /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/gu;
 
 /* 내부 문서(docs/)용 — 발행물보다 좁다. 명세표가 판정 기호로 쓰는 단색 조판 기호
    (`★ ❖ ✦ ✓ ✗ ☐ ☑`)와 화살표는 통과시키고 컬러 이모지만 막는다.
@@ -1504,7 +1178,12 @@ router.get('/docs/history', async (req, res) => {
   }
 });
 
-router.post('/builderslog/translate', async (req, res) => {
+/* 범용 AI 완역 — 한국어 원문을 en·ja로 옮긴다.
+   2026-11-27에 `/builderslog/translate`에서 이름을 바꿨다: 아티클 퍼블리싱을 걷어낼 때
+   이 엔드포인트가 Builder's Log 전용으로 보여 함께 지워질 뻔했는데, 실제 소비자는
+   **PaceNote 미션 풀**의 다국어 입력(`handlePoolAiTranslate`)이다. 이름이 소비자를
+   가리키지 않으면 다음 정리에서 또 같은 함정에 걸린다. */
+router.post('/ai/translate', async (req, res) => {
   try {
     const { title, subtitle, description, markdown } = req.body;
     if (!process.env.GEMINI_API_KEY) {
@@ -1587,25 +1266,92 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
   }
 });
 
-router.get('/builderslog/stats', async (req, res) => {
+/* 섹션별 조회수 집계 읽기 — server.mjs 의 VIEW_COLLECTIONS 와 짝이다.
+   새 섹션을 거기에 추가하면 여기 라우트도 한 줄 추가한다. */
+async function readViewStats(collection, res, label) {
   try {
     const { db } = await import('./pipeline/src/lib/firestore.mjs');
-    const snapshot = await db.collection('builderslog_stats').get();
+    const snapshot = await db.collection(collection).get();
     const stats = {};
     const kstDate = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
     snapshot.forEach(doc => {
       const data = doc.data();
+      /* 구 데이터는 "dailyViews.<날짜>" 라는 평면 필드로 쌓였다(위 결함).
+         전환기 동안 둘 다 읽어 오늘 숫자가 0 으로 보이는 회귀를 막는다. */
+      const nested = data.dailyViews && data.dailyViews[kstDate];
+      const flat = data['dailyViews.' + kstDate];
       stats[doc.id] = {
         total: data.totalViews || data.views || 0,
-        daily: data.dailyViews ? (data.dailyViews[kstDate] || 0) : 0
+        daily: nested || flat || 0
       };
     });
     res.json(stats);
   } catch (err) {
-    console.error('[Admin API] BuildersLog stats fetch error:', err);
-    res.status(500).json({ error: 'Failed to fetch BuildersLog stats' });
+    console.error(`[Admin API] ${label} stats fetch error:`, err);
+    res.status(500).json({ error: `Failed to fetch ${label} stats` });
+  }
+}
+
+/* ── 배치 잡 실행 이력 (G2) ───────────────────────────────────────────────
+   잡 7종의 성공·실패가 각자 stdout 으로 흩어져 있어 "오늘 다 돌았나"에 답할 수
+   없었다. pipeline/src/lib/job-run.mjs 가 (잡, KST날짜) 한 칸씩 적고, 여기서 읽는다.
+   **기록이 없는 잡은 숨기지 않고 'none' 으로 돌려준다** — 안 도는 잡이 화면에서
+   보여야 은퇴시킬지 판단할 수 있다(예: monitor 는 레거시 Buttondown 전용이다). */
+const KNOWN_JOBS = [
+  { job: 'collector', label: '수집' },
+  { job: 'tech-composer', label: '테크 트랙' },
+  { job: 'study-composer', label: '학습 생성' },
+  { job: 'pacenote-composer', label: '페이스노트' },
+  { job: 'composer', label: '다이제스트 발송' },
+  { job: 'waymark-nudge', label: 'Waymark 넛지' },
+  { job: 'monitor', label: '모니터' },
+];
+
+router.get('/jobs/runs', async (req, res) => {
+  const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 60);
+  const kst = (d) => new Date(d.getTime() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const today = new Date();
+  const dates = Array.from({ length: days }, (_, i) =>
+    kst(new Date(today.getTime() - (days - 1 - i) * 86400000)));
+
+  try {
+    const { db } = await import('./pipeline/src/lib/firestore.mjs');
+    const snap = await db.collection('job_runs').where('date', '>=', dates[0]).get();
+    const byKey = {};
+    snap.forEach((doc) => { const d = doc.data(); byKey[`${d.job}__${d.date}`] = d; });
+
+    res.json({
+      days: dates,
+      jobs: KNOWN_JOBS.map(({ job, label }) => {
+        const cells = dates.map((date) => {
+          const r = byKey[`${job}__${date}`];
+          if (!r) return { date, status: 'none' };
+          return {
+            date,
+            status: r.status || 'none',
+            runs: r.runs || 0,
+            failures: r.failures || 0,
+            error: r.error || null,
+          };
+        });
+        const last = [...cells].reverse().find((c) => c.status !== 'none') || null;
+        return { job, label, cells, last, everRan: Boolean(last) };
+      }),
+    });
+  } catch (err) {
+    console.error('[Admin API] job runs fetch error:', err);
+    /* 조회 실패와 '기록 없음'은 다르다 — 화면이 둘을 구별할 수 있게 플래그를 준다. */
+    res.status(200).json({
+      days: dates, unavailable: true, error: err.message,
+      jobs: KNOWN_JOBS.map(({ job, label }) => ({
+        job, label, cells: dates.map((date) => ({ date, status: 'none' })), last: null, everRan: false,
+      })),
+    });
   }
 });
+
+router.get('/builderslog/stats', (req, res) => readViewStats('builderslog_stats', res, 'BuildersLog'));
+router.get('/plannersview/stats', (req, res) => readViewStats('plannersview_stats', res, 'PlannersView'));
 
 // ─── Waymark 초대제 베타 승인 관리 ───
 function wmInviteHtml(locale) {

@@ -41,14 +41,14 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--afs-sm);
   outline: none;
 }
 .svc-docs-search:focus { border-color: color-mix(in srgb, var(--color-indigo) 40%, transparent); }
 
 .svc-docs-group { display: flex; flex-direction: column; gap: var(--space-xs); }
 .svc-docs-group-title {
-  font-size: 0.72rem;
+  font-size: var(--afs-xs);
   font-weight: 600;
   letter-spacing: var(--tracking-wide);
   color: var(--text-muted);
@@ -63,7 +63,7 @@
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--afs-sm);
   line-height: var(--leading-snug);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
@@ -79,11 +79,11 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: var(--afs-sm);
   cursor: pointer;
 }
 .svc-role-tab.active { border-color: color-mix(in srgb, var(--color-gold) 40%, transparent); background: color-mix(in srgb, var(--color-gold) 10%, transparent); color: var(--color-gold); }
-.svc-docs-empty { color: var(--text-muted); font-size: 0.85rem; padding: var(--space-12); font-style: italic; }
+.svc-docs-empty { color: var(--text-muted); font-size: var(--afs-sm); padding: var(--space-12); font-style: italic; }
 
 /* ── 우측 뷰 ── */
 .svc-docs-view {
@@ -102,9 +102,9 @@
   margin-bottom: var(--space-md);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
-.svc-docs-path { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); }
+.svc-docs-path { font-family: var(--font-mono); font-size: var(--afs-sm); color: var(--text-muted); }
 .svc-badge {
-  font-size: 0.7rem; font-weight: 600; padding: 2px var(--space-sm); border-radius: var(--radius-pill);
+  font-size: var(--afs-xs); font-weight: 600; padding: 2px var(--space-sm); border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-indigo) 14%, transparent); color: var(--color-indigo);
 }
 .svc-badge.muted { background: color-mix(in srgb, var(--text-muted) 12%, transparent); color: var(--text-muted); font-weight: 500; }
@@ -112,12 +112,12 @@
 .svc-badge.status-archived { background: color-mix(in srgb, var(--text-muted) 12%, transparent); color: var(--text-muted); }
 
 /* ── 마크다운 본문 ── */
-.svc-markdown { color: var(--text-secondary); font-size: 0.92rem; line-height: var(--leading-loose);}
+.svc-markdown { color: var(--text-secondary); font-size: var(--afs-sm); line-height: var(--leading-loose);}
 .svc-markdown h1, .svc-markdown h2, .svc-markdown h3, .svc-markdown h4 { color: var(--text-primary); font-weight: 600; line-height: var(--leading-snug); margin: 1.6em 0 0.6em; }
-.svc-markdown h1 { font-size: 1.6rem; }
-.svc-markdown h2 { font-size: 1.3rem; padding-bottom: 0.3em; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
-.svc-markdown h3 { font-size: 1.1rem; }
-.svc-markdown h4 { font-size: 1rem; color: var(--text-secondary); }
+.svc-markdown h1 { font-size: var(--afs-num); }
+.svc-markdown h2 { font-size: var(--afs-lg); padding-bottom: 0.3em; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.svc-markdown h3 { font-size: var(--afs-lg); }
+.svc-markdown h4 { font-size: var(--afs-md); color: var(--text-secondary); }
 .svc-markdown p { margin: 0.8em 0; }
 .svc-markdown a { color: var(--color-cyan); text-decoration: none; }
 .svc-markdown a:hover { text-decoration: underline; }
@@ -139,8 +139,8 @@
   background: var(--svc-code-bg); border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-md); padding: var(--space-md); overflow-x: auto; margin: 1em 0;
 }
-.svc-markdown pre code { background: transparent; padding: 0; color: inherit; font-size: 0.82rem; line-height: var(--leading-relaxed); }
-.svc-markdown table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 0.86rem; display: block; overflow-x: auto; }
+.svc-markdown pre code { background: transparent; padding: 0; color: inherit; font-size: var(--afs-sm); line-height: var(--leading-relaxed); }
+.svc-markdown table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: var(--afs-sm); display: block; overflow-x: auto; }
 .svc-markdown th, .svc-markdown td { border: 1px solid rgba(255, 255, 255, 0.1); padding: var(--space-sm) var(--space-12); text-align: left; }
 .svc-markdown th { background: rgba(255, 255, 255, 0.04); color: var(--text-primary); font-weight: 600; }
 .svc-markdown hr { border: none; border-top: 1px solid rgba(255, 255, 255, 0.08); margin: 1.8em 0; }
@@ -153,7 +153,7 @@
   border: 1px solid color-mix(in srgb, var(--color-indigo) 35%, transparent);
   background: color-mix(in srgb, var(--color-indigo) 10%, transparent);
   color: var(--color-indigo);
-  font-size: 0.8rem;
+  font-size: var(--afs-sm);
   font-weight: 500;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -163,7 +163,7 @@
   margin-bottom: var(--space-md);
   padding: var(--space-12) var(--space-md);
   border-radius: var(--radius-md);
-  font-size: 0.85rem;
+  font-size: var(--afs-sm);
   line-height: var(--leading-normal);
 }
 .svc-savemsg.ok { background: color-mix(in srgb, var(--color-success) 10%, transparent); border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent); color: var(--color-success); }
@@ -180,7 +180,7 @@
   background: var(--svc-code-bg);
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 0.84rem;
+  font-size: var(--afs-sm);
   line-height: var(--leading-relaxed);
   outline: none;
   box-sizing: border-box;
@@ -196,14 +196,14 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-secondary);
-  font-size: 0.83rem;
+  font-size: var(--afs-sm);
   outline: none;
 }
 .svc-editor-summary:focus { border-color: color-mix(in srgb, var(--color-indigo) 40%, transparent); }
 .svc-btn {
   padding: var(--btn-pad-sm);
   min-height: var(--btn-h-sm);
-  font-size: 0.83rem;
+  font-size: var(--afs-sm);
   font-weight: 500;
   border: 1px solid transparent;
   transition: opacity 0.15s, background 0.15s;
@@ -213,7 +213,7 @@
 .svc-btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-indigo) 28%, transparent); }
 .svc-btn.ghost { background: transparent; border-color: rgba(255, 255, 255, 0.14); color: var(--text-muted); }
 .svc-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); }
-.svc-editor-hint { margin: 0; font-size: 0.76rem; color: var(--text-muted); }
+.svc-editor-hint { margin: 0; font-size: var(--afs-sm); color: var(--text-muted); }
 
 /* ── 수정 이력 패널 ── */
 .svc-history {
@@ -225,7 +225,7 @@
   background: none;
   border: none;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--afs-sm);
   font-weight: 600;
   cursor: pointer;
   padding: var(--space-xs) 0;
@@ -234,9 +234,9 @@
   gap: var(--space-sm);
 }
 .svc-history-head:hover { color: var(--text-primary); }
-.svc-history-caret { color: var(--text-muted); font-size: 0.78rem; }
+.svc-history-caret { color: var(--text-muted); font-size: var(--afs-sm); }
 .svc-history-body { margin-top: var(--space-12); display: flex; flex-direction: column; gap: var(--space-xs); }
-.svc-history-empty { color: var(--text-muted); font-size: 0.82rem; font-style: italic; padding: var(--space-sm) var(--space-xs); }
+.svc-history-empty { color: var(--text-muted); font-size: var(--afs-sm); font-style: italic; padding: var(--space-sm) var(--space-xs); }
 .svc-history-row {
   display: grid;
   grid-template-columns: 150px 180px 1fr auto;
@@ -244,13 +244,13 @@
   align-items: center;
   padding: var(--space-sm) var(--space-12);
   border-radius: var(--radius-sm);
-  font-size: 0.82rem;
+  font-size: var(--afs-sm);
 }
 .svc-history-row:hover { background: rgba(255, 255, 255, 0.03); }
 .svc-history-date { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .svc-history-editor { color: var(--color-indigo); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svc-history-summary { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.svc-history-diff { color: var(--color-cyan); text-decoration: none; font-size: 0.78rem; white-space: nowrap; }
+.svc-history-diff { color: var(--color-cyan); text-decoration: none; font-size: var(--afs-sm); white-space: nowrap; }
 .svc-history-diff:hover { text-decoration: underline; }
 
 /* ── 하단: .md 다운로드 ── */
@@ -268,7 +268,7 @@
   border: 1px solid color-mix(in srgb, var(--color-cyan) 30%, transparent);
   background: color-mix(in srgb, var(--color-cyan) 8%, transparent);
   color: var(--color-cyan);
-  font-size: 0.83rem;
+  font-size: var(--afs-sm);
   font-weight: 500;
   transition: background 0.15s, border-color 0.15s;
 }

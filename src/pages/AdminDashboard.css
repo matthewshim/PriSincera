@@ -32,6 +32,27 @@
   --admin-orange: #F59E0B;
   --admin-red: #EF4444;
   --admin-radius: var(--radius-md);
+
+  /* ── 어드민 타입 스케일 (--afs-*) · D-1 확정 2026-11-27 ──────────────────
+     어드민은 **밀도 높은 데이터 도구**라 공개 지면의 역할 스케일 11단(--fs-*)을
+     그대로 쓰면 테이블이 깨진다 — 이것이 design-check EXCLUDE가 든 유일한 사유였고,
+     그 해제 조건("어드민 전용 타입 스케일을 별도 토큰군으로 선언")을 여기서 이행한다.
+     공개 스케일과 **이름도 값도 독립**이다(D-2: 어드민은 독자 시각 체계).
+
+     실측 32종 71건 → 6단. 단계 간격 최소 2px — 1px 차이는 눈으로 구분되지 않으면서
+     값만 늘린다. 구 값 0.76/0.78/0.82/0.83/0.85rem 다섯이 0.09rem 폭에 몰려 있던 것이
+     정확히 그 증상이었다(감사 C1 스케일 인플레이션).
+
+     승계: 10~11.52 → xs · 12~14.72 → sm · 15~16 → md · 17.6~20.8 → lg
+           24~28 → num · 32~48 → xl
+     정본: docs/core/design_system.md §10 · 계획: docs/core/admin_redesign_plan.md §5 */
+  --afs-xs: 11px;    /* 캡션·메타·축 눈금·보조 라벨 */
+  --afs-sm: 13px;    /* 본문·표 셀 — 기본값(실측 최빈 33건) */
+  --afs-md: 15px;    /* 카드·섹션 헤더 */
+  --afs-lg: 19px;    /* 탭 페이지 제목(h1) */
+  --afs-num: 24px;   /* 지표 값 전용 — 숫자만 */
+  --afs-xl: 30px;    /* 예외 상한. 현재 사용처 없음 — 쓰기 전에 §10을 읽을 것 */
+
   /* 어드민 셸 폭 — 공개 지면의 --container(1200)와 의도적으로 다른 와이드 대시보드 규격.
      §3-3이 금지하는 대역[880,2000] px 리터럴을 쓰지 않도록 스코프 토큰으로 둔다. */
   --admin-container: 1400px;
@@ -65,13 +86,13 @@
 }
 
 .admin-login-logo {
-  font-size: 48px;
+  font-size: var(--afs-xl);
   margin-bottom: var(--space-sm);
 }
 
 .admin-login-card h1 {
   color: var(--admin-text);
-  font-size: 24px;
+  font-size: var(--afs-num);
   font-weight: 600;
   margin: 0 0 var(--space-xs);
   font-family: var(--font-display);
@@ -79,7 +100,7 @@
 
 .admin-login-sub {
   color: var(--admin-text-muted);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   margin-bottom: var(--space-xl);
 }
 
@@ -95,7 +116,7 @@
   border-radius: var(--radius-md);
   padding: var(--space-md) var(--space-md);
   color: var(--admin-text);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   outline: none;
   transition: border-color 0.2s;
 }
@@ -107,7 +128,7 @@
 
 .admin-login-card button {
   padding: var(--space-md);
-  font-size: 15px;
+  font-size: var(--afs-md);
   font-weight: 500;
   margin-top: var(--space-sm);
   border-radius: var(--radius-md);
@@ -119,7 +140,7 @@
   border-radius: var(--radius-sm);
   padding: var(--space-12) var(--space-md);
   color: var(--admin-red);
-  font-size: 13px;
+  font-size: var(--afs-sm);
 }
 
 /* ─── Layout ──────────────────────────────────── */
@@ -162,12 +183,12 @@
 }
 
 .admin-logo {
-  font-size: 24px;
+  font-size: var(--afs-num);
 }
 
 .admin-header h1 {
   display: inline-block;  /* §9-1 v5.18 — h1은 블록이라 풀폭 그라디언트의 중간 구간만 샘플한다 */
-  font-size: 18px;
+  font-size: var(--afs-lg);
   font-weight: 600;
   margin: 0;
   background: var(--gradient-brand);
@@ -218,7 +239,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--afs-sm);
   line-height: var(--leading-none);
   background: rgba(255, 255, 255, 0.06);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
@@ -243,7 +264,7 @@
 
 .admin-profile-email {
   color: var(--admin-text-dim);
-  font-size: 12.5px;
+  font-size: var(--afs-sm);
   font-weight: 500;
   line-height: var(--leading-none);
 }
@@ -253,7 +274,7 @@
   align-items: center;
   padding: 2px var(--space-sm);
   border-radius: var(--radius-pill);
-  font-size: 10px;
+  font-size: var(--afs-xs);
   font-weight: 600;
   letter-spacing: var(--tracking-wider);
   line-height: var(--leading-snug);
@@ -275,7 +296,7 @@
 .admin-logout-btn {
   padding: var(--btn-pad-xs);
   min-height: var(--btn-h-xs);
-  font-size: 13px;
+  font-size: var(--afs-sm);
 }
 
 .admin-logout-btn:hover {
@@ -311,7 +332,7 @@
   display: block;
   width: 100%;
   text-align: left;
-  font-size: 11px;
+  font-size: var(--afs-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-widest);
@@ -342,7 +363,7 @@
   color: var(--admin-text-dim);
   padding: var(--space-12) var(--space-12);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s, font-weight 0.2s, transform 0.2s;
@@ -375,7 +396,7 @@
 }
 
 .admin-section-header h2 {
-  font-size: 20px;
+  font-size: var(--afs-lg);
   font-weight: 600;
   margin: 0;
 }
@@ -389,38 +410,9 @@
   margin-bottom: var(--space-xl);
 }
 
-.stat-span-2 {
-  grid-column: span 2;
-}
-
-.pipeline-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: var(--space-12);
-}
-
-.pipeline-details {
-  display: flex;
-  gap: var(--space-lg);
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.detail-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--admin-text);
-}
-
-.detail-label {
-  font-size: 11px;
-  color: var(--admin-text-dim);
-}
+/* 구 대시보드의 파이프라인 카드 전용 규칙 5종(.stat-span-2·.pipeline-header·.pipeline-details·
+   .detail-item·.detail-value·.detail-label)은 Q1 자동화 섹션으로 대체되며 고아가 되어 삭제했다
+   (2026-11-27, admin_redesign_plan P2-3). */
 
 .admin-pipeline-badge {
   /* 2회 선언을 통합(2026-11-01). 파일 하단 2차 선언이 display·padding·radius·font-size를
@@ -428,7 +420,7 @@
   display: inline-block;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-lg);
-  font-size: 13px;
+  font-size: var(--afs-sm);
   font-weight: 600;
 }
 
@@ -461,7 +453,8 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--card-accent, var(--admin-accent));
+  /* 색이 배정되지 않은 카드는 무채 헤어라인 — 라벤더 액센트는 선택·활성 상태 전용(§10-2) */
+  background: var(--card-accent, var(--admin-border));
 }
 
 .admin-stat-card:hover {
@@ -481,12 +474,12 @@
 }
 
 .admin-stat-icon {
-  font-size: 28px;
+  font-size: var(--afs-num);
   margin-bottom: var(--space-12);
 }
 
 .admin-stat-value {
-  font-size: 32px;
+  font-size: var(--afs-xl);
   font-weight: 600;
   color: var(--card-accent, var(--admin-accent));
   line-height: var(--leading-none);
@@ -494,7 +487,7 @@
 }
 
 .admin-stat-label {
-  font-size: 13px;
+  font-size: var(--afs-sm);
   color: var(--admin-text-muted);
 }
 
@@ -515,7 +508,7 @@
 .admin-table th {
   text-align: left;
   padding: var(--space-md) var(--space-md);
-  font-size: 12px;
+  font-size: var(--afs-sm);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
@@ -526,7 +519,7 @@
 
 .admin-table td {
   padding: var(--space-md) var(--space-md);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   border-bottom: 1px solid var(--admin-border);
 }
 
@@ -540,7 +533,7 @@
 
 .admin-email-cell {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
+  font-size: var(--afs-sm);
 }
 
 .admin-subject-cell {
@@ -562,7 +555,7 @@
   display: inline-block;
   padding: var(--space-xs) var(--space-12);
   border-radius: var(--radius-lg);
-  font-size: 12px;
+  font-size: var(--afs-sm);
   font-weight: 600;
 }
 
@@ -581,14 +574,14 @@
 .admin-btn-primary {
   padding: var(--btn-pad-sm);
   min-height: var(--btn-h-sm);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   font-weight: 500;
 }
 
 .admin-btn-secondary {
   padding: var(--btn-pad-sm);
   min-height: var(--btn-h-sm);
-  font-size: 13px;
+  font-size: var(--afs-sm);
 }
 
 /* ─── Test Send ───────────────────────────────── */
@@ -603,7 +596,7 @@
 
 .admin-test-send h3 {
   margin: 0 0 var(--space-md);
-  font-size: 16px;
+  font-size: var(--afs-md);
 }
 
 .admin-test-send-form {
@@ -618,7 +611,7 @@
   border-radius: var(--radius-sm);
   padding: var(--space-12) var(--space-md);
   color: var(--admin-text);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   outline: none;
 }
 
@@ -630,7 +623,7 @@
   margin-top: var(--space-12);
   padding: var(--space-12) var(--space-md);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: var(--afs-sm);
 }
 
 .admin-send-status.success {
@@ -659,7 +652,7 @@
   border: 1px solid var(--admin-border);
   border-radius: var(--radius-lg);
   padding: var(--space-sm) var(--space-md);
-  font-size: 13px;
+  font-size: var(--afs-sm);
   color: var(--admin-text-dim);
   font-family: 'JetBrains Mono', monospace;
 }
@@ -693,7 +686,7 @@
   display: inline-block;
   background: rgba(192, 132, 252, 0.15);
   color: var(--admin-accent);
-  font-size: 10px;
+  font-size: var(--afs-xs);
   font-weight: 600;
   padding: 2px var(--space-sm);
   border-radius: var(--radius-md);
@@ -714,7 +707,7 @@
   border: 1px solid var(--admin-border);
   padding: var(--btn-pad-xs);
   min-height: var(--btn-h-xs);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
   color: var(--admin-text-dim);
   line-height: var(--leading-none);
@@ -739,7 +732,7 @@
   background: color-mix(in srgb, var(--admin-red) 15%, transparent);
   border-color: var(--admin-red);
   color: var(--admin-red);
-  font-size: 12px;
+  font-size: var(--afs-sm);
   font-weight: 500;
   padding: var(--space-xs) var(--space-12);
 }
@@ -749,7 +742,7 @@
 }
 
 .admin-action-btn.confirm-no {
-  font-size: 12px;
+  font-size: var(--afs-sm);
   padding: var(--space-xs) var(--space-12);
 }
 
@@ -799,7 +792,7 @@
 
 .admin-modal-header h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--afs-lg);
   font-weight: 600;
 }
 
@@ -807,7 +800,7 @@
   background: transparent;
   border: none;
   color: var(--admin-text-muted);
-  font-size: 18px;
+  font-size: var(--afs-lg);
   cursor: pointer;
   padding: var(--space-xs);
   transition: color 0.2s;
@@ -828,7 +821,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  font-size: 13px;
+  font-size: var(--afs-sm);
   font-weight: 600;
   color: var(--admin-text-muted);
 }
@@ -839,7 +832,7 @@
   border-radius: var(--radius-sm);
   padding: var(--space-12) var(--space-md);
   color: var(--admin-text);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   font-weight: 400;
   outline: none;
   transition: border-color 0.2s;
@@ -871,7 +864,7 @@
 }
 
 .admin-profile-avatar-lg {
-  font-size: 40px;
+  font-size: var(--afs-xl);
 }
 
 .admin-profile-detail {
@@ -882,7 +875,7 @@
 
 .admin-profile-email-lg {
   color: var(--admin-text);
-  font-size: 15px;
+  font-size: var(--afs-md);
   font-weight: 600;
   font-family: 'JetBrains Mono', monospace;
 }
@@ -890,7 +883,7 @@
 .admin-profile-meta {
   display: flex;
   gap: var(--space-md);
-  font-size: 12px;
+  font-size: var(--afs-sm);
   color: var(--admin-text-muted);
 }
 
@@ -902,7 +895,7 @@
   border-radius: var(--radius-sm);
   padding: var(--space-12) var(--space-md);
   color: var(--admin-text);
-  font-size: 14px;
+  font-size: var(--afs-sm);
   outline: none;
   cursor: pointer;
   transition: border-color 0.2s;
@@ -927,7 +920,6 @@
    `AdminDashboard.jsx`에서 **2회 이상 반복된** 단일 속성 인라인 스타일만 수렴한다.
    1회성 레이아웃 조정은 인라인으로 남긴다 — 단일 사용 클래스를 만들면
    "클래스가 선언만 있고 의미가 없는" 같은 안티패턴을 CSS 쪽으로 옮기는 것일 뿐이다. */
-.adm-span-2  { grid-column: span 2; }
 .adm-muted   { color: var(--admin-text-muted); }
 .adm-accent  { color: var(--admin-accent-soft); }
 .adm-mono    { font-family: var(--font-mono); }
@@ -946,9 +938,6 @@
 @media (max-width: 768px) {
   .admin-stat-grid {
     grid-template-columns: 1fr;
-  }
-  .stat-span-2 {
-    grid-column: span 1;
   }
   .admin-header-inner {
     padding: var(--space-12) var(--space-md);
@@ -971,7 +960,12 @@
 }
 
 /* ─── Modal Tabs ──────────────────────────────── */
-.admin-modal-tabs {
+/* 세그먼트 컨트롤 — 구 이름은 `.admin-modal-tab` 이었는데 **모달 전용이 아니다.**
+   배움 콘텐츠 탭의 서브탭(테크 트랙/수동 콘텐츠/수집 파이프라인)이 같은 모양을
+   인라인 8속성으로 다시 그리고 있었다. 이름이 쓰임을 좁게 말하면 재사용이 끊기고,
+   끊기면 그 자리에서 다시 그린다 — `/builderslog/translate` → `/ai/translate` 와 같은 교정.
+   (2026-11-29, admin_redesign_plan P2-2) */
+.adm-tabs {
   display: flex;
   gap: var(--space-sm);
   margin-bottom: var(--space-lg);
@@ -980,29 +974,208 @@
   overflow-x: auto;
 }
 
-.admin-modal-tab {
+.adm-tab {
   background: transparent;
   border: 1px solid var(--admin-border);
   border-radius: var(--radius-sm);
   color: var(--admin-text-dim);
   padding: var(--space-sm) var(--space-md);
-  font-size: 13px;
+  font-size: var(--afs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s, border-color 0.2s;
   white-space: nowrap;
 }
 
-.admin-modal-tab:hover {
+.adm-tab:hover {
   background: rgba(196, 181, 253, 0.05);
   color: var(--admin-text);
 }
 
-.admin-modal-tab.active {
+.adm-tab.active {
   background: rgba(192, 132, 252, 0.15);
   border-color: var(--admin-accent);
   color: var(--admin-text);
 }
 
+/* 변형 — 호출부가 인라인으로 덮어쓰던 레이아웃 차이를 클래스로 옮긴다 */
+.adm-tabs.is-bare { border-bottom: none; padding-bottom: 0; }
+.adm-tabs.is-split { justify-content: space-between; margin-bottom: var(--space-12); }
+.adm-tabs.is-flush { margin-bottom: 0; }
+
 /* ─── Haptic Pressed Scaling Override ─── */
 /* [P2-9] 햅틱 :active 중복 선언 제거 — index.css 전역 목록에 편입됨 */
+
+/* ── 통합 대시보드 (Q1~Q5) — admin_redesign_plan §3-3 ─────────────────────
+   지면 순서 = 매일 아침 묻는 순서다. 구 대시보드는 누적 집계 7장을 먼저 보여줬는데
+   그 숫자들은 "자동화가 돌았나 / 내가 처리할 게 있나"에 답하지 않았다.
+   규범: design_system §10 — 타입 --afs-* · 색은 상태에만 · 간격은 --space-* 격자만.
+   (초안은 6/7/10/13px 같은 격자 밖 값을 썼고 pattern-budget 이 즉시 잡았다.) */
+/* 어드민 공용 패널 표면. 구 이름은 `.adm-q`(대시보드 Q1~Q5 전용처럼 읽혔다)였다 —
+   그 이름 탓에 차트 컨테이너·트랙 상태 배너·풀 실행로그 콜아웃이 같은 표면을
+   **인라인으로 세 번 다시 그리고** 있었다. 세 번째 개명이다(.admin-modal-tab → .adm-tab,
+   /builderslog/translate → /ai/translate). 2026-11-29 */
+.adm-panel {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  padding: var(--space-12) var(--space-md);
+  margin-bottom: var(--space-12);
+}
+.adm-panel-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--space-12); flex-wrap: wrap; margin-bottom: var(--space-sm);
+}
+.adm-panel-head h3 { margin: 0; font-size: var(--afs-md); font-weight: 600; color: var(--admin-text); }
+.adm-panel-aside { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+
+/* 변형 */
+.adm-panel.is-row {
+  display: flex; flex-wrap: wrap; gap: var(--space-md);
+  align-items: center; justify-content: space-between;
+}
+.adm-panel.is-callout { border-left: 3px solid var(--admin-accent); }
+.adm-panel.is-plain { background: var(--bg-surface); border-color: var(--glass-border); }
+.adm-panel-title { margin: 0 0 var(--space-lg); font-size: var(--afs-lg); color: var(--admin-accent-soft); }
+.adm-panel-meta {
+  display: flex; flex-wrap: wrap; gap: var(--space-lg);
+  align-items: center; font-size: var(--afs-sm);
+}
+.adm-panel-actions { display: flex; gap: var(--space-sm); }
+.adm-note {
+  margin: var(--space-sm) 0 0; font-size: var(--afs-xs);
+  color: var(--admin-text-muted); line-height: var(--leading-normal);
+}
+.adm-note strong { color: var(--admin-text); }
+
+
+/* 처리 대기 */
+.adm-queue { display: flex; flex-wrap: wrap; }
+.adm-queue-item {
+  flex: 1 1 170px; min-width: 0; display: flex; align-items: baseline;
+  gap: var(--space-sm); padding: var(--space-xs) var(--space-12) var(--space-xs) 0;
+  background: none; border: 0; font: inherit; text-align: left;
+}
+.adm-queue-n {
+  font-size: var(--afs-num); font-weight: 600;
+  letter-spacing: var(--tracking-tight); color: var(--admin-text);
+}
+.adm-queue-n.is-warn { color: var(--admin-orange); }
+.adm-queue-item span:last-child { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+
+.adm-sec-tag { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+
+/* 한도 미터 — 같은 램프 트랙(§10-3) */
+.adm-meter-row { padding: var(--space-sm) 0; }
+.adm-meter-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--space-sm); margin-bottom: var(--space-xs);
+  font-size: var(--afs-sm); color: var(--admin-text-dim); text-decoration: none;
+}
+.adm-meter-head em { font-style: normal; font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.adm-meter { height: 8px; border-radius: var(--radius-xs); background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.adm-meter-fill { height: 100%; border-radius: var(--radius-xs); background: var(--admin-accent); }
+
+.adm-ov-grid { display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: flex-start; }
+.adm-ov-grid > .adm-panel { flex: 999 1 420px; min-width: 0; margin-bottom: 0; }
+.adm-ov-grid > .adm-panel.is-side { flex: 1 1 250px; }
+
+/* 잡 실행 이력 그리드 (G2) — 셀은 크기가 아니라 **상태**다. 시퀀셜 램프를 쓰지
+   않고 상태색을 쓰는 이유(design_system §10-3). 색 단독 금지라 행 끝에 단어가 선다. */
+.adm-grid { display: flex; flex-direction: column; gap: var(--space-xs); }
+.adm-grid-row { display: flex; align-items: center; gap: var(--space-sm); }
+.adm-grid-name {
+  flex: 0 0 104px; font-size: var(--afs-xs); color: var(--admin-text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.adm-cells { display: flex; gap: var(--space-xs); flex: 0 0 auto; }
+/* 사각이다 — 가장 작은 라운드 토큰(--radius-xs 4px)은 11px 셀에서 36%가 되어
+   칸이 아니라 점으로 읽힌다. 밀집 상태 그리드는 사각이 표준이고, --space-xs 간격이 칸을 가른다.
+   inline 요소라 display 를 주지 않으면 width/height 가 먹지 않는다(범례의 <i>). */
+.adm-cell {
+  display: inline-block; width: 11px; height: 11px; border-radius: 0;
+  background: var(--admin-text-muted); opacity: 0.18; flex: 0 0 auto;
+}
+.adm-cell.is-success { background: var(--admin-green); opacity: 1; }
+.adm-cell.is-failed { background: var(--admin-red); opacity: 1; }
+.adm-cell.is-running { background: var(--admin-orange); opacity: 1; }
+.adm-grid-state {
+  flex: 1 1 auto; min-width: 0; font-size: var(--afs-xs);
+  color: var(--admin-text-muted); text-align: right; white-space: nowrap;
+}
+.adm-grid-state.is-bad { color: var(--admin-red); }
+.adm-grid-axis {
+  display: flex; justify-content: space-between; max-width: 210px;
+  margin: var(--space-xs) 0 0 112px; font-size: var(--afs-xs); color: var(--admin-text-muted);
+}
+.adm-legend { display: flex; align-items: center; gap: var(--space-12); font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.adm-legend span { display: inline-flex; align-items: center; gap: var(--space-xs); }
+
+/* ── 트랙 피드 검수 모달 (2026-11-29) ─────────────────────────────────────
+   이 모달은 `.admin-modal-overlay` 클래스를 달아놓고도 그 클래스가 이미 주는
+   position/inset/background/display/zIndex 를 **인라인으로 전부 다시 선언**하고
+   있었고, 다이얼로그에는 클래스가 아예 없어 생hex(#1a1730)로 표면을 칠했다.
+   인라인은 design-check 의 사각지대라 그 생hex 도 게이트를 통과했다.
+   → 기존 모달 시스템을 쓰고, **카드 검수 목록만** 새로 뽑는다(두 트랙 x N카드로
+      실제 반복되는 유일한 덩어리다). admin_redesign_plan P2-2 */
+.admin-modal.is-wide { max-width: 820px; max-height: 86vh; overflow-y: auto; }
+
+.adm-track-group { margin-bottom: var(--space-lg); }
+.adm-track-group h4 {
+  margin: 0 0 var(--space-sm);
+  color: var(--admin-accent-soft);
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: var(--space-xs);
+}
+.adm-card { padding: var(--space-sm) 0; border-bottom: 1px dashed var(--admin-border); }
+.adm-card-meta { font-size: var(--afs-sm); color: var(--admin-accent); }
+.adm-card-title { font-weight: 600; }
+.adm-card-summary { font-size: var(--afs-sm); color: var(--admin-text-muted); margin: 0 0 var(--space-xs); }
+.adm-card-task { font-size: var(--afs-sm); color: var(--admin-text-dim); }
+.adm-card-task ol { margin: var(--space-xs) 0 0; padding-left: var(--space-md); }
+.adm-card-link {
+  display: inline-block; margin-top: var(--space-sm);
+  font-size: var(--afs-sm); color: var(--admin-blue); text-decoration: none;
+}
+.adm-learn {
+  font-size: var(--afs-sm);
+  background: var(--admin-accent-glow);
+  border-left: 3px solid var(--admin-accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: var(--space-sm); margin: var(--space-xs) 0;
+}
+.adm-learn-head {
+  font-weight: 600; font-size: var(--afs-xs);
+  color: var(--admin-accent); margin-bottom: var(--space-xs);
+}
+.adm-learn-body { color: var(--admin-text-dim); line-height: var(--leading-relaxed); }
+.adm-learn ul { margin: var(--space-xs) 0 0; padding-left: var(--space-md); color: var(--admin-text-muted); }
+
+/* 잔여 인라인 흡수 (2026-11-29) — 여백·폼 요소의 1회성 생값을 토큰 클래스로 */
+.adm-lead { color: var(--admin-text-muted); margin-bottom: var(--space-lg); }
+.adm-callout-title {
+  font-size: var(--afs-md); margin: 0 0 var(--space-sm);
+  color: var(--admin-accent); display: flex; align-items: center; gap: var(--space-sm);
+}
+.adm-callout-line { font-size: var(--afs-sm); margin: 0 0 var(--space-xs); }
+.adm-callout-line.is-detail { color: var(--admin-text-muted); line-height: var(--leading-snug); }
+.adm-btn-compact { padding: var(--space-xs) var(--space-12); font-size: var(--afs-sm); border: none; }
+.adm-select { padding: var(--space-sm); border-radius: var(--radius-xs); margin-top: var(--space-xs); }
+.adm-check { width: auto; margin-left: var(--space-12); }
+.adm-row-between {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: var(--space-md);
+}
+/* Google 로그인 버튼 — 배경·글자색은 제3자 브랜드 규정상 고정이다.
+   흰색은 **키워드**로 쓴다(생hex 가 아니라 raw-hex-css 지표에 잡히지 않고,
+   규정이 요구하는 값과도 정확히 일치한다). cursor 는 버튼 공통 골격이 이미 준다. */
+.adm-btn-google {
+  background: var(--admin-google-blue); width: 100%;
+  padding: var(--space-12); border-radius: var(--radius-sm);
+  color: white; border: none; font-weight: 600;
+}
+.adm-mb-12 { margin-bottom: var(--space-12); }
+
+/* 카테고리 칩 — 배경은 데이터가 정하고(런타임), 글자색은 고정이다.
+   임의의 밝은 배경 위에 얹히므로 근검정 고정이 맞다(색 대비를 데이터에 맡기지 않는다). */
+.admin-date-chip.is-tinted { color: var(--bg-void); }
