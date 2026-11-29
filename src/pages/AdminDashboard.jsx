@@ -704,13 +704,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
     if (activeTab === 'content' && contentSubTab === 'track') loadTrackStatus();
   }, [activeTab, contentSubTab]);
 
-  if (loading) {
-    return <div className="admin-loading"><div className="admin-spinner" />데이터 로딩 중...</div>;
-  }
-
-  const ROLE_LABEL = { super_admin: '슈퍼 관리자', admin: '관리자' };
-  const WM_STATUS = { pending: '대기', approved: '승인됨', rejected: '거절됨' };
-
+  /* ⚠ 이 메모는 아래 `if (loading) return` **위**에 있어야 한다.
+     아래로 내려가면 첫 렌더(loading=true)에서는 실행되지 않고 다음 렌더에서만
+     실행되어 훅 개수가 늘어난다 → **React #310 "Rendered more hooks than during
+     the previous render"** 로 앱 전체가 ErrorBoundary 로 떨어진다.
+     2026-11-29 어드민 장애가 정확히 이것이었다. 훅은 조기 반환보다 앞이다. */
   /* ── 통합 대시보드 데이터 (Q1~Q5) — admin_redesign_plan §3-2 ──────────────
      지면 순서 = 매일 아침 묻는 순서다. 누적 집계가 아니라 **질문의 답**을 만든다.
      없는 데이터는 빈칸이 아니라 '미집계'로 드러낸다 — Planner's View 가 3개월간
@@ -817,6 +815,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
     };
     }
   }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage]);
+
+  if (loading) {
+    return <div className="admin-loading"><div className="admin-spinner" />데이터 로딩 중...</div>;
+  }
+
+  const ROLE_LABEL = { super_admin: '슈퍼 관리자', admin: '관리자' };
+  const WM_STATUS = { pending: '대기', approved: '승인됨', rejected: '거절됨' };
 
   /* 1Depth 그룹: Common → ReLearn → Waymark (제품 단위).
      구 Daily Digest·Pace Note 는 리런 승계로 ReLearn 단일 그룹에 병합됐고,

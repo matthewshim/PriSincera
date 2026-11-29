@@ -251,6 +251,39 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
       declaredClasses.add(m[1]);
     }
   }
+  /* 조기 반환 뒤의 훅 — React #310 을 정적으로 막는다.
+
+     [실제 피해, 2026-11-29] 어드민 대시보드를 다시 쓰면서 새 `useMemo` 를
+     `if (loading) return …` **아래**에 두었다. 첫 렌더(loading=true)는 훅 48개,
+     다음 렌더는 49개가 되어 React 가 **#310 "Rendered more hooks than during the
+     previous render"** 로 던졌고, 앱 전체가 ErrorBoundary 로 떨어졌다.
+     로그인한 관리자가 어드민에 들어갈 수 없었다.
+
+     이 프로젝트에는 eslint 가 **없다** — eslint-plugin-react-hooks 가 잡았을
+     종류인데 통째로 무방비였다. 의존성을 늘리는 대신 이 한 가지 패턴만 센다.
+
+     [판별] 컴포넌트(대문자로 시작하는 function 선언) 안에서, 함수 본문 최상위
+     들여쓰기의 `return` 보다 **뒤에** 오는 훅 호출. 중첩 함수·콜백 안의 return 은
+     들여쓰기가 깊어 걸리지 않는다. */
+  const hookAfterReturn = [];
+  for (const f of jsxFiles) {
+    const src = stripLineComments(stripComments(readFileSync(f, 'utf-8'))).split('\n');
+    let inComp = false, indent = 0, sawReturn = 0;
+    src.forEach((line, i) => {
+      const m = line.match(/^(\s*)(?:export default )?function ([A-Z][\w$]*)\s*\(/);
+      if (m) { inComp = true; indent = m[1].length + 2; sawReturn = 0; return; }
+      if (!inComp) return;
+      const lead = line.search(/\S/);
+      if (lead === 0 && line.trim()) { inComp = false; return; }   // 다음 최상위 선언
+      if (lead !== indent) return;                                  // 본문 최상위만 본다
+      if (/^\s*(if\s*\(.*\)\s*)?return\b/.test(line) || /^\s*if\s*\(/.test(line) && /return/.test(src[i + 1] || '')) {
+        sawReturn = i + 1;
+      } else if (sawReturn && /\buse(State|Effect|Memo|Callback|Ref|Context|Reducer|LayoutEffect)\s*\(/.test(line)) {
+        hookAfterReturn.push(`${f}:${i + 1} (줄 ${sawReturn} 의 조기 반환 이후)`);
+      }
+    });
+  }
+
   const phantomClasses = [];
   for (const f of jsxFiles) {
     const src = stripLineComments(stripComments(readFileSync(f, 'utf-8')));
@@ -482,6 +515,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
       .filter((m) => +m[1] >= 880 && +m[1] <= 2000).length,
     'phantom-font': phantom.length,
     'phantom-class': phantomClasses.length,
+    'hook-after-return': hookAfterReturn.length,
     'gradient-text-no-inline': gradNoInline,
     'duplicate-selector': dupSelector,
     'undeclared-token-ref': undeclaredRef,
@@ -496,6 +530,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
       gradientTextWorstFile: gradMax ? `${gradMaxFile} (${gradMax})` : '-',
       phantomFonts: phantom,
       phantomClasses,
+      hookAfterReturn,
       focusVisibleFiles: cssFiles.filter((p) => readFileSync(p, 'utf-8').includes('focus-visible')).length,
       weightTotal: weights.length,
       alignTotal: align.length,
@@ -520,6 +555,7 @@ if (isMain) {
     if (detail.keyframesDuplicate.length) console.log(`  (경고) 중복 키프레임: ${detail.keyframesDuplicate.join(', ')}`);
     if (detail.phantomFonts.length) console.log(`  (경고) 유령 폰트: ${detail.phantomFonts.join(', ')}`);
     if (detail.phantomClasses.length) console.log(`  (경고) 유령 클래스: ${detail.phantomClasses.join(' · ')}`);
+    if (detail.hookAfterReturn.length) console.log(`  (경고) 조기 반환 뒤의 훅: ${detail.hookAfterReturn.join(' · ')}`);
     console.log('');
   }
 }
