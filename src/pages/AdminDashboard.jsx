@@ -1169,7 +1169,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
                         {/* 2시리즈 이상은 범례가 **항상** 있어야 한다 — 없으면 식별이 색 단독이 된다.
                             §10-2 의 '색 단독 금지'가 차트에도 그대로 적용된다. */}
                         <Legend iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 11, color: '#94A3B8' }} />
-                        <Line type="monotone" name="수신" dataKey="totalRecipients" stroke="#7C3AED" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                        {/* #A5B4FC = --color-indigo (= --admin-accent). 구 #7C3AED 는 Tailwind violet-600 으로
+                            **공개 팔레트에 없는 보라**였다 — B2C 지면은 Gold·Indigo·Cyan 만 쓴다. */}
+                        <Line type="monotone" name="수신" dataKey="totalRecipients" stroke="#A5B4FC" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                         <Line type="monotone" name="성공" dataKey="successCount" stroke="#10B981" strokeWidth={2} dot={{ r: 4 }} />
                       </LineChart>
                     </ResponsiveContainer>

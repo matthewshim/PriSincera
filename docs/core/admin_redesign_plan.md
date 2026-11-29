@@ -2,7 +2,7 @@
 status: draft
 domain: Core
 last_updated: 2026-11-29
-version: v2.2
+version: v2.3
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/pages/AdminDashboard.css
@@ -20,6 +20,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v2.3** | 2026-11-29 | **보라 제거 + 잔여 1건 철회(실재하지 않는 결함이었다)** — 오너 지적으로 어드민의 Tailwind 보라 18곳을 공개 Indigo 파생으로 치환. 지표 `raw-rgba-offpalette` 신설. **잔여 '색 결함 ΔE 14.6' 을 철회한다** — 실측 결과 코드 토큰 짝(`#F59E0B`↔`#EF4444`)은 **19.8 로 통과**이고, 14.6 은 시안이 쓴 다른 짝(`#F59E0B`↔`#F87171`)의 값이었다. **시안에서 잰 수치를 코드의 결함으로 적고 한 달 가까이 잔여로 들고 있었다** — 측정 대상과 기록 대상이 다르면 그 기록은 결함이 아니라 소음이다 | design_system v7.10, ci/, AdminDashboard |
 | **v2.2** | 2026-11-29 | **확산 직후 자가 점검 — 결함 5건 발견·해소 + `phantom-class` 게이트** — 커밋 후 "결함이 없다면 푸시" 지시에 따라 전수 점검했고 5건이 나왔다. 가장 무거운 것: `className="admin-text-muted"` 가 **선언 없는 클래스**였다(토큰 `--admin-text-muted` 와 이름만 같다) — 조용히 색이 빠져 있었고 빌드·린트가 못 잡는다. 지표 `phantom-class` 를 `phantom-font` 의 쌍둥이로 신설(0 고정). 나머지: 무동작 래퍼 11곳 · 빈 상태 행의 hover 틴트 · td 패딩 이중 겹침 · 다행 리드에서 배지 중간 높이. **자가 적발**: §10-5 가 "고아는 같은 작업에서 지운다"고 적었는데 `.admin-pipeline-badge` 22줄을 내가 f90cfe2 에서 고아로 만들고 두었다 | ci/pattern-metrics, ci/pattern-budget, design_system v7.8, AdminDashboard |
 | **v2.1** | 2026-11-29 | **P0-3 완료 + 나머지 7탭 확산** — §3-8 탭별 과업 정의(8탭 전부, 마지막 열 '빈 상태가 정상인가'가 확산 작업의 설계 입력). **실측 발견: 8탭 중 6탭이 `섹션 헤더 + 표 + 빈 상태` 한 꼴인데 §10-5 에 표 컴포넌트군이 없었다** — 개편이 대시보드 1탭에서 출발했고(D-5) 지면 수로는 표가 다수였다. design_system **v7.7 §10-6** 신설. 적용: 표 밀도(행 50 → 34px) · 헤더 무게(13px·600·uppercase → 11px·500) · `tbody tr:hover`(머리글 틴트 버그) · 배지 radius · `--font-mono` 드리프트 · **빈 상태 10곳을 3단 블록으로**(`EmptyRow` 컴포넌트) · **제목 아이콘 12곳 폐지**. **자가 정정 1건**: 1차 감사가 `waymark` 빈 상태를 "없다"고 적었으나 클래스 없는 맨 `<td>` 였다 — 클래스로 기능을 세면 클래스를 안 쓴 구현이 안 보인다 | §3-8, design_system v7.7, AdminDashboard(css·jsx) |
 | **v2.0** | 2026-11-29 | **G3 완료 — Q5 의 '미집계' 미터 3개 해소** — `pipeline/src/lib/ai-usage.mjs` 신설(G2 의 `job-run.mjs` 와 같은 형태: 문서 1개 = (제공자, KST 날짜)). 병목 3곳 계측 — `callGemini`(파이프라인) · `/ai/translate`(어드민) · `/ai/companion`(Groq). **시도마다 센다** — 한도는 성공이 아니라 요청으로 소모되므로 재시도 5회는 호출 5회다. 호출 **앞**에서 적는다 — 타임아웃으로 응답을 못 받아도 할당량은 태워졌다. 시도와 실패를 `recordAiCall`/`recordAiFailure` 로 **분리**(겸하게 하면 실패한 날의 소모량이 2배로 보고된다). `GET /ai/usage` 신설. 체험 캡(`waymark_ai_usage`)은 **이미 집계돼 있었으나 아무 데도 드러나지 않았다** — 집계만 붙였다. `AI_CAP`·`AI_PERIOD_MS` 를 `waymarkModel.mjs`(선언된 SSOT)로 올렸다 — 어드민이 같은 수를 읽어야 하는 순간 복제가 필요해졌고, 한도는 모델 상수이지 라우터 상수가 아니다. **Firestore 는 제외** — 단일 병목이 없고 부분 집계는 하한을 실측으로 오독시킨다. 실 Firestore 검증: calls=2/failures=1 분리 정상 · 모델 키 점 제거 · **G1 의 점 키 누수 재발 없음** · 프로브 삭제 확인 | ai-usage.mjs, gemini.mjs, admin-api, waymark-api, waymarkModel, AdminDashboard, design_system v7.6, 명세 v1.4 |
@@ -327,7 +328,6 @@ G2  →  P0-2·P0-4  →  content·pacenote_pool 개편(P2-2 동반)  →  P1-3 
 | # | 잔여 | 왜 남겼나 |
 | :--- | :--- | :--- |
 | **Firestore 사용량** | 읽기/쓰기 총량은 **세지 않기로 결정**(G3 범위에서 제외) | 호출부 수십 곳에 단일 병목이 없고, 일부만 센 수는 하한을 실측으로 오독시킨다. GCP 콘솔 링크로 대체 — 되돌릴 일이 생기면 Cloud Monitoring API 경유가 유일한 길이다 |
-| **색 결함** | `--admin-orange` ↔ `--admin-red` 정상 시력 ΔE 14.6 | 공개 지면에도 영향 — 어드민 단독으로 재지정할 수 없다(§3-7) |
 | **`monitor.mjs` 폐지 판단** | 레거시 Buttondown 의존, "사실상 미사용" | **G2 증거를 기다린다** — 추정으로 지우지 않는다 |
 | **`POST /daily/tracks/:date` 미호출** | 레포 전체에 호출자가 없다(명세 §6 발견 2) | 오너 판정 "전부 유지". **미호출은 미사용의 증거이지 제거의 근거가 아니다** — 외부 호출자 가능성이 남아 P0-2 사용량 근거 대기 |
 

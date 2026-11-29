@@ -265,6 +265,41 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
      [판별] 컴포넌트(대문자로 시작하는 function 선언) 안에서, 함수 본문 최상위
      들여쓰기의 `return` 보다 **뒤에** 오는 훅 호출. 중첩 함수·콜백 안의 return 은
      들여쓰기가 깊어 걸리지 않는다. */
+  /* 팔레트 밖 유채색 rgba — Tailwind 스와치 재유입의 **실제 통로**였다.
+
+     [실제 피해, 2026-11-29] 어드민이 `rgba(196,181,253)`(violet-300) ·
+     `rgba(192,132,252)`(purple-400) · `rgba(124,58,237)`(violet-600) 18곳을 쓰고
+     있었다. 공개 브랜드 액센트는 **Gold · Indigo · Cyan 뿐이고 보라는 없다** —
+     B2C 지면이 쓰지 않는 색이 내부 도구에만 번져 있었다(오너 육안 발견).
+
+     기존 지표가 못 잡은 이유: `raw-hex-css` 는 **hex 만** 세고, `raw-rgba-token-dup`
+     은 **토큰과 값이 같은** rgba 만 센다. 토큰에 아예 없는 색을 rgba 로 쓰면
+     두 그물 사이로 빠진다. 그 틈이 이 지표다.
+
+     [세지 않는 것] 무채(r=g=b) 오버레이 — 대응 토큰이 없어 바꿔도 얻는 게 없다
+     (raw-rgba-token-dup 과 같은 제외). 토큰 값과 일치하는 것도 저쪽 소관이다.
+
+     [래칫인 이유] 공개 지면의 제품 목업·달력 장식에 51건이 남아 있다. 0 으로 걸면
+     지금 당장 빌드가 깨지고, 제외 목록을 만들면 EXCLUDE 의 전철이다. 단조 감소로
+     신규 유입만 막는다. */
+  const tokenRGB = new Set();
+  for (const f of cssFiles) {
+    for (const m of readFileSync(f, 'utf-8').matchAll(/--[a-z0-9-]+\s*:\s*#([0-9A-Fa-f]{6})/g)) {
+      const h = m[1];
+      tokenRGB.add([parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)].join(','));
+    }
+  }
+  let rgbaOffPalette = 0;
+  for (const f of cssFiles) {
+    const src = stripComments(readFileSync(f, 'utf-8'));
+    for (const m of src.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[0-9.]+\s*)?\)/g)) {
+      const r = +m[1], g = +m[2], b = +m[3];
+      if (r === g && g === b) continue;
+      if (tokenRGB.has([r, g, b].join(','))) continue;
+      rgbaOffPalette++;
+    }
+  }
+
   const hookAfterReturn = [];
   for (const f of jsxFiles) {
     const src = stripLineComments(stripComments(readFileSync(f, 'utf-8'))).split('\n');
@@ -516,6 +551,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     'phantom-font': phantom.length,
     'phantom-class': phantomClasses.length,
     'hook-after-return': hookAfterReturn.length,
+    'raw-rgba-offpalette': rgbaOffPalette,
     'gradient-text-no-inline': gradNoInline,
     'duplicate-selector': dupSelector,
     'undeclared-token-ref': undeclaredRef,
