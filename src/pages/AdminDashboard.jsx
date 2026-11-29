@@ -893,7 +893,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         <main className="admin-content">
         {activeTab === 'docs' && (
           <div className="admin-subscribers">
-            <div className="admin-section-header"><h2><Icon name="book" /> 서비스 문서</h2></div>
+            <div className="admin-section-header"><h2>서비스 문서</h2></div>
             <Suspense fallback={<div className="admin-empty">문서 불러오는 중…</div>}>
               <ServiceDocs />
             </Suspense>
@@ -903,7 +903,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'overview' && stats && (
           <div className="admin-overview">
             <div className="admin-section-header">
-              <h2><Icon name="chart" /> 통합 대시보드</h2>
+              <h2>통합 대시보드</h2>
               <span className="adm-panel-aside">오늘 조회 {ov.todayViews}회</span>
             </div>
 
@@ -1011,7 +1011,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       </tr>
                     ))}
                     {ov.rows.length === 0 && (
-                      <tr><td colSpan={4} className="admin-empty">집계된 아티클이 없습니다.</td></tr>
+                      <EmptyRow colSpan={4} ok lead="집계된 조회가 없습니다."
+                        why="아티클 상세 지면 진입이 행을 만듭니다. Planner's View 수집은 2026-11-27에 붙었으므로 그 전 조회는 집계에 없습니다." />
                     )}
                   </tbody>
                 </table>
@@ -1140,7 +1141,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'subscribers' && (
           <div className="admin-subscribers">
             <div className="admin-section-header">
-              <h2><Icon name="users" /> 구독자 및 메일링 관리</h2>
+              <h2>구독자 및 메일링 관리</h2>
               <button className="admin-btn-secondary" onClick={exportCsv}><Icon name="download" /> 구독자 CSV 내보내기</button>
             </div>
 
@@ -1168,7 +1169,12 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       <td>{log.sentAt ? new Date(log.sentAt).toLocaleString('ko') : '-'}</td>
                     </tr>
                   ))}
-                  {emailLogs.length === 0 && (<tr><td colSpan={5} className="admin-empty">발송 이력이 없습니다</td></tr>)}
+                  {emailLogs.length === 0 && (
+                    <EmptyRow colSpan={5} ok={false} lead="발송 이력이 없습니다 — 매일 자동 발송이므로 비어 있으면 어딘가 멈췄습니다."
+                      why="Scheduler, composer, 발송 중 어디서 멈췄는지는 대시보드 Q1의 잡 실행 이력이 말합니다.">
+                      <button type="button" className="admin-btn-secondary" onClick={() => setActiveTab('overview')}>대시보드 Q1 열기</button>
+                    </EmptyRow>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1186,7 +1192,10 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       <td>{sub.source || '-'}</td>
                     </tr>
                   ))}
-                  {subscribers.length === 0 && (<tr><td colSpan={4} className="admin-empty">구독자 데이터가 없습니다</td></tr>)}
+                  {subscribers.length === 0 && (
+                    <EmptyRow colSpan={4} ok lead="구독자가 없습니다 — 초기 상태입니다."
+                      why="홈과 ReLearn 지면의 구독 폼이 행을 만듭니다." />
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1196,14 +1205,17 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'waymark' && isSuperAdmin && (
           <div className="admin-admins">
             <div className="admin-section-header">
-              <h2><Icon name="users" /> 체험신청 현황</h2>
+              <h2>체험신청 현황</h2>
               <button className="admin-btn-secondary" onClick={loadWaymarkAccess}>새로고침</button>
             </div>
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead><tr><th>이메일</th><th>상태</th><th>신청일</th><th>초대메일</th><th>관리</th></tr></thead>
                 <tbody>
-                  {waymarkUsers.length === 0 && (<tr><td colSpan={5}>신청 내역이 없습니다.</td></tr>)}
+                  {waymarkUsers.length === 0 && (
+                    <EmptyRow colSpan={5} ok lead="대기 중인 신청이 없습니다 — 정상입니다."
+                      why="Waymark 소개 지면에서 체험을 신청하면 행이 생깁니다." />
+                  )}
                   {waymarkUsers.map((u) => (
                     <tr key={u.uid}>
                       <td className="admin-email-cell">{u.email || u.uid.slice(0, 8)}</td>
@@ -1232,7 +1244,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'admins' && isSuperAdmin && (
           <div className="admin-admins">
             <div className="admin-section-header">
-              <h2><Icon name="lock" /> 관리자 계정 관리</h2>
+              <h2>관리자 계정 관리</h2>
               <button className="admin-btn-primary btn-primary" onClick={openCreateAdmin}><Icon name="plus" /> 관리자 추가</button>
             </div>
             <div className="admin-table-wrap">
@@ -1268,7 +1280,12 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       </td>
                     </tr>
                   ))}
-                  {admins.length === 0 && (<tr><td colSpan={6} className="admin-empty">관리자 계정이 없습니다</td></tr>)}
+                  {admins.length === 0 && (
+                    <EmptyRow colSpan={6} ok={false} lead="관리자 계정이 없습니다 — 최소 1명(지금 로그인한 계정)은 있어야 하므로 조회 실패일 가능성이 높습니다."
+                      why="목록은 admin_config/settings.admins 화이트리스트를 읽습니다.">
+                      <button type="button" className="admin-btn-secondary" onClick={loadAdmins}>다시 불러오기</button>
+                    </EmptyRow>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1278,7 +1295,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'content' && (
           <div className="admin-subscribers">
             <div className="admin-section-header">
-              <h2><Icon name="book" /> 배움 콘텐츠</h2>
+              <h2>배움 콘텐츠</h2>
               {contentSubTab === 'legacy' && (
                 <button className="admin-btn-primary btn-primary" onClick={openCreateContent}><Icon name="plus" /> 수동 발행</button>
               )}
@@ -1333,7 +1350,10 @@ function Dashboard({ token, adminEmail, onLogout }) {
                         </td>
                       </tr>
                     ))}
-                    {dailyContent.length === 0 && (<tr><td colSpan={5} className="admin-empty">콘텐츠가 없습니다</td></tr>)}
+                    {dailyContent.length === 0 && (
+                      <EmptyRow colSpan={5} ok lead="수동 콘텐츠가 없습니다 — 수동 운영이라 비어 있을 수 있습니다."
+                        why="'수동 발행'으로 날짜를 추가하면 행이 생깁니다. 이 콘텐츠는 메일 발송 소스를 겸합니다." />
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1394,7 +1414,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
                         );
                       })}
                       {!trackLoading && (trackStatus?.rows || []).length === 0 && (
-                        <tr><td colSpan={7} className="admin-empty">트랙 피드가 없습니다</td></tr>
+                        <EmptyRow colSpan={7} ok={false} lead="트랙 피드가 없습니다 — tech-composer가 매일 자동 생성하므로 비어 있으면 점검이 필요합니다."
+                          why="잡이 돌았는지는 대시보드 Q1이 말합니다. 즉시 채우려면 수동 생성을 돌립니다." />
                       )}
                     </tbody>
                   </table>
@@ -1409,7 +1430,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
           <div className="admin-modal-overlay" onClick={() => setTrackDetail(null)}>
             <div className="admin-modal is-wide" onClick={e => e.stopPropagation()}>
               <div className="admin-modal-header">
-                <h3><Icon name="satellite" /> 트랙 피드 검수 — {trackDetail.date}</h3>
+                <h3>트랙 피드 검수 — {trackDetail.date}</h3>
                 <button className="admin-modal-close" onClick={() => setTrackDetail(null)}><Icon name="close" label="닫기" /></button>
               </div>
               <div className="admin-modal-body">
@@ -1463,7 +1484,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
         {activeTab === 'pacenotes' && (
           <div className="admin-subscribers">
-            <div className="admin-section-header"><h2><Icon name="trail" /> 학습자 현황</h2></div>
+            <div className="admin-section-header"><h2>학습자 현황</h2></div>
             <div className="admin-table-wrap adm-mb-xl" >
               <table className="admin-table">
                 <thead><tr><th>이메일</th><th>최근 활동(일/주)</th><th>현재 미션(개)</th><th>완료(개)</th></tr></thead>
@@ -1476,12 +1497,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       <td>{l.completedTasks}</td>
                     </tr>
                   ))}
-                  {pacers.length === 0 && (<tr><td colSpan={4} className="admin-empty">학습자 데이터가 없습니다</td></tr>)}
+                  {pacers.length === 0 && (
+                    <EmptyRow colSpan={4} ok lead="학습자가 없습니다 — 초기 상태입니다."
+                      why="ReLearn 가입자가 미션을 시작하면 행이 생깁니다." />
+                  )}
                 </tbody>
               </table>
             </div>
 
-            <h3><Icon name="insight" /> 유저 커스텀 목표 인사이트</h3>
+            <h3>유저 커스텀 목표 인사이트</h3>
             <p className="adm-lead">
               학습자들이 AI 추천에 의존하지 않고 직접 등록한 목표들을 분석하여, 향후 서비스 및 AI 추천 고도화에 활용할 수 있습니다.
             </p>
@@ -1500,7 +1524,10 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       </td>
                     </tr>
                   ))}
-                  {paceInsights.length === 0 && (<tr><td colSpan={3} className="admin-empty">유저가 직접 등록한 목표가 없습니다</td></tr>)}
+                  {paceInsights.length === 0 && (
+                    <EmptyRow colSpan={3} ok lead="직접 등록한 목표가 없습니다."
+                      why="학습자가 커스텀 목표를 세우면 행이 생깁니다. 비어 있다는 것은 전원이 AI 추천 풀만 쓰고 있다는 뜻입니다." />
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1510,12 +1537,12 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'pacenote_pool' && (
           <div className="admin-subscribers">
             <div className="admin-section-header">
-              <h2><Icon name="target" /> AI 추천 풀 관리</h2>
+              <h2>AI 추천 풀 관리</h2>
               <button className="admin-btn-primary btn-primary" onClick={openCreatePool}><Icon name="plus" /> 항목 수동 추가</button>
             </div>
 
             <div className="adm-panel is-callout">
-              <h3 className="adm-callout-title"><Icon name="rocket" /> 파이프라인 최근 실행 로그</h3>
+              <h3 className="adm-callout-title">파이프라인 최근 실행 로그</h3>
               {paceMeta && paceMeta.lastRunTime ? (
                 <>
                   <p className="adm-callout-line"><strong>실행 일시:</strong> {new Date(paceMeta.lastRunTime).toLocaleString()}</p>
@@ -1544,7 +1571,10 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       </td>
                     </tr>
                   ))}
-                  {pacePool.length === 0 && (<tr><td colSpan={5} className="admin-empty">추천 항목이 없습니다.</td></tr>)}
+                  {pacePool.length === 0 && (
+                    <EmptyRow colSpan={5} ok={false} lead="추천 항목이 없습니다 — 풀이 비면 신규 학습자에게 추천할 미션이 없습니다."
+                      why="'항목 수동 추가'로 목표를 넣고 AI 완역으로 en·ja를 채웁니다." />
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1628,7 +1658,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
           <div className="admin-modal-overlay" onClick={() => setProfileModal(false)}>
             <div className="admin-modal" onClick={e => e.stopPropagation()}>
               <div className="admin-modal-header">
-                <h3><Icon name="user" /> 마이페이지</h3>
+                <h3>마이페이지</h3>
                 <button className="admin-modal-close" onClick={() => setProfileModal(false)}><Icon name="close" label="닫기" /></button>
               </div>
               <form onSubmit={handleProfileSubmit}>
@@ -1835,6 +1865,40 @@ function AdminModal({ mode, form, setForm, action, onSubmit, onClose, showRole }
         </form>
       </div>
     </div>
+  );
+}
+
+// ─── 빈 상태 행 ─────────────────────────────────
+
+/* 빈 상태는 세 가지를 말한다 — 승인 시안(Empty.dc.html) · 계획서 §3-8 규격:
+     1) 비어 있는 것이 **정상인지**  2) **무엇이 행을 만드는지**  3) 지금 할 수 있는 일
+
+   구 상태는 10곳이 전부 가운데 정렬된 "…이 없습니다" 한 줄이었다. 상태만 말하고
+   다음 행동을 말하지 않으며, **비어 있는 것이 정상인지 고장인지 화면이 말하지
+   않았다.** 대기 0인 승인 탭(정상)과 발송 이력 0(비정상)이 똑같이 보였다.
+
+   클래스 조합이 아니라 컴포넌트로 만든 이유: 10곳에 같은 마크업을 베끼면 한 곳이
+   먼저 낡는다. §10-5 가 적은 사슬("이름이 좁으면 다시 그린다")의 같은 종류다.
+
+   ok=true 는 "비어 있는 것이 이 탭의 정상 상태" 라는 뜻이지 "지금 건강하다" 가
+   아니다. 판정 근거는 계획서 §3-8 표의 마지막 열이다. */
+function EmptyRow({ colSpan, ok, lead, why, children }) {
+  return (
+    <tr>
+      <td colSpan={colSpan}>
+        <div className="adm-empty">
+          <p className="adm-empty-lead">
+            {/* 색 단독 금지(§10-2) — 아이콘 + 단어 + 색 삼중 */}
+            <span className={`adm-empty-tag ${ok ? 'is-ok' : 'is-warn'}`}>
+              <Icon name={ok ? 'check' : 'warning'} size={12} />{ok ? '정상' : '점검 필요'}
+            </span>
+            {lead}
+          </p>
+          {why && <p className="adm-empty-why">{why}</p>}
+          {children && <div className="adm-empty-acts">{children}</div>}
+        </div>
+      </td>
+    </tr>
   );
 }
 

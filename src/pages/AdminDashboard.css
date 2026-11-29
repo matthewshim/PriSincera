@@ -505,34 +505,43 @@
   border-collapse: collapse;
 }
 
+/* 헤더는 라벨이고 데이터가 주연이다 — 구 규격은 13px·600·uppercase 로 **헤더가
+   데이터보다 무거웠다.** uppercase 는 한글에 아무 효과가 없어서 라틴 열("Title")만
+   대문자가 되는 비일관도 만들었다. 11px·500 으로 내린다(§10-1). */
 .admin-table th {
   text-align: left;
-  padding: var(--space-md) var(--space-md);
-  font-size: var(--afs-sm);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--afs-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wide);
   color: var(--admin-text-muted);
   border-bottom: 1px solid var(--admin-border);
   background: rgba(196, 181, 253, 0.02);
+  white-space: nowrap;
 }
 
+/* 어드민의 판단 기준은 밀도다(§10 머리말) — 세로 여백 16px 은 한 화면에 들어가는
+   행 수를 절반으로 줄인다. 8px 로 내려 행 높이 약 50 → 34px. */
 .admin-table td {
-  padding: var(--space-md) var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   font-size: var(--afs-sm);
   border-bottom: 1px solid var(--admin-border);
+  vertical-align: middle;
 }
 
 .admin-table tr:last-child td {
   border-bottom: none;
 }
 
-.admin-table tr:hover td {
+/* tbody 로 가둔다 — 구 선택자 .admin-table tr:hover 는 thead 행에도 걸려
+   **머리글에 마우스를 올리면 틴트가 떴다**(행을 가리키는 신호가 거짓이 된다). */
+.admin-table tbody tr:hover td {
   background: rgba(196, 181, 253, 0.03);
 }
 
 .admin-email-cell {
-  font-family: 'JetBrains Mono', monospace;
+  /* 토큰이 있는데 스택을 직접 적어 두면 토큰을 바꿔도 전파되지 않는다 */
+  font-family: var(--font-mono);
   font-size: var(--afs-sm);
 }
 
@@ -543,20 +552,64 @@
   white-space: nowrap;
 }
 
+/* ─── 빈 상태 (§10-6) ─────────────────────────────
+   구 규격은 가운데 정렬된 "…이 없습니다" 한 줄이었다. **상태만 말하고 다음 행동을
+   말하지 않으며, 비어 있는 것이 정상인지 고장인지도 알 수 없었다.**
+   승인 시안(Empty.dc.html)의 3단으로 교체한다 — 정상 여부 · 무엇이 행을 만드는지 ·
+   지금 할 수 있는 일. 좌측 정렬이다: 읽을 문장이 생겼으므로 가운데 정렬은 방해다. */
 .admin-empty {
   text-align: center;
   color: var(--admin-text-muted);
   padding: var(--space-xl) var(--space-md);
 }
+.adm-empty {
+  text-align: left;
+  padding: var(--space-lg) var(--space-md);
+  max-width: 62ch;
+}
+.adm-empty-lead {
+  display: flex; align-items: center; gap: var(--space-sm);
+  margin: 0 0 var(--space-xs);
+  font-size: var(--afs-sm); font-weight: 500; color: var(--admin-text);
+}
+/* 상태는 색 단독으로 전달하지 않는다(§10-2) — 아이콘 + 단어 + 색 삼중 */
+.adm-empty-tag {
+  display: inline-flex; align-items: center; gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  font-size: var(--afs-xs); font-weight: 600; white-space: nowrap;
+}
+.adm-empty-tag.is-ok {
+  background: color-mix(in srgb, var(--admin-green) 12%, transparent);
+  color: var(--admin-green);
+}
+.adm-empty-tag.is-warn {
+  background: color-mix(in srgb, var(--admin-orange) 12%, transparent);
+  color: var(--admin-orange);
+}
+.adm-empty-why {
+  margin: 0; font-size: var(--afs-xs);
+  color: var(--admin-text-muted); line-height: var(--leading-normal);
+}
+.adm-empty-why code { font-family: var(--font-mono); color: var(--admin-text-dim); }
+.adm-empty-acts {
+  display: flex; flex-wrap: wrap; gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
 
 /* ─── Status Badge ────────────────────────────── */
 
+/* 배지는 버튼이 아니다 — §4-4 가 배지·칩에 요구하는 것은 --radius-xs 다.
+   --radius-lg 는 11px 높이 배지에서 거의 pill 이 되어 '누를 수 있는 것'으로 읽힌다. */
 .admin-status-badge {
-  display: inline-block;
-  padding: var(--space-xs) var(--space-12);
-  border-radius: var(--radius-lg);
-  font-size: var(--afs-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  font-size: var(--afs-xs);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .admin-status-badge.active {
@@ -1153,9 +1206,10 @@
 
 /* 잔여 인라인 흡수 (2026-11-29) — 여백·폼 요소의 1회성 생값을 토큰 클래스로 */
 .adm-lead { color: var(--admin-text-muted); margin-bottom: var(--space-lg); }
+/* flex·gap 은 선두 아이콘 전용이었다 — 2026-11-29에 제목 아이콘을 전부 걷으며 사문이 됐다 */
 .adm-callout-title {
   font-size: var(--afs-md); margin: 0 0 var(--space-sm);
-  color: var(--admin-accent); display: flex; align-items: center; gap: var(--space-sm);
+  color: var(--admin-accent);
 }
 .adm-callout-line { font-size: var(--afs-sm); margin: 0 0 var(--space-xs); }
 .adm-callout-line.is-detail { color: var(--admin-text-muted); line-height: var(--leading-snug); }
