@@ -1026,7 +1026,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <div className="admin-table-wrap">
                 <table className="admin-table">
                   <thead>
-                    <tr><th>섹션</th><th>아티클</th><th>오늘</th><th>누적</th></tr>
+                    <tr><th>섹션</th><th>아티클</th><th className="is-num">오늘</th><th className="is-num">누적</th></tr>
                   </thead>
                   <tbody>
                     {ov.rows.map(r => (
@@ -1035,8 +1035,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
                         <td className="admin-subject-cell">
                           {r.title}<div className="adm-sec-tag">{r.slug}</div>
                         </td>
-                        <td><strong>{r.daily}</strong></td>
-                        <td><strong>{r.total}</strong></td>
+                        <td className="is-num"><strong>{r.daily}</strong></td>
+                        <td className="is-num"><strong>{r.total}</strong></td>
                       </tr>
                     ))}
                     {ov.rows.length === 0 && (
@@ -1202,14 +1202,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
             <h3>발송 이력</h3>
             <div className="admin-table-wrap adm-mb-xl" >
               <table className="admin-table">
-                <thead><tr><th>날짜</th><th>제목</th><th>수신</th><th>성공</th><th>발송 시각</th></tr></thead>
+                <thead><tr><th>날짜</th><th>제목</th><th className="is-num">수신</th><th className="is-num">성공</th><th>발송 시각</th></tr></thead>
                 <tbody>
                   {emailLogs.map((log, i) => (
                     <tr key={i}>
                       <td>{log.date}</td>
                       <td className="admin-subject-cell">{log.subject || '-'}</td>
-                      <td>{log.totalRecipients || 0}</td>
-                      <td>{log.successCount || 0}</td>
+                      <td className="is-num">{log.totalRecipients || 0}</td>
+                      <td className="is-num">{log.successCount || 0}</td>
                       <td>{log.sentAt ? new Date(log.sentAt).toLocaleString('ko') : '-'}</td>
                     </tr>
                   ))}
@@ -1531,14 +1531,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
             <div className="admin-section-header"><h2>학습자 현황</h2></div>
             <div className="admin-table-wrap adm-mb-xl" >
               <table className="admin-table">
-                <thead><tr><th>이메일</th><th>최근 활동(일/주)</th><th>현재 미션(개)</th><th>완료(개)</th></tr></thead>
+                <thead><tr><th>이메일</th><th className="is-num">최근 활동(일/주)</th><th className="is-num">현재 미션(개)</th><th className="is-num">완료(개)</th></tr></thead>
                 <tbody>
                   {pacers.map((l, i) => (
                     <tr key={i}>
                       <td className="admin-email-cell">{l.email}</td>
-                      <td><strong>{l.lastActivity}</strong></td>
-                      <td>{l.currentTasks}</td>
-                      <td>{l.completedTasks}</td>
+                      <td className="is-num"><strong>{l.lastActivity}</strong></td>
+                      <td className="is-num">{l.currentTasks}</td>
+                      <td className="is-num">{l.completedTasks}</td>
                     </tr>
                   ))}
                   {pacers.length === 0 && (
