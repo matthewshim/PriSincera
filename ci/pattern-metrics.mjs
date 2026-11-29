@@ -232,6 +232,39 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
   const PHANTOM = ['Outfit', 'Cormorant Garamond', 'Playfair Display', 'Geist'];
   const phantom = PHANTOM.filter((f) => css.includes(f) && !html.includes(f.replace(/ /g, '+')));
 
+  /* 선언이 없는 클래스 참조(유령 클래스) — phantom-font 의 쌍둥이다.
+     phantom-font 는 "참조하는데 로드되지 않는다", 이것은 "쓰는데 선언이 없다".
+
+     [실제 피해, 2026-11-29 발견] `className="admin-text-muted"` — 클래스는 존재한
+     적이 없고 **같은 이름의 토큰** `--admin-text-muted` 만 있었다. 작성자가 토큰명을
+     클래스명으로 착각했고, 그래서 이름 없는 관리자의 '—' 자리표시자가 묶음 색이
+     아니라 **본문 색으로 렌더되고 있었다.** 빌드도 린트도 잡지 못하는 종류다.
+     함께 발견된 무동작 래퍼 11곳(.admin-subscribers 등 — 스타일 없는 wrapper
+     className)도 걷었다. 스타일이 없는 클래스는 죽은 코드다.
+
+     [범위] 프로젝트 자체 접두(adm- · admin-)만 센다. 외부 라이브러리 클래스
+     (recharts-* 등)와 동적 조립 클래스까지 세면 거짓 양성이 범위를 지배한다.
+     **제외 목록을 두지 않는다** — EXCLUDE 가 세 번 결함을 숨긴 전례가 있다(§10-4). */
+  const declaredClasses = new Set();
+  for (const f of cssFiles) {
+    for (const m of stripComments(readFileSync(f, 'utf-8')).matchAll(/\.([a-zA-Z][\w-]*)/g)) {
+      declaredClasses.add(m[1]);
+    }
+  }
+  const phantomClasses = [];
+  for (const f of jsxFiles) {
+    const src = stripLineComments(stripComments(readFileSync(f, 'utf-8')));
+    src.split('\n').forEach((line, i) => {
+      for (const m of line.matchAll(/className=\{?[`"]([^`"]*)[`"]/g)) {
+        for (const tok of m[1].split(/[\s${}?:]+/)) {
+          if (!/^(adm|admin)-[a-z0-9-]+$/.test(tok)) continue;
+          if (declaredClasses.has(tok)) continue;
+          phantomClasses.push(`${f}:${i + 1} ${tok}`);
+        }
+      }
+    });
+  }
+
   const metrics = {
     // ── A 재질 / D 모션: 장식 밀도 (모두 단조 감소 대상) ──
     /* 그라디언트 텍스트 — **규칙 단위**로 센다.
@@ -448,6 +481,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     'maxwidth-band-violation': [...css.matchAll(/(?<!\()max-width:\s*(\d+)px/g)]
       .filter((m) => +m[1] >= 880 && +m[1] <= 2000).length,
     'phantom-font': phantom.length,
+    'phantom-class': phantomClasses.length,
     'gradient-text-no-inline': gradNoInline,
     'duplicate-selector': dupSelector,
     'undeclared-token-ref': undeclaredRef,
@@ -461,6 +495,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
       keyframesDuplicate: kfDup.map(([x, c]) => `${x}×${c}`),
       gradientTextWorstFile: gradMax ? `${gradMaxFile} (${gradMax})` : '-',
       phantomFonts: phantom,
+      phantomClasses,
       focusVisibleFiles: cssFiles.filter((p) => readFileSync(p, 'utf-8').includes('focus-visible')).length,
       weightTotal: weights.length,
       alignTotal: align.length,
@@ -484,6 +519,7 @@ if (isMain) {
     console.log(`  (참고) gradient-text 최다 파일: ${detail.gradientTextWorstFile}`);
     if (detail.keyframesDuplicate.length) console.log(`  (경고) 중복 키프레임: ${detail.keyframesDuplicate.join(', ')}`);
     if (detail.phantomFonts.length) console.log(`  (경고) 유령 폰트: ${detail.phantomFonts.join(', ')}`);
+    if (detail.phantomClasses.length) console.log(`  (경고) 유령 클래스: ${detail.phantomClasses.join(' · ')}`);
     console.log('');
   }
 }

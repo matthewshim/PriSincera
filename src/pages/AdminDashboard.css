@@ -414,28 +414,6 @@
    .detail-item·.detail-value·.detail-label)은 Q1 자동화 섹션으로 대체되며 고아가 되어 삭제했다
    (2026-11-27, admin_redesign_plan P2-3). */
 
-.admin-pipeline-badge {
-  /* 2회 선언을 통합(2026-11-01). 파일 하단 2차 선언이 display·padding·radius·font-size를
-     모두 덮고 있어 이 블록의 padding 4px 10px·radius-md는 **사문**이었다. 승자 값을 쓴다. */
-  display: inline-block;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  font-size: var(--afs-sm);
-  font-weight: 600;
-}
-
-.admin-pipeline-badge.success {
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);   /* 2차 선언 승자 값 흡수 */
-  color: var(--admin-green);
-  border: 1px solid color-mix(in srgb, var(--admin-green) 20%, transparent);
-}
-
-.admin-pipeline-badge.pending {
-  background: color-mix(in srgb, var(--admin-orange) 12%, transparent);   /* 2차 선언 승자 값 흡수 */
-  color: var(--admin-orange);
-  border: 1px solid color-mix(in srgb, var(--admin-orange) 20%, transparent);
-}
-
 .admin-stat-card {
   background: var(--admin-surface);
   border: 1px solid var(--admin-border);
@@ -567,8 +545,15 @@
   padding: var(--space-lg) var(--space-md);
   max-width: 62ch;
 }
+/* 빈 상태는 **데이터 행이 아니다.** hover 틴트는 "이 행을 가리킨다"는 신호이고,
+   가리킬 행이 없는 자리에서 그 신호는 거짓이다 — thead 틴트를 걷은 것과 같은 사유(§10-6). */
+.admin-table tbody tr.adm-empty-row:hover td { background: none; }
+/* td 패딩을 끈다 — .adm-empty 가 자기 여백을 가지므로 겹치면 좌우 32px 로 들여써진다 */
+.admin-table tbody tr.adm-empty-row > td { padding: 0; }
 .adm-empty-lead {
-  display: flex; align-items: center; gap: var(--space-sm);
+  /* flex-start 다 — 리드가 최대 70자라 2~3행으로 접히고, center 면 배지가
+     문단 중간 높이로 떠서 첫 줄과 짝지어 보이지 않는다 */
+  display: flex; align-items: flex-start; gap: var(--space-sm);
   margin: 0 0 var(--space-xs);
   font-size: var(--afs-sm); font-weight: 500; color: var(--admin-text);
 }

@@ -892,7 +892,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {/* Content */}
         <main className="admin-content">
         {activeTab === 'docs' && (
-          <div className="admin-subscribers">
+          <div>
             <div className="admin-section-header"><h2>서비스 문서</h2></div>
             <Suspense fallback={<div className="admin-empty">문서 불러오는 중…</div>}>
               <ServiceDocs />
@@ -901,7 +901,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'overview' && stats && (
-          <div className="admin-overview">
+          <div>
             <div className="admin-section-header">
               <h2>통합 대시보드</h2>
               <span className="adm-panel-aside">오늘 조회 {ov.todayViews}회</span>
@@ -1112,8 +1112,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
             {/* 발송 추이 — 기존 차트 유지 */}
             {emailLogs && emailLogs.length > 0 && (
-              <div className="admin-overview-section adm-mt-xl" >
-                <div className="admin-chart-container adm-panel is-plain">
+              <div className="adm-mt-xl" >
+                <div className="adm-panel is-plain">
                   <h3 className="adm-panel-title">최근 데일리 발송 추이</h3>
                   <div style={{ width: '100%', height: 300 }}>
                     <ResponsiveContainer>
@@ -1139,7 +1139,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'subscribers' && (
-          <div className="admin-subscribers">
+          <div>
             <div className="admin-section-header">
               <h2>구독자 및 메일링 관리</h2>
               <button className="admin-btn-secondary" onClick={exportCsv}><Icon name="download" /> 구독자 CSV 내보내기</button>
@@ -1203,7 +1203,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'waymark' && isSuperAdmin && (
-          <div className="admin-admins">
+          <div>
             <div className="admin-section-header">
               <h2>체험신청 현황</h2>
               <button className="admin-btn-secondary" onClick={loadWaymarkAccess}>새로고침</button>
@@ -1242,7 +1242,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'admins' && isSuperAdmin && (
-          <div className="admin-admins">
+          <div>
             <div className="admin-section-header">
               <h2>관리자 계정 관리</h2>
               <button className="admin-btn-primary btn-primary" onClick={openCreateAdmin}><Icon name="plus" /> 관리자 추가</button>
@@ -1257,7 +1257,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                         {admin.email}
                         {admin.email === adminEmail && <span className="admin-me-badge">나</span>}
                       </td>
-                      <td>{admin.displayName || <span className="admin-text-muted">—</span>}</td>
+                      <td>{admin.displayName || <span className="adm-muted">—</span>}</td>
                       <td><span className={`admin-role-badge ${admin.role}`}>{ROLE_LABEL[admin.role] || admin.role}</span></td>
                       <td>{admin.createdAt ? new Date(admin.createdAt).toLocaleDateString('ko') : '—'}</td>
                       <td>{admin.lastSignIn ? new Date(admin.lastSignIn).toLocaleDateString('ko') : '—'}</td>
@@ -1293,7 +1293,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'content' && (
-          <div className="admin-subscribers">
+          <div>
             <div className="admin-section-header">
               <h2>배움 콘텐츠</h2>
               {contentSubTab === 'legacy' && (
@@ -1316,7 +1316,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
             {/* 수집 파이프라인 현황 (collector — 읽기 전용) */}
             {contentSubTab === 'pipeline' && pipeline && (
-              <div className="admin-pipeline">
+              <div>
                 <div className="admin-stat-grid">
                   {/* 상태 카드만 색을 쓴다(design_system §10-2) — 색+아이콘+단어 삼중이라
                       orange↔red 의 ΔE 14.6 결함에서도 판독이 색에 의존하지 않는다 */}
@@ -1483,7 +1483,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'pacenotes' && (
-          <div className="admin-subscribers">
+          <div>
             <div className="admin-section-header"><h2>학습자 현황</h2></div>
             <div className="admin-table-wrap adm-mb-xl" >
               <table className="admin-table">
@@ -1535,7 +1535,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'pacenote_pool' && (
-          <div className="admin-subscribers">
+          <div>
             <div className="admin-section-header">
               <h2>AI 추천 풀 관리</h2>
               <button className="admin-btn-primary btn-primary" onClick={openCreatePool}><Icon name="plus" /> 항목 수동 추가</button>
@@ -1884,7 +1884,7 @@ function AdminModal({ mode, form, setForm, action, onSubmit, onClose, showRole }
    아니다. 판정 근거는 계획서 §3-8 표의 마지막 열이다. */
 function EmptyRow({ colSpan, ok, lead, why, children }) {
   return (
-    <tr>
+    <tr className="adm-empty-row">
       <td colSpan={colSpan}>
         <div className="adm-empty">
           <p className="adm-empty-lead">
