@@ -25,9 +25,14 @@
   --admin-text: var(--text-primary);
   --admin-text-dim: var(--text-secondary);
   --admin-text-muted: var(--text-muted);
-  --admin-accent: var(--prism-violet);
+  /* 포인트 컬러는 Cyan 이다(2026-11-29 오너 결정).
+       구 값 --prism-violet(= --color-indigo #A5B4FC)은 페리윙클이라 **보라로 읽혔다.**
+       공개 Primary CTA 색인 Gold(#E5B25D)는 쓸 수 없다 — 주의 상태색 #F59E0B 과
+       정상 시력 ΔE 5.6 으로 사실상 같은 색이고, 주황을 옮기면 '주의=주황' 보편
+       관례(§1-4)가 깨진다. Cyan 은 공개 팔레트의 Info/Link Accent 이고 상태 3색과
+       최소 ΔE 15.6 으로 통과한다. */
+  --admin-accent: var(--orbit-cyan);
   --admin-accent-glow: color-mix(in srgb, var(--admin-accent) 15%, transparent);
-  --admin-blue: var(--orbit-cyan);
   --admin-green: #10B981;
   --admin-orange: #F59E0B;
   --admin-red: #EF4444;
@@ -58,7 +63,8 @@
   --admin-container: 1400px;
   /* 액센트 패널 안의 헤딩·강조 텍스트. 구 Tailwind purple-200(#E9D5FF) 잔존분을
      브랜드 라벤더로 수렴 — P0-3b 이연분(P3-10). */
-  --admin-accent-soft: var(--prism-lavender);
+  /* 구 값 --prism-lavender(#C7D2FE)는 indigo 보다 더 보라로 읽힌다 */
+  --admin-accent-soft: var(--orbit-cyan-light);
   /* 제3자 브랜드색. Google 로그인 버튼은 Google 브랜드 규정상 이 값이 고정이므로
      브랜드 4색 밖이지만 토큰으로만 선언해 사용처를 한 곳으로 묶는다. */
   --admin-google-blue: #4285F4;
@@ -227,7 +233,7 @@
    단 이 버튼의 **눌림 배경 틴트는 전역 규칙에 없는 고유 피드백**이므로 유지한다
    (정규식 치환이 함께 지웠던 것을 복원 — 2026-11-01). */
 .admin-profile-btn:active {
-  background: color-mix(in srgb, var(--prism-lavender) 18%, transparent);
+  background: color-mix(in srgb, var(--admin-accent-soft) 18%, transparent);
 }
 
 /* 아바타: 역할 색을 머금은 원형 칩 — 배지와 시각적으로 한 쌍 */
@@ -771,7 +777,7 @@
 }
 
 .admin-action-btn.edit:hover {
-  border-color: var(--admin-blue);
+  border-color: var(--admin-accent);
   background: color-mix(in srgb, var(--color-cyan) 8%, transparent);
 }
 
@@ -1190,7 +1196,7 @@
 .adm-card-task ol { margin: var(--space-xs) 0 0; padding-left: var(--space-md); }
 .adm-card-link {
   display: inline-block; margin-top: var(--space-sm);
-  font-size: var(--afs-sm); color: var(--admin-blue); text-decoration: none;
+  font-size: var(--afs-sm); color: var(--admin-accent); text-decoration: none;
 }
 .adm-learn {
   font-size: var(--afs-sm);

@@ -1,3 +1,6 @@
+/* 포인트 컬러는 --admin-accent 를 쓴다(2026-11-29).
+   구 코드는 공개 토큰 --color-indigo 를 **직접** 참조해, 어드민 액센트를 바꿔도
+   이 탭만 따라오지 않았다. 어드민 UI 는 어드민 토큰을 경유한다(design_system §10-2). */
 /* ServiceDocs — Admin 서비스 문서 허브 */
 .svc-docs {
   /* 코드블록 배경 — `highlight.js/styles/atom-one-dark`와 짝을 이루는 값이라
@@ -33,7 +36,7 @@
   transition: background 0.2s;
 }
 .svc-docs-nav:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-muted) 32%, transparent); }
-.svc-docs-nav::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-indigo) 50%, transparent); }
+.svc-docs-nav::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--admin-accent) 50%, transparent); }
 .svc-docs-search {
   width: 100%;
   padding: var(--space-sm) var(--space-12);
@@ -44,7 +47,7 @@
   font-size: var(--afs-sm);
   outline: none;
 }
-.svc-docs-search:focus { border-color: color-mix(in srgb, var(--color-indigo) 40%, transparent); }
+.svc-docs-search:focus { border-color: color-mix(in srgb, var(--admin-accent) 40%, transparent); }
 
 .svc-docs-group { display: flex; flex-direction: column; gap: var(--space-xs); }
 .svc-docs-group-title {
@@ -69,7 +72,7 @@
   transition: background 0.15s, color 0.15s;
 }
 .svc-doc-item:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-primary); }
-.svc-doc-item.active { background: color-mix(in srgb, var(--color-indigo) 14%, transparent); color: var(--color-indigo); font-weight: 600; }
+.svc-doc-item.active { background: color-mix(in srgb, var(--admin-accent) 14%, transparent); color: var(--admin-accent); font-weight: 600; }
 
 .svc-docs-roletabs { display: flex; gap: var(--space-sm); margin-bottom: var(--space-sm); }
 .svc-role-tab {
@@ -105,7 +108,7 @@
 .svc-docs-path { font-family: var(--font-mono); font-size: var(--afs-sm); color: var(--text-muted); }
 .svc-badge {
   font-size: var(--afs-xs); font-weight: 600; padding: 2px var(--space-sm); border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-indigo) 14%, transparent); color: var(--color-indigo);
+  background: color-mix(in srgb, var(--admin-accent) 14%, transparent); color: var(--admin-accent);
 }
 .svc-badge.muted { background: color-mix(in srgb, var(--text-muted) 12%, transparent); color: var(--text-muted); font-weight: 500; }
 .svc-badge.status-active { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
@@ -126,9 +129,9 @@
 .svc-markdown strong { color: var(--text-primary); }
 .svc-markdown blockquote {
   margin: 1em 0; padding: 0.6em 1em;
-  border-left: 3px solid var(--color-indigo);
-  background: color-mix(in srgb, var(--color-indigo) 6%, transparent);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--prism-lavender);
+  border-left: 3px solid var(--admin-accent);
+  background: color-mix(in srgb, var(--admin-accent) 6%, transparent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--admin-accent-soft);
 }
 .svc-markdown code {
   background: rgba(255, 255, 255, 0.08);
@@ -150,14 +153,14 @@
   margin-left: auto;
   padding: var(--btn-pad-xs);
   min-height: var(--btn-h-xs);
-  border: 1px solid color-mix(in srgb, var(--color-indigo) 35%, transparent);
-  background: color-mix(in srgb, var(--color-indigo) 10%, transparent);
-  color: var(--color-indigo);
+  border: 1px solid color-mix(in srgb, var(--admin-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--admin-accent) 10%, transparent);
+  color: var(--admin-accent);
   font-size: var(--afs-sm);
   font-weight: 500;
   transition: background 0.15s, border-color 0.15s;
 }
-.svc-edit-btn:hover { background: color-mix(in srgb, var(--color-indigo) 18%, transparent); border-color: color-mix(in srgb, var(--color-indigo) 55%, transparent); }
+.svc-edit-btn:hover { background: color-mix(in srgb, var(--admin-accent) 18%, transparent); border-color: color-mix(in srgb, var(--admin-accent) 55%, transparent); }
 
 .svc-savemsg {
   margin-bottom: var(--space-md);
@@ -176,7 +179,7 @@
   resize: vertical;
   padding: var(--space-md);
   border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--color-indigo) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--admin-accent) 25%, transparent);
   background: var(--svc-code-bg);
   color: var(--text-secondary);
   font-family: var(--font-mono);
@@ -186,7 +189,7 @@
   box-sizing: border-box;
   tab-size: 2;
 }
-.svc-editor-area:focus { border-color: color-mix(in srgb, var(--color-indigo) 50%, transparent); }
+.svc-editor-area:focus { border-color: color-mix(in srgb, var(--admin-accent) 50%, transparent); }
 .svc-editor-bar { display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap; }
 .svc-editor-summary {
   flex: 1;
@@ -199,7 +202,7 @@
   font-size: var(--afs-sm);
   outline: none;
 }
-.svc-editor-summary:focus { border-color: color-mix(in srgb, var(--color-indigo) 40%, transparent); }
+.svc-editor-summary:focus { border-color: color-mix(in srgb, var(--admin-accent) 40%, transparent); }
 .svc-btn {
   padding: var(--btn-pad-sm);
   min-height: var(--btn-h-sm);
@@ -209,8 +212,8 @@
   transition: opacity 0.15s, background 0.15s;
 }
 .svc-btn:disabled { opacity: 0.55; cursor: default; }
-.svc-btn.primary { background: color-mix(in srgb, var(--color-indigo) 18%, transparent); border-color: color-mix(in srgb, var(--color-indigo) 45%, transparent); color: var(--prism-lavender); }
-.svc-btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-indigo) 28%, transparent); }
+.svc-btn.primary { background: color-mix(in srgb, var(--admin-accent) 18%, transparent); border-color: color-mix(in srgb, var(--admin-accent) 45%, transparent); color: var(--admin-accent-soft); }
+.svc-btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--admin-accent) 28%, transparent); }
 .svc-btn.ghost { background: transparent; border-color: rgba(255, 255, 255, 0.14); color: var(--text-muted); }
 .svc-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); }
 .svc-editor-hint { margin: 0; font-size: var(--afs-sm); color: var(--text-muted); }
@@ -248,7 +251,7 @@
 }
 .svc-history-row:hover { background: rgba(255, 255, 255, 0.03); }
 .svc-history-date { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.svc-history-editor { color: var(--color-indigo); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.svc-history-editor { color: var(--admin-accent); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svc-history-summary { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svc-history-diff { color: var(--color-cyan); text-decoration: none; font-size: var(--afs-sm); white-space: nowrap; }
 .svc-history-diff:hover { text-decoration: underline; }
