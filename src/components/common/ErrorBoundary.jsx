@@ -26,9 +26,18 @@ export default class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-    const isChunkError = error.name === 'ChunkLoadError' || 
-                         error.message?.includes('Failed to fetch dynamically imported module') ||
-                         error.message?.includes('error loading dynamically imported module');
+    /* MIME 오류도 chunk 다 — 서버가 사라진 에셋에 index.html 을 200 으로 주면
+       브라우저는 "Expected a JavaScript module script but the server responded with
+       a MIME type of text/html" 로 실패한다. 구 패턴 3개로는 안 걸려서 generic
+       장애 화면이 떴다(2026-11-29). 서버 쪽은 404 를 주도록 고쳤지만, 판별은
+       **양쪽 다** 막아 둔다 — CDN 캐시나 프록시가 같은 일을 다시 할 수 있다. */
+    const msg = error.message || '';
+    const isChunkError = error.name === 'ChunkLoadError' ||
+                         msg.includes('Failed to fetch dynamically imported module') ||
+                         msg.includes('error loading dynamically imported module') ||
+                         msg.includes('Importing a module script failed') ||
+                         (msg.includes('MIME type') && msg.includes('module')) ||
+                         msg.includes('Expected a JavaScript module script');
     /* 메시지를 화면에 띄운다 — 2026-11-29 어드민 장애에서 **콘솔을 못 보면 아무
        정보가 없었다.** 사용자는 "장애 문구가 떴다"만 말할 수 있고 우리는 추측만
        할 수 있었다. 관측 장치가 관측 결과를 숨기면 안 된다. 스택이 아니라

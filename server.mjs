@@ -586,6 +586,30 @@ app.get(/^\/daily\/(\d{4}-\d{2}-\d{2})$/, (req, res) => res.redirect(301, `/rele
 app.get(/^\/daily(\/.*)?$/, (req, res) => res.redirect(301, '/relearn'));
 app.get(/^\/pacenote(\/.*)?$/, (req, res) => res.redirect(301, '/relearn'));
 
+/* 에셋 요청은 **절대 HTML 을 받지 않는다.**
+
+   [실제 피해, 2026-11-29] 이 catch-all 에 경로 제외가 없어서 `/assets/<구해시>.js`
+   요청이 index.html 을 **200 으로** 받았다. 브라우저는 모듈 스크립트로 파싱하려다
+   MIME 오류로 실패하는데, 그 메시지는 ErrorBoundary 의 chunk 패턴에 걸리지 않아
+   **generic 장애 화면**("시스템 일시 장애 예방 조치 적용")으로 떨어진다. 즉
+   "배포 후 열려 있던 탭"이 원인 불명의 런타임 오류로 보였다 — 우리가 코드에서
+   던질 자리를 찾느라 시간을 쓴 이유다.
+
+   404 를 주면 브라우저가 ChunkLoadError 로 올려주고, ErrorBoundary 가 chunk 로
+   분류해 "새 배포가 진행 중" 안내 + 새로고침을 띄운다. **옳은 오류가 옳은 안내를
+   만든다.**
+
+   범위는 빌드 산출물 경로·확장자뿐이다. SPA 라우트는 확장자가 없고, 슬러그에 점이
+   들어갈 수 있으므로 넓은 확장자 매칭은 쓰지 않는다. */
+const ASSET_EXT = /\.(?:js|mjs|css|map|woff2?|ttf)$/i;
+app.use((req, res, next) => {
+  if (req.path.startsWith('/assets/') || ASSET_EXT.test(req.path)) {
+    res.set('Cache-Control', 'no-store');
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  next();
+});
+
 app.use(async (req, res) => {
   const indexPath = join(DIST_DIR, 'index.html');
   if (!existsSync(indexPath)) {
