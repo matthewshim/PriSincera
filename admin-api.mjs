@@ -1226,18 +1226,23 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
     let resultText = null;
     let errors = [];
 
+    const { recordAiCall, recordAiFailure } = await import('./pipeline/src/lib/ai-usage.mjs');
+
     for (const modelName of modelsToTry) {
       try {
         const model = genAI.getGenerativeModel({
           model: modelName,
           generationConfig: { responseMimeType: "application/json" }
         });
+        /* 호출 앞에서 센다 — 한도는 요청으로 소모되므로, 응답을 못 받아도 태워졌다(G3) */
+        await recordAiCall('gemini', { model: modelName, caller: 'admin-translate' });
         const response = await model.generateContent(prompt);
         resultText = response.response.text();
         if (resultText) break;
       } catch (err) {
-        console.warn(`[BuildersLog Translate] Model ${modelName} failed:`, err.message);
+        console.warn(`[AI Translate] Model ${modelName} failed:`, err.message);
         errors.push(`[${modelName}]: ${err.message}`);
+        await recordAiFailure('gemini', { model: modelName, reason: err.message });
       }
     }
 
@@ -1347,6 +1352,95 @@ router.get('/jobs/runs', async (req, res) => {
         job, label, cells: dates.map((date) => ({ date, status: 'none' })), last: null, everRan: false,
       })),
     });
+  }
+});
+
+/* ── AI 한도 사용량 (G3) — 대시보드 Q5 ────────────────────────────────────
+   무료 티어 소진은 서비스가 **조용히 멈추는** 방식이라, 소진 뒤에 알면 늦다.
+
+   [한도는 참고치다] 아래 limit 은 **우리가 관측할 수 없는 수**다 — 제공자 계정의
+   잔량 API 가 없어서 공표된 무료 티어 값을 적어 둔 것이고, 제공자가 바꾸면 틀린다.
+   화면은 '사용 N회 / 참고 한도 M' 으로 읽히게 해야 하며, 비율을 단정적으로 쓰면
+   거짓 안심을 준다. 실제로 쓸모 있는 신호는 **추세와 byCaller(범인)** 다.
+
+   [Firestore 는 없다] 의도적이다 — 읽기 호출부가 수십 곳이라 단일 병목이 없고,
+   일부만 센 수를 '사용량'으로 띄우면 하한을 실측으로 오독하게 된다. GCP 콘솔 링크로
+   내렸다. 사유 정본: pipeline/src/lib/ai-usage.mjs 머리말 */
+const AI_PROVIDERS = [
+  { provider: 'gemini', label: 'Gemini (파이프라인·완역)', limit: 1500, limitNote: '일 1,500 (무료 티어 공표값)' },
+  { provider: 'groq',   label: 'Groq (Waymark 체험 AI)',   limit: null, limitNote: '계정 한도 비공개 — 추세로 본다' },
+];
+
+router.get('/ai/usage', async (req, res) => {
+  const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 60);
+  const kst = (d) => new Date(d.getTime() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const today = new Date();
+  const dates = Array.from({ length: days }, (_, i) =>
+    kst(new Date(today.getTime() - (days - 1 - i) * 86400000)));
+
+  const empty = AI_PROVIDERS.map((p) => ({
+    ...p, cells: dates.map((date) => ({ date, calls: 0, failures: 0 })),
+    total: 0, totalFailures: 0, byCaller: {}, byModel: {}, lastFailReason: null, everCalled: false,
+  }));
+
+  try {
+    const { db } = await import('./pipeline/src/lib/firestore.mjs');
+    const { AI_TRIAL, COLLECTIONS: WM } = await import('./src/data/waymarkModel.mjs');
+
+    const [usageSnap, trialSnap] = await Promise.all([
+      db.collection('ai_usage').where('date', '>=', dates[0]).get(),
+      db.collection(WM.aiUsage).get(),
+    ]);
+
+    const byKey = {};
+    usageSnap.forEach((doc) => { const d = doc.data(); byKey[`${d.provider}__${d.date}`] = d; });
+
+    const providers = AI_PROVIDERS.map((p) => {
+      const cells = dates.map((date) => {
+        const r = byKey[`${p.provider}__${date}`];
+        return { date, calls: (r && r.calls) || 0, failures: (r && r.failures) || 0 };
+      });
+      /* byCaller·byModel 은 창 전체 합산이다 — 하루치만 보면 범인이 안 보인다 */
+      const agg = (field) => dates.reduce((acc, date) => {
+        const r = byKey[`${p.provider}__${date}`];
+        for (const [k, v] of Object.entries((r && r[field]) || {})) acc[k] = (acc[k] || 0) + v;
+        return acc;
+      }, {});
+      const last = [...dates].reverse().map((d) => byKey[`${p.provider}__${d}`]).find(Boolean) || null;
+      return {
+        ...p, cells,
+        total: cells.reduce((s, c) => s + c.calls, 0),
+        totalFailures: cells.reduce((s, c) => s + c.failures, 0),
+        byCaller: agg('byCaller'), byModel: agg('byModel'),
+        lastFailReason: (last && last.lastFailReason) || null,
+        everCalled: cells.some((c) => c.calls > 0),
+      };
+    });
+
+    /* 체험 캡은 **사용자별**이다 — 서비스 총량이 아니라 '캡에 몰린 사람이 있나'가
+       물음이다. 캡에 닿은 체험자는 조용히 AI 를 못 쓰게 되고 그건 이탈 신호다. */
+    const now = Date.now();
+    let users = 0, active = 0, nearCap = 0, exhausted = 0, usedSum = 0;
+    trialSnap.forEach((doc) => {
+      users++;
+      const d = doc.data();
+      const psMs = d.periodStart && d.periodStart.toMillis ? d.periodStart.toMillis() : null;
+      const windowActive = psMs !== null && (now - psMs) < AI_TRIAL.periodMs;
+      const used = windowActive ? (d.trialCallsUsed || 0) : 0;
+      if (windowActive) active++;
+      usedSum += used;
+      if (used >= AI_TRIAL.cap) exhausted++;
+      else if (used >= AI_TRIAL.cap * 0.8) nearCap++;
+    });
+
+    res.json({
+      days: dates, providers,
+      trial: { cap: AI_TRIAL.cap, periodDays: AI_TRIAL.periodMs / 86400000, users, active, nearCap, exhausted, usedSum },
+    });
+  } catch (err) {
+    console.error('[Admin API] ai usage fetch error:', err);
+    /* 조회 실패와 '호출 없음'은 다르다 — /jobs/runs 와 같은 규약(플래그) */
+    res.status(200).json({ days: dates, unavailable: true, error: err.message, providers: empty, trial: null });
   }
 });
 

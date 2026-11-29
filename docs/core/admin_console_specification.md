@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-11-29
-version: v1.3
+version: v1.4
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -16,6 +16,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.4** | 2026-11-29 | **`GET /ai/usage` 등재 (G3)** — AI 호출량 수집을 신설하며 라우트가 35 → 36이 됐다. §6 표를 만든 바로 다음 작업에서 쓰임새가 증명됐다 — 새 API 를 **표에 한 줄 더하는 것이 등재의 전부**가 된다 | admin-api.mjs |
 | **v1.3** | 2026-11-29 | **§6 API 전수 대조 신설 (P0-4) — 명세 미등재 API 3건 등재 · `overview` 행 갱신** — `admin-api.mjs` 35개 라우트를 전수 대조해 소비 탭을 매핑했다. 미등재 3건: **`/plannersview/stats`**(G1 신설) · **`/jobs/runs`**(G2 신설) · **`/ai/translate`**. `overview` 행의 기능 요약이 구 대시보드("통계 카드·발송 추이·Top10")였던 것을 **질문 Q1~Q5 구조**로 교체하고 실제 호출 API 9종으로 정정했다. **발견 2건**: ① v1.1이 "`/builderslog/translate` 제거"라 적었으나 실제로는 **`/ai/translate`로 개칭·존치**였다(PaceNote 풀이 소비 — 지우면 완역 버튼이 죽는다) ② **`POST /daily/tracks/:date` 는 레포 전체에 호출자가 없다** — §4의 유지 사유인 GCS 동기화를 트리거하는 코드가 없고 실제 트랙 JSON은 `tech-composer`가 쓴다. 오너 판정 "전부 유지"에 따라 미조치·기록만 | admin-api.mjs, AdminDashboard |
 | v1.2 | 2026-11-27 | **Waymark 그룹 신설 — 그룹 2→3·탭 8 유지** — Common에 얹혀 있던 `waymark` 탭(구 라벨 'Waymark 베타')을 **`체험신청 현황`**으로 고쳐 Waymark 그룹으로 이동. Common은 제품에 속하지 않는 것만 둔다는 경계 복원. 본 탭은 v1.0 이후 코드에만 있고 명세에 없던 누락분이라 **이번에 표에 처음 등재**했다. 사이드바가 빈 그룹의 헤더를 그리던 문제(비 super_admin에서 라벨만 뜨는 유령 섹션)도 `items.length > 0` 필터로 차단 | AdminDashboard 사이드바 |
 | v1.1 | 2026-11-27 | **Builder's Log 그룹 폐지 — 그룹 3→2·탭 8→7** — `아티클 퍼블리싱` 탭과 `/builderslog/analyze·publish·translate·recent-commits·content/:slug` 제거. `/builderslog/meta`·`/stats`는 대시보드 Top10이 쓰므로 존치. v1.0의 "기능 보존" 원칙은 리런 통합 당시 전제였고, 6개월 미사용이 확인된 기능에는 적용하지 않았다 | AdminDashboard, admin-api |
@@ -97,7 +98,7 @@ target_files:
 
 ## 6. API 전수 대조 (P0-4 · 2026-11-29)
 
-v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **35개 라우트 전부**이며, 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
+v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **36개 라우트 전부**이며(2026-11-29 G3 로 `/ai/usage` 1건 추가), 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
 
 | 라우트 (`/admin/api` 하위) | 메서드 | 소비처 |
 | :--- | :--- | :--- |
@@ -110,6 +111,7 @@ v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 �
 | `/builderslog/stats` | GET | `overview` — Q4 |
 | **`/plannersview/stats`** | GET | `overview` — Q4 **(신규 · G1에서 신설, 명세 미등재분)** |
 | **`/jobs/runs`** | GET | `overview` — Q1 14일 상태 격자 **(신규 · G2에서 신설, 명세 미등재분)** |
+| **`/ai/usage`** | GET | `overview` — Q5 AI 호출량·체험 캡 **(신규 · G3에서 신설 2026-11-29)** |
 | `/email/logs` | GET | `overview` · `subscribers` |
 | `/waymark/access` | GET | `waymark` · `overview`(Q2 승인 대기 건수) |
 | `/waymark/access/:uid/approve` | POST | `waymark` |

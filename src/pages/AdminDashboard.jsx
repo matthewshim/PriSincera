@@ -201,6 +201,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [buildersLogStats, setBuildersLogStats] = useState({});
   const [plannersViewStats, setPlannersViewStats] = useState({});
   const [jobRuns, setJobRuns] = useState(null);
+  const [aiUsage, setAiUsage] = useState(null);
 
   const isSuperAdmin = role === 'super_admin';
 
@@ -360,13 +361,16 @@ function Dashboard({ token, adminEmail, onLogout }) {
       const res = await fetchApi('/pristudy/stats');
       setPriStudyStats(res);
       // Fetch Builder's Log stats as well
-      const [logRes, pvRes, jobRes] = await Promise.allSettled([
+      const [logRes, pvRes, jobRes, aiRes] = await Promise.allSettled([
         fetchApi('/builderslog/stats'),
         fetchApi('/plannersview/stats'),
         fetchApi('/jobs/runs?days=14'),
+        fetchApi('/ai/usage?days=14'),
       ]);
       /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
       if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
+      /* G3 이전 배포본에는 /ai/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
+      if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
       if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
       /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
       if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
@@ -733,12 +737,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
     // Q2 — 흩어져 있던 대기를 한곳에
     const pendingWaymark = waymarkUsers.filter((u) => (u.status || 'pending') === 'pending').length;
     const approvedWaymark = waymarkUsers.filter((u) => u.status === 'approved').length;
+    /* 캡에 닿은 체험자는 **조용히** AI 를 못 쓰게 된다 — 화면이 말해주지 않으면 이탈로만 보인다 */
+    const aiNearCap = (aiUsage?.trial?.nearCap || 0) + (aiUsage?.trial?.exhausted || 0);
     const failedSends = emailLogs.reduce(
       (n, l) => n + Math.max(0, (l.totalRecipients || 0) - (l.successCount || 0)), 0);
     const queue = [
       { n: pendingWaymark, label: '체험신청 승인 대기', tab: 'waymark' },
       { n: failedSends, label: '발송 실패 누적', tab: 'subscribers' },
-      { n: 2, label: '미집계 지표 G2·G3', tab: null, warn: true },
+      { n: aiNearCap, label: '체험 캡 임박·소진', tab: 'waymark', warn: aiNearCap > 0 },
     ];
 
     // Q3 — 포트폴리오 5종 전부. 빠진 제품이 생기면 여기에 줄을 추가한다.
@@ -770,12 +776,26 @@ function Dashboard({ token, adminEmail, onLogout }) {
       .sort((a, b) => b.total - a.total || b.daily - a.daily)
       .slice(0, 10);
 
+    // Q5 — 한도. 제공자 한도는 관측 불가라 **참고치**이고, 실제 신호는 추세와 범인(byCaller)이다.
+    const quota = (aiUsage?.providers || []).map((pr) => {
+      const today = pr.cells?.[pr.cells.length - 1]?.calls || 0;
+      const top = Object.entries(pr.byCaller || {}).sort((a, b) => b[1] - a[1])[0] || null;
+      return {
+        ...pr, today,
+        /* 한도가 null 이면 비율을 만들지 않는다 — 분모를 모르면 미터를 그릴 수 없다 */
+        pct: pr.limit ? Math.min(100, Math.round((today / pr.limit) * 100)) : null,
+        topCaller: top ? `${top[0]} ${top[1]}회` : null,
+      };
+    });
+
     return {
       jobs, jobsOk, jobsUnavailable: Boolean(jobRuns?.unavailable), jobs7: jobs.length,
-      queue, products, rows,
+      queue, products, rows, quota,
+      aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
+      trial: aiUsage?.trial || null,
       todayViews: sumDaily(buildersLogStats) + sumDaily(plannersViewStats),
     };
-  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns]);
+  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage]);
 
   /* 1Depth 그룹: Common → ReLearn → Waymark (제품 단위).
      구 Daily Digest·Pace Note 는 리런 승계로 ReLearn 단일 그룹에 병합됐고,
@@ -1007,19 +1027,67 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <section className="adm-panel" aria-labelledby="ov-q5">
                 <div className="adm-panel-head">
                   <h3 id="ov-q5">한도가 새고 있나</h3>
-                  <span className="adm-panel-aside">전부 미집계 · 공백 G3</span>
+                  <span className="adm-panel-aside">
+                    {ov.aiMissing ? '엔드포인트 없음 — 배포 대기'
+                      : ov.aiUnavailable ? '조회 실패' : '오늘 · 14일 추세'}
+                  </span>
                 </div>
-                {[
-                  { label: 'Gemini (어드민 완역)', limit: '일 1,500' },
-                  { label: 'Groq (Waymark 체험)', limit: '월 20' },
-                  { label: 'Firestore 읽기', limit: '일 50,000' },
-                ].map(u => (
-                  <div className="adm-meter-row" key={u.label}>
-                    <div className="adm-meter-head"><span>{u.label}</span><em>사용량 미집계 · 한도 {u.limit}</em></div>
-                    <div className="adm-meter" role="img" aria-label={`${u.label} 사용량 미집계`}><div className="adm-meter-fill" style={{ width: 0 }} /></div>
+
+                {ov.quota.map(q => (
+                  <div className="adm-meter-row" key={q.provider}>
+                    <div className="adm-meter-head">
+                      <span>{q.label}</span>
+                      <em>
+                        {q.everCalled
+                          ? `오늘 ${q.today}회 · 14일 ${q.total}회`
+                          : '호출 없음'}
+                        {q.totalFailures > 0 ? ` · 실패 ${q.totalFailures}` : ''}
+                        {' · '}{q.limitNote}
+                      </em>
+                    </div>
+                    {/* 분모를 모르면 미터를 그리지 않는다 — 0% 막대는 '안전하다'로 오독된다 */}
+                    {q.pct === null ? (
+                      <p className="adm-note adm-m0">
+                        계정 잔량 API가 없어 <strong>비율을 만들지 않습니다.</strong> 추세와 범인으로 읽습니다.
+                        {q.topCaller ? ` 최다 호출: ${q.topCaller}` : ''}
+                      </p>
+                    ) : (
+                      <>
+                        <div className="adm-meter" role="img"
+                          aria-label={`${q.label} 오늘 ${q.today}회, 참고 한도 ${q.limit} 대비 ${q.pct}퍼센트`}>
+                          <div className="adm-meter-fill" style={{ width: `${q.pct}%` }} />
+                        </div>
+                        {q.topCaller && <p className="adm-note adm-m0">최다 호출: {q.topCaller}</p>}
+                      </>
+                    )}
+                    {q.lastFailReason && (
+                      <p className="adm-note adm-m0">마지막 실패: {q.lastFailReason}</p>
+                    )}
                   </div>
                 ))}
-                <p className="adm-note">무료 티어 소진은 서비스가 조용히 멈추는 방식입니다. 수집이 붙기 전까지는 <strong>알 수 없습니다.</strong></p>
+
+                {/* 체험 캡은 서비스 총량이 아니라 **사람별**이다 */}
+                {ov.trial && (
+                  <div className="adm-meter-row">
+                    <div className="adm-meter-head">
+                      <span>체험 AI 캡 ({ov.trial.cap}회 / {ov.trial.periodDays}일)</span>
+                      <em>체험자 {ov.trial.users} · 창 활성 {ov.trial.active} · 누적 {ov.trial.usedSum}회</em>
+                    </div>
+                    <p className="adm-note adm-m0">
+                      {ov.trial.exhausted > 0 || ov.trial.nearCap > 0 ? (
+                        <><strong>소진 {ov.trial.exhausted} · 임박 {ov.trial.nearCap}</strong> — 캡에 닿으면 체험자는
+                        조용히 AI를 못 씁니다. 이탈로만 보이는 이탈입니다.</>
+                      ) : (
+                        <>캡에 닿은 체험자가 없습니다.</>
+                      )}
+                    </p>
+                  </div>
+                )}
+
+                <p className="adm-note">
+                  Firestore 읽기는 <strong>세지 않습니다</strong> — 호출부가 수십 곳이라 단일 병목이 없고,
+                  일부만 센 수를 사용량으로 띄우면 하한을 실측으로 오독합니다. 아래 외부 도구의 GCP 링크로 봅니다.
+                </p>
               </section>
 
               {/* 외부 도구 — 지표가 아니라 링크다 */}
@@ -1032,6 +1100,10 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   </a>
                   <a className="adm-meter-head" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">
                     <span>Search Console</span><Icon name="external" size={13} />
+                  </a>
+                  {/* Q5 가 "Firestore 는 세지 않는다"며 가리키는 자리 — 링크가 없으면 그 문구가 거짓이 된다 */}
+                  <a className="adm-meter-head" href="https://console.cloud.google.com/firestore/databases/-default-/usage" target="_blank" rel="noopener noreferrer">
+                    <span>Firestore 사용량·한도</span><Icon name="external" size={13} />
                   </a>
                 </div>
               </section>

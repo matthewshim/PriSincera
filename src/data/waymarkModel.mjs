@@ -30,6 +30,14 @@ export const EVENT_TYPES = ['nudge', 'checkin', 'midterm', 'retro'];
 export const CHANNELS = ['email', 'push'];
 export const AI_SOURCES = ['template', 'trial_ai', 'byok'];
 
+/** 체험 AI(Groq) per-user 캡 — 롤링 창. **여기가 정본이다.**
+    2026-11-29 이전에는 waymark-api.mjs 안에만 있었고, 어드민 대시보드가 같은 수를
+    읽어야 하는 순간 복제가 필요해졌다. 한도는 모델 상수이지 라우터 상수가 아니다. */
+export const AI_TRIAL = {
+  cap: 20,
+  periodMs: 30 * 24 * 60 * 60 * 1000,
+};
+
 // ── 먼저 찾아옴 기본 스케줄(일) — 중요도별 (functional_spec §6-2). cadence 배수와 곱함.
 export const CADENCE_FACTORS = { tight: 0.7, normal: 1.0, loose: 1.5 };
 export const BASE_SCHEDULE_DAYS = {

@@ -2,6 +2,7 @@
  * Gemini Flash API 클라이언트 — 아티클 스코어링 및 콘텐츠 생성
  */
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { recordAiCall, recordAiFailure } from './ai-usage.mjs';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -60,12 +61,17 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
     const modelName = modelsToTry[(attempt - 1) % modelsToTry.length];
     try {
       const model = getGenAI().getGenerativeModel({ model: modelName, generationConfig });
+      /* 시도 단위로 센다 — 한도는 성공이 아니라 요청으로 소모된다(ai-usage 원칙 3).
+         호출 **앞**에서 적는 이유: 타임아웃·프로세스 종료로 응답을 못 받아도
+         할당량은 이미 태워졌다. 뒤에서 적으면 그 건이 집계에서 사라진다. */
+      await recordAiCall('gemini', { model: modelName, caller: 'pipeline' });
       const result = await model.generateContent(prompt);
       const text = result.response.text();
       const jsonMatch = text.match(/```json\s*([\s\S]*?)```/) || [null, text];
       return JSON.parse(jsonMatch[1].trim());
     } catch (err) {
       lastError = err;
+      await recordAiFailure('gemini', { model: modelName, reason: err?.message });
       const msg = String(err?.message || '');
       const is429 = err?.status === 429 || /\b429\b|Too Many Requests|RESOURCE_EXHAUSTED/i.test(msg);
       // 무료 티어 '일일(per-day)' 할당량 소진은 대기/재시도해도 오늘 안엔 회복 불가 +

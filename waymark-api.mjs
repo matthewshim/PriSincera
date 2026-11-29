@@ -4,9 +4,10 @@
 // 정본: docs/waymark/mvp_build_plan.md §3 · system_architecture.md §3
 import express from 'express';
 import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
+import { recordAiCall, recordAiFailure } from './pipeline/src/lib/ai-usage.mjs';
 import {
   COLLECTIONS, DOMAINS, EMOTIONS, OUTCOMES, DECISION_STATUS, TONES,
-  CADENCE_FACTORS, BASE_SCHEDULE_DAYS, LIMITS,
+  CADENCE_FACTORS, BASE_SCHEDULE_DAYS, LIMITS, AI_TRIAL,
   isDomain, isEmotion, isImportance,
 } from './src/data/waymarkModel.mjs';
 
@@ -363,8 +364,9 @@ router.post("/notifications/:id/read", requireApproved, async (req, res) => {
 });
 
 // ── 체험 AI (Groq 프록시 · per-user 캡 · 가드레일) — M1-C.1 ──
-const AI_CAP = 20;
-const AI_PERIOD_MS = 30 * 24 * 60 * 60 * 1000; // 체험 캡 롤링 창(30일)
+/* 캡·창 길이는 src/data/waymarkModel.mjs 가 정본이다(어드민 대시보드도 같은 수를 읽는다) */
+const AI_CAP = AI_TRIAL.cap;
+const AI_PERIOD_MS = AI_TRIAL.periodMs;
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 const CRISIS_RE = /(자살|목숨을|죽고\s*싶|죽어버리|자해|해치고\s*싶|suicide|kill myself)/i;
 const CRISIS_MSG = '지금 많이 힘드신 것 같아요. 혼자 감당하지 마세요. 자살예방상담전화 109(24시간)로 연락하면 도움을 받을 수 있어요. 당신은 혼자가 아니에요.';
@@ -422,13 +424,23 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
     const userMsg = pLines.join('\n');
     let gr;
     try {
+      /* 호출 앞에서 센다 — 한도는 요청으로 소모된다(G3) */
+      await recordAiCall('groq', { model: GROQ_MODEL, caller: 'waymark-companion' });
       gr = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
         body: JSON.stringify({ model: GROQ_MODEL, reasoning_effort: 'medium', temperature: 0.7, max_tokens: 800, messages: [{ role: 'system', content: buildAiSystem(tone) }, { role: 'user', content: userMsg }] }),
       });
-    } catch (e) { console.error('[Waymark] groq fetch:', e.message); return res.status(502).json({ code: 'ai_error' }); }
-    if (!gr.ok) { console.error('[Waymark] groq status ' + gr.status); return res.status(502).json({ code: 'ai_error' }); }
+    } catch (e) {
+      console.error('[Waymark] groq fetch:', e.message);
+      await recordAiFailure('groq', { model: GROQ_MODEL, reason: e.message });
+      return res.status(502).json({ code: 'ai_error' });
+    }
+    if (!gr.ok) {
+      console.error('[Waymark] groq status ' + gr.status);
+      await recordAiFailure('groq', { model: GROQ_MODEL, reason: 'HTTP ' + gr.status });
+      return res.status(502).json({ code: 'ai_error' });
+    }
     const data = await gr.json();
     let text = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
     if (!text) return res.status(502).json({ code: 'ai_empty' });

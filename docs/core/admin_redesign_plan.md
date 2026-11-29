@@ -2,7 +2,7 @@
 status: draft
 domain: Core
 last_updated: 2026-11-29
-version: v1.9
+version: v2.0
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/pages/AdminDashboard.css
@@ -20,6 +20,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v2.0** | 2026-11-29 | **G3 완료 — Q5 의 '미집계' 미터 3개 해소** — `pipeline/src/lib/ai-usage.mjs` 신설(G2 의 `job-run.mjs` 와 같은 형태: 문서 1개 = (제공자, KST 날짜)). 병목 3곳 계측 — `callGemini`(파이프라인) · `/ai/translate`(어드민) · `/ai/companion`(Groq). **시도마다 센다** — 한도는 성공이 아니라 요청으로 소모되므로 재시도 5회는 호출 5회다. 호출 **앞**에서 적는다 — 타임아웃으로 응답을 못 받아도 할당량은 태워졌다. 시도와 실패를 `recordAiCall`/`recordAiFailure` 로 **분리**(겸하게 하면 실패한 날의 소모량이 2배로 보고된다). `GET /ai/usage` 신설. 체험 캡(`waymark_ai_usage`)은 **이미 집계돼 있었으나 아무 데도 드러나지 않았다** — 집계만 붙였다. `AI_CAP`·`AI_PERIOD_MS` 를 `waymarkModel.mjs`(선언된 SSOT)로 올렸다 — 어드민이 같은 수를 읽어야 하는 순간 복제가 필요해졌고, 한도는 모델 상수이지 라우터 상수가 아니다. **Firestore 는 제외** — 단일 병목이 없고 부분 집계는 하한을 실측으로 오독시킨다. 실 Firestore 검증: calls=2/failures=1 분리 정상 · 모델 키 점 제거 · **G1 의 점 키 누수 재발 없음** · 프로브 삭제 확인 | ai-usage.mjs, gemini.mjs, admin-api, waymark-api, waymarkModel, AdminDashboard, design_system v7.6, 명세 v1.4 |
 | **v1.9** | 2026-11-29 | **명세 미등재 API 3건 등재(P0-4 완결) + §10-2 잔여 위반 해소 — 커밋 전 마무리** — `admin_console_specification.md` **v1.3**에 35개 라우트 전수 대조표(§6) 신설. `.admin-stat-card`의 카드별 액센트를 해소하며 **규범 자체의 구멍 1건 발견**: 액센트 띠 기본값이 `var(--card-accent, var(--admin-accent))`라 **색을 주지 않아도 라벤더가 칠해져** "액센트는 선택·활성에만"이 기본값에서 이미 깨져 있었다 → 무채 헤어라인으로 교체. 상태 아이콘도 `antenna` 고정이어서 **삼중 의무가 실질 이중**이었던 것을 `check`/`timer` 분기로 교정. 잔여를 5건으로 확정(G3 · 색 결함 ΔE · `monitor.mjs` · `POST /daily/tracks/:date` 미호출 · P0-3) | admin_console_specification v1.3, design_system v7.5, AdminDashboard |
 | **v1.8** | 2026-11-29 | **P2-2·P1-3·P3-2 완료 — §5-1 전 단계 종료** · **§7 목표 지표 전면 재작성** — 어드민 인라인 `style` 54 → **14**(잔존 전부 적법), 토큰 보유 속성의 생값 34 선언 → **0**, 신설 지표 `inline-raw-token-prop` **max 0 고정**. 공용 컴포넌트 **51종**을 design_system **§10-5**에 등재(v7.5) + 고아 클래스 5종 삭제. `inline-style-jsx` 래칫 **112 → 49**(실측 하한, 주입 발화로 차단 확인 exit 1). **측정기 비판 2건**: ① 구 지표 "px 리터럴 114 → 감축"은 **주석 본문의 px까지 세는 자**였다(현재 주석 포함 96 / 제외 86) — 규범 근거를 주석에 쓸수록 나빠지므로 **지표 폐기**하고 잔여 86건을 7분류로 정당화 ② `inline-style-jsx`의 구 목표 117이 **max 112보다 커서** `--report`의 남은 거리가 음수였다 → 49로 정정. **선재 오류 2건 교정**: design_system §10-1이 `--afs-xl`을 "사용처 없음"이라 적었으나 **실측 3곳**에서 사용 중(선언만 보고 적은 것) · `target_files`의 `ReLearn.jsx`·`ReLearnDaily.jsx`는 `DailyView.jsx`로 통합되며 사라진 경로였다. **§10-2 잔여 위반 등재**: `.admin-stat-card` 카드별 액센트(파이프라인 탭 2곳, D-5로 미개편) | AdminDashboard(css·jsx), ci/pattern-metrics, ci/pattern-budget, design_system v7.5 |
 | v1.7 | 2026-11-29 | **G2 완료 + P0-2·P0-4 완료 + 선재 결함 1건 발견·교정** — 잡 7종 실행 이력 수집(`job-run.mjs`·`job_runs`·`/jobs/runs`·Q1 그리드). ADC 재인증 후 실데이터로 전 구간 검증. **발견: 일일 조회수가 구조적으로 0 이었다** — `set({merge:true})` 에 점 키를 써서 Firestore 에 `"dailyViews.<날짜>"` 평면 필드가 생겼고(점 경로는 `update()` 에서만 중첩), 읽기 쪽 `data.dailyViews[date]` 가 항상 undefined. Builder's Log 도 동일. 중첩 맵 쓰기로 교정 + 구 필드 호환 읽기. **오너 판정: 8탭 전부 유지** → D-4 미발동 | server.mjs, admin-api.mjs, pipeline/src/*, AdminDashboard |
@@ -275,9 +276,11 @@ target_files:
 ### 5-1. 착수 순서 (2026-11-29 재검토 · 오너 승인) — **전 단계 완료**
 
 ```
-G2  →  P0-2·P0-4  →  content·pacenote_pool 개편(P2-2 동반)  →  P1-3  →  P3-2
-완료    완료          완료                                      완료    완료
+G2  →  P0-2·P0-4  →  content·pacenote_pool 개편(P2-2 동반)  →  P1-3  →  P3-2  →  G3
+완료    완료          완료                                      완료    완료    완료
 ```
+
+> **G3 는 D-6 에서 범위 밖이었다**(G1+G2 확정). 그런데 Q5 가 미터 3개를 전부 '미집계'로 띄운 상태가 남았고, 그것은 **화면에 건 약속**이다 — G2 를 먼저 한 이유와 같은 이유로 2026-11-29 에 수행했다. 다만 Firestore 는 제외했다(아래 잔여 참조).
 
 | # | 왜 이 자리인가 | 결과 |
 | :--- | :--- | :--- |
@@ -292,7 +295,7 @@ G2  →  P0-2·P0-4  →  content·pacenote_pool 개편(P2-2 동반)  →  P1-3 
 
 | # | 잔여 | 왜 남겼나 |
 | :--- | :--- | :--- |
-| **G3** | AI 한도 수집(Gemini·Groq·Firestore) — 대시보드 Q5가 "미집계" | D-6에서 **G1+G2로 확정**(G3 제외). Q5는 수집 신설 전까지 미집계로 표시 |
+| **Firestore 사용량** | 읽기/쓰기 총량은 **세지 않기로 결정**(G3 범위에서 제외) | 호출부 수십 곳에 단일 병목이 없고, 일부만 센 수는 하한을 실측으로 오독시킨다. GCP 콘솔 링크로 대체 — 되돌릴 일이 생기면 Cloud Monitoring API 경유가 유일한 길이다 |
 | **색 결함** | `--admin-orange` ↔ `--admin-red` 정상 시력 ΔE 14.6 | 공개 지면에도 영향 — 어드민 단독으로 재지정할 수 없다(§3-7) |
 | **`monitor.mjs` 폐지 판단** | 레거시 Buttondown 의존, "사실상 미사용" | **G2 증거를 기다린다** — 추정으로 지우지 않는다 |
 | **`POST /daily/tracks/:date` 미호출** | 레포 전체에 호출자가 없다(명세 §6 발견 2) | 오너 판정 "전부 유지". **미호출은 미사용의 증거이지 제거의 근거가 아니다** — 외부 호출자 가능성이 남아 P0-2 사용량 근거 대기 |
@@ -325,6 +328,7 @@ G2  →  P0-2·P0-4  →  content·pacenote_pool 개편(P2-2 동반)  →  P1-3 
 | px 리터럴 (AdminDashboard.css) | 114* | 감축 | **86** | 아래 — 지표 자체를 폐기 |
 | 공용 컴포넌트 규격 등재 | 0 | — | **51종** (design_system §10-5, v7.5) | 신설 |
 | `inline-style-jsx` 래칫 (전역) | max 112 | 실측 하한 | **max 49 = 실측 49** | 조임 완료 |
+| 대시보드 '미집계' 미터 | 3개 | 0개 | **0개** — Gemini 미터 · Groq 추세 · 체험 캡 집계 · Firestore 링크 | G3 달성 |
 
 **\* 114와 86은 같은 자로 재지 않았습니다.** 구 측정은 `grep -oE '[0-9]+px'`였고 이것은 **주석 본문의 px까지 셉니다**(현재 파일에서 주석 포함 96 · 주석 제외 86 — 10건이 주석입니다. "단계 간격 최소 2px", "radius-xs 4px는 11px 셀에서 36%" 같은 **설계 근거 서술**입니다). 규범을 설명하는 주석을 쓸수록 지표가 나빠지는 자는 자가 아닙니다.
 
