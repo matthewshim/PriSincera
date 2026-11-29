@@ -107,7 +107,8 @@ function LoginForm({ onLogin }) {
             value={password} onChange={e => setPassword(e.target.value)} required
           />
           {error && <div className="admin-error">{error}</div>}
-          <button id="admin-login-btn" type="submit" className="btn-primary" disabled={loading} className="adm-mb-12">
+          {/* className 을 두 번 쓰면 뒤가 앞을 덮는다 — btn-primary 가 사문이었다 */}
+          <button id="admin-login-btn" type="submit" className="btn-primary adm-mb-12" disabled={loading}>
             {loading ? '인증 중...' : '이메일로 로그인'}
           </button>
           <button type="button" className="adm-btn-google" onClick={handleGoogleLogin} disabled={loading}>
@@ -714,7 +715,24 @@ function Dashboard({ token, adminEmail, onLogout }) {
      지면 순서 = 매일 아침 묻는 순서다. 누적 집계가 아니라 **질문의 답**을 만든다.
      없는 데이터는 빈칸이 아니라 '미집계'로 드러낸다 — Planner's View 가 3개월간
      대시보드에서 사라져 있던 이유가 '없다는 사실이 아무 데도 없어서'였다. */
+  /* 메모 전체를 try/catch 로 감싼다 — 응답의 모양이 예상과 다르면 여기서 던지고,
+     던지면 **어드민 전체가 ErrorBoundary 로 떨어진다.** 집계 하나가 틀렸다고
+     로그인한 관리자가 아무것도 못 하게 될 이유는 없다. 실패하면 빈 집계를
+     돌려주고 화면이 그 사실을 말한다(ovError). */
   const ov = useMemo(() => {
+    try {
+      return buildOverview();
+    } catch (err) {
+      console.error('[overview] 집계 실패:', err);
+      return {
+        jobs: [], jobsOk: 0, jobsUnavailable: true, jobs7: 0,
+        queue: [], products: [], rows: [], quota: [],
+        aiUnavailable: true, aiMissing: true, trial: null, todayViews: 0,
+        ovError: String((err && err.message) || err).slice(0, 200),
+      };
+    }
+
+    function buildOverview() {
     const titleOf = (a) => (a && typeof a.title === 'object' ? a.title.ko : a?.title) || a?.slug || '';
     const sumTotal = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.total || 0), 0);
     const sumDaily = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.daily || 0), 0);
@@ -723,14 +741,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
     const okCollector = pipeline?.collector?.status === 'success';
     const today = jobRuns?.days?.[jobRuns.days.length - 1];
     const jobs = (jobRuns?.jobs || []).map((j) => {
-      const todayCell = j.cells.find((c) => c.date === today);
+      const todayCell = (j.cells || []).find((c) => c.date === today);
       const st = todayCell?.status || 'none';
       const state = !j.everRan ? '기록 없음'
         : st === 'success' ? (todayCell.runs > 1 ? `오늘 ${todayCell.runs}회 성공` : '오늘 성공')
         : st === 'failed' ? `실패 — ${todayCell.error || '사유 미기록'}`
         : st === 'running' ? '실행 중'
         : `미실행 (최근 ${j.last?.date || '-'})`;
-      return { id: j.job, name: j.label, cells: j.cells, state, bad: st === 'failed', everRan: j.everRan };
+      return { id: j.job, name: j.label, cells: j.cells || [], state, bad: st === 'failed', everRan: j.everRan };
     });
     const jobsOk = jobs.filter((j) => !j.bad && j.everRan).length;
 
@@ -778,10 +796,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
     // Q5 — 한도. 제공자 한도는 관측 불가라 **참고치**이고, 실제 신호는 추세와 범인(byCaller)이다.
     const quota = (aiUsage?.providers || []).map((pr) => {
-      const today = pr.cells?.[pr.cells.length - 1]?.calls || 0;
+      const cells = pr.cells || [];
+      const today = cells[cells.length - 1]?.calls || 0;
       const top = Object.entries(pr.byCaller || {}).sort((a, b) => b[1] - a[1])[0] || null;
       return {
-        ...pr, today,
+        ...pr, cells, today,
         /* 한도가 null 이면 비율을 만들지 않는다 — 분모를 모르면 미터를 그릴 수 없다 */
         pct: pr.limit ? Math.min(100, Math.round((today / pr.limit) * 100)) : null,
         topCaller: top ? `${top[0]} ${top[1]}회` : null,
@@ -794,7 +813,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
       aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
       trial: aiUsage?.trial || null,
       todayViews: sumDaily(buildersLogStats) + sumDaily(plannersViewStats),
+      ovError: null,
     };
+    }
   }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage]);
 
   /* 1Depth 그룹: Common → ReLearn → Waymark (제품 단위).
@@ -935,6 +956,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </div>
               {ov.jobs.length > 0 && (
                 <div className="adm-grid-axis"><span>14일 전</span><span>오늘</span></div>
+              )}
+              {ov.ovError && (
+                <p className="adm-note"><strong>집계가 실패했습니다</strong> — 화면은 살아 있고 숫자만 비었습니다. 사유: {ov.ovError}</p>
               )}
               <p className="adm-note">
                 {ov.jobsUnavailable

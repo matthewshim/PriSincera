@@ -22,14 +22,22 @@ const ebText = (key) => {
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, errorType: null };
+    this.state = { hasError: false, errorType: null, message: '' };
   }
 
   static getDerivedStateFromError(error) {
     const isChunkError = error.name === 'ChunkLoadError' || 
                          error.message?.includes('Failed to fetch dynamically imported module') ||
                          error.message?.includes('error loading dynamically imported module');
-    return { hasError: true, errorType: isChunkError ? 'chunk' : 'generic' };
+    /* 메시지를 화면에 띄운다 — 2026-11-29 어드민 장애에서 **콘솔을 못 보면 아무
+       정보가 없었다.** 사용자는 "장애 문구가 떴다"만 말할 수 있고 우리는 추측만
+       할 수 있었다. 관측 장치가 관측 결과를 숨기면 안 된다. 스택이 아니라
+       메시지만 — 스택에는 경로가 섞인다(job-run.mjs 와 같은 판단). */
+    return {
+      hasError: true,
+      errorType: isChunkError ? 'chunk' : 'generic',
+      message: String((error && error.message) || error || '').slice(0, 300),
+    };
   }
 
   componentDidCatch(error, errorInfo) {
@@ -126,6 +134,9 @@ export default class ErrorBoundary extends React.Component {
               wordBreak: 'keep-all'
             }}>
               {isChunk ? ebText('chunkDesc') : ebText('genericDesc')}
+              {this.state.message && (
+                <><br /><br /><code>{this.state.message}</code></>
+              )}
             </p>
 
             {/* Premium Interactive Action Button */}
