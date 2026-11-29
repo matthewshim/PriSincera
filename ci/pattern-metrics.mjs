@@ -395,6 +395,41 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     })(),
     'breakpoint-unique': new Set([...css.matchAll(/@media[^{]*?\b(?:max|min)-width:\s*(\d+)px/g)].map((m) => m[1])).size,
     'inline-style-jsx': (jsx.match(/style=\{\{/g) || []).length,
+    /* 인라인 style 안에서 **토큰이 있는 속성에 생값을 쓴 선언 수** (2026-11-29 신설).
+       [왜] `style={{…}}` 는 design-check 의 사각지대다 — CSS 파일만 스캔하므로
+       인라인의 생hex·생px·비토큰 라운드가 전부 통과했다. 트랙 검수 모달의 표면색
+       `#1a1730` 이 그렇게 살아남았고, 어드민 인라인 54건 중 다수가 "이미 있는 클래스를
+       못 찾아 그 자리에서 다시 그린" 결과였다(.adm-q·.admin-modal-tab 개명 참조).
+       [선] 레이아웃 1회성(`display:flex`·`maxWidth`)은 인라인에 남겨도 된다 — 단일 사용
+       클래스를 만드는 것은 같은 안티패턴을 CSS 로 옮기는 것일 뿐이다(P3-10 판단 계승).
+       **토큰이 있는 속성만** 어디서든 토큰을 쓰게 한다.
+       [제외] `var(--…)` · 런타임 값(식별자·삼항·템플릿·`||`) · 키워드 ·
+       **ErrorBoundary.jsx**(CSS 미로드 전제 화면 — className 0 · 인라인 7 로 설계됨.
+       P0-3a 가 생hex 치환에서 같은 사유로 제외한 파일이다). */
+    'inline-raw-token-prop': (() => {
+      const TOKENED = /^(color|background|backgroundColor|fontSize|borderRadius|letterSpacing|lineHeight|fontWeight|padding|margin|gap|border)([A-Z]\w*)?$/;
+      const KEYWORD = /^'?(0|none|auto|transparent|white|black|inherit|initial|unset|flex|bold|normal)'?$/;
+      const SKIP = /ErrorBoundary\.jsx$/;
+      let n = 0;
+      for (const file of jsxFiles) {
+        if (SKIP.test(file)) continue;
+        const src = stripLineComments(stripComments(readFileSync(file, 'utf-8')));
+        for (const m of src.matchAll(/style=\{\{([\s\S]*?)\}\}/g)) {
+          for (const pair of m[1].split(/,(?![^(]*\))/)) {
+            const ci = pair.indexOf(':');
+            if (ci < 0) continue;
+            const key = pair.slice(0, ci).trim().replace(/['"]/g, '');
+            const val = pair.slice(ci + 1).trim();
+            if (!TOKENED.test(key)) continue;
+            if (val.includes('var(--')) continue;
+            if (/[?]|\$\{|`|\.|\|\|/.test(val)) continue;
+            if (KEYWORD.test(val)) continue;
+            n++;
+          }
+        }
+      }
+      return n;
+    })(),
     /* 이모지. **로케일 JSON까지 센다** — UI 라벨의 선두 이모지가 `src/locales/*.json`에
        들어 있어 `.jsx`만 보던 구 지표가 **93건을 전부 놓쳤다**(2026-11-01 오너 발견:
        "카드 내 버튼은 여전히 이모지가 있다"). 화살표 블록(U+2190–21FF)도 누락이었다. */
