@@ -1,8 +1,8 @@
 ---
 status: active
 domain: PlannersView
-last_updated: 2026-10-21
-version: v2.2
+last_updated: 2026-11-27
+version: v2.3
 target_files:
   - src/data/plannersViewMeta.json
   - src/data/plannersViewSeries.json
@@ -18,6 +18,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v2.3 | 2026-11-27 | **§6 '어드민 발행 UI 미지원' 공백 해제** — 공백이 아니라 비대상으로 확정. 어드민 아티클 퍼블리싱을 제거해 섹션 파라미터화 선행 조건이 소멸했다 | publishing_guide §6 |
 | v1.0 | 2026-08-31 | 섹션 신설 — 뷰 중심 IA(루트=최신 글)·canonical 정책·발행 절차·스키마·알려진 공백 정의 | PlannersView, server.mjs, Header/Footer/WorkSection |
 | v2.2 | 2026-10-21 | **§5 발행 후 SNS 배포 절 신설** — 피드 구조·고정 맺음 문구·링크는 첫 댓글 규칙을 문서화(양식이 문서에 없어 매 편 이전 게시물에서 톤을 복원하는 비용이 반복됐다). 해시태그를 **4개 고정**(고정 축 3 + 편별 축 1)으로 규범화 — '끝나지 않는 출시' 2편부터 전환. 기존 §5 알려진 공백은 §6으로 이동 | PlannersView 발행 운영 |
 | v2.1 | 2026-10-17 | §2-4 목록 묶음 정렬·넘버링 규범 신설 — 시리즈는 **최신 글 기준 내림차순**(등록순이면 새 연재가 아래로 밀린다). 시리즈 간 번호는 붙이지 않고 계보를 설명 문장으로 밝힌다 | PlannersView 목록 |
@@ -228,7 +229,7 @@ https://www.prisincera.com/planners-view/{직전 slug}
 
 | 공백 | 현재 | 처리 시점 |
 | :--- | :--- | :--- |
-| **어드민 발행 UI 미지원** | 파일 기반 발행만 가능. `admin-api.mjs`의 `/builderslog/publish`가 `buildersLogMeta.json`·`public/content/logs` 경로를 리터럴로 박고 GitHub API로 직접 커밋하므로, **섹션 파라미터화가 선행**돼야 한다 | 웹에서 발행할 필요가 생길 때 — [task_backlog 12-1](../core/task_backlog.md) |
+| ~~어드민 발행 UI 미지원~~ | **공백 아님으로 확정(2026-11-27)** — 어드민 아티클 퍼블리싱 자체를 제거했다. 발행은 손커밋 단일 경로다 | 폐기 — [task_backlog 12-1](../core/task_backlog.md) |
 | **조회수 집계 없음** | Builder's Log의 `/api/builderslog/:slug/view` 대응 엔드포인트 없음 | 유입 측정이 필요해질 때 |
 | **`readMinutes` 수동 산정** | 본문 길이 자동 계산을 두지 않았다. Builder's Log가 `description` 길이로 산정해 실제와 어긋나는 선례가 있어, 정확한 수동값을 택했다 | 편수가 늘어 수동 관리가 부담될 때 |
 | **데일리 다이제스트 메일 미연동** | 메일은 Builder's Log 최신 1건만 싣는다(`composer.mjs`) | 구독자 노출을 결정할 때 |

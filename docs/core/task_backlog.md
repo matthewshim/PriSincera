@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-04
-version: v3.3
+last_updated: 2026-11-27
+version: v3.4
 target_files: []  # 작업 백로그 — 특정 코드 미지배
 ---
 
@@ -12,6 +12,7 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v3.4 | 2026-11-27 | **12-1 폐기** — '어드민 발행 UI 미지원'은 확장 대상 자체를 없애 해소했다(어드민 아티클 퍼블리싱 제거). 발행은 손커밋 단일 경로로 확정 | task_backlog §12 |
 | v3.3 | 2026-11-04 | **§16 메인 개선 완결(6/6)** — 계획서 §11 전 항목 종료. 별자리 수치·바이어 데이터화 + 게이트, 즉시 교정 8건, 경험 5단·통계 교체, Starfield 품질·재배치, 홈 사전 렌더링. 남은 메인 관련은 §3-7(GNB 보정 통일)·§12-5(Proof of Work 카피)와 육안 QA뿐 | task_backlog §16 |
 | v1.0 | 2026-07-20 | 리런 통폐합(Phase 1~3) 완료 시점의 잔여 작업 정본 목록 최초 작성 | 전 도메인 |
 | v1.1 | 2026-07-21 | 1-1·1-2 검증 완료(아카이브 SSR 메타 결함 발견·수정 포함), 2-1 완료 | server.mjs, ReLearnDaily |
@@ -96,6 +97,8 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 | ~~7-1~~ | ~~사이드바 재편 — 그룹 4→3(Common·Builder's Log·ReLearn), 탭 10→8, 파이프라인 탭 → 콘텐츠 서브탭 흡수, Pacer 현황+인사이트 통합, track 기본 서브탭화~~ | 2026-07-22 |
 | ~~7-2~~ | ~~죽은 API `PUT /admin/api/profile` 제거 + 외부용 `POST /daily/tracks/:date` 용도 주석 명시~~ | 2026-07-22 |
 | ~~7-3~~ | ~~이메일 CTA `/daily/:date` → `/relearn/daily/:date` 전환 + 메일·언서브 페이지 Daily Digest 브랜딩 → ReLearn (product_strategy Phase E의 유일한 파이프라인 접점)~~ | 2026-07-22 — 발송 제목 `ReLearn Daily`, DM 마크다운·언서브 폴백 포함 `/daily` 외부 링크 잔존 0 |
+
+> **해소 기록 (2026-11-29)** — 아티클 **일일 조회수가 기능 출시 이후 줄곧 0** 이었다. `set({ merge: true })` 에 `[\`dailyViews.${date}\`]` 점 키를 써서 Firestore 에 점이 포함된 **평면 필드**가 생겼고(점 경로는 `update()` 에서만 중첩으로 해석된다), 읽는 쪽 `data.dailyViews[date]` 는 항상 `undefined` 였다. 누적(`totalViews`)은 정상이라 **표에 숫자가 있어 아무도 의심하지 않았다.** 중첩 맵 쓰기로 교정하고, 전환기 동안 구 평면 필드도 함께 읽는다. 상세: [admin_redesign_plan](admin_redesign_plan.md) v1.7
 
 ## 8. 아카이브 상세 UI 재편 (2026-07-22 신설 — 스크롤·가독 피로 해소)
 
@@ -198,7 +201,7 @@ Candela(자동매매·공개 사례 연구)는 **의사결정 동반 서비스 W
 
 | # | 작업 | 착수 시점 |
 | :--- | :--- | :--- |
-| 12-1 | **어드민 발행 UI 미지원** — 현재 파일 기반 발행만 가능. `admin-api.mjs`의 `/builderslog/publish`가 `buildersLogMeta.json`·`public/content/logs` 경로를 리터럴로 박고 있어 **섹션 파라미터화가 선행**돼야 한다(엔드포인트 분기 or `section` 인자) | 웹에서 발행할 필요가 생길 때 |
+| ~~12-1~~ | ~~어드민 발행 UI 미지원~~ → **폐기(2026-11-27)**. 확장할 대상 자체를 없앴다 — 어드민 아티클 퍼블리싱을 제거(마지막 사용 2026-05-27, 이후 전량 손커밋). 발행은 손커밋 단일 경로로 확정 | 폐기 |
 | ~~12-2~~ | ~~목록 페이지 신설~~ → **IA 전환으로 해소**. 6편 임계를 기다리지 않고 루트를 목록으로 승격(오너 결정 2026-09-22 — 꾸준한 연재 전제). 시리즈 묶음·연재 내비 동반 | 2026-09-22 — [publishing_guide v2.0](../planners-view/publishing_guide.md) |
 | 12-3 | 조회수 집계 — Builder's Log의 `/api/builderslog/:slug/view` 대응 엔드포인트 없음 | 유입 측정이 필요해질 때 |
 | 12-4 | 데일리 다이제스트 메일 연동 — 현재 메일은 Builder's Log 최신 1건만 싣는다(`composer.mjs`) | 구독자 노출을 결정할 때 |

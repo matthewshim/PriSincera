@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-12
-version: v2.1
+last_updated: 2026-11-27
+version: v2.2
 target_files:
   - .gitignore
   - .gitattributes
@@ -23,6 +23,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v2.2 | 2026-11-27 | **§3-4 현행 갱신** — `main`에 직접 커밋하는 어드민 경로가 `/docs/save`·`/builderslog/publish` 2개에서 **`/docs/save` 1개로** 축소(아티클 퍼블리싱 제거). 쓰기 권한을 가진 미사용 경로를 없앤 것이 요지. `DOC_SECRET_PATTERNS`·`DOC_PATH_DENYLIST`는 불변 | admin-api.mjs |
 | v1.0 | 2026-08-19 | 최초 정의 — 공개 저장소 전제 위험 분석, 즉시 조치 4건 반영, 절대 금지 규칙 확정 | .gitignore, settings.json, server.mjs, admin-api.mjs |
 | v1.1 | 2026-08-19 | §3-5~3-10 추가 — 스캐너 단일 소스화·3중 훅·훅 이동성(fail-closed)·라인엔딩·권한 정책 이동·알려진 한계·nginx.conf 삭제 | .githooks, ci/, .claude/settings.json, package.json |
 | v1.2 | 2026-08-20 | 퍼블릭 UI 운영 세부(경로·컬렉션·명령 enum·인프라·임계값) 노출 금지 규칙 신설 | 퍼블릭 UI 규범 |
@@ -87,6 +88,8 @@ Cloud Run은 모든 요청이 프런트엔드 프록시를 거치므로, `trust 
 *   추가 패턴: fine-grained GitHub PAT, AWS Access Key ID 등
 *   고유 접두어가 없는 키는 값만으로 식별이 불가능하다 → **"키 이름 = 긴 문자열" 대입 형태**를 탐지하는 패턴으로 우회
 *   `DOC_PATH_DENYLIST` — 민감 경로 이하는 웹 편집기로 저장 불가
+
+> **2026-11-27 갱신**: `/admin/api/builderslog/publish`는 어드민 아티클 퍼블리싱 제거와 함께 삭제됐다. `main`에 직접 커밋하는 어드민 경로는 이제 **`/docs/save` 하나**다. `DOC_SECRET_PATTERNS`·`DOC_PATH_DENYLIST`는 그대로 유지된다(위 서술은 당시 기록).
 
 ### 3-5. 시크릿 스캐너 단일 소스화 + 로컬 훅
 기존 스캐너는 admin 웹 편집기 경로에서만 동작했고 **로컬 `git commit`에는 아무 검사가 없었다.**

@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-04
-version: v1.1
+last_updated: 2026-11-27
+version: v1.2
 target_files:
   - server.mjs
   - admin-api.mjs
@@ -18,6 +18,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.2 | 2026-11-27 | **Admin API 일람 현행화** — Builder's Log 발행 배관 5종 제거, 범용 `POST /ai/translate` 신설 등재(구 `/builderslog/translate` 개명 — 실소비자는 PaceNote 미션 풀) | methods_compendium §Admin API |
 | v1.0 | 2026-07-23 | 3층위(제품·운영 방법론 / 엔지니어링 기법 / API 엔드포인트) 최초 집약 정리 | Core |
 | v1.1 | 2026-11-04 | 구독 등록·조회·해지 API의 인증 요구 사항 반영 | API |
 
@@ -91,7 +92,8 @@ target_files:
 | 그룹 | 대표 엔드포인트 |
 | :--- | :--- |
 | 인증/권한 | `GET /auth/verify` · `GET·POST·PUT·DELETE /admins[/:uid]` · `GET /profile` |
-| Builder's Log | `GET /builderslog/meta·/content/:slug·/recent-commits·/stats` · `POST /builderslog/analyze·/publish·/translate` |
+| Builder's Log | `GET /builderslog/meta·/stats` (목록·조회수 — 발행 배관은 2026-11-27 제거) |
+| AI | `POST /ai/translate` — 한국어 원문 → en·ja 완역. 소비자는 PaceNote 미션 풀 다국어 입력 |
 | Daily/Tracks | `GET·POST·PUT /daily/content` · `GET·POST /daily/tracks[/:date]·/run·/status·/job-status` |
 | PaceNote | `GET /pacenotes/pool·/users·/insights` · `PUT /pacenotes/pool` |
 | 운영 | `GET /stats·/subscribers·/pipeline/status·/pristudy/stats·/email/logs·/docs/history` · `POST /docs/save·/email/send-test·/subscribers/export` |

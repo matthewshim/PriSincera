@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-08-31
-version: v1.1
+last_updated: 2026-11-27
+version: v1.2
 target_files:
   - server.mjs
   - admin-api.mjs
@@ -21,6 +21,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.2 | 2026-11-27 | **용도 표기 정정** — `GEMINI_API_KEY`는 아티클 AI 윤문·완역이 아니라 범용 `POST /ai/translate`(PaceNote 미션 풀 다국어) 전용이 됐다. `GITHUB_TOKEN`도 소비자가 서비스 문서 저장 1곳. **두 시크릿 모두 계속 필요** — cloudbuild `--set-secrets` 변경 없음 | environment_reference §웹 |
 | v1.0 | 2026-06-29 | 웹/파이프라인/로컬 env 전수 정리 최초 정의 (코드 `process.env` 실측 기반) | Operations |
 | v1.1 | 2026-08-31 | **시크릿 저장 규칙 명문화** — 페이로드가 바이트 그대로 주입되므로 `echo` 저장 시 개행이 값에 섞인다(`GITHUB_TOKEN` 실측: 40B 토큰이 `토큰+공백+CRLF` 43B로 저장). `printf '%s'` 저장 지침 + 소비 측 `?.trim()` 방어 기록 | Operations, admin-api.mjs |
 
@@ -43,8 +44,8 @@ target_files:
 | :--- | :--- | :--- | :--- |
 | `PORT` | 리슨 포트 | Cloud Run 자동 주입 | 기본 `8080` ([server.mjs:25](../../server.mjs#L25)) |
 | `GCS_BUCKET` | 정적 피드 버킷명 | Cloud Run env | 기본 `prisincera-prisignal-data` |
-| `GEMINI_API_KEY` | Admin AI 커밋 매칭·요약, Builder's Log | **Secret Manager** | cloudbuild `--set-secrets GEMINI_API_KEY=`**`GEMINI_ADMIN_API_KEY`**`:latest`확정 |
-| `GITHUB_TOKEN` | Builder's Log Git-less 원격 커밋(GitHub API) | **Secret Manager** `GITHUB_TOKEN:latest` | cloudbuild `--set-secrets`확정 |
+| `GEMINI_API_KEY` | Admin 범용 AI 완역 `POST /ai/translate` (PaceNote 미션 풀 다국어 입력) | **Secret Manager** | cloudbuild `--set-secrets GEMINI_API_KEY=`**`GEMINI_ADMIN_API_KEY`**`:latest`확정 |
+| `GITHUB_TOKEN` | 서비스 문서 Git-less 원격 커밋(GitHub API — `/docs/save`) | **Secret Manager** `GITHUB_TOKEN:latest` | cloudbuild `--set-secrets`확정 |
 | `UNSUBSCRIBE_SECRET` | 구독 해지 HMAC 토큰 검증 | Cloud Run env/Secret | [server.mjs:630](../../server.mjs#L630) |
 | `GCP_PROJECT_ID` | Firestore·Job 제어 프로젝트 | Cloud Run env | 기본 `prisincera` ([admin-api.mjs:545](../../admin-api.mjs#L545)) |
 | `RUN_REGION` | Admin "지금 생성"이 Job 실행 시 리전 | Cloud Run env | 기본 `asia-northeast3` |

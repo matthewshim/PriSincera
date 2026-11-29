@@ -1,9 +1,9 @@
 ---
 nav_title: Admin 통합 CMS 개발기
-status: active
+status: archived
 domain: BuildersLog
-last_updated: 2026-05-21
-version: v1.0
+last_updated: 2026-11-27
+version: v1.1
 target_files:
   - src/pages/BuildersLog.jsx
   - admin-api.mjs
@@ -11,10 +11,13 @@ target_files:
 
 # 서버리스 환경에서 정적 블로그(Static CMS) 완벽 제어하기: GitHub API와 AI의 만남
 
+> **아카이브 (2026-11-27)**: 본 문서가 서술하는 어드민 아티클 퍼블리싱은 **제거됐습니다.** 마지막 어드민 발행은 2026-05-27이고 이후 모든 아티클은 손커밋으로 나갔습니다. 아래 API 표(§`/api/builderslog/content·analyze·publish`)는 **현행 스펙이 아니라 당시 기록**입니다. 현재 발행 경로와 규범은 [publishing_guide](publishing_guide.md), 남은 어드민 API는 [methods_compendium](../core/methods_compendium.md)을 보십시오.
+
 ## Revision History
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.1 | 2026-11-27 | **status: active → archived** — 본 개발기가 서술하는 어드민 아티클 퍼블리싱(Git-less 원격 커밋·AI 윤문·완역)이 2026-11-27에 제거됐다. 기법 기록으로서의 가치는 유지하되 현행 스펙이 아님을 명시. 발행된 아티클 본문은 그대로 둔다(연재 이력) | admin_integration |
 | v1.0 | 2026-05-21 | GitHub API Git Data 연동 Git-less 커밋, Regex 시크릿 스캐너, Fallback AI 파이프라인 및 Firestore 조회수 통계 아키텍처 사양서 작성 | Admin Integration |
 
 현재 운영 중인 퍼스널 브랜딩 사이트의 **'Builder's Log'**는 데이터베이스(Firestore 등)를 거치지 않고, 로컬 파일 시스템(`.md`, `.json`) 및 Git 커밋을 통해 배포되는 **정적 렌더링(Static Asset) 구조**를 채택하고 있습니다. 

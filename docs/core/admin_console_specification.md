@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-07-22
-version: v1.0
+last_updated: 2026-11-29
+version: v1.3
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -16,6 +16,9 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.3** | 2026-11-29 | **§6 API 전수 대조 신설 (P0-4) — 명세 미등재 API 3건 등재 · `overview` 행 갱신** — `admin-api.mjs` 35개 라우트를 전수 대조해 소비 탭을 매핑했다. 미등재 3건: **`/plannersview/stats`**(G1 신설) · **`/jobs/runs`**(G2 신설) · **`/ai/translate`**. `overview` 행의 기능 요약이 구 대시보드("통계 카드·발송 추이·Top10")였던 것을 **질문 Q1~Q5 구조**로 교체하고 실제 호출 API 9종으로 정정했다. **발견 2건**: ① v1.1이 "`/builderslog/translate` 제거"라 적었으나 실제로는 **`/ai/translate`로 개칭·존치**였다(PaceNote 풀이 소비 — 지우면 완역 버튼이 죽는다) ② **`POST /daily/tracks/:date` 는 레포 전체에 호출자가 없다** — §4의 유지 사유인 GCS 동기화를 트리거하는 코드가 없고 실제 트랙 JSON은 `tech-composer`가 쓴다. 오너 판정 "전부 유지"에 따라 미조치·기록만 | admin-api.mjs, AdminDashboard |
+| v1.2 | 2026-11-27 | **Waymark 그룹 신설 — 그룹 2→3·탭 8 유지** — Common에 얹혀 있던 `waymark` 탭(구 라벨 'Waymark 베타')을 **`체험신청 현황`**으로 고쳐 Waymark 그룹으로 이동. Common은 제품에 속하지 않는 것만 둔다는 경계 복원. 본 탭은 v1.0 이후 코드에만 있고 명세에 없던 누락분이라 **이번에 표에 처음 등재**했다. 사이드바가 빈 그룹의 헤더를 그리던 문제(비 super_admin에서 라벨만 뜨는 유령 섹션)도 `items.length > 0` 필터로 차단 | AdminDashboard 사이드바 |
+| v1.1 | 2026-11-27 | **Builder's Log 그룹 폐지 — 그룹 3→2·탭 8→7** — `아티클 퍼블리싱` 탭과 `/builderslog/analyze·publish·translate·recent-commits·content/:slug` 제거. `/builderslog/meta`·`/stats`는 대시보드 Top10이 쓰므로 존치. v1.0의 "기능 보존" 원칙은 리런 통합 당시 전제였고, 6개월 미사용이 확인된 기능에는 적용하지 않았다 | AdminDashboard, admin-api |
 | v1.0 | 2026-07-22 | 리런 통합 반영 메뉴 재편 명세 최초 작성 — 그룹 4→3(Common·Builder's Log·ReLearn)·탭 10→8, 파이프라인 탭 흡수·학습자 현황 통합, 죽은 API 제거·이메일 브랜딩 리런 전환 | AdminDashboard, admin-api, server |
 
 ---
@@ -32,18 +35,20 @@ target_files:
 
 ## 2. 메뉴 구조 (v1.0 확정)
 
-1Depth 그룹 순서는 프론트 GNB와 동일하게 **Common → Builder's Log → ReLearn**.
+1Depth 그룹은 **제품 단위**로 **Common → ReLearn → Waymark** 순이다.
+
+구 Builder's Log 그룹은 2026-11-27 아티클 퍼블리싱 제거와 함께 소멸했고(그룹 3→2), 2026-11-27 Waymark 그룹 신설로 다시 3그룹이 됐다(탭 8). Waymark는 제품이 커지는 동안 승인 탭 하나가 Common에 얹혀 있던 것을 제품 그룹으로 꺼내 세운 것이다 — Common은 **제품에 속하지 않는 것**만 둔다는 경계를 복원했다.
 
 | 그룹 | 탭 id | 라벨 | 기능 요약 | 주요 API (`/admin/api`) |
 | :--- | :--- | :--- | :--- | :--- |
-| Common | `overview` | 대시보드 | 통계 카드·발송 추이·Builder's Log Top10 | `/stats` `/pipeline/status` `/pristudy/stats` `/builderslog/stats` `/email/logs` |
+| Common | `overview` | 대시보드 | **질문 Q1~Q5 순서** — Q1 잡 실행(14일 상태 격자) · Q2 처리 대기 · Q3 제품 활성 · Q4 콘텐츠 조회(BL+PV) · Q5 AI 한도 | `/stats` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/email/logs` `/waymark/access` |
 | Common | `docs` | 서비스 문서 | docs 허브 — md 인라인 편집·GitHub 커밋 | `/docs/history` `/docs/save` |
 | Common | `admins` | 관리자 (super_admin 전용) | 관리자 계정 CRUD | `/admins` CRUD |
-| Builder's Log | `builderslog` | 아티클 퍼블리싱 | AI 윤문·번역·GitHub 발행 | `/builderslog/*` |
 | ReLearn | `content` | 배움 콘텐츠 | 서브탭 3종 — 아래 §3-1 | `/daily/*` |
 | ReLearn | `subscribers` | 구독·발송 | 구독자·발송 이력·테스트 발송·CSV | `/subscribers*` `/email/*` |
 | ReLearn | `pacenotes` | 학습자 현황 | Pacer 테이블 + 목표 인사이트(통합) — §3-2 | `/pacenotes/users` `/pacenotes/insights` |
-| ReLearn | `pacenote_pool` | AI 추천 풀 | 추천 궤도 풀 CRUD·파이프라인 실행 로그 | `/pacenotes/pool` |
+| ReLearn | `pacenote_pool` | AI 추천 풀 | 추천 궤도 풀 CRUD · 목표 ko→en·ja AI 완역 | `/pacenotes/pool` `/ai/translate` |
+| Waymark | `waymark` | 체험신청 현황 (super_admin 전용) | 초대제 체험 신청 목록·승인/거절 | `/waymark/access` `/waymark/access/:uid/approve`·`/reject` |
 
 ## 3. 통폐합 상세
 
@@ -89,3 +94,53 @@ target_files:
 - 인증: Firebase 토큰 + `admin_config/settings.admins` 화이트리스트(`requireAdmin`), `admins` 탭은 `super_admin` 롤 전용.
 - 사용자향 API(`/api/study`, `/api/pacenote`, `/api/daily/*`, `/api/subscribe*`)는 본 재편과 무관하게 현행 유지.
 - 고아 컴포넌트 4종(DailyIntro·DailyCalendar·PaceNoteWeeklyCalendar·PaceNoteChronoRibbon)은 [task_backlog 6-1](task_backlog.md) 결정(보존, 6개월 후 재검토)에 따라 본 재편 범위에서 제외.
+
+## 6. API 전수 대조 (P0-4 · 2026-11-29)
+
+v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **35개 라우트 전부**이며, 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
+
+| 라우트 (`/admin/api` 하위) | 메서드 | 소비처 |
+| :--- | :--- | :--- |
+| `/auth/verify` | GET | 전역 — 로그인 직후 롤 확인 |
+| `/profile` | GET | 전역 — 프로필 모달 |
+| `/stats` | GET | `overview` |
+| `/pipeline/status` | GET | `overview` · `content` › 수집 파이프라인 |
+| `/pristudy/stats` | GET | `overview` |
+| `/builderslog/meta` | GET | `overview` — Q3 편수 · Q4 조회 랭킹 |
+| `/builderslog/stats` | GET | `overview` — Q4 |
+| **`/plannersview/stats`** | GET | `overview` — Q4 **(신규 · G1에서 신설, 명세 미등재분)** |
+| **`/jobs/runs`** | GET | `overview` — Q1 14일 상태 격자 **(신규 · G2에서 신설, 명세 미등재분)** |
+| `/email/logs` | GET | `overview` · `subscribers` |
+| `/waymark/access` | GET | `waymark` · `overview`(Q2 승인 대기 건수) |
+| `/waymark/access/:uid/approve` | POST | `waymark` |
+| `/waymark/access/:uid/reject` | POST | `waymark` |
+| `/docs/history` | GET | `docs` |
+| `/docs/save` | POST | `docs` |
+| `/admins` | GET · POST | `admins` (super_admin) |
+| `/admins/:uid` | PUT · DELETE | `admins` (super_admin) |
+| `/daily/content` | GET · POST | `content` › 수동 콘텐츠 |
+| `/daily/content/:date` | PUT | `content` › 수동 콘텐츠 |
+| `/daily/tracks/status` | GET | `content` › 테크 트랙 |
+| `/daily/tracks/job-status` | GET | `content` › 테크 트랙 |
+| `/daily/tracks/run` | POST | `content` › 테크 트랙 (수동 생성 트리거) |
+| `/daily/tracks/:date` | GET | `content` › 테크 트랙 (검수 모달) |
+| `/daily/tracks/:date` | POST | **호출자 없음** — 아래 발견 2 |
+| `/subscribers` | GET | `subscribers` |
+| `/subscribers/export` | POST | `subscribers` (CSV) |
+| `/email/send-test` | POST | `subscribers` |
+| `/pacenotes/users` | GET | `pacenotes` |
+| `/pacenotes/insights` | GET | `pacenotes` |
+| `/pacenotes/pool` | GET · PUT | `pacenote_pool` |
+| **`/ai/translate`** | POST | `pacenote_pool` — 목표 ko → en·ja 완역 **(명세 미등재분 · 아래 발견 1)** |
+
+### 발견 1 — v1.1의 "`/builderslog/translate` 제거"는 정확하지 않았다
+
+v1.1 행은 `/builderslog/analyze·publish·translate·recent-commits·content/:slug` **5건을 제거**했다고 적었습니다. 그중 `translate`는 **제거가 아니라 `/ai/translate`로 개칭·존치**했습니다 — AI 추천 풀의 목표 완역이 같은 핸들러를 쓰고 있어서 지우면 그 버튼이 죽습니다.
+
+이름이 `/builderslog/translate`였던 것이 문제의 원인이었습니다. **번역은 Builder's Log의 기능이 아니라 공용 기능인데 이름이 한 섹션에 묶여 있었고**, 그래서 ① 다른 섹션(PaceNote 풀)이 남의 경로를 호출하는 상태였고 ② 그 섹션을 지울 때 "같이 지우면 된다"고 읽혔습니다. 이름이 쓰임보다 좁을 때 생기는 사슬이며 [design_system §10-5](design_system.md)에 규범으로 등재했습니다.
+
+### 발견 2 — `POST /daily/tracks/:date` 는 호출자가 없다
+
+레포 전수 검색 결과 이 라우트를 호출하는 코드가 **프론트·파이프라인·서버 어디에도 없습니다**(`GET` 은 검수 모달이 씁니다). §4의 유지 사유는 "어드민 콘텐츠 수정을 트랙 피드 GCS JSON으로 동기화하는 write 경로"였지만, **그 동기화를 트리거하는 호출이 없으므로 경로는 실행되지 않습니다.** 실제 트랙 JSON은 `tech-composer`가 파이프라인에서 직접 쓰고 있습니다.
+
+**조치하지 않았습니다** — 오너 판정이 "일단 전부 유지"(2026-11-29)이고, 미호출은 **미사용의 증거이지 제거의 근거가 아닙니다**(외부 호출자가 있을 수 있습니다). P0-2 사용량 근거가 모이면 판단 대상입니다.
