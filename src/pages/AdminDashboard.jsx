@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import './AdminDashboard.css';
 import Icon, { IconOrGlyph } from '../components/common/Icon';
@@ -1142,20 +1142,33 @@ function Dashboard({ token, adminEmail, onLogout }) {
             {/* 발송 추이 — 기존 차트 유지 */}
             {emailLogs && emailLogs.length > 0 && (
               <div className="adm-mt-xl" >
-                <div className="adm-panel is-plain">
-                  <h3 className="adm-panel-title">최근 데일리 발송 추이</h3>
+                {/* 다른 Q 패널과 같은 규격이다 — 구 코드는 .adm-panel-title(19px 라벤더)을
+                    써서 이 카드만 제목이 크고 색이 달랐고, is-plain 변형까지 붙어 있었다. */}
+                <div className="adm-panel">
+                  <div className="adm-panel-head">
+                    <h3>최근 데일리 발송 추이</h3>
+                    <span className="adm-panel-aside">최근 {Math.min(emailLogs.length, 14)}회</span>
+                  </div>
                   <div style={{ width: '100%', height: 300 }}>
                     <ResponsiveContainer>
                       <LineChart data={[...emailLogs].reverse().slice(-14)} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                        {/* Recharts 축/격자 색은 SVG 프레젠테이션 속성으로 전달되어 var()가 통하지 않는다 — 생값 유지 */}
+                        {/* Recharts 축/격자 색은 SVG 프레젠테이션 속성으로 전달되어 var()가 통하지 않는다.
+                            생값을 쓰되 **토큰의 실제값과 일치**시킨다 — 구 코드의 #9CA3AF 는 어드민
+                            팔레트에 없는 색이었고, 격자 0.07 도 --glass-border(0.05)와 어긋났다.
+                              stroke  #94A3B8            = --text-muted (= --admin-text-muted)
+                              grid    rgba(255,255,255,0.05) = --glass-border (= --admin-border)
+                            눈금 글자는 11px — §10-1 이 '축 눈금'에 배정한 --afs-xs 다(구 12px 은 스케일 밖). */}
                         {/* 점선 격자는 금지 — 노이즈이고 "임계/추정"으로 읽힌다(design_system §10-3). 실선 헤어라인. */}
-                        <CartesianGrid stroke="rgba(255,255,255,0.07)" />
-                        <XAxis dataKey="date" stroke="#9CA3AF" fontSize={12} tickFormatter={str => str.substring(5)} />
-                        <YAxis stroke="#9CA3AF" fontSize={12} allowDecimals={false} />
-                        <Tooltip 
-                          contentStyle={{ backgroundColor: 'var(--bg-void)', borderColor: 'rgba(196,181,253,0.2)', borderRadius: '8px' }}
-                          itemStyle={{ color: '#F5F3FF' }}
+                        <CartesianGrid stroke="rgba(255,255,255,0.05)" />
+                        <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} tickFormatter={str => str.substring(5)} />
+                        <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: 'var(--bg-void)', borderColor: 'var(--glass-border)', borderRadius: 'var(--radius-sm)' }}
+                          itemStyle={{ color: 'var(--text-secondary)' }}
                         />
+                        {/* 2시리즈 이상은 범례가 **항상** 있어야 한다 — 없으면 식별이 색 단독이 된다.
+                            §10-2 의 '색 단독 금지'가 차트에도 그대로 적용된다. */}
+                        <Legend iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 11, color: '#94A3B8' }} />
                         <Line type="monotone" name="수신" dataKey="totalRecipients" stroke="#7C3AED" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                         <Line type="monotone" name="성공" dataKey="successCount" stroke="#10B981" strokeWidth={2} dot={{ r: 4 }} />
                       </LineChart>

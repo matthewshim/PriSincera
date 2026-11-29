@@ -1073,8 +1073,6 @@
   align-items: center; justify-content: space-between;
 }
 .adm-panel.is-callout { border-left: 3px solid var(--admin-accent); }
-.adm-panel.is-plain { background: var(--bg-surface); border-color: var(--glass-border); }
-.adm-panel-title { margin: 0 0 var(--space-lg); font-size: var(--afs-lg); color: var(--admin-accent-soft); }
 .adm-panel-meta {
   display: flex; flex-wrap: wrap; gap: var(--space-lg);
   align-items: center; font-size: var(--afs-sm);
