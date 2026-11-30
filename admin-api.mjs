@@ -1373,7 +1373,10 @@ const AI_PROVIDERS = [
   { provider: 'groq',   label: 'Groq (Waymark 체험 AI)',   limit: null, limitNote: '계정 한도 비공개 — 추세로 본다' },
 ];
 
-router.get('/ai/usage', async (req, res) => {
+/* 2026-11-30 `/ai/usage` → `/quota/usage` 개명. Firestore 한도까지 답하게 되면서
+   **이름이 쓰임보다 좁아졌다** — §10-5 가 적은 사슬이고, 같은 실수를 어제 내 지표
+   이름(`raw-rgba-offpalette`)에서도 했다. 이 엔드포인트가 답하는 것은 Q5 전체다. */
+router.get('/quota/usage', async (req, res) => {
   const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 60);
   const kst = (d) => new Date(d.getTime() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
   const today = new Date();
@@ -1389,9 +1392,13 @@ router.get('/ai/usage', async (req, res) => {
     const { db } = await import('./pipeline/src/lib/firestore.mjs');
     const { AI_TRIAL, COLLECTIONS: WM } = await import('./src/data/waymarkModel.mjs');
 
-    const [usageSnap, trialSnap] = await Promise.all([
+    const { getFirestoreUsage } = await import('./pipeline/src/lib/firestore-usage.mjs');
+    /* Firestore 사용량은 **Cloud Monitoring 이 센 것**을 읽는다 — 앱 계측이 아니다.
+       실패해도 던지지 않으므로 Promise.all 에 넣어도 나머지를 죽이지 않는다. */
+    const [usageSnap, trialSnap, firestore] = await Promise.all([
       db.collection('ai_usage').where('date', '>=', dates[0]).get(),
       db.collection(WM.aiUsage).get(),
+      getFirestoreUsage(),
     ]);
 
     const byKey = {};
@@ -1436,13 +1443,13 @@ router.get('/ai/usage', async (req, res) => {
     });
 
     res.json({
-      days: dates, providers,
+      days: dates, providers, firestore,
       trial: { cap: AI_TRIAL.cap, periodDays: AI_TRIAL.periodMs / 86400000, users, active, nearCap, exhausted, usedSum },
     });
   } catch (err) {
     console.error('[Admin API] ai usage fetch error:', err);
     /* 조회 실패와 '호출 없음'은 다르다 — /jobs/runs 와 같은 규약(플래그) */
-    res.status(200).json({ days: dates, unavailable: true, error: err.message, providers: empty, trial: null });
+    res.status(200).json({ days: dates, unavailable: true, error: err.message, providers: empty, trial: null, firestore: null });
   }
 });
 

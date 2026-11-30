@@ -366,11 +366,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
         fetchApi('/builderslog/stats'),
         fetchApi('/plannersview/stats'),
         fetchApi('/jobs/runs?days=14'),
-        fetchApi('/ai/usage?days=14'),
+        fetchApi('/quota/usage?days=14'),
       ]);
       /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
       if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
-      /* G3 이전 배포본에는 /ai/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
+      /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
       if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
       if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
       /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
@@ -810,6 +810,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
       queue, products, rows, quota,
       aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
       trial: aiUsage?.trial || null,
+      firestore: aiUsage?.firestore || null,
       todayViews: sumDaily(buildersLogStats) + sumDaily(plannersViewStats),
       ovError: null,
     };
@@ -1096,6 +1097,28 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   </div>
                 ))}
 
+                {/* Firestore — 분모가 **공표된 무료 티어**라 미터를 그릴 수 있다(§10-3).
+                    수치는 앱 계측이 아니라 **Cloud Monitoring 이 센 것**이다. */}
+                {ov.firestore && (
+                  <div className="adm-meter-row">
+                    <div className="adm-meter-head">
+                      <span>Firestore 읽기</span>
+                      <em>
+                        {ov.firestore.unavailable
+                          ? '조회 실패 — 사용량 0 과 다릅니다'
+                          : `오늘 ${ov.firestore.read.toLocaleString()}회 · 쓰기 ${ov.firestore.write.toLocaleString()}`}
+                        {' · 무료 티어 일 '}{ov.firestore.limits.read.toLocaleString()}
+                      </em>
+                    </div>
+                    {!ov.firestore.unavailable && (
+                      <div className="adm-meter" role="img"
+                        aria-label={`Firestore 읽기 오늘 ${ov.firestore.read}회, 무료 티어 ${ov.firestore.limits.read} 대비 ${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}퍼센트`}>
+                        <div className="adm-meter-fill" style={{ width: `${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}%` }} />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* 체험 캡은 서비스 총량이 아니라 **사람별**이다 */}
                 {ov.trial && (
                   <div className="adm-meter-row">
@@ -1115,8 +1138,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 )}
 
                 <p className="adm-note">
-                  Firestore 읽기는 <strong>세지 않습니다</strong> — 호출부가 수십 곳이라 단일 병목이 없고,
-                  일부만 센 수를 사용량으로 띄우면 하한을 실측으로 오독합니다. 아래 외부 도구의 GCP 링크로 봅니다.
+                  Firestore 수치는 <strong>Cloud Monitoring 이 센 것</strong>입니다 — 앱 계측이 아니라 Firestore 자신의 집계라
+                  부분 집계로 오독될 여지가 없습니다. 한도는 공표된 무료 티어 값이라 <strong>참고치</strong>입니다.
                 </p>
               </section>
 
