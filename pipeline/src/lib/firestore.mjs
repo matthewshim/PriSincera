@@ -6,7 +6,7 @@
  */
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-export { FieldValue, Timestamp } from 'firebase-admin/firestore'; // db와 동일 인스턴스로 노출(멀티 node_modules sentinel 불일치 방지)
+export { FieldValue, Timestamp, FieldPath } from 'firebase-admin/firestore'; // db와 동일 인스턴스로 노출(멀티 node_modules sentinel 불일치 방지)
 import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { getStorage } from 'firebase-admin/storage';
