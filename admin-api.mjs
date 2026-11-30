@@ -1337,7 +1337,7 @@ router.get('/quota/usage', async (req, res) => {
     const { db } = await import('./pipeline/src/lib/firestore.mjs');
     const { AI_TRIAL, COLLECTIONS: WM } = await import('./src/data/waymarkModel.mjs');
 
-    const { getFirestoreUsage } = await import('./pipeline/src/lib/firestore-usage.mjs');
+    const { getFirestoreUsage } = await import('./pipeline/src/lib/gcp-metrics.mjs');
     /* Firestore 사용량은 **Cloud Monitoring 이 센 것**을 읽는다 — 앱 계측이 아니다.
        실패해도 던지지 않으므로 Promise.all 에 넣어도 나머지를 죽이지 않는다. */
     const [usageSnap, trialSnap, firestore] = await Promise.all([
@@ -1395,6 +1395,20 @@ router.get('/quota/usage', async (req, res) => {
     console.error('[Admin API] ai usage fetch error:', err);
     /* 조회 실패와 '호출 없음'은 다르다 — /jobs/runs 와 같은 규약(플래그) */
     res.status(200).json({ days: dates, unavailable: true, error: err.message, providers: empty, trial: null, firestore: null });
+  }
+});
+
+/* GCP 가 이미 모아둔 시계열 — 우리 수집(job_runs·ai_usage·조회수)은 2026-11-29~30 에
+   시작해 아직 직선이지만, Cloud Monitoring 에는 30일치가 모양을 갖고 쌓여 있다.
+   특히 웹 요청수는 대시보드가 한 번도 답한 적 없는 질문("사람들이 오고 있나")이다. */
+router.get('/metrics/series', async (req, res) => {
+  try {
+    const { getDailySeries } = await import('./pipeline/src/lib/gcp-metrics.mjs');
+    res.json(await getDailySeries(req.query.days));
+  } catch (err) {
+    console.error('[Admin API] metrics series error:', err);
+    /* 조회 실패와 '데이터 없음' 은 다르다 — 화면이 구별할 수 있게 플래그를 준다 */
+    res.status(200).json({ days: 30, traffic: { label: '웹 요청수', points: [] }, firestoreRead: { label: 'Firestore 읽기', points: [] }, unavailable: true, error: err.message });
   }
 });
 

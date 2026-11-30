@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-11-30
-version: v1.6
+version: v1.7
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -16,6 +16,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.7** | 2026-11-30 | **`GET /metrics/series` 신설** — Cloud Monitoring 의 30일 일별 시계열(웹 요청수·Firestore 읽기). 우리 수집이 아니라 **GCP 가 줄곧 모아온 것**을 읽는다. 라우트 35 → 36 | admin-api.mjs, gcp-metrics.mjs |
 | **v1.6** | 2026-11-30 | **`POST /daily/tracks/:date` 제거 — §4 의 "유지" 결정 철회** — 코드 주석의 **"삭제 금지"** 근거 두 가지를 반증한 뒤 지웠다: 파이프라인은 HTTP 가 아니라 `writeJSON` 으로 GCS 를 직접 쓰고, "외부 클라이언트(macOS 앱)" 는 존재하지 않는다(형제 `sylphio_mac` 은 별개 제품이고 이 계약의 흔적이 없다). Cloud Logging 30일 0건. 실제 용도는 **어드민 트랙 편집 UI 의 저장 경로**인데 그 UI 가 만들어진 적이 없어 앞으로도 0 이다 — 더 기다려 얻을 근거가 없다. 라우트 36 → **35** | admin-api.mjs, sync-daily-gcs.mjs |
 | **v1.5** | 2026-11-30 | **`/ai/usage` → `/quota/usage` 개명 + Firestore 사용량 합류** — Q5 가 묻는 것은 "한도가 새고 있나" 이지 AI 만의 질문이 아니다. Firestore 수치는 **앱 계측이 아니라 Cloud Monitoring** 에서 읽는다(`firestore-usage.mjs`) — 호출부가 수십 곳이라 계측은 부분 집계가 되지만, Firestore 자신의 집계는 그렇지 않다. 서비스 계정에 `roles/monitoring.viewer` 부여. 라우트 36개 유지(개명이라 증감 없음) | admin-api.mjs, firestore-usage.mjs |
 | **v1.4** | 2026-11-29 | **`GET /ai/usage` 등재 (G3)** — AI 호출량 수집을 신설하며 라우트가 35 → 36이 됐다. §6 표를 만든 바로 다음 작업에서 쓰임새가 증명됐다 — 새 API 를 **표에 한 줄 더하는 것이 등재의 전부**가 된다 | admin-api.mjs |
@@ -100,7 +101,7 @@ target_files:
 
 ## 6. API 전수 대조 (P0-4 · 2026-11-29)
 
-v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **35개 라우트 전부**이며(G3 로 1건 추가 후, 2026-11-30 `POST /daily/tracks/:date` 제거로 35), 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
+v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **36개 라우트 전부**이며(2026-11-30 `POST /daily/tracks/:date` 제거 후 `/metrics/series` 추가), 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
 
 | 라우트 (`/admin/api` 하위) | 메서드 | 소비처 |
 | :--- | :--- | :--- |
@@ -114,6 +115,7 @@ v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 �
 | **`/plannersview/stats`** | GET | `overview` — Q4 **(신규 · G1에서 신설, 명세 미등재분)** |
 | **`/jobs/runs`** | GET | `overview` — Q1 14일 상태 격자 **(신규 · G2에서 신설, 명세 미등재분)** |
 | **`/quota/usage`** | GET | `overview` — Q5 전체(AI 호출량 · 체험 캡 · **Firestore 사용량**). 2026-11-29 `/ai/usage` 로 신설했다가 **2026-11-30 개명** — Firestore 까지 답하게 되면서 `ai` 라는 이름이 쓰임보다 좁아졌다(§10-5) |
+| **`/metrics/series`** | GET | `overview` — Q3 웹 요청수 · Q5 Firestore 읽기 **30일 추세**. 출처는 Cloud Monitoring(우리 수집이 아니다) **(신규 2026-11-30)** |
 | `/email/logs` | GET | `overview` · `subscribers` |
 | `/waymark/access` | GET | `waymark` · `overview`(Q2 승인 대기 건수) |
 | `/waymark/access/:uid/approve` | POST | `waymark` |

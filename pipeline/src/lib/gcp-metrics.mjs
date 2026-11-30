@@ -85,3 +85,55 @@ export async function getFirestoreUsage() {
     return { since: start.toISOString(), read: 0, write: 0, delete: 0, limits: FIRESTORE_FREE_TIER, unavailable: true };
   }
 }
+
+/* ── 시계열 ────────────────────────────────────────────────────────
+   [왜 추가했나, 2026-11-30] 오너: "텍스트가 지배적이고 차트가 소극적이다".
+   맞는 지적인데 **우리 수집(job_runs·ai_usage·조회수)은 이틀치라 그리면 직선**이다
+   (§10-3: 데이터가 평평하면 차트를 넣지 않는다).
+
+   놓치고 있던 것: **GCP 는 줄곧 모아왔다.** Firestore 읽기 30일 1,156~18,771,
+   Cloud Run 요청수 30일 317~4,438 — 둘 다 진짜 모양이 있고 우리가 한 번도 안 봤다.
+   특히 요청수는 대시보드가 **한 번도 답한 적 없는 질문**("사람들이 오고 있나")이다. */
+
+const SERIES = {
+  traffic: { metric: 'run.googleapis.com/request_count', label: '웹 요청수' },
+  firestoreRead: { metric: 'firestore.googleapis.com/document/read_count', label: 'Firestore 읽기' },
+};
+
+/**
+ * 일별 시계열을 가져온다. 실패하면 **던지지 않고** 빈 배열 + unavailable.
+ * @param {number} days 1~90
+ */
+export async function getDailySeries(days = 30) {
+  const n = Math.min(Math.max(Number(days) || 30, 1), 90);
+  const end = new Date();
+  const start = new Date(end.getTime() - n * 86400000);
+  try {
+    const client = await getAuth().getClient();
+    const out = {};
+    await Promise.all(Object.entries(SERIES).map(async ([key, { metric, label }]) => {
+      const qs = new URLSearchParams({
+        filter: `metric.type="${metric}"`,
+        'interval.startTime': start.toISOString(),
+        'interval.endTime': end.toISOString(),
+        'aggregation.alignmentPeriod': '86400s',
+        'aggregation.perSeriesAligner': 'ALIGN_SUM',
+        'aggregation.crossSeriesReducer': 'REDUCE_SUM',
+      });
+      const res = await client.request({ url: `${BASE}?${qs}` });
+      const pts = (res.data?.timeSeries?.[0]?.points || [])
+        .map((p) => ({
+          /* Monitoring 은 **최신이 먼저** 온다 — 시간순으로 뒤집어야 차트가 왼쪽에서 자란다 */
+          date: String(p.interval.endTime).slice(5, 10),
+          value: Number(p.value?.int64Value ?? p.value?.doubleValue ?? 0),
+        }))
+        .reverse();
+      out[key] = { label, points: pts };
+    }));
+    return { days: n, ...out, unavailable: false };
+  } catch (err) {
+    console.warn('[gcp-metrics] 시계열 조회 실패:', err.message);
+    const empty = Object.fromEntries(Object.entries(SERIES).map(([k, v]) => [k, { label: v.label, points: [] }]));
+    return { days: n, ...empty, unavailable: true };
+  }
+}

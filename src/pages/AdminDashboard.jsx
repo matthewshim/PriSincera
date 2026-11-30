@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+  LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import './AdminDashboard.css';
 import Icon, { IconOrGlyph } from '../components/common/Icon';
@@ -203,6 +203,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [plannersViewStats, setPlannersViewStats] = useState({});
   const [jobRuns, setJobRuns] = useState(null);
   const [aiUsage, setAiUsage] = useState(null);
+  const [series, setSeries] = useState(null);
 
   const isSuperAdmin = role === 'super_admin';
 
@@ -362,16 +363,19 @@ function Dashboard({ token, adminEmail, onLogout }) {
       const res = await fetchApi('/pristudy/stats');
       setPriStudyStats(res);
       // Fetch Builder's Log stats as well
-      const [logRes, pvRes, jobRes, aiRes] = await Promise.allSettled([
+      const [logRes, pvRes, jobRes, aiRes, seriesRes] = await Promise.allSettled([
         fetchApi('/builderslog/stats'),
         fetchApi('/plannersview/stats'),
         fetchApi('/jobs/runs?days=14'),
         fetchApi('/quota/usage?days=14'),
+        fetchApi('/metrics/series?days=30'),
       ]);
       /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
       if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
       /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
       if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
+      /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
+      if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
       if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
       /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
       if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
@@ -811,11 +815,12 @@ function Dashboard({ token, adminEmail, onLogout }) {
       aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
       trial: aiUsage?.trial || null,
       firestore: aiUsage?.firestore || null,
+      series,
       todayViews: sumDaily(buildersLogStats) + sumDaily(plannersViewStats),
       ovError: null,
     };
     }
-  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage]);
+  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage, series]);
 
   if (loading) {
     return <div className="admin-loading"><div className="admin-spinner" />데이터 로딩 중...</div>;
@@ -993,6 +998,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 <h3 id="ov-q3">제품이 쓰이고 있나</h3>
                 <span className="adm-panel-aside">포트폴리오 5종 전부</span>
               </div>
+              {/* 표보다 **먼저** 둔다 — "쓰이고 있나"의 답은 사람이 오는가이지
+                  콘텐츠 편수가 아니다. 이 수치는 Cloud Monitoring 이 줄곧 모아온
+                  것이고 대시보드가 한 번도 보여준 적이 없다. */}
+              <TrendChart
+                points={ov.series?.traffic?.points}
+                unavailable={ov.series?.unavailable}
+                emptyNote="웹 요청 추세를 불러오지 못했습니다." />
+              <p className="adm-note">웹 요청수 30일 · Cloud Monitoring 집계</p>
               <div className="admin-table-wrap">
                 <table className="admin-table">
                   <thead>
@@ -1116,6 +1129,18 @@ function Dashboard({ token, adminEmail, onLogout }) {
                         <div className="adm-meter-fill" style={{ width: `${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}%` }} />
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* 미터는 '오늘 얼마나', 추세는 '새고 있나' 를 답한다 — Q5 의 질문은
+                    후자이고, 한 점으로는 누수를 볼 수 없다. */}
+                {ov.series?.firestoreRead?.points?.length >= 7 && (
+                  <div className="adm-meter-row">
+                    <TrendChart
+                      points={ov.series.firestoreRead.points}
+                      unavailable={ov.series.unavailable}
+                      emptyNote="추세를 불러오지 못했습니다." />
+                    <p className="adm-note adm-m0">Firestore 읽기 30일 · 무료 티어 일 50,000</p>
                   </div>
                 )}
 
@@ -2008,6 +2033,44 @@ function AdminModal({ mode, form, setForm, action, onSubmit, onClose, showRole }
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+/* 단일 시리즈 추세 차트.
+
+   §10-3 규격: 에어리어 + 2px 선 · 실선 헤어라인 격자 · 범례 없음(제목이 말한다) ·
+   축 눈금 11px · 값 라벨 없음. 색은 --admin-accent 하나다 — 두 차트가 서로 다른
+   색을 쓰면 "범주가 다르다"는 신호가 되는데, 둘 다 그냥 **양(量)**이다.
+
+   데이터가 모자라면 그리지 않는다(§10-3). 7점 미만이면 차트 대신 사유를 적는다. */
+function TrendChart({ points, unavailable, emptyNote }) {
+  if (unavailable) return <p className="adm-note adm-m0">조회 실패 — 데이터 없음과 다릅니다.</p>;
+  if (!points || points.length < 7) return <p className="adm-note adm-m0">{emptyNote}</p>;
+  return (
+    <div style={{ width: '100%', height: 140 }}>
+      <ResponsiveContainer>
+        <AreaChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id="adm-trend-fill" x1="0" y1="0" x2="0" y2="1">
+              {/* 10% 워시 — 면이 선을 압도하지 않게 */}
+              <stop offset="0%" stopColor="#22D3EE" stopOpacity={0.18} />
+              <stop offset="100%" stopColor="#22D3EE" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
+          <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} tickLine={false}
+            interval="preserveStartEnd" minTickGap={28} />
+          <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} width={44}
+            tickFormatter={(v) => (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v)} />
+          <Tooltip
+            contentStyle={{ backgroundColor: 'var(--bg-void)', borderColor: 'var(--glass-border)', borderRadius: 'var(--radius-sm)', fontSize: 11 }}
+            itemStyle={{ color: 'var(--text-secondary)' }}
+            formatter={(v) => [Number(v).toLocaleString(), '']} />
+          <Area type="monotone" dataKey="value" stroke="#22D3EE" strokeWidth={2}
+            fill="url(#adm-trend-fill)" dot={false} activeDot={{ r: 4 }} />
+        </AreaChart>
+      </ResponsiveContainer>
     </div>
   );
 }
