@@ -232,8 +232,9 @@ async function recordContentView(section, req, res) {
     const collection = VIEW_COLLECTIONS[section];
     if (!collection) return res.status(400).json({ error: 'Unknown section' });
 
-    const { db } = await import('./pipeline/src/lib/firestore.mjs');
-    const { FieldValue } = await import('firebase-admin/firestore');
+    /* FieldValue 도 **같은 모듈에서** 받는다 — firebase-admin 을 직접 집으면
+       컨테이너의 다른 node_modules 복사본이 잡혀 sentinel 이 거부된다(2026-11-30). */
+    const { db, FieldValue } = await import('./pipeline/src/lib/firestore.mjs');
 
     const kstDate = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
     const docRef = db.collection(collection).doc(slug);

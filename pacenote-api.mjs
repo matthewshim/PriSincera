@@ -1,6 +1,5 @@
 import express from 'express';
-import { db, auth } from './pipeline/src/lib/firestore.mjs';
-import { FieldValue } from 'firebase-admin/firestore';
+import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
 
 const pacenoteRouter = express.Router();
 

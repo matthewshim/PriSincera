@@ -314,6 +314,27 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     }
   }
 
+  /* firebase-admin 직접 import — **컨테이너의 두 node_modules 트리** 때문에 깨진다.
+
+     [실제 피해, 2026-11-30] Dockerfile 이 `npm ci` + `npm install --prefix pipeline`
+     으로 의존성을 **두 벌** 설치한다. `pipeline/src/lib/firestore.mjs` 는 pipeline 쪽
+     복사본으로 해석되는데, 호출부가 `firebase-admin/firestore` 를 직접 집으면 루트
+     복사본이 잡힌다. 그러면 `FieldValue.increment()` sentinel 을 다른 복사본의
+     Firestore 가 거부한다 — "Couldn't serialize object of type NumericIncrementTransform".
+
+     조회수 기록 POST 가 **전부 500** 이었고 대시보드 Q4 가 "조회 0" 을 띄우고 있었다.
+     "아무도 안 읽는다" 로 보였지만 실제로는 **집계가 깨져 있었다.**
+     **로컬은 트리가 하나라 재현되지 않는다** — 그래서 게이트가 필요하다.
+
+     [범위] 서버 런타임 파일만 본다. `lib/firestore.mjs` 자신은 정본이므로 제외하고,
+     로컬 전용 스크립트(test-*)도 컨테이너에서 돌지 않으므로 제외한다. */
+  let fbDirectImport = 0;
+  for (const f of ['server.mjs', 'admin-api.mjs', 'pacenote-api.mjs', 'study-api.mjs', 'waymark-api.mjs', 'waymark-nudge.mjs']) {
+    let src;
+    try { src = stripLineComments(stripComments(readFileSync(f, 'utf-8'))); } catch { continue; }
+    fbDirectImport += (src.match(/from ['"]firebase-admin\/|import\(['"]firebase-admin\//g) || []).length;
+  }
+
   const hookAfterReturn = [];
   for (const f of jsxFiles) {
     const src = stripLineComments(stripComments(readFileSync(f, 'utf-8'))).split('\n');
@@ -575,6 +596,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     'phantom-font': phantom.length,
     'phantom-class': phantomClasses.length,
     'hook-after-return': hookAfterReturn.length,
+    'firebase-direct-import': fbDirectImport,
     'offpalette-color': rgbaOffPalette,
     'gradient-text-no-inline': gradNoInline,
     'duplicate-selector': dupSelector,

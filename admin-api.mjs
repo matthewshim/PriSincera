@@ -84,8 +84,7 @@ async function upsertAdmin(email, role) {
 
 /** Firestore에서 관리자 제거 */
 async function removeAdmin(email) {
-  const { db, COLLECTIONS, } = await import('./pipeline/src/lib/firestore.mjs');
-  const { FieldValue } = await import('firebase-admin/firestore');
+  const { db, COLLECTIONS, FieldValue } = await import('./pipeline/src/lib/firestore.mjs');
   const key = emailToKey(email);
   await db.collection(COLLECTIONS.ADMIN_CONFIG).doc('settings').update({
     [`admins.${key}`]: FieldValue.delete(),
@@ -345,13 +344,13 @@ router.get('/email/logs', async (req, res) => {
 
 router.get('/pipeline/status', async (req, res) => {
   try {
-    const { getStorage } = await import('firebase-admin/storage');
+    const { storage } = await import('./pipeline/src/lib/firestore.mjs');
     const bucketName = process.env.GCS_BUCKET || 'prisincera-prisignal-data';
     let dates = [];
     
     // GCS에서 index.json 시도
     try {
-      const bucket = getStorage().bucket(bucketName);
+      const bucket = storage.bucket(bucketName);
       const [content] = await bucket.file('daily/index.json').download();
       const index = JSON.parse(content.toString('utf-8'));
       dates = index.dates || [];
