@@ -21,6 +21,7 @@ const SylphioPrivacy = lazy(() => import('./pages/SylphioPrivacy'));
 /* ── Waymark (의사결정 동반 서비스) ── */
 const WaymarkLanding = lazy(() => import('./pages/WaymarkLanding'));
 const WaymarkApp = lazy(() => import('./pages/waymark/WaymarkApp'));
+const WaymarkLegal = lazy(() => import('./pages/WaymarkLegal'));
 
 /** Minimal loading fallback — invisible, prevents layout shift */
 const PageFallback = (
@@ -72,6 +73,8 @@ function App() {
             <Route path="waymark" element={<WaymarkLanding />} />
             {/* Waymark 앱(인증 게이트) — 통합·server REST. M0 스캐폴드 */}
             <Route path="waymark/app/*" element={<WaymarkApp />} />
+            <Route path="waymark/terms" element={<WaymarkLegal kind="terms" />} />
+            <Route path="waymark/privacy" element={<WaymarkLegal kind="privacy" />} />
             <Route path="guide/api-key" element={<ApiKeyGuide />} />
             
             {/* Legacy Redirects */}

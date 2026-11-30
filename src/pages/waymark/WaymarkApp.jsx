@@ -445,13 +445,13 @@ function Detail() {
           load();
         } catch (byokErr) {
           console.error('[Waymark] BYOK 실패, 체험 AI 폴백', byokErr, byokErr && byokErr.body || '');
-          const r = await api.aiCompanion(id, useTone, text);
+          const r = await api.aiCompanion(id, useTone, text, locale);
           setAiRemaining(r.remaining);
           load();
           setAiNote(t('waymark.detail.byokFellBack'));
         }
       } else {
-        const r = await api.aiCompanion(id, useTone, text);
+        const r = await api.aiCompanion(id, useTone, text, locale);
         setAiRemaining(r.remaining);
         load();
       }
@@ -710,6 +710,11 @@ function RequestAccess() {
       <h1 className="wma-gate-title">{t('waymark.access.applyTitle')}</h1>
       <p className="wma-gate-sub">{t('waymark.access.applyDesc')}</p>
       <p className="wma-gate-values">{t('waymark.access.privacy')}</p>
+      <p className="wma-gate-links">
+        <Link to="/waymark/terms" target="_blank" rel="noopener">{t('waymark.access.readTerms')}</Link>
+        <span aria-hidden="true"> · </span>
+        <Link to="/waymark/privacy" target="_blank" rel="noopener">{t('waymark.access.readPrivacy')}</Link>
+      </p>
       <label className="wma-consent"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /><span>{t('waymark.access.agree')}</span></label>
       <button type="button" className="wma-btn" disabled={!agreed || busy} onClick={submit}>{t('waymark.access.apply')}</button>
       <button type="button" className="wma-linkbtn wma-gate-back" onClick={() => navigate('/waymark')}>{t('waymark.access.backHome')}</button>

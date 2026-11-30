@@ -368,8 +368,13 @@ router.post("/notifications/:id/read", requireApproved, async (req, res) => {
 const AI_CAP = AI_TRIAL.cap;
 const AI_PERIOD_MS = AI_TRIAL.periodMs;
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
-const CRISIS_RE = /(자살|목숨을|죽고\s*싶|죽어버리|자해|해치고\s*싶|suicide|kill myself)/i;
-const CRISIS_MSG = '지금 많이 힘드신 것 같아요. 혼자 감당하지 마세요. 자살예방상담전화 109(24시간)로 연락하면 도움을 받을 수 있어요. 당신은 혼자가 아니에요.';
+const CRISIS_RE = /(자살|목숨을|죽고\s*싶|죽어버리|자해|해치고\s*싶|사라지고\s*싶|suicide|kill myself|end my life|hurt myself|死にたい|自殺|消えたい|リストカット|自傷|逝きたい)/i;
+const CRISIS_MSG_BY_LANG = {
+  ko: '지금 많이 힘드신 것 같아요. 혼자 감당하지 마세요. 자살예방상담전화 109(24시간)로 연락하면 도움을 받을 수 있어요. 당신은 혼자가 아니에요.',
+  en: "It sounds like you're going through something really hard. You don't have to face it alone. In Korea, call 109 (24h). In the US, call or text 988. Elsewhere, please reach your local emergency number or a crisis line. You are not alone.",
+  ja: 'とてもつらい状況のようですね。一人で抱えないでください。韓国では 109（24時間）。日本では「いのちの電話」や各地域の相談窓口、緊急時は 119 へ。あなたは一人ではありません。',
+};
+const crisisMsg = (lang) => CRISIS_MSG_BY_LANG[lang] || CRISIS_MSG_BY_LANG.ko;
 const AI_TONE_GUIDE = {
   comfort: '마음을 다독인다. 공감하고 안심시킨다.',
   counsel: '갈래를 짚는 질문을 던진다. 놓친 관점을 함께 본다.',
@@ -390,6 +395,7 @@ function buildAiSystem(tone) {
 router.post('/ai/companion', requireApproved, async (req, res) => {
   if (!process.env.GROQ_API_KEY) return res.status(503).json({ code: 'ai_unavailable' });
   const tone = TONES.includes(req.body && req.body.tone) ? req.body.tone : 'comfort';
+  const lang = (req.body && ['ko', 'en', 'ja'].includes(req.body.lang)) ? req.body.lang : 'ko';
   try {
     const owned = await ownDecision(req.uid, req.body && req.body.decisionId);
     if (!owned) return res.status(404).json({ code: 'not_found' });
@@ -404,13 +410,13 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
     if (used >= AI_CAP) return res.status(402).json({ code: 'cap_exceeded', remaining: 0 });
 
     const ctx = String(dec.context || '').slice(0, 1500);
-    if (CRISIS_RE.test(dec.title + ' ' + ctx)) {
-      const cRef = owned.ref.collection(COLLECTIONS.decisionMessages).doc();
-      await cRef.set({ type: 'ai', tone, source: 'trial_ai', text: CRISIS_MSG, crisis: true, createdAt: FieldValue.serverTimestamp() });
-      return res.json({ id: cRef.id, text: CRISIS_MSG, tone, remaining: AI_CAP - used, crisis: true });
-    }
-
     const umsg = clampStr(req.body && req.body.message, 2000);
+    if (CRISIS_RE.test(dec.title + ' ' + ctx + ' ' + umsg)) {
+      const cmsg = crisisMsg(lang);
+      const cRef = owned.ref.collection(COLLECTIONS.decisionMessages).doc();
+      await cRef.set({ type: 'ai', tone, source: 'trial_ai', text: cmsg, crisis: true, createdAt: FieldValue.serverTimestamp() });
+      return res.json({ id: cRef.id, text: cmsg, tone, remaining: AI_CAP - used, crisis: true });
+    }
     const msnap = await owned.ref.collection(COLLECTIONS.decisionMessages).orderBy('createdAt', 'asc').get();
     let hist = msnap.docs.map((m) => m.data()).filter((m) => m.text && String(m.text).trim());
     if (hist.length && hist[hist.length - 1].type === 'user_note' && hist[hist.length - 1].text === umsg) hist = hist.slice(0, -1);
@@ -444,7 +450,7 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
     const data = await gr.json();
     let text = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
     if (!text) return res.status(502).json({ code: 'ai_empty' });
-    if (CRISIS_RE.test(text)) text = CRISIS_MSG;
+    if (CRISIS_RE.test(text)) text = crisisMsg(lang);
 
     const msgRef = owned.ref.collection(COLLECTIONS.decisionMessages).doc();
     await msgRef.set({ type: 'ai', tone, source: 'trial_ai', text, createdAt: FieldValue.serverTimestamp() });
