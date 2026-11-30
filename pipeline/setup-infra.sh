@@ -67,8 +67,8 @@ echo "  ⚠ GEMINI_API_KEY 값을 설정하세요:"
 echo "    echo -n 'YOUR_KEY' | gcloud secrets versions add GEMINI_API_KEY --data-file=-"
 
 echo ""
-echo "  BUTTONDOWN_API_KEY (이미 Cloud Run 환경변수로 존재)"
-gcloud secrets create BUTTONDOWN_API_KEY --replication-policy="automatic" 2>/dev/null || echo "  (이미 존재)"
+# BUTTONDOWN_API_KEY — 2026-11-30 폐기. 유일 소비자 monitor 가 은퇴했고, collector·
+# composer 는 **쓰지도 않으면서 주입만 받고 있었다**(불필요한 자격증명 노출). "  (이미 존재)"
 
 # ─── 5. 파이프라인 컨테이너 빌드 ───
 echo -e "\n[5/8] 파이프라인 컨테이너 빌드..."
@@ -87,7 +87,6 @@ gcloud run jobs create prisignal-collector \
   --command "node" \
   --args "src/collector.mjs" \
   --set-env-vars "GCS_BUCKET=${BUCKET_NAME}" \
-  --set-secrets "BUTTONDOWN_API_KEY=BUTTONDOWN_API_KEY:latest" \
   --task-timeout 300s \
   --max-retries 2 \
   --memory 512Mi \
@@ -104,29 +103,12 @@ gcloud run jobs create prisignal-composer \
   --command "node" \
   --args "src/composer.mjs" \
   --set-env-vars "GCS_BUCKET=${BUCKET_NAME}" \
-  --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest,BUTTONDOWN_API_KEY=BUTTONDOWN_API_KEY:latest" \
+  --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest" \
   --task-timeout 1800s \
   --max-retries 0 \
   --memory 512Mi \
   --cpu 1 2>/dev/null || \
 gcloud run jobs update prisignal-composer \
-  --image ${IMAGE} \
-  --region ${REGION}
-
-# Monitor Job (발송 확인)
-gcloud run jobs create prisignal-monitor \
-  --image ${IMAGE} \
-  --region ${REGION} \
-  --service-account ${SA_EMAIL} \
-  --command "node" \
-  --args "src/monitor.mjs" \
-  --set-env-vars "GCS_BUCKET=${BUCKET_NAME}" \
-  --set-secrets "BUTTONDOWN_API_KEY=BUTTONDOWN_API_KEY:latest" \
-  --task-timeout 120s \
-  --max-retries 1 \
-  --memory 256Mi \
-  --cpu 1 2>/dev/null || \
-gcloud run jobs update prisignal-monitor \
   --image ${IMAGE} \
   --region ${REGION}
 
@@ -204,16 +186,6 @@ gcloud scheduler jobs create http prisignal-compose-daily \
   --http-method POST \
   --oauth-service-account-email ${SA_EMAIL} \
   --description "PriSignal: 주간 뉴스레터 자동 작성 및 예약 발송" 2>/dev/null || echo "  (이미 존재)"
-
-# 매주 월요일 08:30 KST — 발송 확인
-gcloud scheduler jobs create http prisignal-monitor-weekly \
-  --location ${REGION} \
-  --schedule "30 8 * * 1" \
-  --time-zone "Asia/Seoul" \
-  --uri "https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/prisignal-monitor:run" \
-  --http-method POST \
-  --oauth-service-account-email ${SA_EMAIL} \
-  --description "PriSignal: 발송 상태 확인 및 알림" 2>/dev/null || echo "  (이미 존재)"
 
 # 매일 07:30 KST — PriStudy 학습 문장 생성
 gcloud scheduler jobs create http pristudy-compose-daily \

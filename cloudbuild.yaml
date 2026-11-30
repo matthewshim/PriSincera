@@ -129,27 +129,6 @@ steps:
       - '--max-retries'
       - '0'
 
-  # Step 8: Update Monitor Job (weekly Monday)
-  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    entrypoint: gcloud
-    args:
-      - 'run'
-      - 'jobs'
-      - 'update'
-      - 'prisignal-monitor'
-      - '--image'
-      - 'asia-northeast3-docker.pkg.dev/$PROJECT_ID/prisincera-images/pipeline:$SHORT_SHA'
-      - '--region'
-      - 'asia-northeast3'
-      - '--command'
-      - 'node'
-      - '--args'
-      - 'src/monitor.mjs'
-      - '--task-timeout'
-      - '120s'
-      - '--max-retries'
-      - '1'
-
   # Step 9: Update PriStudy Composer Job (daily)
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud

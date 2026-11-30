@@ -52,7 +52,7 @@ target_files:
 | `CF_ZONE_ID` | Cloudflare 캐시 퍼지 존 ID | Cloud Run env/Secret | 선택 · **현재 미설정**(CDN 미사용, 코드 no-op — [admin-api.mjs:42](../../admin-api.mjs#L42)) |
 | `CF_API_TOKEN` | Cloudflare API 토큰 | Cloud Run env/Secret | 선택 · **현재 미설정**(no-op) |
 | `CDN_BASE_URL` | 캐시 퍼지 대상 베이스 URL | Cloud Run env | 선택 · **현재 미설정**. GCS 직접 서빙(CDN 없음) |
-| `BUTTONDOWN_API_KEY` | (레거시) Buttondown 구독 | — | 자체 SMTP 엔진 전환으로 **사실상 미사용** |
+| ~~`BUTTONDOWN_API_KEY`~~ | **폐기 (2026-11-30 은퇴)** | — | 유일 소비자 `monitor.mjs` 은퇴와 함께 제거. 시크릿 값이 2026-04-21 생성 이래 깨져 있어 **7개월간 100% 실패**했고 그동안 아무 문제가 없었다 |
 
 ## 2. 배치 파이프라인 (Cloud Run Jobs)
 
@@ -68,7 +68,7 @@ target_files:
 | `SMTP_FROM_NAME` | 표시 발신자명 | Job env | |
 | `SMTP_FROM_EMAIL` | 발신 주소 | Job env | 미설정 시 `SMTP_USER` 사용 |
 | `UNSUBSCRIBE_SECRET` | 구독 HMAC 서명 | **Secret** | 웹과 **동일 값**이어야 토큰 검증 일치 |
-| `BUTTONDOWN_API_KEY` | (레거시) | — | 미사용 |
+| ~~`BUTTONDOWN_API_KEY`~~ | **폐기 (2026-11-30 은퇴)** | — | — |
 
 ### 2-1. 실행 단위 오버라이드 플래그 (수동 재실행용)
 

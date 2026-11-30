@@ -61,7 +61,6 @@ target_files:
 ┌──────┴───────────────────────── 파이프라인 (Cloud Run Jobs, pipeline/src) ──┐
 │  collector(RSS 수집) → composer(스코어링·이메일·GCS 배포)                    │
 │  study-composer(어학) · tech-composer(트랙 하이브리드) · pacenote-composer   │
-│  monitor(주간)                — Cloud Scheduler 크론으로 트리거             │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -96,7 +95,6 @@ target_files:
 | study-composer | `study-composer.mjs` | 07:30 | 어학 콘텐츠 생성 |
 | **tech-composer** | `tech-composer.mjs` | 06:45 | 수준별 트랙 하이브리드 피드 |
 | pacenote-composer | `pacenote-composer.mjs` | 00:00 | 추천 궤도 풀 갱신 |
-| monitor | `monitor.mjs` | 08:30(매일) | 파이프라인 모니터링(명칭은 weekly이나 매일 실행) |
 
 ## 5. 디렉토리 맵 (요지)
 - `src/pages/`, `src/components/` — 화면·컴포넌트

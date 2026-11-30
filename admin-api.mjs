@@ -1301,7 +1301,10 @@ async function readViewStats(collection, res, label) {
    잡 7종의 성공·실패가 각자 stdout 으로 흩어져 있어 "오늘 다 돌았나"에 답할 수
    없었다. pipeline/src/lib/job-run.mjs 가 (잡, KST날짜) 한 칸씩 적고, 여기서 읽는다.
    **기록이 없는 잡은 숨기지 않고 'none' 으로 돌려준다** — 안 도는 잡이 화면에서
-   보여야 은퇴시킬지 판단할 수 있다(예: monitor 는 레거시 Buttondown 전용이다). */
+   보여야 은퇴시킬지 판단할 수 있다. **그 판단이 실제로 일어났다** — monitor 는
+   2026-11-30 에 은퇴했다. G2 가 "7개월간 100% 실패" 를 보여줬고(시크릿이 생성일부터
+   깨져 있었다), 그동안 아무도 아쉬워하지 않았다는 사실이 근거가 됐다. 추정이 아니라
+   기록으로 지웠다. */
 const KNOWN_JOBS = [
   { job: 'collector', label: '수집' },
   { job: 'tech-composer', label: '테크 트랙' },
@@ -1309,7 +1312,6 @@ const KNOWN_JOBS = [
   { job: 'pacenote-composer', label: '페이스노트' },
   { job: 'composer', label: '다이제스트 발송' },
   { job: 'waymark-nudge', label: 'Waymark 넛지' },
-  { job: 'monitor', label: '모니터' },
 ];
 
 router.get('/jobs/runs', async (req, res) => {

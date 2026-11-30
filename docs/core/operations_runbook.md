@@ -8,7 +8,6 @@ target_files:
   - pipeline/src/collector.mjs
   - pipeline/src/composer.mjs
   - pipeline/src/tech-composer.mjs
-  - pipeline/src/monitor.mjs
   - pipeline/src/lib/gemini.mjs
   - admin-api.mjs
 ---
@@ -46,7 +45,6 @@ target_files:
 | `pristudy-composer` | `src/study-composer.mjs` | 1800s | 0 | 어학(Language Dojo) 생성 |
 | `tech-composer` | `src/tech-composer.mjs` | 1800s | 0 | 수준별 테크 트랙 하이브리드 피드 |
 | `pacenote-composer` | `src/pacenote-composer.mjs` | 1800s | 0 | PaceNote 추천 궤도 풀 갱신 |
-| `prisignal-monitor` | `src/monitor.mjs` | 120s | 1 | 주간 발송/파이프라인 모니터링 |
 
 > 타임아웃·재시도는 `cloudbuild.yaml` 실측값. **스케줄(KST)은 Cloud Scheduler에서 관리**(리포지토리에 없음) — 기준값은 [architecture_overview](architecture_overview.md) §4, 정확한 cron은 [Cloud Scheduler 콘솔](https://console.cloud.google.com/cloudscheduler?project=prisincera)에서 확인.
 >
@@ -124,8 +122,10 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
 - 실제 상태는 `gcloud run jobs executions list --job tech-composer ...`로 확인. `Succeeded`면 정상 — 화면 새로고침.
 - `Failed`면 해당 실행 로그에서 원인(대개 Gemini 429·503 또는 RSS 타임아웃) 확인. 503 장기 재시도가 걸리면 **트랙당 최대 ~12분**까지 늘어날 수 있으므로, 폴링이 끝나도 실행 중일 수 있습니다.
 
-### 주간 monitor 경보
-- `prisignal-monitor`(월요일)가 발송/파이프라인 이상을 리포트. 경보 시 직전 주 `composer` 실행 이력과 `email_logs`(Firestore)를 확인.
+### ~~주간 monitor 경보~~ — 폐지 (2026-11-30)
+`prisignal-monitor` 는 은퇴했다. **시크릿이 2026-04-21 생성 이래 깨져 있어 7개월간 100% 실패**했고(G2 `job_runs` 실측), 그동안 아무도 아쉬워하지 않았다 — 경보가 한 번도 울린 적이 없으므로 이 절차는 존재한 적이 없는 절차였다.
+
+발송·파이프라인 이상은 이제 **어드민 대시보드 Q1**(잡 6종 × 14일 상태 격자)이 보여준다. 그쪽이 monitor 가 보던 것보다 넓다.
 
 ### 관리자 계정 생성/수정 실패 — "insufficient permission" (Firebase Auth IAM)
 - **증상**: Admin > 관리자 추가 시 `Credential implementation provided to initializeApp() ... has insufficient permission to access the requested resource`.

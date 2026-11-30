@@ -140,7 +140,7 @@ d:\prisincera\www\
 │
 ├── pipeline/                   # ── 배치 파이프라인 (Cloud Run Jobs) ──
 │   ├── src/                    #   잡 진입점: collector·composer·study-composer·
-│   │   │                       #              tech-composer·pacenote-composer·monitor
+│   │   │                       #              tech-composer·pacenote-composer
 │   │   ├── lib/                #   코어 (rss, gemini, storage, firestore, mailer, subscribers)
 │   │   ├── templates/          #   AI 프롬프트 템플릿 (tech-prompt.txt 등)
 │   │   └── tests/              #   단위/통합 테스트
@@ -552,7 +552,7 @@ git push main → Cloud Build 트리거 (cloudbuild.yaml, 총 11스텝)
   [Part 2] 파이프라인 (Cloud Run Jobs)
   ├── Step 4~5: pipeline 이미지 빌드 & 푸시
   └── Step 6~11: jobs update ×6
-        prisignal-collector · prisignal-composer · prisignal-monitor
+        prisignal-collector · prisignal-composer
         pristudy-composer · pacenote-composer · tech-composer
 ```
 
@@ -577,7 +577,6 @@ PriSignal의 데일리 수집 및 메일 발송 파이프라인 등 배치성 �
 - `pristudy-composer` (`src/study-composer.mjs`): 어학(Language Dojo) 문장·프롬프트 생성. 1800s / retry 0.
 - **`tech-composer`** (`src/tech-composer.mjs`): 수준별 테크 트랙 하이브리드 피드(주니어/시니어). 1800s / retry 0.
 - `pacenote-composer` (`src/pacenote-composer.mjs`): PaceNote 추천 궤도 풀 갱신. 1800s / retry 0.
-- `prisignal-monitor` (`src/monitor.mjs`): 주간 발송/파이프라인 모니터링. 120s / retry 1.
 
 > **스케줄(KST)은 Cloud Scheduler에서 관리**(리포지토리에 cron 정의 없음). 기준 시각은 [architecture_overview](architecture_overview.md) §4, 잡 수동 재실행·장애 복구는 [operations_runbook](operations_runbook.md) 참조.
 

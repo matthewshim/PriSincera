@@ -29,7 +29,7 @@ nav_title: 인프라 현황
 - **주 리전**: `asia-northeast3`(서울)
 - **서비스 도메인**: `prisincera.com`, `www.prisincera.com`
 - **Cloud Run 서비스**: `prisincera-web`(웹), `billing-killswitch`
-- **Cloud Run 잡**: `pacenote-composer`, `prisignal-collector`, `prisignal-composer`, `prisignal-monitor`, `pristudy-composer`, `tech-composer` — **변경 없음**
+- **Cloud Run 잡**: `pacenote-composer`, `prisignal-collector`, `prisignal-composer`, `pristudy-composer`, `tech-composer` — **변경 없음**
 - **Cloud Scheduler**: 잡 트리거 크론 6개 — **변경 없음**
 
 ## 2. 변경 배경

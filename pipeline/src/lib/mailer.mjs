@@ -1,7 +1,7 @@
 /**
  * PriSignal SMTP 발송 모듈 — Gmail SMTP (Nodemailer)
  *
- * buttondown.mjs를 대체합니다.
+ * 구 buttondown.mjs를 대체했고, 그 파일은 2026-11-30 monitor 은퇴와 함께 삭제됐습니다.
  * 기존 composer.mjs와의 인터페이스 호환성을 유지합니다.
  *
  * 환경변수:

@@ -63,7 +63,6 @@ if (existsSync(plannersViewMetaPath)) {
 }
 
 // --- Buttondown API key (deprecated — 마이그레이션 완료 후 환경변수에서 제거) ---
-// const BUTTONDOWN_API_KEY = process.env.BUTTONDOWN_API_KEY || '';
 
 // --- GCS config ---
 const GCS_BUCKET = process.env.GCS_BUCKET || 'prisincera-prisignal-data';
