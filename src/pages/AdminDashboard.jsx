@@ -1191,18 +1191,24 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <button className="admin-btn-secondary" onClick={exportCsv}><Icon name="download" /> 구독자 CSV 내보내기</button>
             </div>
 
-            <div className="admin-test-send adm-mb-xl" >
-              <h3>수동 이메일 발송 (테스트)</h3>
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>수동 이메일 발송 (테스트)</h3>
+              </div>
               <div className="admin-test-send-form">
                 <input id="test-email-input" type="email" placeholder="수신 이메일"
                   value={testEmail} onChange={e => setTestEmail(e.target.value)} />
                 <button className="admin-btn-primary" onClick={sendTestEmail}><Icon name="mail" /> 발송</button>
               </div>
               {sendStatus && <div className={`admin-send-status ${sendStatus.type}`}>{sendStatus.msg}</div>}
-            </div>
+            </section>
 
-            <h3>발송 이력</h3>
-            <div className="admin-table-wrap adm-mb-xl" >
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>발송 이력</h3>
+                <span className="adm-panel-aside">{emailLogs.length}회</span>
+              </div>
+            <div className="admin-table-wrap" >
               <table className="admin-table">
                 <thead><tr><th>날짜</th><th>제목</th><th className="is-num">수신</th><th className="is-num">성공</th><th>발송 시각</th></tr></thead>
                 <tbody>
@@ -1224,9 +1230,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </tbody>
               </table>
             </div>
+            </section>
 
-            <h3>구독자 목록</h3>
-            <div className="admin-table-wrap">
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>구독자 목록</h3>
+                <span className="adm-panel-aside">{subscribers.length}명</span>
+              </div>
+              <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead><tr><th>이메일</th><th>상태</th><th>구독일</th><th>가입 경로</th></tr></thead>
                 <tbody>
@@ -1245,6 +1256,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </tbody>
               </table>
             </div>
+            </section>
           </div>
         )}
 
@@ -1254,6 +1266,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <h2>체험신청 현황</h2>
               <button className="admin-btn-secondary" onClick={loadWaymarkAccess}>새로고침</button>
             </div>
+            {/* 대시보드 Q 패널과 같은 규격이다 — 탭마다 구조가 다르면 탭을 옮길 때마다
+                화면을 다시 읽어야 한다. 머리의 aside 는 §3-8 이 정의한 "이 탭이 답하는
+                질문"의 답을 한 줄로 얹은 것이다 — 통일이 곧 정보 추가가 되게. */}
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>신청 목록</h3>
+                <span className="adm-panel-aside">대기 {waymarkUsers.filter(u => (u.accessStatus || 'pending') === 'pending').length} · 승인 {waymarkUsers.filter(u => u.accessStatus === 'approved').length} · 전체 {waymarkUsers.length}</span>
+              </div>
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead><tr><th>이메일</th><th>상태</th><th>신청일</th><th>초대메일</th><th>관리</th></tr></thead>
@@ -1284,6 +1304,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </tbody>
               </table>
             </div>
+            </section>
           </div>
         )}
 
@@ -1293,6 +1314,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <h2>관리자 계정 관리</h2>
               <button className="admin-btn-primary btn-primary" onClick={openCreateAdmin}><Icon name="plus" /> 관리자 추가</button>
             </div>
+            {/* 대시보드 Q 패널과 같은 규격이다 — 탭마다 구조가 다르면 탭을 옮길 때마다
+                화면을 다시 읽어야 한다. 머리의 aside 는 §3-8 이 정의한 "이 탭이 답하는
+                질문"의 답을 한 줄로 얹은 것이다 — 통일이 곧 정보 추가가 되게. */}
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>계정 목록</h3>
+                <span className="adm-panel-aside">{admins.length}명 · super_admin {admins.filter(a => a.role === 'super_admin').length}</span>
+              </div>
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead><tr><th>이메일</th><th>이름</th><th>역할</th><th>생성일</th><th>최근 로그인</th><th>관리</th></tr></thead>
@@ -1335,6 +1364,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </tbody>
               </table>
             </div>
+            </section>
           </div>
         )}
 
@@ -1381,6 +1411,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
             {/* 수동 콘텐츠 (Signal + Study) */}
             {contentSubTab === 'legacy' && (
+              <section className="adm-panel">
+                <div className="adm-panel-head">
+                  <h3>수동 콘텐츠</h3>
+                  <span className="adm-panel-aside">{dailyContent.length}일</span>
+                </div>
               <div className="admin-table-wrap">
                 <table className="admin-table">
                   <thead><tr><th>날짜</th><th>IT 시그널</th><th>AI 프롬프트</th><th>일본어 문장</th><th>관리</th></tr></thead>
@@ -1403,6 +1438,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   </tbody>
                 </table>
               </div>
+              </section>
             )}
 
             {/* 테크 트랙 모니터링 (tech-composer) */}
@@ -1430,6 +1466,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   </div>
                 </div>
 
+              <section className="adm-panel">
+                <div className="adm-panel-head">
+                  <h3>트랙 피드</h3>
+                  <span className="adm-panel-aside">{(trackStatus?.rows || []).length}일</span>
+                </div>
                 <div className="admin-table-wrap">
                   <table className="admin-table">
                     <thead><tr><th>날짜</th><th>주니어</th><th>시니어</th><th>도메인</th><th>AC 완성</th><th>상태</th><th>관리</th></tr></thead>
@@ -1465,6 +1506,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                     </tbody>
                   </table>
                 </div>
+              </section>
               </div>
             )}
           </div>
@@ -1530,7 +1572,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'pacenotes' && (
           <div>
             <div className="admin-section-header"><h2>학습자 현황</h2></div>
-            <div className="admin-table-wrap adm-mb-xl" >
+            {/* 대시보드 Q 패널과 같은 규격이다 — 탭마다 구조가 다르면 탭을 옮길 때마다
+                화면을 다시 읽어야 한다. 머리의 aside 는 §3-8 이 정의한 "이 탭이 답하는
+                질문"의 답을 한 줄로 얹은 것이다 — 통일이 곧 정보 추가가 되게. */}
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>학습자 목록</h3>
+                <span className="adm-panel-aside">{pacers.length}명</span>
+              </div>
+            <div className="admin-table-wrap" >
               <table className="admin-table">
                 <thead><tr><th>이메일</th><th className="is-num">최근 활동(일/주)</th><th className="is-num">현재 미션(개)</th><th className="is-num">완료(개)</th></tr></thead>
                 <tbody>
@@ -1549,8 +1599,16 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </tbody>
               </table>
             </div>
+            </section>
 
-            <h3>유저 커스텀 목표 인사이트</h3>
+            {/* 대시보드 Q 패널과 같은 규격이다 — 탭마다 구조가 다르면 탭을 옮길 때마다
+                화면을 다시 읽어야 한다. 머리의 aside 는 §3-8 이 정의한 "이 탭이 답하는
+                질문"의 답을 한 줄로 얹은 것이다 — 통일이 곧 정보 추가가 되게. */}
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>유저 커스텀 목표 인사이트</h3>
+                <span className="adm-panel-aside">{paceInsights.length}건</span>
+              </div>
             <p className="adm-lead">
               학습자들이 AI 추천에 의존하지 않고 직접 등록한 목표들을 분석하여, 향후 서비스 및 AI 추천 고도화에 활용할 수 있습니다.
             </p>
@@ -1576,6 +1634,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </tbody>
               </table>
             </div>
+            </section>
           </div>
         )}
 
@@ -1600,6 +1659,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
             <p className="adm-lead">
               LLM 파이프라인이 매일 생성하는 목표들이 누적되며, 사용자는 이 풀에서 무작위 3개를 추천받습니다.
             </p>
+            <section className="adm-panel">
+              <div className="adm-panel-head">
+                <h3>추천 항목</h3>
+                <span className="adm-panel-aside">{pacePool.length}개</span>
+              </div>
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead><tr><th>카테고리</th><th>목표 (Title)</th><th>상태</th><th>생성일</th><th>관리</th></tr></thead>
@@ -1623,6 +1687,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </tbody>
               </table>
             </div>
+            </section>
           </div>
         )}
 

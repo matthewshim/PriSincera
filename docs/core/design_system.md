@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-11-29
-version: v7.13
+version: v7.14
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -21,6 +21,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.14** | 2026-11-30 | **§10-5 — 모든 탭의 섹션이 `.adm-panel` 안에 선다**(오너 결정: "일관되게 하는 편이 낫다") — 구 상태는 대시보드만 패널로 서 있고 나머지 7탭은 **맨 `h3` + `.admin-table-wrap`** 이라 탭을 옮길 때마다 구조가 바뀌었다. **10개 섹션 패널화** 후 머리의 `.adm-panel-aside` 에 §3-8 이 정의한 "이 탭이 답하는 질문"의 답을 얹었다 — **통일이 곧 정보 추가**가 되게(구 지면은 표를 세어야 알 수 있었다). `.admin-test-send` 는 `.adm-panel` 과 역할이 같은 **중복 컨테이너**라 폐지, `.adm-mb-xl` 은 고아가 되어 삭제(패널이 자기 여백을 가진다). **예외 1곳**: `content` › 수집 파이프라인은 `StatCard` 가 그 자체로 카드라 감싸면 상자 안의 상자가 된다 — 격자/미터 전환은 별건 | §10-5, AdminDashboard(css·jsx) |
 | **v7.13** | 2026-11-30 | **§10-2 보강 — 상태색은 선언된 3종뿐 · 비활성은 `:disabled` 가 한다** + **게이트 사각지대 2곳 교정** — `inline-raw-token-prop` 이 값에 `?`·`.`·`||` 가 보이면 "런타임 값"으로 보고 **통째로 건너뛰어**, 삼항 **안에 숨은** 생값이 프리패스였다. 런타임 여부가 아니라 **리터럴 유무**로 판정하도록 바꾸니 0 → 4건이 드러났다. `raw-rgba-offpalette` 는 **이름이 쓰임보다 좁아** CSS 의 rgba 만 셌고 JSX 의 생hex 5건을 못 봤다 — `offpalette-color` 로 개명하고 CSS·JSX · hex·rgba 를 같은 자로 잰다(기준선 51 → 98, **보이지 않던 것이 보이게 된 것**이고 어드민 기여는 0). 교정: `#FBBF24` 2건 → `--admin-orange`(Q1 격자 is-running 과 같은 색) · `#6B7280` → `:disabled` 규칙 · `#60A5FA` 2건 → `#A5B4FC`(폴백과 같게 — 빈 값과 기본값이 다른 색이었다) · 공개 `.rl-orbit-cat` 정적 배경 2곳을 클래스로. `inline-style-jsx` 49 → 48 | §10-2, ci/, AdminDashboard, ReLearnSections |
 | **v7.12** | 2026-11-29 | **어드민 포인트 컬러 Indigo → Cyan** (오너 결정) — 구 `--admin-accent` 는 `--color-indigo` `#A5B4FC` 로 공개 팔레트 정식 멤버이지만 **페리윙클이라 보라로 읽혔다**(오너 2회 지적). **공개 Primary CTA 색인 Gold 는 불가** — `#E5B25D` 와 주의색 `#F59E0B` 의 정상 ΔE 가 **5.6**(하한 15)이라 액센트와 "주의"가 구분되지 않고, 주황을 옮기면 §1-4 의 보편 관례가 깨진다. Cyan `#22D3EE` 는 상태 3색과 최소 ΔE **15.6** 으로 통과하고 공개 Info/Link Accent 다. `--admin-accent-soft` 도 lavender → `--orbit-cyan-light`. `--admin-blue` 는 새 액센트와 **같은 값**이 되어 삭제(이름 둘이 값 하나를 가리키지 않는다). **발견: ServiceDocs 가 `var(--color-indigo)` 를 20곳에서 직접 참조**해 어드민 액센트를 바꿔도 그 탭만 따라오지 않았다 — 어드민 UI 는 어드민 토큰을 경유한다. 차트 수신 선은 `--orbit-cyan-light`(초록과 ΔE 19.9, cyan 은 15.6 으로 하한에 붙는다) | §10-2, AdminDashboard(css·jsx), ServiceDocs.css |
 | **v7.11** | 2026-11-29 | **§10-6 보강 — 패널 안의 표는 표면을 갖지 않는다 · 숫자 열은 오른쪽 정렬 + 등폭**(오너 육안 점검) — 대시보드 Q3·Q4 의 `.admin-table-wrap` 이 테두리·배경·라운드를 가진 채 `.adm-panel` **안에** 있어 상자 안의 상자였다. 맥락 규칙(`.adm-panel .admin-table-wrap`)으로 해소 — 탭 지면의 표는 패널 밖이라 카드 꼴을 유지한다. **등폭 숫자가 레포 전체에 한 건도 없었다** — 숫자 열이 왼쪽 정렬이라 `4` 와 `207` 의 자리수가 어긋났다. `.is-num`(오른쪽 정렬 + tabular-nums)을 5개 표 10곳에 적용. 큰 지표 숫자에는 쓰지 않는다(§10-3) | §10-6, AdminDashboard(css·jsx) |
@@ -1282,6 +1283,14 @@ eyebrow  (mono · 대문자 · --fs-micro)   ← 이 섹션이 무엇인지 한 
 > **`is-plain` 폐지 (2026-11-29).** "공개 `--bg-surface`/`--glass-border`를 쓸 때"라고 적어 두었는데, **`--admin-surface` 가 `--bg-surface` 의 별칭이고 `--admin-border` 가 `--glass-border` 의 별칭입니다.** 즉 이 변형은 기본값과 **완전히 같은 값**을 지정하는 무동작 규칙이었습니다. 별칭 관계를 확인하지 않고 "공개 토큰을 쓰는 변형"이라는 설명을 지어낸 것입니다. 같은 작업에서 `.adm-panel-title`(19px 라벤더)도 걷었습니다 — 사용처가 발송 추이 차트 하나였고, 그 하나가 **다른 패널과 제목 규격이 달라 보이는 원인**이었습니다.
 
 **새 변형이 필요하면 본 절을 개정합니다.** 패널 위에 다른 컨테이너를 얹지 마십시오.
+
+**모든 탭의 섹션은 `.adm-panel` 안에 섭니다 (2026-11-30).** 구 상태는 대시보드만 패널 7개로 서 있고 나머지 7탭은 **맨 `h3` + `.admin-table-wrap`** 이었습니다 — 탭을 옮길 때마다 구조가 바뀌어 화면을 다시 읽어야 했습니다. 10개 섹션을 패널로 감쌌습니다(구독·발송 3 · 학습자 현황 2 · 배움 콘텐츠 2 · 체험신청 1 · 관리자 1 · AI 추천 풀 1).
+
+**통일이 곧 정보 추가입니다.** 패널 머리의 `.adm-panel-aside` 에 [§3-8](admin_redesign_plan.md)이 정의한 "이 탭이 답하는 질문"의 답을 한 줄로 얹었습니다 — `대기 N · 승인 M · 전체 K`(체험신청), `N명 · super_admin M`(관리자), `{emailLogs.length}회`(발송 이력) 처럼. 구 지면에는 이 줄이 없어서 표를 세어야 알 수 있었습니다.
+
+> **`.admin-test-send` 폐지.** `background`·`border`·`border-radius`·`padding`·`margin-bottom` 을 가진 **`.adm-panel` 과 역할이 같은 중복 컨테이너**였습니다. 같은 작업에서 `.adm-mb-xl` 도 고아가 되어 삭제했습니다(패널이 자기 여백을 가지므로).
+
+**남은 예외 1곳 — `content` › 수집 파이프라인 서브탭.** `StatCard` 2장이 **그 자체로 카드**라 패널로 감싸면 상자 안의 상자가 됩니다(§10-6). 대시보드가 같은 정보를 Q1 상태 격자로 이미 바꿔놓았으므로, 이 서브탭을 격자/미터로 옮길지는 **별건 판단**입니다.
 
 #### (2) 세그먼트 컨트롤 (2종)
 

@@ -996,7 +996,6 @@
 .adm-accent  { color: var(--admin-accent-soft); }
 .adm-mono    { font-family: var(--font-mono); }
 .adm-m0      { margin: 0; }
-.adm-mb-xl   { margin-bottom: var(--space-xl); }
 .adm-mt-xl   { margin-top: var(--space-xl); }
 
 /* ─── Responsive ──────────────────────────────── */
