@@ -114,7 +114,7 @@ export default function DiaryDock({
       <div key={t.id} className="rl-dock-done">
         <span className="rl-dock-mk"><Icon name="check" /></span>
         <span className="rl-dock-t">{tt(t.title)}</span>
-        {t.category && <span className="rl-orbit-cat" style={{ color: t.color || 'var(--color-indigo)', background: 'rgba(255,255,255,0.05)' }}>{t.category}</span>}
+        {t.category && <span className="rl-orbit-cat" style={{ color: t.color || 'var(--color-indigo)' }}>{t.category}</span>}
       </div>
     )) : <div className="rl-dock-none">{t('relearn.diary.noDoneTasks')}</div>
   );

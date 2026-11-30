@@ -45,6 +45,9 @@
 .rl-orbit-cat {
   font-size: var(--fs-micro); font-weight: 600; padding: 2px var(--space-sm);
   border-radius: var(--radius-pill); white-space: nowrap;
+  /* 정적 배경은 클래스가 가진다 — 구 코드는 JSX 두 곳에서 인라인으로 같은 값을
+     반복했다(색만 인스턴스별 데이터라 인라인이 정당하고, 배경은 아니었다). */
+  background: var(--glass-border);
 }
 .rl-empty { color: var(--text-muted); font-size: var(--fs-sm); font-style: italic; padding: var(--space-12) var(--space-xs); }
 

@@ -116,7 +116,7 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
                 >×</button>
               )}
               {task.category && (
-                <span className="rl-orbit-cat" style={{ color: task.color || 'var(--color-indigo)', background: 'rgba(255,255,255,0.05)' }}>
+                <span className="rl-orbit-cat" style={{ color: task.color || 'var(--color-indigo)' }}>
                   {task.category}
                 </span>
               )}

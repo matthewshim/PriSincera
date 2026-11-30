@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-11-29
-version: v7.12
+version: v7.13
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -21,6 +21,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.13** | 2026-11-30 | **§10-2 보강 — 상태색은 선언된 3종뿐 · 비활성은 `:disabled` 가 한다** + **게이트 사각지대 2곳 교정** — `inline-raw-token-prop` 이 값에 `?`·`.`·`||` 가 보이면 "런타임 값"으로 보고 **통째로 건너뛰어**, 삼항 **안에 숨은** 생값이 프리패스였다. 런타임 여부가 아니라 **리터럴 유무**로 판정하도록 바꾸니 0 → 4건이 드러났다. `raw-rgba-offpalette` 는 **이름이 쓰임보다 좁아** CSS 의 rgba 만 셌고 JSX 의 생hex 5건을 못 봤다 — `offpalette-color` 로 개명하고 CSS·JSX · hex·rgba 를 같은 자로 잰다(기준선 51 → 98, **보이지 않던 것이 보이게 된 것**이고 어드민 기여는 0). 교정: `#FBBF24` 2건 → `--admin-orange`(Q1 격자 is-running 과 같은 색) · `#6B7280` → `:disabled` 규칙 · `#60A5FA` 2건 → `#A5B4FC`(폴백과 같게 — 빈 값과 기본값이 다른 색이었다) · 공개 `.rl-orbit-cat` 정적 배경 2곳을 클래스로. `inline-style-jsx` 49 → 48 | §10-2, ci/, AdminDashboard, ReLearnSections |
 | **v7.12** | 2026-11-29 | **어드민 포인트 컬러 Indigo → Cyan** (오너 결정) — 구 `--admin-accent` 는 `--color-indigo` `#A5B4FC` 로 공개 팔레트 정식 멤버이지만 **페리윙클이라 보라로 읽혔다**(오너 2회 지적). **공개 Primary CTA 색인 Gold 는 불가** — `#E5B25D` 와 주의색 `#F59E0B` 의 정상 ΔE 가 **5.6**(하한 15)이라 액센트와 "주의"가 구분되지 않고, 주황을 옮기면 §1-4 의 보편 관례가 깨진다. Cyan `#22D3EE` 는 상태 3색과 최소 ΔE **15.6** 으로 통과하고 공개 Info/Link Accent 다. `--admin-accent-soft` 도 lavender → `--orbit-cyan-light`. `--admin-blue` 는 새 액센트와 **같은 값**이 되어 삭제(이름 둘이 값 하나를 가리키지 않는다). **발견: ServiceDocs 가 `var(--color-indigo)` 를 20곳에서 직접 참조**해 어드민 액센트를 바꿔도 그 탭만 따라오지 않았다 — 어드민 UI 는 어드민 토큰을 경유한다. 차트 수신 선은 `--orbit-cyan-light`(초록과 ΔE 19.9, cyan 은 15.6 으로 하한에 붙는다) | §10-2, AdminDashboard(css·jsx), ServiceDocs.css |
 | **v7.11** | 2026-11-29 | **§10-6 보강 — 패널 안의 표는 표면을 갖지 않는다 · 숫자 열은 오른쪽 정렬 + 등폭**(오너 육안 점검) — 대시보드 Q3·Q4 의 `.admin-table-wrap` 이 테두리·배경·라운드를 가진 채 `.adm-panel` **안에** 있어 상자 안의 상자였다. 맥락 규칙(`.adm-panel .admin-table-wrap`)으로 해소 — 탭 지면의 표는 패널 밖이라 카드 꼴을 유지한다. **등폭 숫자가 레포 전체에 한 건도 없었다** — 숫자 열이 왼쪽 정렬이라 `4` 와 `207` 의 자리수가 어긋났다. `.is-num`(오른쪽 정렬 + tabular-nums)을 5개 표 10곳에 적용. 큰 지표 숫자에는 쓰지 않는다(§10-3) | §10-6, AdminDashboard(css·jsx) |
 | **v7.10** | 2026-11-29 | **보라 18곳 제거 — B2C 지면이 쓰지 않는 색이 내부 도구에만 번져 있었다**(오너 지적) + **구 ΔE 결함 기록 정정** — 어드민이 Tailwind 스와치 `rgba(196,181,253)`·`rgba(192,132,252)`·`rgba(124,58,237)`(후자는 `--admin-accent-glow` **토큰 안에** 있었다)을 쓰고 있었다. 공개 액센트는 Gold·Indigo·Cyan 뿐이고 보라는 없다. 전부 `color-mix(… var(--admin-accent) N% …)`(= Indigo `#A5B4FC`)로 치환, 차트 선도 `#7C3AED` → `#A5B4FC`. 신설 지표 `raw-rgba-offpalette`(래칫 51, 어드민 기여 0) — `raw-hex-css`(hex 만)와 `raw-rgba-token-dup`(토큰과 값이 같은 것만) **사이의 틈**이 재유입 통로였다. **정정: v7.4 의 "ΔE 14.6 결함"은 짝을 잘못 적었다** — 실측하면 코드 토큰 `#F59E0B`↔`#EF4444` 는 **19.8 로 통과**하고, 14.6 은 **시안이 쓴** `#F59E0B`↔`#F87171` 의 값이었다. 시안에서 잰 수치를 코드의 결함으로 옮겨 적고 잔여 과제로까지 실어 두었다. 공개 `success/danger/star` 로의 교체는 **불채택** — CVD 최악 ΔE 6.5(WARN)로 현행(8.1)보다 나쁘다. 팔레트 일치보다 판독이 먼저다 | §10-2, ci/pattern-metrics, ci/pattern-budget, AdminDashboard |
@@ -1185,6 +1186,10 @@ eyebrow  (mono · 대문자 · --fs-micro)   ← 이 섹션이 무엇인지 한 
 `--admin-accent-soft` 도 `--prism-lavender` → `--orbit-cyan-light` `#67E8F9` 로 옮겼습니다. `--admin-blue` 는 새 액센트와 **같은 값**이 되어 삭제했습니다 — 이름 둘이 값 하나를 가리키지 않습니다.
 
 > **ServiceDocs(서비스 문서 탭)가 공개 토큰을 직접 참조하고 있었습니다** — `var(--color-indigo)` 20곳 · `var(--prism-lavender)` 2곳. 어드민 액센트를 바꿔도 **이 탭만 따라오지 않는** 구조였습니다. 어드민 UI 는 반드시 어드민 토큰을 경유합니다.
+
+**상태색은 선언된 3종뿐입니다.** `--admin-green` · `--admin-orange` · `--admin-red`. 네 번째 색을 즉석에서 만들지 않습니다 — 2026-11-30 실측에서 `#FBBF24`(Tailwind amber-400)가 "실행 중"·"부분" 상태에 쓰이고 있었습니다. **선언되지 않았으므로 §10-2의 ΔE 검증에 한 번도 포함된 적이 없었고**, 같은 "진행 중"을 대시보드 Q1 격자는 `--admin-orange`로 칠하고 있어 **한 서비스 안에서 같은 상태가 두 색**이었습니다. 새 상태가 필요하면 본 절을 개정합니다.
+
+**비활성은 색 배정이 아니라 상태입니다.** `:disabled`가 할 일이고, 인라인 배경으로 손수 그리면 **그 버튼 하나만** 비활성처럼 보입니다(구 코드가 `#6B7280`으로 그러고 있었습니다).
 
 **금지 — 카드마다 다른 액센트를 배정하는 것.** 2026-11-27 진단에서 스탯 카드 7장이 보라·주황·초록·시안·시안·파랑·초록으로 칠해져 있었고(시안·초록 중복) 배정 규칙이 없었습니다. 색이 뜻을 가지지 않으면 독자는 색 읽기를 포기합니다.
 

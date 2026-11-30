@@ -193,7 +193,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [pacePool, setPacePool] = useState([]);
   const [paceMeta, setPaceMeta] = useState({});
   const [poolModal, setPoolModal] = useState(null);
-  const [poolForm, setPoolForm] = useState({ id: '', title: { ko: '', en: '', ja: '' }, category: '', color: '#60A5FA', difficulty: 1, weight: 1.0, isActive: true });
+  const [poolForm, setPoolForm] = useState({ id: '', title: { ko: '', en: '', ja: '' }, category: '', color: '#A5B4FC', difficulty: 1, weight: 1.0, isActive: true });
   const [poolFormLocale, setPoolFormLocale] = useState('ko');
   const [poolAction, setPoolAction] = useState(null);
 
@@ -472,7 +472,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   }
 
   function openCreatePool() {
-    setPoolForm({ id: `rec-${Date.now()}`, title: { ko: '', en: '', ja: '' }, category: 'Mindset', color: '#60A5FA', difficulty: 1, weight: 1.0, isActive: true });
+    setPoolForm({ id: `rec-${Date.now()}`, title: { ko: '', en: '', ja: '' }, category: 'Mindset', color: '#A5B4FC', difficulty: 1, weight: 1.0, isActive: true });
     setPoolFormLocale('ko');
     setPoolModal('create');
   }
@@ -1415,7 +1415,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                     <span className="adm-muted">index v: <strong className="adm-accent">{trackStatus?.indexVersion ?? '—'}</strong></span>
                     <span className="adm-muted">
                       최근 실행: {trackJobStatus?.exists ? (
-                        <strong style={{ color: trackJobStatus.status === 'succeeded' ? 'var(--admin-green)' : trackJobStatus.status === 'failed' ? 'var(--admin-red)' : '#FBBF24' }}>
+                        <strong style={{ color: trackJobStatus.status === 'succeeded' ? 'var(--admin-green)' : trackJobStatus.status === 'failed' ? 'var(--admin-red)' : 'var(--admin-orange)' }}>
                           {trackJobStatus.status === 'succeeded' ? '성공' : trackJobStatus.status === 'failed' ? '실패' : '실행중'}
                           {trackJobStatus.completionTime ? ` · ${new Date(trackJobStatus.completionTime).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}
                         </strong>
@@ -1424,8 +1424,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   </div>
                   <div className="adm-panel-actions">
                     <button className="admin-btn-primary btn-primary" onClick={loadTrackStatus} disabled={trackLoading}><Icon name="cycle" /> 새로고침</button>
-                    <button className="admin-btn-primary btn-primary" onClick={runTechComposer} disabled={trackRunning}
-                      style={{ background: trackRunning ? '#6B7280' : undefined }}>
+                    <button className="admin-btn-primary btn-primary" onClick={runTechComposer} disabled={trackRunning}>
                       {trackRunning ? '실행 중…' : '지금 생성'}
                     </button>
                   </div>
@@ -1439,7 +1438,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       {!trackLoading && (trackStatus?.rows || []).map((row, i) => {
                         const badge = row.status === 'ok'
                           ? { t: '정상', c: 'var(--admin-green)' }
-                          : row.status === 'partial' ? { t: '부분', c: '#FBBF24' } : { t: '미생성', c: 'var(--admin-red)' };
+                          : row.status === 'partial' ? { t: '부분', c: 'var(--admin-orange)' } : { t: '미생성', c: 'var(--admin-red)' };
                         const cell = (tk) => tk.exists
                           ? `${tk.cardCount}카드 · ${tk.generatedAt ? new Date(tk.generatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '-'}`
                           : '—';

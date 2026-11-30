@@ -290,13 +290,27 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     }
   }
   let rgbaOffPalette = 0;
-  for (const f of cssFiles) {
-    const src = stripComments(readFileSync(f, 'utf-8'));
-    for (const m of src.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[0-9.]+\s*)?\)/g)) {
-      const r = +m[1], g = +m[2], b = +m[3];
-      if (r === g && g === b) continue;
-      if (tokenRGB.has([r, g, b].join(','))) continue;
+  /* **CSS 와 JSX 를 모두 본다.** 구 범위는 cssFiles 뿐이었고, 그래서 JSX 의 생hex
+     (#FBBF24 가 선언 밖 네 번째 상태색으로, #6B7280 이 손수 그린 비활성 배경으로,
+     #60A5FA 가 데이터 기본값으로) 5건이 그대로 살아 있었다 — 2026-11-30 발견.
+     hex 와 rgba 를 같은 자로 잰다: 표기법이 다를 뿐 같은 결함이다. */
+  for (const f of [...cssFiles, ...jsxFiles]) {
+    const src = stripLineComments(stripComments(readFileSync(f, 'utf-8')));
+    const push = (r, g, b) => {
+      if (r === g && g === b) return;                 // 무채 오버레이 — 대응 토큰 없음
+      if (tokenRGB.has([r, g, b].join(','))) return;  // 토큰이 선언한 값
       rgbaOffPalette++;
+    };
+    for (const m of src.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[0-9.]+\s*)?\)/g)) {
+      push(+m[1], +m[2], +m[3]);
+    }
+    for (const m of src.matchAll(/#([0-9A-Fa-f]{6})\b/g)) {
+      const h = m[1];
+      /* 토큰 선언부(--x: #hex)는 색의 정의이므로 세지 않는다 — raw-hex-css 와 같은 판단 */
+      const at = m.index;
+      const lineStart = src.lastIndexOf('\n', at) + 1;
+      if (/--[a-z0-9-]+\s*:\s*$/.test(src.slice(lineStart, at))) continue;
+      push(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16));
     }
   }
 
@@ -522,6 +536,16 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
             const key = pair.slice(0, ci).trim().replace(/['"]/g, '');
             const val = pair.slice(ci + 1).trim();
             if (!TOKENED.test(key)) continue;
+            /* 값 안에 **생 리터럴**이 있으면 런타임 표현식이어도 센다.
+               [구 동작의 구멍, 2026-11-30 발견] `?`·`.`·`||` 가 보이면 "런타임 값은
+               정당하다"며 값 전체를 건너뛰었다. 그래서 삼항 **안에 숨은** 생값이
+               프리패스였다:
+                 color: s === 'ok' ? 'var(--admin-green)' : '#FBBF24'   ← 통과했다
+                 background: running ? '#6B7280' : undefined            ← 통과했다
+               실제로 이 구멍으로 상태색 #FBBF24(선언 3종 밖)가 어드민에 살아 있었다.
+               런타임 여부가 아니라 **리터럴 유무**로 판정한다. */
+            const RAW_LITERAL = /#[0-9A-Fa-f]{3,8}\b|\b\d+(\.\d+)?(px|rem|em)\b|\brgba?\(/;
+            if (RAW_LITERAL.test(val)) { n++; continue; }
             if (val.includes('var(--')) continue;
             if (/[?]|\$\{|`|\.|\|\|/.test(val)) continue;
             if (KEYWORD.test(val)) continue;
@@ -551,7 +575,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     'phantom-font': phantom.length,
     'phantom-class': phantomClasses.length,
     'hook-after-return': hookAfterReturn.length,
-    'raw-rgba-offpalette': rgbaOffPalette,
+    'offpalette-color': rgbaOffPalette,
     'gradient-text-no-inline': gradNoInline,
     'duplicate-selector': dupSelector,
     'undeclared-token-ref': undeclaredRef,

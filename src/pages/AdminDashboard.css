@@ -634,6 +634,15 @@
 
 /* ─── Buttons ─────────────────────────────────── */
 
+/* 비활성 — 구 코드는 JSX 에서 인라인 배경(#6B7280, Tailwind gray-500)으로 손수 그렸다.
+   비활성은 상태이지 색 배정이 아니다. :disabled 가 할 일이고, 그래야 모든 버튼이
+   같은 꼴로 비활성화된다(구 방식은 이 버튼 하나만 회색이 됐다). */
+.admin-btn-primary:disabled,
+.admin-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .admin-btn-primary {
   padding: var(--btn-pad-sm);
   min-height: var(--btn-h-sm);
