@@ -404,10 +404,10 @@ function Detail() {
             </>
           ) : (
             <div className="wma-menu-confirm">
-              <span className="wma-ai-note">{t('waymark.detail.deleteConfirm')}</span>
-              <div className="wma-byok-actions">
-                <button type="button" className="wma-linkbtn" onClick={() => setDelConfirm(false)}>{t('waymark.detail.deleteNo')}</button>
-                <button type="button" className="wma-review wma-del-yes" disabled={deleting} onClick={removeDecision}>{t('waymark.detail.deleteYes')}</button>
+              <span className="wma-menu-confirm-msg">{t('waymark.detail.deleteConfirm')}</span>
+              <div className="wma-menu-confirm-actions">
+                <button type="button" className="wma-cbtn" onClick={() => setDelConfirm(false)}>{t('waymark.detail.deleteNo')}</button>
+                <button type="button" className="wma-cbtn wma-cbtn-danger" disabled={deleting} onClick={removeDecision}>{t('waymark.detail.deleteYes')}</button>
               </div>
             </div>
           )}
