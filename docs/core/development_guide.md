@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-08-31
-version: v2.4
+last_updated: 2026-11-30
+version: v2.5
 target_files:
   - server.mjs
   - Dockerfile
@@ -16,6 +16,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v2.5** | 2026-11-30 | **monitor 잡 제거** — 디렉터리 설명·잡 일람·`prisignal-monitor` 항목 삭제 | monitor 은퇴 |
 | v1.0 | 2026-04-30 | GCP Cloud Run 배포, CI/CD 및 DNS 관리 가이드 최초 구축 | Infrastructure |
 | v1.1 | 2026-05-21 | 도메인 중심(DDD) 폴더 구조 개편에 따른 표준 프론트매터 및 개정 내역 주입 | Documentation |
 | v1.2 | 2026-06-09 | Cloud Run Jobs 관리 및 CI/CD IAM 권한 위임(actAs) 설정 가이드 추가 | cloudbuild.yaml, Infrastructure |

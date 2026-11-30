@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-09-22
-version: v1.4
+last_updated: 2026-11-30
+version: v1.5
 target_files:
   - server.mjs
   - pacenote-api.mjs
@@ -19,6 +19,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.5** | 2026-11-30 | **monitor 잡 제거** — 계층도와 잡 일람에서 `monitor(주간)` 삭제. Cloud Run Job·Cloud Scheduler·Secret 전부 삭제됨 | monitor 은퇴 |
 | v1.0 | 2026-06-24 | 전체 스택·데이터 흐름·파이프라인 맵 최초 정의 | Architecture |
 | v1.1 | 2026-07-22 | **리런 통합·실측 정합** — SPA 라우트에서 구 `/daily`·`/pacenote`를 301 표기로 전환, 유령 `builderslog-api.mjs` 참조를 실제 구조(server.mjs 인라인 + admin-api)로 정정 | §1, §2 |
 | v1.4 | 2026-09-22 | Planner's View IA 전환 — 루트=목록(`PlannersView.jsx`) + 퍼머링크 상세(`PlannersViewDetail.jsx`)로 분리, 시리즈 정본 `plannersViewSeries.json` 추가 | §1, §2 |

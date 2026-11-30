@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-27
-version: v1.2
+last_updated: 2026-11-30
+version: v1.3
 target_files:
   - server.mjs
   - admin-api.mjs
@@ -21,6 +21,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.3** | 2026-11-30 | **`BUTTONDOWN_API_KEY` 폐기** — 유일 소비자 `monitor.mjs` 은퇴. 시크릿 값이 2026-04-21 생성 이래 깨져 있어(PowerShell `-NoNewline` 혼입) **7개월간 100% 실패**했고 그동안 문제가 없었다. Secret Manager 삭제 완료. 함께 발견: `prisignal-collector`·`prisignal-composer` 가 **쓰지도 않으면서 주입만 받고** 있었고, 웹 서비스는 **평문 env 값**으로 들고 있었다(secretRef 가 아니라) — 모두 제거 | monitor 은퇴 |
 | v1.2 | 2026-11-27 | **용도 표기 정정** — `GEMINI_API_KEY`는 아티클 AI 윤문·완역이 아니라 범용 `POST /ai/translate`(PaceNote 미션 풀 다국어) 전용이 됐다. `GITHUB_TOKEN`도 소비자가 서비스 문서 저장 1곳. **두 시크릿 모두 계속 필요** — cloudbuild `--set-secrets` 변경 없음 | environment_reference §웹 |
 | v1.0 | 2026-06-29 | 웹/파이프라인/로컬 env 전수 정리 최초 정의 (코드 `process.env` 실측 기반) | Operations |
 | v1.1 | 2026-08-31 | **시크릿 저장 규칙 명문화** — 페이로드가 바이트 그대로 주입되므로 `echo` 저장 시 개행이 값에 섞인다(`GITHUB_TOKEN` 실측: 40B 토큰이 `토큰+공백+CRLF` 43B로 저장). `printf '%s'` 저장 지침 + 소비 측 `?.trim()` 방어 기록 | Operations, admin-api.mjs |

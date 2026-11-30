@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core / Infra
-last_updated: 2026-09-03
-version: v1.0
+last_updated: 2026-11-30
+version: v1.1
 target_files:
   - (인프라 — 코드 아님)
 nav_title: 인프라 현황
@@ -29,8 +29,8 @@ nav_title: 인프라 현황
 - **주 리전**: `asia-northeast3`(서울)
 - **서비스 도메인**: `prisincera.com`, `www.prisincera.com`
 - **Cloud Run 서비스**: `prisincera-web`(웹), `billing-killswitch`
-- **Cloud Run 잡**: `pacenote-composer`, `prisignal-collector`, `prisignal-composer`, `pristudy-composer`, `tech-composer` — **변경 없음**
-- **Cloud Scheduler**: 잡 트리거 크론 6개 — **변경 없음**
+- **Cloud Run 잡 (6)**: `pacenote-composer`, `prisignal-collector`, `prisignal-composer`, `pristudy-composer`, `tech-composer`, `waymark-nudge`
+- **Cloud Scheduler (6)**: 잡 트리거 크론
 
 ## 2. 변경 배경
 

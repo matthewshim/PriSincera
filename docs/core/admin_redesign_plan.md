@@ -1,7 +1,7 @@
 ---
 status: draft
 domain: Core
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 version: v2.4
 target_files:
   - src/pages/AdminDashboard.jsx

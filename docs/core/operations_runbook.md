@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-08-19
-version: v1.2
+last_updated: 2026-11-30
+version: v1.3
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -20,6 +20,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.3** | 2026-11-30 | **"주간 monitor 경보" 절차 폐지** — `prisignal-monitor` 은퇴. 경보가 **한 번도 울린 적이 없으므로** 이 절차는 존재한 적이 없는 절차였다(G2 `job_runs` 실측: 7개월 100% 실패). 발송·파이프라인 이상은 어드민 대시보드 Q1(잡 6종 × 14일 격자)이 더 넓게 보여준다 | monitor 은퇴 |
 | v1.0 | 2026-06-29 | 파이프라인 잡 운영·시나리오별 복구 절차 최초 정의 | Operations |
 | v1.1 | 2026-08-02 | **§4-b 비용 통제·결제 안전장치 신설**(min-instances 0·예산 가드레일·킬스위치·조직 정책 주의) + 중복 스케줄러 `prisignal-compose-weekly` 제거 반영 | Operations, Billing |
 | v1.2 | 2026-08-19 | **§3 Gemini 503(모델 과부하) 시나리오 신설** — 429(할당량)와 분리. 2026-08-19 트랙 피드 전량 누락 사고 반영: `callGemini` 503 전용 장기 재시도 예산(`overloadMaxMs`) + `tech-composer` 트랙 독립 실패 처리 도입 | Operations, Pipeline |

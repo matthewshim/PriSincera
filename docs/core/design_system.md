@@ -1,7 +1,7 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 version: v7.15
 target_files:
   - src/styles/index.css
