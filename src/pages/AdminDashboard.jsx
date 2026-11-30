@@ -1392,21 +1392,32 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
             {/* 수집 파이프라인 현황 (collector — 읽기 전용) */}
             {contentSubTab === 'pipeline' && pipeline && (
-              <div>
-                <div className="admin-stat-grid">
-                  {/* 상태 카드만 색을 쓴다(design_system §10-2) — 색+아이콘+단어 삼중이라
-                      orange↔red 의 ΔE 14.6 결함에서도 판독이 색에 의존하지 않는다 */}
-                  <StatCard label="Collector" value={pipeline.collector.status === 'success' ? '정상' : '대기'}
-                    icon={pipeline.collector.status === 'success' ? 'check' : 'timer'}
-                    color={pipeline.collector.status === 'success' ? 'var(--admin-green)' : 'var(--admin-orange)'} />
-                  {/* 지표 카드 — 상태가 아니므로 색을 배정하지 않는다 */}
-                  <StatCard label="누적 데일리" value={`${pipeline.totalDates}일`} icon="calendar" />
+              /* 구 화면은 StatCard 2장(아이콘 → 큰 숫자 → 라벨)이었다. 패널 안에 또
+                 카드를 넣는 꼴이라 §10-6 의 "상자 안의 상자"였고, 카드마다 액센트를
+                 배정하는 §10-2 금지 패턴도 남아 있었다. 대시보드 Q1 이 같은 질문에
+                 잡 7종 × 14일로 답하므로 여기는 collector 한 줄이면 된다 —
+                 다만 **누적 데일리는 이 화면에만 있는 수치**라 aside 로 보존한다. */
+              <section className="adm-panel">
+                <div className="adm-panel-head">
+                  <h3>수집 파이프라인</h3>
+                  <span className="adm-panel-aside">누적 {pipeline.totalDates}일</span>
                 </div>
-                <h3>최근 7일</h3>
+                <div className="adm-meter-row">
+                  <div className="adm-meter-head">
+                    <span>Collector</span>
+                    {/* 색 단독 금지(§10-2) — 아이콘 + 단어 + 색 삼중 */}
+                    <span className={`adm-tag ${pipeline.collector.status === 'success' ? 'is-ok' : 'is-warn'}`}>
+                      <Icon name={pipeline.collector.status === 'success' ? 'check' : 'timer'} size={12} />
+                      {pipeline.collector.status === 'success' ? '정상' : '대기'}
+                    </span>
+                  </div>
+                </div>
+                <p className="adm-note adm-m0">최근 7일 수집</p>
                 <div className="admin-recent-dates">
                   {(pipeline.recentDates || []).map(d => (<span key={d} className="admin-date-chip">{d}</span>))}
                 </div>
-              </div>
+                <p className="adm-note">잡 7종 전체의 실행 이력은 <strong>대시보드 Q1</strong>이 14일 격자로 보여줍니다 — 여기는 수집 하나입니다.</p>
+              </section>
             )}
 
             {/* 수동 콘텐츠 (Signal + Study) */}
@@ -1999,7 +2010,7 @@ function EmptyRow({ colSpan, ok, lead, why, children }) {
         <div className="adm-empty">
           <p className="adm-empty-lead">
             {/* 색 단독 금지(§10-2) — 아이콘 + 단어 + 색 삼중 */}
-            <span className={`adm-empty-tag ${ok ? 'is-ok' : 'is-warn'}`}>
+            <span className={`adm-tag ${ok ? 'is-ok' : 'is-warn'}`}>
               <Icon name={ok ? 'check' : 'warning'} size={12} />{ok ? '정상' : '점검 필요'}
             </span>
             {lead}
@@ -2009,24 +2020,6 @@ function EmptyRow({ colSpan, ok, lead, why, children }) {
         </div>
       </td>
     </tr>
-  );
-}
-
-// ─── Stat Card ───────────────────────────────────
-
-function StatCard({ label, value, icon, color, onClick }) {
-  return (
-    <div 
-      className={`admin-stat-card ${onClick ? 'clickable' : ''}`} 
-      style={{ '--card-accent': color }}
-      onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-    >
-      <div className="admin-stat-icon"><IconOrGlyph value={icon} size={20} /></div>
-      <div className="admin-stat-value">{value}</div>
-      <div className="admin-stat-label">{label}</div>
-    </div>
   );
 }
 

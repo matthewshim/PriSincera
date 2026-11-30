@@ -409,71 +409,9 @@
 
 /* ─── Stat Cards ──────────────────────────────── */
 
-.admin-stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-md);
-  margin-bottom: var(--space-xl);
-}
-
 /* 구 대시보드의 파이프라인 카드 전용 규칙 5종(.stat-span-2·.pipeline-header·.pipeline-details·
    .detail-item·.detail-value·.detail-label)은 Q1 자동화 섹션으로 대체되며 고아가 되어 삭제했다
    (2026-11-27, admin_redesign_plan P2-3). */
-
-.admin-stat-card {
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius);
-  padding: var(--space-lg);
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.admin-stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  /* 색이 배정되지 않은 카드는 무채 헤어라인 — 라벤더 액센트는 선택·활성 상태 전용(§10-2) */
-  background: var(--card-accent, var(--admin-border));
-}
-
-.admin-stat-card:hover {
-  border-color: var(--admin-border-hover);
-  transform: translateY(var(--lift-hover));
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.admin-stat-card.clickable {
-  cursor: pointer;
-}
-
-.admin-stat-card.clickable:hover {
-  border-color: var(--card-accent, var(--admin-accent));
-  transform: translateY(var(--lift-hover-card));
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
-}
-
-.admin-stat-icon {
-  font-size: var(--afs-num);
-  margin-bottom: var(--space-12);
-}
-
-.admin-stat-value {
-  font-size: var(--afs-xl);
-  font-weight: 600;
-  color: var(--card-accent, var(--admin-accent));
-  line-height: var(--leading-none);
-  margin-bottom: var(--space-sm);
-}
-
-.admin-stat-label {
-  font-size: var(--afs-sm);
-  color: var(--admin-text-muted);
-}
 
 /* ─── Table ───────────────────────────────────── */
 
@@ -583,17 +521,17 @@
   font-size: var(--afs-sm); font-weight: 500; color: var(--admin-text);
 }
 /* 상태는 색 단독으로 전달하지 않는다(§10-2) — 아이콘 + 단어 + 색 삼중 */
-.adm-empty-tag {
+.adm-tag {
   display: inline-flex; align-items: center; gap: var(--space-xs);
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-xs);
   font-size: var(--afs-xs); font-weight: 600; white-space: nowrap;
 }
-.adm-empty-tag.is-ok {
+.adm-tag.is-ok {
   background: color-mix(in srgb, var(--admin-green) 12%, transparent);
   color: var(--admin-green);
 }
-.adm-empty-tag.is-warn {
+.adm-tag.is-warn {
   background: color-mix(in srgb, var(--admin-orange) 12%, transparent);
   color: var(--admin-orange);
 }
@@ -1000,23 +938,13 @@
 
 /* ─── Responsive ──────────────────────────────── */
 
-@media (max-width: 1200px) {
-  .admin-stat-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 
 @media (max-width: 768px) {
-  .admin-stat-grid {
-    grid-template-columns: 1fr;
-  }
   .admin-header-inner {
     padding: var(--space-12) var(--space-md);
   }
   .admin-content {
     padding: var(--space-lg) var(--space-md);
-  }  .admin-stat-grid {
-    grid-template-columns: 1fr 1fr;
   }
   .admin-test-send-form {
     flex-direction: column;
