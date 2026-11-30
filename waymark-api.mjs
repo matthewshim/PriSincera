@@ -372,7 +372,7 @@ const CRISIS_RE = /(자살|목숨을|죽고\s*싶|죽어버리|자해|해치고\
 const CRISIS_MSG_BY_LANG = {
   ko: '지금 많이 힘드신 것 같아요. 혼자 감당하지 마세요. 자살예방상담전화 109(24시간)로 연락하면 도움을 받을 수 있어요. 당신은 혼자가 아니에요.',
   en: "It sounds like you're going through something really hard. You don't have to face it alone. In Korea, call 109 (24h). In the US, call or text 988. Elsewhere, please reach your local emergency number or a crisis line. You are not alone.",
-  ja: 'とてもつらい状況のようですね。一人で抱えないでください。韓国では 109（24時間）。日本では「いのちの電話」や各地域の相談窓口、緊急時は 119 へ。あなたは一人ではありません。',
+  ja: 'とてもつらい状況のようですね。一人で抱えないでください。日本では「よりそいホットライン」0120-279-338（24時間・無料）、緊急時は 119 へ。韓国では 109（24時間）。あなたは一人ではありません。',
 };
 const crisisMsg = (lang) => CRISIS_MSG_BY_LANG[lang] || CRISIS_MSG_BY_LANG.ko;
 const AI_TONE_GUIDE = {
