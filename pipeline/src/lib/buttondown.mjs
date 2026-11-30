@@ -7,6 +7,24 @@ const BASE_URL = 'https://api.buttondown.com/v1';
 
 if (!BUTTONDOWN_API_KEY) throw new Error('BUTTONDOWN_API_KEY 환경변수가 설정되지 않았습니다.');
 
+/* 헤더를 만들기 **전에** 값의 모양을 검증한다.
+
+   [실제 유출, 2026-11-30] 시크릿 값에 PowerShell `-NoNewline` 리터럴과 줄바꿈이
+   섞여 있었다(2026-04-21 생성 이래 줄곧). 검증 없이 헤더를 조립하니
+   `Headers.append` 가 **값을 그대로 포함한** 오류를 던졌고, 그 메시지가
+   `job_runs.error` 에 저장돼 **어드민 대시보드 Q1 에 출력되고 있었다.**
+
+   오류 메시지에 값을 넣지 않는 것이 근본 교정이다. `job-run.mjs` 의 redact 는
+   2차 방어이고, 1차는 여기다 — **깨진 값은 헤더에 닿기 전에 막는다.**
+   `.trim()` 으로는 부족했다: 공백이 **값 중간**에 있었다. */
+if (/[\s\u0000-\u001f]/.test(BUTTONDOWN_API_KEY)) {
+  throw new Error(
+    'BUTTONDOWN_API_KEY 에 공백·제어문자가 섞여 있어 HTTP 헤더로 쓸 수 없습니다 ' +
+    `(길이 ${BUTTONDOWN_API_KEY.length}). 값은 로그에 남기지 않습니다 — ` +
+    'Secret Manager 에서 줄바꿈 없이 재등록하십시오.'
+  );
+}
+
 const headers = {
   'Authorization': `Token ${BUTTONDOWN_API_KEY}`,
   'Content-Type': 'application/json',
