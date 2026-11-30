@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-11-30
-version: v1.5
+version: v1.6
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -16,6 +16,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.6** | 2026-11-30 | **`POST /daily/tracks/:date` 제거 — §4 의 "유지" 결정 철회** — 코드 주석의 **"삭제 금지"** 근거 두 가지를 반증한 뒤 지웠다: 파이프라인은 HTTP 가 아니라 `writeJSON` 으로 GCS 를 직접 쓰고, "외부 클라이언트(macOS 앱)" 는 존재하지 않는다(형제 `sylphio_mac` 은 별개 제품이고 이 계약의 흔적이 없다). Cloud Logging 30일 0건. 실제 용도는 **어드민 트랙 편집 UI 의 저장 경로**인데 그 UI 가 만들어진 적이 없어 앞으로도 0 이다 — 더 기다려 얻을 근거가 없다. 라우트 36 → **35** | admin-api.mjs, sync-daily-gcs.mjs |
 | **v1.5** | 2026-11-30 | **`/ai/usage` → `/quota/usage` 개명 + Firestore 사용량 합류** — Q5 가 묻는 것은 "한도가 새고 있나" 이지 AI 만의 질문이 아니다. Firestore 수치는 **앱 계측이 아니라 Cloud Monitoring** 에서 읽는다(`firestore-usage.mjs`) — 호출부가 수십 곳이라 계측은 부분 집계가 되지만, Firestore 자신의 집계는 그렇지 않다. 서비스 계정에 `roles/monitoring.viewer` 부여. 라우트 36개 유지(개명이라 증감 없음) | admin-api.mjs, firestore-usage.mjs |
 | **v1.4** | 2026-11-29 | **`GET /ai/usage` 등재 (G3)** — AI 호출량 수집을 신설하며 라우트가 35 → 36이 됐다. §6 표를 만든 바로 다음 작업에서 쓰임새가 증명됐다 — 새 API 를 **표에 한 줄 더하는 것이 등재의 전부**가 된다 | admin-api.mjs |
 | **v1.3** | 2026-11-29 | **§6 API 전수 대조 신설 (P0-4) — 명세 미등재 API 3건 등재 · `overview` 행 갱신** — `admin-api.mjs` 35개 라우트를 전수 대조해 소비 탭을 매핑했다. 미등재 3건: **`/plannersview/stats`**(G1 신설) · **`/jobs/runs`**(G2 신설) · **`/ai/translate`**. `overview` 행의 기능 요약이 구 대시보드("통계 카드·발송 추이·Top10")였던 것을 **질문 Q1~Q5 구조**로 교체하고 실제 호출 API 9종으로 정정했다. **발견 2건**: ① v1.1이 "`/builderslog/translate` 제거"라 적었으나 실제로는 **`/ai/translate`로 개칭·존치**였다(PaceNote 풀이 소비 — 지우면 완역 버튼이 죽는다) ② **`POST /daily/tracks/:date` 는 레포 전체에 호출자가 없다** — §4의 유지 사유인 GCS 동기화를 트리거하는 코드가 없고 실제 트랙 JSON은 `tech-composer`가 쓴다. 오너 판정 "전부 유지"에 따라 미조치·기록만 | admin-api.mjs, AdminDashboard |
@@ -86,7 +87,7 @@ target_files:
 | 항목 | 조치 | 근거 |
 | :--- | :--- | :--- |
 | `PUT /admin/api/profile` | **제거** | 프론트가 Firebase Identity Toolkit REST를 직접 호출하도록 변경된 뒤 완전 미사용(죽은 API) |
-| `POST /admin/api/daily/tracks/:date` | **유지 + 용도 주석 명시** | 어드민 콘텐츠 수정을 웹 트랙 피드 GCS JSON(`daily/{track}_{date}.json` + index)으로 동기화하는 write 경로(`sync-daily-gcs`) — 웹 ReLearn이 소비하므로 유지 (macOS 앱 전제 유지 사유는 2026-07-22 계획 폐기로 대체) |
+| `POST /admin/api/daily/tracks/:date` | ~~유지 + 용도 주석 명시~~ → **제거 (2026-11-30)** | v1.0 의 유지 사유는 **"웹 ReLearn 이 소비하므로"** 였는데 그것은 **GCS 산출물**에 대한 이야기였지 이 엔드포인트에 대한 이야기가 아니었다. 코드 주석은 "외부 클라이언트(macOS 앱)·파이프라인 전용이므로 **삭제 금지**" 라고 적고 있었으나 **두 근거가 모두 반증됐다** — ① 파이프라인은 `writeJSON` 으로 GCS 를 직접 쓴다(HTTP 경유 안 함) ② 형제 디렉터리의 macOS 프로젝트는 `sylphio_mac`(별개 제품) 하나이고 이 계약의 흔적이 없다. Cloud Logging **30일 요청 0건**(같은 경로 패밀리의 GET 은 정상 기록 — 로그 누락이 아니다). 실제 용도는 `sync-daily-gcs.mjs` 머리말대로 **어드민 트랙 편집 UI 의 저장 경로**인데, 그 UI 가 만들어진 적이 없다(검수 모달은 읽기 전용). 함께 제거: `getDailyGcsSync()` · `makeCloudflarePurge()` · `sync-daily-gcs.mjs` 107줄 |
 | 발송 메일 CTA `…/daily/${date}` | `…/relearn/daily/${date}`로 전환 | 301 의존 제거 + 리런 브랜딩 — [product_strategy \\#Phase E](../relearn/product_strategy.md)의 "유일한 파이프라인 접점" 해소 |
 | 메일·언서브 페이지 "Daily Digest" 문구 | ReLearn 브랜딩으로 교체 | 승계 후 명칭 일원화 |
 
@@ -99,7 +100,7 @@ target_files:
 
 ## 6. API 전수 대조 (P0-4 · 2026-11-29)
 
-v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **36개 라우트 전부**이며(2026-11-29 G3 로 `/ai/usage` 1건 추가), 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
+v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **35개 라우트 전부**이며(G3 로 1건 추가 후, 2026-11-30 `POST /daily/tracks/:date` 제거로 35), 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
 
 | 라우트 (`/admin/api` 하위) | 메서드 | 소비처 |
 | :--- | :--- | :--- |
@@ -127,7 +128,6 @@ v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 �
 | `/daily/tracks/job-status` | GET | `content` › 테크 트랙 |
 | `/daily/tracks/run` | POST | `content` › 테크 트랙 (수동 생성 트리거) |
 | `/daily/tracks/:date` | GET | `content` › 테크 트랙 (검수 모달) |
-| `/daily/tracks/:date` | POST | **호출자 없음** — 아래 발견 2 |
 | `/subscribers` | GET | `subscribers` |
 | `/subscribers/export` | POST | `subscribers` (CSV) |
 | `/email/send-test` | POST | `subscribers` |
@@ -142,7 +142,7 @@ v1.1 행은 `/builderslog/analyze·publish·translate·recent-commits·content/:
 
 이름이 `/builderslog/translate`였던 것이 문제의 원인이었습니다. **번역은 Builder's Log의 기능이 아니라 공용 기능인데 이름이 한 섹션에 묶여 있었고**, 그래서 ① 다른 섹션(PaceNote 풀)이 남의 경로를 호출하는 상태였고 ② 그 섹션을 지울 때 "같이 지우면 된다"고 읽혔습니다. 이름이 쓰임보다 좁을 때 생기는 사슬이며 [design_system §10-5](design_system.md)에 규범으로 등재했습니다.
 
-### 발견 2 — `POST /daily/tracks/:date` 는 호출자가 없다
+### 발견 2 — `POST /daily/tracks/:date` 는 호출자가 없었다 → **제거됨(2026-11-30)**
 
 레포 전수 검색 결과 이 라우트를 호출하는 코드가 **프론트·파이프라인·서버 어디에도 없습니다**(`GET` 은 검수 모달이 씁니다). §4의 유지 사유는 "어드민 콘텐츠 수정을 트랙 피드 GCS JSON으로 동기화하는 write 경로"였지만, **그 동기화를 트리거하는 호출이 없으므로 경로는 실행되지 않습니다.** 실제 트랙 JSON은 `tech-composer`가 파이프라인에서 직접 쓰고 있습니다.
 
