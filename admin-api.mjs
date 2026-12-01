@@ -1372,7 +1372,11 @@ router.get('/quota/usage', async (req, res) => {
         total: cells.reduce((s, c) => s + c.calls, 0),
         totalFailures: cells.reduce((s, c) => s + c.failures, 0),
         byCaller: agg('byCaller'), byModel: agg('byModel'),
+        /* 사유만 내보내면 "언제"가 없다 — 수정이 끝난 뒤에도 묵은 503 이 현재형으로
+           읽힌다(2026-12-01 오너 지적). ai-usage 는 lastFailAt 을 처음부터 적고 있었고
+           여기 한 줄에서만 버려지고 있었다. */
         lastFailReason: (last && last.lastFailReason) || null,
+        lastFailAt: (last && last.lastFailAt) || null,
         everCalled: cells.some((c) => c.calls > 0),
       };
     });

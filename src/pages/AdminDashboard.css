@@ -321,6 +321,10 @@
 }
 
 .admin-sidebar {
+  /* flex 컬럼인 이유: 하단 외부 링크 블록을 margin-top:auto 로 바닥에 붙인다.
+     block 레이아웃이면 마지막 그룹 바로 밑에 붙어 '하단'이 되지 않는다. */
+  display: flex;
+  flex-direction: column;
   width: 240px;
   padding: var(--space-xl) var(--space-md);
   border-right: 1px solid var(--admin-border);
@@ -384,6 +388,23 @@
   background: color-mix(in srgb, var(--admin-accent) 15%, transparent);
   color: var(--admin-accent);
   font-weight: 600;
+}
+
+/* 외부 도구 블록 — 탭 목록과 같은 모양을 쓰되 바닥에 붙는다. 본문 숫자 자리에서
+   뺀 자리다(2026-12-01): 지표가 아니라 링크라 미터 옆에 서면 수치로 오독된다. */
+.admin-sidebar-foot {
+  margin-top: auto;
+  padding-top: var(--space-lg);
+  margin-bottom: 0;
+}
+
+/* button 과 달리 a 는 inline 이라 모양을 맞춰 준다. 새 창 아이콘이 오른쪽 끝에 선다 */
+.admin-sidebar-item.is-external {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  text-decoration: none;
 }
 
 /* ─── Content ─────────────────────────────────── */
@@ -1073,9 +1094,6 @@
 .adm-meter { height: 8px; border-radius: var(--radius-xs); background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .adm-meter-fill { height: 100%; border-radius: var(--radius-xs); background: var(--admin-accent); }
 
-.adm-ov-grid { display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: flex-start; }
-.adm-ov-grid > .adm-panel { flex: 999 1 420px; min-width: 0; margin-bottom: 0; }
-.adm-ov-grid > .adm-panel.is-side { flex: 1 1 250px; }
 
 /* 잡 실행 이력 그리드 (G2) — 셀은 크기가 아니라 **상태**다. 시퀀셜 램프를 쓰지
    않고 상태색을 쓰는 이유(design_system §10-3). 색 단독 금지라 행 끝에 단어가 선다. */

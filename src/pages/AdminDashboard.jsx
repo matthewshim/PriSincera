@@ -12,6 +12,36 @@ const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
 
 const API_BASE = '/admin/api';
 
+/* 마지막 실패에 시각을 붙인다. 사유만 있으면 고쳐진 뒤에도 묵은 503 이 현재형으로
+   읽힌다 — 실제로 그렇게 읽혔다(2026-12-01). 절대 시각이 아니라 상대 날짜로 쓰는 건
+   물음이 "언제였나"가 아니라 **"지금도 나고 있나"** 이기 때문이다.
+   표시는 브라우저 로컬 시간이다 — 이 파일의 다른 타임스탬프와 같은 규약을 쓴다. */
+function fmtFailAt(iso) {
+  /* `new Date(null)` 은 epoch 라 유효한 날짜가 된다 — isNaN 만으로는 못 거른다.
+     첫 테스트에서 null 이 "01. 01. AM 09:00" 으로 나왔다. */
+  if (!iso) return '';
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return '';
+  /* toLocaleString 을 쓰지 않는다 — 환경의 ICU 에 따라 '오전' 과 'AM' 이 갈린다
+     (첫 테스트에서 실제로 AM 이 나왔다). 24시간 표기로 고정하고, 날짜는 이 대시보드
+     차트 축과 같은 `MM-DD` 규약을 쓴다. */
+  const p2 = (n) => String(n).padStart(2, '0');
+  const hm = `${p2(t.getHours())}:${p2(t.getMinutes())}`;
+  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(new Date()) - midnight(t)) / 86400000);
+  if (days === 0) return `오늘 ${hm}`;
+  if (days === 1) return `어제 ${hm}`;
+  return `${p2(t.getMonth() + 1)}-${p2(t.getDate())} ${hm}`;
+}
+
+/* LNB 하단 외부 링크. menuGroups 의 items 에 섞으면 안 된다:
+   그쪽 항목은 전부 setActiveTab 을 부르는 <button> 이라 새 창으로 열리지 않는다. */
+const EXTERNAL_TOOLS = [
+  { label: 'GA4 방문자 통계', href: 'https://analytics.google.com/analytics/web/' },
+  { label: 'Search Console', href: 'https://search.google.com/search-console' },
+  { label: 'Firestore 사용량·한도', href: 'https://console.cloud.google.com/firestore/databases/-default-/usage' },
+];
+
 const PACENOTE_CATEGORIES = [
   'Mindset',
   'Branding',
@@ -919,6 +949,20 @@ function Dashboard({ token, adminEmail, onLogout }) {
               )}
             </div>
           ))}
+
+          {/* 외부 도구 — 본문 숫자 자리에서 뺐다(2026-12-01). 탭과 달리 새 창으로
+              열리므로 아이콘으로 그 사실을 표시한다. 링크는 button 이 아니라 a 다. */}
+          <div className="admin-sidebar-group admin-sidebar-foot">
+            <div className="admin-sidebar-header">외부 도구</div>
+            <div className="admin-sidebar-items">
+              {EXTERNAL_TOOLS.map((t) => (
+                <a key={t.href} className="admin-sidebar-item is-external"
+                  href={t.href} target="_blank" rel="noopener noreferrer">
+                  <span>{t.label}</span><Icon name="external" size={12} />
+                </a>
+              ))}
+            </div>
+          </div>
         </aside>
 
         {/* Content */}
@@ -1066,126 +1110,110 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </p>
             </section>
 
-            <div className="adm-ov-grid">
-              {/* Q5 — 한도가 새고 있나 */}
-              <section className="adm-panel" aria-labelledby="ov-q5">
-                <div className="adm-panel-head">
-                  <h3 id="ov-q5">한도가 새고 있나</h3>
-                  <span className="adm-panel-aside">
-                    {ov.aiMissing ? '엔드포인트 없음 — 배포 대기'
-                      : ov.aiUnavailable ? '조회 실패' : '오늘 · 14일 추세'}
-                  </span>
-                </div>
+            {/* Q5 — 한도가 새고 있나 */}
+            <section className="adm-panel" aria-labelledby="ov-q5">
+              <div className="adm-panel-head">
+                <h3 id="ov-q5">한도가 새고 있나</h3>
+                <span className="adm-panel-aside">
+                  {ov.aiMissing ? '엔드포인트 없음 — 배포 대기'
+                    : ov.aiUnavailable ? '조회 실패' : '오늘 · 14일 추세'}
+                </span>
+              </div>
 
-                {ov.quota.map(q => (
-                  <div className="adm-meter-row" key={q.provider}>
-                    <div className="adm-meter-head">
-                      <span>{q.label}</span>
-                      <em>
-                        {q.everCalled
-                          ? `오늘 ${q.today}회 · 14일 ${q.total}회`
-                          : '호출 없음'}
-                        {q.totalFailures > 0 ? ` · 실패 ${q.totalFailures}` : ''}
-                        {' · '}{q.limitNote}
-                      </em>
-                    </div>
-                    {/* 분모를 모르면 미터를 그리지 않는다 — 0% 막대는 '안전하다'로 오독된다 */}
-                    {q.pct === null ? (
-                      <p className="adm-note adm-m0">
-                        계정 잔량 API가 없어 <strong>비율을 만들지 않습니다.</strong> 추세와 범인으로 읽습니다.
-                        {q.topCaller ? ` 최다 호출: ${q.topCaller}` : ''}
-                      </p>
-                    ) : (
-                      <>
-                        <div className="adm-meter" role="img"
-                          aria-label={`${q.label} 오늘 ${q.today}회, 참고 한도 ${q.limit} 대비 ${q.pct}퍼센트`}>
-                          <div className="adm-meter-fill" style={{ width: `${q.pct}%` }} />
-                        </div>
-                        {q.topCaller && <p className="adm-note adm-m0">최다 호출: {q.topCaller}</p>}
-                      </>
-                    )}
-                    {q.lastFailReason && (
-                      <p className="adm-note adm-m0">마지막 실패: {q.lastFailReason}</p>
-                    )}
+              {ov.quota.map(q => (
+                <div className="adm-meter-row" key={q.provider}>
+                  <div className="adm-meter-head">
+                    <span>{q.label}</span>
+                    <em>
+                      {q.everCalled
+                        ? `오늘 ${q.today}회 · 14일 ${q.total}회`
+                        : '호출 없음'}
+                      {/* 이 값은 오늘이 아니라 **14일 합계**다 — 창을 안 적으면
+                          "오늘 38회 중 38회 실패"로 읽힌다(2026-12-01 실제 오독). */}
+                      {q.totalFailures > 0 ? ` · 14일 실패 ${q.totalFailures}` : ''}
+                      {' · '}{q.limitNote}
+                    </em>
                   </div>
-                ))}
-
-                {/* Firestore — 분모가 **공표된 무료 티어**라 미터를 그릴 수 있다(§10-3).
-                    수치는 앱 계측이 아니라 **Cloud Monitoring 이 센 것**이다. */}
-                {ov.firestore && (
-                  <div className="adm-meter-row">
-                    <div className="adm-meter-head">
-                      <span>Firestore 읽기</span>
-                      <em>
-                        {ov.firestore.unavailable
-                          ? '조회 실패 — 사용량 0 과 다릅니다'
-                          : `오늘 ${ov.firestore.read.toLocaleString()}회 · 쓰기 ${ov.firestore.write.toLocaleString()}`}
-                        {' · 무료 티어 일 '}{ov.firestore.limits.read.toLocaleString()}
-                      </em>
-                    </div>
-                    {!ov.firestore.unavailable && (
-                      <div className="adm-meter" role="img"
-                        aria-label={`Firestore 읽기 오늘 ${ov.firestore.read}회, 무료 티어 ${ov.firestore.limits.read} 대비 ${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}퍼센트`}>
-                        <div className="adm-meter-fill" style={{ width: `${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}%` }} />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* 미터는 '오늘 얼마나', 추세는 '새고 있나' 를 답한다 — Q5 의 질문은
-                    후자이고, 한 점으로는 누수를 볼 수 없다. */}
-                {ov.series?.firestoreRead?.points?.length >= 7 && (
-                  <div className="adm-meter-row">
-                    <TrendChart
-                      points={ov.series.firestoreRead.points}
-                      unavailable={ov.series.unavailable}
-                      emptyNote="추세를 불러오지 못했습니다." />
-                    <p className="adm-note adm-m0">Firestore 읽기 30일 · 무료 티어 일 50,000</p>
-                  </div>
-                )}
-
-                {/* 체험 캡은 서비스 총량이 아니라 **사람별**이다 */}
-                {ov.trial && (
-                  <div className="adm-meter-row">
-                    <div className="adm-meter-head">
-                      <span>체험 AI 캡 ({ov.trial.cap}회 / {ov.trial.periodDays}일)</span>
-                      <em>체험자 {ov.trial.users} · 창 활성 {ov.trial.active} · 누적 {ov.trial.usedSum}회</em>
-                    </div>
+                  {/* 분모를 모르면 미터를 그리지 않는다 — 0% 막대는 '안전하다'로 오독된다 */}
+                  {q.pct === null ? (
                     <p className="adm-note adm-m0">
-                      {ov.trial.exhausted > 0 || ov.trial.nearCap > 0 ? (
-                        <><strong>소진 {ov.trial.exhausted} · 임박 {ov.trial.nearCap}</strong> — 캡에 닿으면 체험자는
-                        조용히 AI를 못 씁니다. 이탈로만 보이는 이탈입니다.</>
-                      ) : (
-                        <>캡에 닿은 체험자가 없습니다.</>
-                      )}
+                      계정 잔량 API가 없어 <strong>비율을 만들지 않습니다.</strong> 추세와 범인으로 읽습니다.
+                      {q.topCaller ? ` 최다 호출: ${q.topCaller}` : ''}
                     </p>
-                  </div>
-                )}
-
-                <p className="adm-note">
-                  Firestore 수치는 <strong>Cloud Monitoring 이 센 것</strong>입니다 — 앱 계측이 아니라 Firestore 자신의 집계라
-                  부분 집계로 오독될 여지가 없습니다. 한도는 공표된 무료 티어 값이라 <strong>참고치</strong>입니다.
-                </p>
-              </section>
-
-              {/* 외부 도구 — 지표가 아니라 링크다 */}
-              <section className="adm-panel is-side" aria-labelledby="ov-ext">
-                <div className="adm-panel-head"><h3 id="ov-ext">외부 도구</h3></div>
-                <p className="adm-note adm-m0">지표가 아니라 링크입니다. 숫자 자리에서 뺐습니다.</p>
-                <div className="adm-meter-row">
-                  <a className="adm-meter-head" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">
-                    <span>GA4 방문자 통계</span><Icon name="external" size={13} />
-                  </a>
-                  <a className="adm-meter-head" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">
-                    <span>Search Console</span><Icon name="external" size={13} />
-                  </a>
-                  {/* Q5 가 "Firestore 는 세지 않는다"며 가리키는 자리 — 링크가 없으면 그 문구가 거짓이 된다 */}
-                  <a className="adm-meter-head" href="https://console.cloud.google.com/firestore/databases/-default-/usage" target="_blank" rel="noopener noreferrer">
-                    <span>Firestore 사용량·한도</span><Icon name="external" size={13} />
-                  </a>
+                  ) : (
+                    <>
+                      <div className="adm-meter" role="img"
+                        aria-label={`${q.label} 오늘 ${q.today}회, 참고 한도 ${q.limit} 대비 ${q.pct}퍼센트`}>
+                        <div className="adm-meter-fill" style={{ width: `${q.pct}%` }} />
+                      </div>
+                      {q.topCaller && <p className="adm-note adm-m0">최다 호출: {q.topCaller}</p>}
+                    </>
+                  )}
+                  {q.lastFailReason && (
+                    <p className="adm-note adm-m0">
+                      마지막 실패{q.lastFailAt ? ` (${fmtFailAt(q.lastFailAt)})` : ''}: {q.lastFailReason}
+                    </p>
+                  )}
                 </div>
-              </section>
-            </div>
+              ))}
+
+              {/* Firestore — 분모가 **공표된 무료 티어**라 미터를 그릴 수 있다(§10-3).
+                  수치는 앱 계측이 아니라 **Cloud Monitoring 이 센 것**이다. */}
+              {ov.firestore && (
+                <div className="adm-meter-row">
+                  <div className="adm-meter-head">
+                    <span>Firestore 읽기</span>
+                    <em>
+                      {ov.firestore.unavailable
+                        ? '조회 실패 — 사용량 0 과 다릅니다'
+                        : `오늘 ${ov.firestore.read.toLocaleString()}회 · 쓰기 ${ov.firestore.write.toLocaleString()}`}
+                      {' · 무료 티어 일 '}{ov.firestore.limits.read.toLocaleString()}
+                    </em>
+                  </div>
+                  {!ov.firestore.unavailable && (
+                    <div className="adm-meter" role="img"
+                      aria-label={`Firestore 읽기 오늘 ${ov.firestore.read}회, 무료 티어 ${ov.firestore.limits.read} 대비 ${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}퍼센트`}>
+                      <div className="adm-meter-fill" style={{ width: `${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}%` }} />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 미터는 '오늘 얼마나', 추세는 '새고 있나' 를 답한다 — Q5 의 질문은
+                  후자이고, 한 점으로는 누수를 볼 수 없다. */}
+              {ov.series?.firestoreRead?.points?.length >= 7 && (
+                <div className="adm-meter-row">
+                  <TrendChart
+                    points={ov.series.firestoreRead.points}
+                    unavailable={ov.series.unavailable}
+                    emptyNote="추세를 불러오지 못했습니다." />
+                  <p className="adm-note adm-m0">Firestore 읽기 30일 · 무료 티어 일 50,000</p>
+                </div>
+              )}
+
+              {/* 체험 캡은 서비스 총량이 아니라 **사람별**이다 */}
+              {ov.trial && (
+                <div className="adm-meter-row">
+                  <div className="adm-meter-head">
+                    <span>체험 AI 캡 ({ov.trial.cap}회 / {ov.trial.periodDays}일)</span>
+                    <em>체험자 {ov.trial.users} · 창 활성 {ov.trial.active} · 누적 {ov.trial.usedSum}회</em>
+                  </div>
+                  <p className="adm-note adm-m0">
+                    {ov.trial.exhausted > 0 || ov.trial.nearCap > 0 ? (
+                      <><strong>소진 {ov.trial.exhausted} · 임박 {ov.trial.nearCap}</strong> — 캡에 닿으면 체험자는
+                      조용히 AI를 못 씁니다. 이탈로만 보이는 이탈입니다.</>
+                    ) : (
+                      <>캡에 닿은 체험자가 없습니다.</>
+                    )}
+                  </p>
+                </div>
+              )}
+
+              <p className="adm-note">
+                Firestore 수치는 <strong>Cloud Monitoring 이 센 것</strong>입니다 — 앱 계측이 아니라 Firestore 자신의 집계라
+                부분 집계로 오독될 여지가 없습니다. 한도는 공표된 무료 티어 값이라 <strong>참고치</strong>입니다.
+              </p>
+            </section>
 
             {/* 발송 추이 — 기존 차트 유지 */}
             {emailLogs && emailLogs.length > 0 && (

@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-30
-version: v1.7
+last_updated: 2026-12-01
+version: v1.8
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -16,9 +16,10 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.8** | 2026-12-01 | **외부 도구 3종을 본문 → LNB 하단으로 이동 · Q5 전폭화 · 「마지막 실패」에 시각 부여** — ① 외부 링크(GA4·Search Console·Firestore 콘솔)는 **지표가 아니라 링크**인데 Q5 옆 미터 자리에 서 있어 수치로 오독됐다. LNB 하단 블록(`.admin-sidebar-foot`)으로 옮기고 `menuGroups` 에는 **섞지 않았다** — 그쪽 항목은 전부 `setActiveTab` 을 부르는 `<button>` 이라 새 창으로 열리지 않는다. ② 2단 그리드(`.adm-ov-grid`·`.is-side`, 쓰임이 이 한 곳뿐)를 걷어 Q5 를 다른 섹션과 같은 전폭으로. ③ **「마지막 실패」가 시각 없이 사유만 떠서 고쳐진 뒤에도 묵은 503 이 현재형으로 읽혔다**(오너 지적). `ai-usage` 는 `lastFailAt` 을 처음부터 적고 있었고 `admin-api` 한 줄에서만 버려지고 있었다 — 노출 + `오늘 08:11` 형태로 표시. ④ `실패 N` 이 오늘이 아니라 **14일 합계**인데 창이 안 적혀 "오늘 38회 중 38회 실패"로 읽혔다 → `14일 실패 N` | AdminDashboard.jsx, AdminDashboard.css, admin-api.mjs |
 | **v1.7** | 2026-11-30 | **`GET /metrics/series` 신설** — Cloud Monitoring 의 30일 일별 시계열(웹 요청수·Firestore 읽기). 우리 수집이 아니라 **GCP 가 줄곧 모아온 것**을 읽는다. 라우트 35 → 36 | admin-api.mjs, gcp-metrics.mjs |
 | **v1.6** | 2026-11-30 | **`POST /daily/tracks/:date` 제거 — §4 의 "유지" 결정 철회** — 코드 주석의 **"삭제 금지"** 근거 두 가지를 반증한 뒤 지웠다: 파이프라인은 HTTP 가 아니라 `writeJSON` 으로 GCS 를 직접 쓰고, "외부 클라이언트(macOS 앱)" 는 존재하지 않는다(형제 `sylphio_mac` 은 별개 제품이고 이 계약의 흔적이 없다). Cloud Logging 30일 0건. 실제 용도는 **어드민 트랙 편집 UI 의 저장 경로**인데 그 UI 가 만들어진 적이 없어 앞으로도 0 이다 — 더 기다려 얻을 근거가 없다. 라우트 36 → **35** | admin-api.mjs, sync-daily-gcs.mjs |
-| **v1.5** | 2026-11-30 | **`/ai/usage` → `/quota/usage` 개명 + Firestore 사용량 합류** — Q5 가 묻는 것은 "한도가 새고 있나" 이지 AI 만의 질문이 아니다. Firestore 수치는 **앱 계측이 아니라 Cloud Monitoring** 에서 읽는다(`firestore-usage.mjs`) — 호출부가 수십 곳이라 계측은 부분 집계가 되지만, Firestore 자신의 집계는 그렇지 않다. 서비스 계정에 `roles/monitoring.viewer` 부여. 라우트 36개 유지(개명이라 증감 없음) | admin-api.mjs, firestore-usage.mjs |
+| **v1.5** | 2026-11-30 | **`/ai/usage` → `/quota/usage` 개명 + Firestore 사용량 합류** — Q5 가 묻는 것은 "한도가 새고 있나" 이지 AI 만의 질문이 아니다. Firestore 수치는 **앱 계측이 아니라 Cloud Monitoring** 에서 읽는다(`firestore-usage.mjs`) — 호출부가 수십 곳이라 계측은 부분 집계가 되지만, Firestore 자신의 집계는 그렇지 않다. 서비스 계정에 `roles/monitoring.viewer` 부여. 라우트 36개 유지(개명이라 증감 없음). *(파일명은 같은 날 `gcp-metrics.mjs` 로 개명됐다 — 아래 v1.7 참조)* | admin-api.mjs, gcp-metrics.mjs |
 | **v1.4** | 2026-11-29 | **`GET /ai/usage` 등재 (G3)** — AI 호출량 수집을 신설하며 라우트가 35 → 36이 됐다. §6 표를 만든 바로 다음 작업에서 쓰임새가 증명됐다 — 새 API 를 **표에 한 줄 더하는 것이 등재의 전부**가 된다 | admin-api.mjs |
 | **v1.3** | 2026-11-29 | **§6 API 전수 대조 신설 (P0-4) — 명세 미등재 API 3건 등재 · `overview` 행 갱신** — `admin-api.mjs` 35개 라우트를 전수 대조해 소비 탭을 매핑했다. 미등재 3건: **`/plannersview/stats`**(G1 신설) · **`/jobs/runs`**(G2 신설) · **`/ai/translate`**. `overview` 행의 기능 요약이 구 대시보드("통계 카드·발송 추이·Top10")였던 것을 **질문 Q1~Q5 구조**로 교체하고 실제 호출 API 9종으로 정정했다. **발견 2건**: ① v1.1이 "`/builderslog/translate` 제거"라 적었으나 실제로는 **`/ai/translate`로 개칭·존치**였다(PaceNote 풀이 소비 — 지우면 완역 버튼이 죽는다) ② **`POST /daily/tracks/:date` 는 레포 전체에 호출자가 없다** — §4의 유지 사유인 GCS 동기화를 트리거하는 코드가 없고 실제 트랙 JSON은 `tech-composer`가 쓴다. 오너 판정 "전부 유지"에 따라 미조치·기록만 | admin-api.mjs, AdminDashboard |
 | v1.2 | 2026-11-27 | **Waymark 그룹 신설 — 그룹 2→3·탭 8 유지** — Common에 얹혀 있던 `waymark` 탭(구 라벨 'Waymark 베타')을 **`체험신청 현황`**으로 고쳐 Waymark 그룹으로 이동. Common은 제품에 속하지 않는 것만 둔다는 경계 복원. 본 탭은 v1.0 이후 코드에만 있고 명세에 없던 누락분이라 **이번에 표에 처음 등재**했다. 사이드바가 빈 그룹의 헤더를 그리던 문제(비 super_admin에서 라벨만 뜨는 유령 섹션)도 `items.length > 0` 필터로 차단 | AdminDashboard 사이드바 |
