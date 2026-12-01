@@ -1166,7 +1166,11 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
 
     const { GoogleGenerativeAI } = await import('@google/generative-ai');
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const modelsToTry = ['gemini-flash-latest', 'gemini-2.5-flash'];
+    /* 후보군은 pipeline/src/lib/gemini.mjs 가 정본이다. 여기에 리터럴로 복제해 두면
+       갈라진다 — 2026-12-01 에 실제로 갈라졌다. 파이프라인 쪽은 고쳐지고 이 버튼만
+       상시 503 인 1순위 모델을 계속 때려서 절반 확률로 실패했다. */
+    const { GEMINI_MODELS } = await import('./pipeline/src/lib/gemini.mjs');
+    const modelsToTry = GEMINI_MODELS;
     let resultText = null;
     let errors = [];
 
@@ -1176,7 +1180,10 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
       try {
         const model = genAI.getGenerativeModel({
           model: modelName,
-          generationConfig: { responseMimeType: "application/json" }
+          /* 완역은 3개 로케일 × 마크다운 본문이라 기본 출력 상한으로는 잘린다.
+             2.5-flash 는 사고 토큰이 이 예산을 먼저 먹는다(gemini.mjs 주석 참조).
+             아래 repairJSONBackslashes 복구 경로가 그 흔적이다. */
+          generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 }
         });
         /* 호출 앞에서 센다 — 한도는 요청으로 소모되므로, 응답을 못 받아도 태워졌다(G3) */
         await recordAiCall('gemini', { model: modelName, caller: 'admin-translate' });

@@ -2,7 +2,7 @@
   "$schema": "ci/pattern-budget.mjs가 읽는 장식 예산 정본",
   "doc": "래칫(단조 감소) 게이트. 현재값 > max → 빌드 차단. 현재값 < max → --update로 조이기. 상세: ci/pattern-budget.mjs 헤더",
   "baselineCommit": "e1524bf (감사 v1.0 기준선)",
-  "updatedAt": "2026-11-30",
+  "updatedAt": "2026-12-01",
   "zeroRules": {
     "keyframes-duplicate": "키프레임 이름 중복 선언 금지 — 전역 스코프라 마지막 선언이 전역을 덮는다(P0-6)",
     "maxwidth-band-violation": "대역[880,2000]px max-width 리터럴 금지 — --container/--measure 또는 스코프 토큰만(§3-3, P0-4)",
@@ -15,7 +15,8 @@
     "inline-raw-token-prop": "인라인 style 안에서 토큰이 있는 속성(색·폰트크기·라운드·간격·테두리)에 생값 금지 — style={{}} 는 design-check 의 사각지대라 생hex #1a1730 이 그대로 살아남았다. 레이아웃 1회성 인라인은 허용(P3-10 계승), 토큰 있는 값만 어디서든 토큰. ErrorBoundary.jsx 는 CSS 미로드 전제라 제외",
     "phantom-class": "선언이 없는 클래스 참조 금지 — `phantom-font`의 쌍둥이다(저쪽은 \"참조하는데 로드되지 않는다\", 이쪽은 \"쓰는데 선언이 없다\"). **실제 피해**: `className=\"admin-text-muted\"` 는 클래스가 존재한 적이 없고 **같은 이름의 토큰** `--admin-text-muted` 만 있었다 — 작성자가 토큰명을 클래스명으로 착각했고, 이름 없는 관리자의 `—` 자리표시자가 묶음 색이 아니라 **본문 색으로 렌더되고 있었다.** 빌드도 린트도 못 잡는다. 함께 무동작 래퍼 11곳(`.admin-subscribers` 등 스타일 없는 wrapper className)도 걷었다 — 스타일이 없는 클래스는 죽은 코드이고, 다음 사람이 \"이미 있는 것\"으로 읽는다. **래칫이 아니라 0 고정.** 범위는 프로젝트 자체 접두(`adm-`·`admin-`)뿐이다 — 외부 라이브러리 클래스와 동적 조립까지 세면 거짓 양성이 범위를 지배한다. **제외 목록을 두지 않는다**(EXCLUDE 가 세 번 결함을 숨긴 전례, §10-4).",
     "hook-after-return": "조기 반환 뒤의 훅 호출 금지 — **React #310 을 정적으로 막는다.** 2026-11-29 어드민 장애의 원인이 정확히 이것이었다: 대시보드를 다시 쓰며 새 `useMemo` 를 `if (loading) return …` **아래**에 두었고, 첫 렌더(loading=true)는 훅 48개 · 다음 렌더는 49개가 되어 React 가 \"Rendered more hooks than during the previous render\" 로 던졌다. 앱 전체가 ErrorBoundary 로 떨어져 **로그인한 관리자가 어드민에 들어갈 수 없었다.** 이 프로젝트에는 eslint 가 **없어서**(eslint-plugin-react-hooks 가 잡았을 종류) 통째로 무방비였다 — 의존성을 늘리는 대신 이 한 패턴만 센다. 판별은 컴포넌트 본문 **최상위 들여쓰기**의 return 뒤에 오는 훅이며, 중첩 함수·콜백 안의 return 은 들여쓰기가 깊어 걸리지 않는다. **래칫이 아니라 0 고정.**",
-    "firebase-direct-import": "서버 런타임 파일에서 `firebase-admin` 을 **직접 import 금지** — 반드시 `pipeline/src/lib/firestore.mjs` 를 경유한다. **실제 피해(2026-11-30)**: Dockerfile 이 `npm ci` + `npm install --prefix pipeline` 으로 의존성을 **두 벌** 설치한다. `firestore.mjs` 는 pipeline 쪽 복사본으로 해석되는데 호출부가 `firebase-admin/firestore` 를 직접 집으면 **루트 복사본**이 잡히고, `FieldValue.increment()` sentinel 을 다른 복사본의 Firestore 가 거부한다(`Couldn't serialize object of type \"NumericIncrementTransform\"`). **조회수 기록 POST 가 전부 500 이었고 대시보드 Q4 가 \"조회 0\" 을 띄우고 있었다** — \"아무도 안 읽는다\" 로 보였지만 집계가 깨져 있었다. `firestore.mjs` 는 머리말에 이 함정을 적고 `FieldValue` 를 재노출해 두었는데, 호출부 5곳이 그걸 쓰지 않았다. **로컬은 node_modules 트리가 하나라 재현되지 않는다** — 사람이 알아챌 수 없으므로 게이트가 막는다. **래칫이 아니라 0 고정.** 범위는 컨테이너에서 도는 서버 파일뿐이고, `firestore.mjs` 자신과 로컬 전용 `test-*` 는 제외한다."
+    "firebase-direct-import": "서버 런타임 파일에서 `firebase-admin` 을 **직접 import 금지** — 반드시 `pipeline/src/lib/firestore.mjs` 를 경유한다. **실제 피해(2026-11-30)**: Dockerfile 이 `npm ci` + `npm install --prefix pipeline` 으로 의존성을 **두 벌** 설치한다. `firestore.mjs` 는 pipeline 쪽 복사본으로 해석되는데 호출부가 `firebase-admin/firestore` 를 직접 집으면 **루트 복사본**이 잡히고, `FieldValue.increment()` sentinel 을 다른 복사본의 Firestore 가 거부한다(`Couldn't serialize object of type \"NumericIncrementTransform\"`). **조회수 기록 POST 가 전부 500 이었고 대시보드 Q4 가 \"조회 0\" 을 띄우고 있었다** — \"아무도 안 읽는다\" 로 보였지만 집계가 깨져 있었다. `firestore.mjs` 는 머리말에 이 함정을 적고 `FieldValue` 를 재노출해 두었는데, 호출부 5곳이 그걸 쓰지 않았다. **로컬은 node_modules 트리가 하나라 재현되지 않는다** — 사람이 알아챌 수 없으므로 게이트가 막는다. **래칫이 아니라 0 고정.** 범위는 컨테이너에서 도는 서버 파일뿐이고, `firestore.mjs` 자신과 로컬 전용 `test-*` 는 제외한다.",
+    "gemini-model-literal": "AI 모델명 리터럴은 `pipeline/src/lib/gemini.mjs` 의 `GEMINI_MODELS` **한 곳에서만** 나온다 — 다른 서버/파이프라인 파일에 복제 금지. **실제 피해(2026-12-01)**: `admin-api.mjs:1169` 가 `['gemini-flash-latest', 'gemini-2.5-flash']` 를 리터럴로 복제해 두고 있었다. 1순위 `gemini-flash-latest` 는 **이동 별칭**이어서 2026-06-08 에는 무료 등급에서 멀쩡했지만(그때 문서에 \"완벽하게 동작\"으로 적혔다) 별칭이 가리키는 세대가 수요 폭주 구간으로 옮겨가 **실측 3/3 전부 503** 이 됐다. 그날 파이프라인 Gemini 호출 52건 중 38건이 실패하고 **SIGNAL 스코어링 4배치가 전부 기본점수(S~L 전부 2점)로 떨어져 뉴스레터 아티클 순위가 사실상 무작위였다.** 어드민 \"AI 완역\" 버튼도 재시도가 없어 절반 확률로 실패했다. **이름이 두 곳에 있으면 한 곳만 고쳐지고 나머지는 조용히 갈라진다** — 이 세션이 같은 패턴을 7번 고쳤다(`/ai/translate`·`.adm-tab`·`.adm-panel`·`.adm-tag`·`offpalette-color`·`/quota/usage`·`gcp-metrics.mjs`). **래칫이 아니라 0 고정.** 범위는 컨테이너에서 도는 서버 파일과 `pipeline/src/**.mjs` 이고, 정본 자신은 제외한다. `src/pages/waymark/byok.js` 는 **브라우저에서 사용자 본인 키로** 직접 호출하는 경로라 서버 모듈을 import 할 수 없어 범위 밖이다(그쪽은 lite 트랙이라 과부하 노출도 낮다 — 실측 200×3)."
   },
   "metrics": {
     "gradient-text": {
@@ -187,6 +188,11 @@
       "max": 0,
       "target": 0,
       "note": "서버 런타임 파일에서 `firebase-admin` 을 **직접 import 금지** — 반드시 `pipeline/src/lib/firestore.mjs` 를 경유한다. **실제 피해(2026-11-30)**: Dockerfile 이 `npm ci` + `npm install --prefix pipeline` 으로 의존성을 **두 벌** 설치한다. `firestore.mjs` 는 pipeline 쪽 복사본으로 해석되는데 호출부가 `firebase-admin/firestore` 를 직접 집으면 **루트 복사본**이 잡히고, `FieldValue.increment()` sentinel 을 다른 복사본의 Firestore 가 거부한다(`Couldn't serialize object of type \"NumericIncrementTransform\"`). **조회수 기록 POST 가 전부 500 이었고 대시보드 Q4 가 \"조회 0\" 을 띄우고 있었다** — \"아무도 안 읽는다\" 로 보였지만 집계가 깨져 있었다. `firestore.mjs` 는 머리말에 이 함정을 적고 `FieldValue` 를 재노출해 두었는데, 호출부 5곳이 그걸 쓰지 않았다. **로컬은 node_modules 트리가 하나라 재현되지 않는다** — 사람이 알아챌 수 없으므로 게이트가 막는다. **래칫이 아니라 0 고정.** 범위는 컨테이너에서 도는 서버 파일뿐이고, `firestore.mjs` 자신과 로컬 전용 `test-*` 는 제외한다."
+    },
+    "gemini-model-literal": {
+      "max": 0,
+      "target": 0,
+      "note": "AI 모델명 리터럴은 `pipeline/src/lib/gemini.mjs` 의 `GEMINI_MODELS` **한 곳에서만** 나온다 — 다른 서버/파이프라인 파일에 복제 금지. **실제 피해(2026-12-01)**: `admin-api.mjs:1169` 가 `['gemini-flash-latest', 'gemini-2.5-flash']` 를 리터럴로 복제해 두고 있었다. 1순위 `gemini-flash-latest` 는 **이동 별칭**이어서 2026-06-08 에는 무료 등급에서 멀쩡했지만(그때 문서에 \"완벽하게 동작\"으로 적혔다) 별칭이 가리키는 세대가 수요 폭주 구간으로 옮겨가 **실측 3/3 전부 503** 이 됐다. 그날 파이프라인 Gemini 호출 52건 중 38건이 실패하고 **SIGNAL 스코어링 4배치가 전부 기본점수(S~L 전부 2점)로 떨어져 뉴스레터 아티클 순위가 사실상 무작위였다.** 어드민 \"AI 완역\" 버튼도 재시도가 없어 절반 확률로 실패했다. **이름이 두 곳에 있으면 한 곳만 고쳐지고 나머지는 조용히 갈라진다** — 이 세션이 같은 패턴을 7번 고쳤다(`/ai/translate`·`.adm-tab`·`.adm-panel`·`.adm-tag`·`offpalette-color`·`/quota/usage`·`gcp-metrics.mjs`). **래칫이 아니라 0 고정.** 범위는 컨테이너에서 도는 서버 파일과 `pipeline/src/**.mjs` 이고, 정본 자신은 제외한다. `src/pages/waymark/byok.js` 는 **브라우저에서 사용자 본인 키로** 직접 호출하는 경로라 서버 모듈을 import 할 수 없어 범위 밖이다(그쪽은 lite 트랙이라 과부하 노출도 낮다 — 실측 200×3)."
     }
   },
   "informational": {

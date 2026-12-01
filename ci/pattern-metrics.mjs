@@ -335,6 +335,31 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     fbDirectImport += (src.match(/from ['"]firebase-admin\/|import\(['"]firebase-admin\//g) || []).length;
   }
 
+  /* AI 모델명은 pipeline/src/lib/gemini.mjs 의 GEMINI_MODELS 하나에서만 나와야 한다.
+     2026-12-01: admin-api.mjs 가 같은 목록을 리터럴로 복제해 두고 있었고, 1순위 모델이
+     상시 503 으로 죽은 뒤에도 어드민 "AI 완역" 버튼만 그 모델을 계속 때렸다.
+     이름이 두 곳에 있으면 한 곳만 고쳐지고 나머지는 조용히 갈라진다.
+     (예외: src/pages/waymark/byok.js 는 브라우저에서 사용자 키로 직접 호출하는 경로라
+      서버 모듈을 import 할 수 없다 — 범위에 넣지 않는다.) */
+  const SSOT_MODEL_FILE = 'pipeline/src/lib/gemini.mjs';
+  const geminiModelLiteral = [];
+  let pipelineMjs = [];
+  try { pipelineMjs = [...walk('pipeline/src', ['.mjs'])]; } catch { /* 레포 밖에서 실행 */ }
+  for (const f of ['server.mjs', 'admin-api.mjs', 'pacenote-api.mjs', 'study-api.mjs',
+                   'waymark-api.mjs', 'waymark-nudge.mjs', ...pipelineMjs]) {
+    if (f === SSOT_MODEL_FILE) continue;
+    let src;
+    try { src = stripLineComments(stripComments(readFileSync(f, 'utf-8'))); } catch { continue; }
+    src.split('\n').forEach((line, i) => {
+      /* 인용부호 직후만 보면 URL 안에 박힌 모델명을 놓친다 —
+         `'…/v1beta/models/gemini-flash-lite-latest:generateContent'` 가 그 모양이다.
+         게이트가 내가 상상한 모양만 검증하는 사고는 이 세션에 이미 한 번 났다. */
+      for (const m of line.matchAll(/(?:['"`]|models\/)(gemini-[a-z0-9.-]+)/g)) {
+        geminiModelLiteral.push(`${f}:${i + 1} ${m[1]}`);
+      }
+    });
+  }
+
   const hookAfterReturn = [];
   for (const f of jsxFiles) {
     const src = stripLineComments(stripComments(readFileSync(f, 'utf-8'))).split('\n');
@@ -597,6 +622,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     'phantom-class': phantomClasses.length,
     'hook-after-return': hookAfterReturn.length,
     'firebase-direct-import': fbDirectImport,
+    'gemini-model-literal': geminiModelLiteral.length,
     'offpalette-color': rgbaOffPalette,
     'gradient-text-no-inline': gradNoInline,
     'duplicate-selector': dupSelector,
@@ -613,6 +639,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
       phantomFonts: phantom,
       phantomClasses,
       hookAfterReturn,
+      geminiModelLiteral,
       focusVisibleFiles: cssFiles.filter((p) => readFileSync(p, 'utf-8').includes('focus-visible')).length,
       weightTotal: weights.length,
       alignTotal: align.length,

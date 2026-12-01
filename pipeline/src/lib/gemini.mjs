@@ -32,6 +32,32 @@ function loadTemplate(name) {
 const OVERLOAD_WAITS_MS = [30_000, 60_000, 120_000, 180_000, 300_000];
 
 /**
+ * Gemini 모델 후보군 — **이 파일이 정본이다**. admin-api.mjs 도 이걸 import 한다.
+ *
+ * `-latest` 같은 이동 별칭은 쓰지 않는다. 2026-06-08 당시 `gemini-flash-latest` 는
+ * 무료 등급에서 안정적이었고 문서에도 그렇게 적혔다(api_usage_analysis v1.2). 그 근거가
+ * 틀린 게 아니라, **별칭이 가리키는 세대가 옮겨갔고 코드의 전제만 그대로 남았다.**
+ *
+ * 2026-12-01 실측(각 모델 3회 호출):
+ *   gemini-2.5-flash       200·200·200 (1.1초)
+ *   gemini-3.5-flash-lite  200·200·200 (0.7초)
+ *   gemini-flash-latest    503·503·503 (최대 25.8초 끌다 실패)
+ *   gemini-3.5-flash       503·503·503 (한 번은 133초)
+ *   gemini-3.8-flash       503·503·503
+ * 수요가 몰린 최신 세대는 무료 등급에서 상시 과부하다. 따라서 버전을 고정한,
+ * 가용성이 실측된 모델만 둔다. 2순위를 lite 로 둔 건 2026-06 과금 사고(비싼 예비 모델
+ * 자동 호출, api_usage_analysis §71)를 되풀이하지 않기 위해서다.
+ */
+export const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+
+/**
+ * prisignal-composer 잡 타임아웃은 1800초. 이 잡의 Gemini 호출은 스코어링
+ * ceil(N/12)건 + 코멘트 1건 ≈ 5건이다. 503 장기 대기를 호출당 120초로 묶으면
+ * 최악 5×150초 ≈ 12.5분이라 정상 구간을 더해도 상한 안에 든다.
+ */
+const COMPOSER_OVERLOAD_MS = 120_000;
+
+/**
  * Gemini 호출 + JSON 파싱 (재시도 포함)
  *
  * @param {object} opts
@@ -39,14 +65,18 @@ const OVERLOAD_WAITS_MS = [30_000, 60_000, 120_000, 180_000, 300_000];
  *   0이면 장기 재시도 없음(기존 동작). 호출부가 잡 타임아웃을 고려해 opt-in한다.
  */
 export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts = {}) {
-  // 최신 고효율/저비용 Flash 모델군만 배치하여 요금 폭탄 차단
-  const modelsToTry = ['gemini-flash-latest', 'gemini-2.5-flash'];
+  const modelsToTry = GEMINI_MODELS;
   const generationConfig = {
     temperature: 0.7,
     topP: 0.9,
-    maxOutputTokens: 4096,
+    /* 8192 — 2.5-flash 는 사고(thinking) 모델이고, 사고 토큰이 이 예산을 **먼저** 먹는다.
+       2026-12-01 실측(스코어링 12건 배치): 사고 1368 + 출력 1050 = 2418.
+       사고 예산이 동적(상한 없음)이라 4096 에서는 여유가 1678 뿐이었고, 입력이 길어진
+       배치에서 JSON 이 중간에 잘려 파싱이 실패했다("Unterminated string in JSON at
+       position 292"). 출력 토큰은 쓴 만큼만 과금되므로 상한을 올리는 비용은 0이다. */
+    maxOutputTokens: 8192,
     responseMimeType: 'application/json',
-    ...genOverrides,   // 호출부 오버라이드(예: 학습 레이어 추가 시 maxOutputTokens 상향)
+    ...genOverrides,   // 호출부 오버라이드
   };
   const overloadMaxMs = Number(opts.overloadMaxMs) || 0;
   const startedAt = Date.now();
@@ -54,11 +84,22 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
   let lastError;
   let overloadRound = 0;   // 503 장기 대기 라운드(대기 시간 계단 인덱스)
 
+  /* 이번 호출에서 503/일일한도로 확인된 모델. 정적 우선순위 목록은 "지금 이 모델이
+     죽어 있다"를 표현할 수 없다 — 2026-12-01 장애의 핵심이 그거였다. 1순위가 100%
+     503 이었는데 시도마다 번갈아 쓰느라 5번 중 3번을 확정 실패에 태웠다.
+     한 번 확인된 모델은 남은 시도에서 건너뛴다. 응답은 왔으나 파싱이 실패한 경우는
+     모델이 살아 있다는 뜻이므로 넣지 않는다. */
+  const sick = new Set();
+
   // 매 재시도마다 모델 후보군 전체를 난사하지 않고, 순차적으로 1개 모델만 시도
   let attempt = 0;
+  let pick = 0;
   while (attempt < maxRetries) {
     attempt++;
-    const modelName = modelsToTry[(attempt - 1) % modelsToTry.length];
+    const healthy = modelsToTry.filter((m) => !sick.has(m));
+    const pool = healthy.length ? healthy : modelsToTry;
+    const modelName = pool[pick++ % pool.length];
+    let response;   // 파싱 실패 시 응답 메타를 진단에 쓰려면 catch 에서 보여야 한다
     try {
       const model = getGenAI().getGenerativeModel({ model: modelName, generationConfig });
       /* 시도 단위로 센다 — 한도는 성공이 아니라 요청으로 소모된다(ai-usage 원칙 3).
@@ -66,12 +107,21 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
          할당량은 이미 태워졌다. 뒤에서 적으면 그 건이 집계에서 사라진다. */
       await recordAiCall('gemini', { model: modelName, caller: 'pipeline' });
       const result = await model.generateContent(prompt);
-      const text = result.response.text();
+      response = result.response;
+      const text = response.text();
       const jsonMatch = text.match(/```json\s*([\s\S]*?)```/) || [null, text];
       return JSON.parse(jsonMatch[1].trim());
     } catch (err) {
       lastError = err;
-      await recordAiFailure('gemini', { model: modelName, reason: err?.message });
+      /* 응답이 왔는데 파싱이 실패한 경우, finishReason 없이는 "잘렸다"와 "깨졌다"를
+         구분할 수 없다 — 2026-12-01 에 이 구분이 없어서 조사에 한참을 썼다.
+         숫자뿐이라 시크릿이 섞일 여지는 없다. */
+      const fin = response?.candidates?.[0]?.finishReason;
+      const u = response?.usageMetadata || {};
+      const diag = fin
+        ? ` [finishReason=${fin} 프롬프트 ${u.promptTokenCount ?? '?'}·사고 ${u.thoughtsTokenCount ?? 0}·출력 ${u.candidatesTokenCount ?? '?'}/${generationConfig.maxOutputTokens}]`
+        : '';
+      await recordAiFailure('gemini', { model: modelName, reason: `${err?.message}${diag}` });
       const msg = String(err?.message || '');
       const is429 = err?.status === 429 || /\b429\b|Too Many Requests|RESOURCE_EXHAUSTED/i.test(msg);
       // 무료 티어 '일일(per-day)' 할당량 소진은 대기/재시도해도 오늘 안엔 회복 불가 +
@@ -79,9 +129,10 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
       // 1회 더 시도하고, 모든 모델이 일일 한도면 즉시 중단(백오프 대기 없이).
       const isDailyQuota = is429 && /per ?day|FreeTier|free_tier_requests/i.test(msg);
       if (isDailyQuota) {
-        const triedAllModels = attempt >= modelsToTry.length;
-        if (triedAllModels) {
-          console.warn(`[Gemini] 무료 일일 할당량 소진(${modelName}) — 전 모델 한도 도달, 재시도 중단.`);
+        sick.add(modelName);
+        if (sick.size >= modelsToTry.length) {
+          /* sick 에는 503 으로 걸러진 모델도 섞여 있으므로 "전 모델 한도"라고 쓰면 거짓이 된다. */
+          console.warn(`[Gemini] 무료 일일 할당량 소진(${modelName}) — 남은 후보 없음(사용 불가: ${[...sick].join(', ')}), 재시도 중단.`);
           throw err;
         }
         console.warn(`[Gemini] 무료 일일 할당량 소진(${modelName}) — 대기 없이 다른 모델로 1회 시도.`);
@@ -92,6 +143,7 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
       // 시간 예산이 남아 있는 한 길게 쉬었다가 사이클을 통째로 재시도한다.
       const isOverload = err?.status === 503
         || /\b503\b|Service Unavailable|UNAVAILABLE|overloaded|high demand/i.test(msg);
+      if (isOverload) sick.add(modelName);
       if (isOverload && attempt >= maxRetries && overloadMaxMs > 0) {
         const wait = OVERLOAD_WAITS_MS[Math.min(overloadRound, OVERLOAD_WAITS_MS.length - 1)];
         const elapsed = Date.now() - startedAt;
@@ -100,6 +152,7 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
           console.warn(`[Gemini] 전 모델 503(과부하) — ${Math.round(wait / 1000)}초 대기 후 사이클 재시도 (라운드 ${overloadRound}, 경과 ${Math.round(elapsed / 1000)}초 / 상한 ${Math.round(overloadMaxMs / 1000)}초)`);
           await new Promise(r => setTimeout(r, wait));
           attempt = 0;   // 모델 후보군 처음부터 다시
+          sick.clear();  // 길게 쉰 뒤엔 용량 상황이 달라졌을 수 있다 — 전 모델 재평가
           continue;
         }
         console.warn(`[Gemini] 503 장기 재시도 시간 상한(${Math.round(overloadMaxMs / 1000)}초) 도달 — 중단.`);
@@ -107,10 +160,10 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
       if (attempt < maxRetries) {
         // 일시적 오류/분당 rate-limit: 지수 백오프(Exponential Backoff) + 지터(Jitter) 후 다음 모델 재시도
         const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
-        console.warn(`[Gemini] 시도 ${attempt}/${maxRetries} (${modelName}) 실패. ${Math.round(delay / 10) / 100}초 후 재시도... 에러: ${err.message}`);
+        console.warn(`[Gemini] 시도 ${attempt}/${maxRetries} (${modelName}) 실패. ${Math.round(delay / 10) / 100}초 후 재시도... 에러: ${err.message}${diag}`);
         await new Promise(r => setTimeout(r, delay));
       } else {
-        console.warn(`[Gemini] 시도 ${attempt}/${maxRetries} (${modelName}) 최종 실패: ${err.message}`);
+        console.warn(`[Gemini] 시도 ${attempt}/${maxRetries} (${modelName}) 최종 실패: ${err.message}${diag}`);
       }
     }
   }
@@ -139,7 +192,7 @@ export async function scoreArticles(articles) {
     console.log(`[Gemini] 스코어링 배치 ${Math.floor(i / batchSize) + 1}/${Math.ceil(articles.length / batchSize)} (${batch.length}개)`);
 
     try {
-      const scores = await callGemini(prompt);
+      const scores = await callGemini(prompt, 5, {}, { overloadMaxMs: COMPOSER_OVERLOAD_MS });
       for (const score of scores) {
         const article = batch.find(a => a.id === score.id);
         if (article) {
@@ -181,7 +234,7 @@ export async function generateComments(articles) {
   console.log(`[Gemini] 에디터 코멘트 생성 (${articles.length}개 아티클)`);
 
   try {
-    const comments = await callGemini(prompt);
+    const comments = await callGemini(prompt, 5, {}, { overloadMaxMs: COMPOSER_OVERLOAD_MS });
     const commentMap = new Map(comments.map(c => [c.id, c.comment]));
     return articles.map(a => ({
       ...a,
@@ -209,7 +262,7 @@ export async function generateEditorNote(articles) {
   console.log('[Gemini] 에디터 노트 생성');
 
   try {
-    return await callGemini(prompt);
+    return await callGemini(prompt, 5, {}, { overloadMaxMs: COMPOSER_OVERLOAD_MS });
   } catch (err) {
     console.error(`[Gemini] 에디터 노트 생성 실패, 기본값 적용: ${err.message}`);
     return {
