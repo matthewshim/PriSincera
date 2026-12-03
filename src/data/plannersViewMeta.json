@@ -1,5 +1,50 @@
 [
   {
+    "id": "pv12",
+    "slug": "review-without-an-author",
+    "title": {
+      "ko": "리뷰를 다시 배웁니다",
+      "en": "Relearning How We Review",
+      "ja": "レビューを学びなおします"
+    },
+    "subtitle": {
+      "ko": "사람이 쓴 기획서는 쓴 사람에게 왜냐고 물을 수 있지만, 생성된 문서에는 물을 상대가 없다 — 리뷰의 질문이 바뀐다",
+      "en": "You can ask the person who wrote the plan why; generated work leaves nobody to ask — so the question a review asks changes",
+      "ja": "人が書いた企画書は書いた人に理由を聞けるが、生成された文書には聞く相手がいない — レビューの問いが変わる"
+    },
+    "description": {
+      "ko": "리뷰의 절반은 질문이었습니다. 왜 이 안을 택했는지 물으면 문서에 없는 정보가 돌아왔습니다. 생성된 산출물에는 그 상대가 없고, 물으면 이유가 아니라 이유처럼 보이는 문장이 돌아옵니다. 잘못된 코드는 테스트가 잡아주지만 잘못된 기획은 잡아주는 자동 장치가 없습니다. 사람의 검토가 유일한 관문입니다.",
+      "en": "Half of a review was questions. Ask why this option was chosen and back came information the document did not hold. Generated work leaves nobody to ask, and asking returns not a reason but a sentence that resembles one. Bad code gets caught by tests; a bad plan has no automatic catcher. Human review is the only gate.",
+      "ja": "レビューの半分は質問でした。なぜこの案を選んだのかと聞けば、文書にはない情報が返ってきました。生成された成果物にはその相手がおらず、聞けば理由ではなく理由のように見える文が返ってきます。誤ったコードはテストが捕まえますが、誤った企画を捕まえる自動の装置はありません。人の検討が唯一の関門です。"
+    },
+    "pullQuote": {
+      "ko": "리뷰의 질문이 의도대로 됐는지에서 내가 책임질 만큼 이해했는지로 바뀝니다.",
+      "en": "The question a review asks shifts from whether it matches the intent to whether I understand it well enough to own it.",
+      "ja": "レビューの問いは、意図どおりかから、自分が責任を負えるほど理解したかへ変わります。"
+    },
+    "author": {
+      "name": "Matthew Shim",
+      "role": {
+        "ko": "웹서비스 총괄 · 프로덕트 리더",
+        "en": "Head of Web Services · Product Leader",
+        "ja": "ウェブサービス統括・プロダクトリーダー"
+      }
+    },
+    "series": {
+      "id": "learning-again",
+      "order": 1
+    },
+    "tags": [
+      "Product Planning",
+      "Review",
+      "AI",
+      "Organization"
+    ],
+    "accent": "#C7D2FE",
+    "date": "2026-12-03",
+    "readMinutes": 6
+  },
+  {
     "id": "pv11",
     "slug": "calendar-is-strategy",
     "title": {

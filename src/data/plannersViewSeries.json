@@ -24,5 +24,18 @@
       "en": "After AI collapsed the cost of building, the real work begins once you ship. A series on what to read, what to roll back, and what to say.",
       "ja": "AI が作るコストを崩したあと、本当の仕事はリリース後に始まります。何を読み、何を戻し、何を語るのかについての連作です。"
     }
+  },
+  {
+    "id": "learning-again",
+    "title": {
+      "ko": "같이 일하는 법을 다시 배웁니다",
+      "en": "Relearning How We Work Together",
+      "ja": "一緒に働く作法を学びなおします"
+    },
+    "description": {
+      "ko": "AI는 도구가 아니라 팀원 자리에 들어왔습니다. 도구는 쓰는 법을 배우면 끝나는데, 팀원은 일하는 방식을 바꾸게 만듭니다. 리뷰 · 위임 · 성장 · 평가 · 합의 — 이미 할 줄 알던 일을 다시 배우는 연작입니다.",
+      "en": "AI did not arrive as a tool; it took a seat on the team. With a tool you learn how to use it and you are done. A teammate changes how the work itself is done. Review, delegation, growth, evaluation, agreement — relearning the things we already knew how to do.",
+      "ja": "AIは道具としてではなく、チームメイトの席に入ってきました。道具は使い方を覚えれば終わりますが、チームメイトは働き方そのものを変えさせます。レビュー・委任・成長・評価・合意 — すでにできていたことを学びなおす連作です。"
+    }
   }
 ]
