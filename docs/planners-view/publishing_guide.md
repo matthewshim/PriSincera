@@ -1,8 +1,8 @@
 ---
 status: active
 domain: PlannersView
-last_updated: 2026-11-27
-version: v2.3
+last_updated: 2026-12-03
+version: v2.4
 target_files:
   - src/data/plannersViewMeta.json
   - src/data/plannersViewSeries.json
@@ -18,6 +18,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v2.4 | 2026-12-03 | **§5-4 조회수 절 신설 · §6 '조회수 집계 없음' 공백 해제** — 엔드포인트(`POST /api/plannersview/:slug/view`)와 어드민 조회(`GET /admin/api/plannersview/stats`)가 신설돼 공백이 해소됐는데 표에는 그대로 남아 있었다. 도입 직후 기록이 전부 500 이었던 사실도 함께 적어, 초기 수치를 실제 0 으로 오독하지 않게 한다 | publishing_guide, server.mjs |
 | v2.3 | 2026-11-27 | **§6 '어드민 발행 UI 미지원' 공백 해제** — 공백이 아니라 비대상으로 확정. 어드민 아티클 퍼블리싱을 제거해 섹션 파라미터화 선행 조건이 소멸했다 | publishing_guide §6 |
 | v1.0 | 2026-08-31 | 섹션 신설 — 뷰 중심 IA(루트=최신 글)·canonical 정책·발행 절차·스키마·알려진 공백 정의 | PlannersView, server.mjs, Header/Footer/WorkSection |
 | v2.2 | 2026-10-21 | **§5 발행 후 SNS 배포 절 신설** — 피드 구조·고정 맺음 문구·링크는 첫 댓글 규칙을 문서화(양식이 문서에 없어 매 편 이전 게시물에서 톤을 복원하는 비용이 반복됐다). 해시태그를 **4개 고정**(고정 축 3 + 편별 축 1)으로 규범화 — '끝나지 않는 출시' 2편부터 전환. 기존 §5 알려진 공백은 §6으로 이동 | PlannersView 발행 운영 |
@@ -225,12 +226,22 @@ https://www.prisincera.com/planners-view/{직전 slug}
 
 ---
 
+### 5-4. 조회수 (발행 후 측정)
+
+**조회수 집계는 2026-11-27 에 신설됐다.** 이전까지 알려진 공백이었다.
+
+- 기록: `POST /api/plannersview/:slug/view` — Builder's Log의 `/api/builderslog/:slug/view` 와 같은 `recordContentView` 를 쓴다. 저장소는 Firestore `plannersview_stats`
+- 조회: `GET /admin/api/plannersview/stats` — 어드민 대시보드에 노출된다
+- **처음 수집된 값은 신뢰하지 않는다.** 도입 직후 기록 요청이 전부 500 으로 실패해, 대시보드의 "조회 0"이 실제 0 이 아니라 집계가 깨진 상태였다(2026-11-27 수정). 수치를 판단에 쓰기 전에 **기록이 없는 것과 집계가 실패한 것을 구분**한다
+- SNS 피드 성과를 볼 때는 발행일이 아니라 **피드를 올린 날**을 기준으로 본다. 두 날짜가 다른 편이 많다
+
+---
+
 ## 6. 알려진 공백 (Known Gaps)
 
 | 공백 | 현재 | 처리 시점 |
 | :--- | :--- | :--- |
 | ~~어드민 발행 UI 미지원~~ | **공백 아님으로 확정(2026-11-27)** — 어드민 아티클 퍼블리싱 자체를 제거했다. 발행은 손커밋 단일 경로다 | 폐기 — [task_backlog 12-1](../core/task_backlog.md) |
-| **조회수 집계 없음** | Builder's Log의 `/api/builderslog/:slug/view` 대응 엔드포인트 없음 | 유입 측정이 필요해질 때 |
 | **`readMinutes` 수동 산정** | 본문 길이 자동 계산을 두지 않았다. Builder's Log가 `description` 길이로 산정해 실제와 어긋나는 선례가 있어, 정확한 수동값을 택했다 | 편수가 늘어 수동 관리가 부담될 때 |
 | **데일리 다이제스트 메일 미연동** | 메일은 Builder's Log 최신 1건만 싣는다(`composer.mjs`) | 구독자 노출을 결정할 때 |
 | **태그 필터 없음** | 목록에 태그 필터·검색이 없다. 시리즈 묶음으로 충분하다고 판단 | 시리즈가 4개를 넘을 때 재검토 |
