@@ -62,8 +62,6 @@ if (existsSync(plannersViewMetaPath)) {
   }
 }
 
-// --- Buttondown API key (deprecated — 마이그레이션 완료 후 환경변수에서 제거) ---
-
 // --- GCS config ---
 const GCS_BUCKET = process.env.GCS_BUCKET || 'prisincera-prisignal-data';
 let storage;
@@ -391,7 +389,6 @@ function renderUnsubPage(message, success) {
 }
 
 // --- Archive redirect (기존 /api/archive → /api/daily/index 사용 안내) ---
-// Buttondown 아카이브 프록시 제거 — 기존 /api/daily/index, /api/daily/:date 사용
 app.get('/api/archive', (req, res) => {
   res.redirect(301, '/api/daily/index');
 });

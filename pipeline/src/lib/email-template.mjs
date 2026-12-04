@@ -1,9 +1,9 @@
 /**
  * Daily Digest HTML 이메일 템플릿 엔진
  *
- * 기존 prisignal-email-template.html + prisignal-email-preview.html의
- * 디자인을 프로그래매틱으로 구현. Buttondown {{ body }} 제약 없이
- * 아티클별 개별 카드를 생성합니다.
+ * 외부 SaaS(Buttondown)의 마크다운 자동 변환을 걷어내고(2026-04-29 전환)
+ * 디자인을 프로그래매틱으로 구현한 엔진. 템플릿 변수 제약이 없으므로
+ * 아티클별 개별 카드를 생성합니다. 디자인 원형은 docs/prisignal-email-preview.html.
  *
  * 사용:
  *   import { renderDailyEmail } from './email-template.mjs';

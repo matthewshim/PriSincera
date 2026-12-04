@@ -149,7 +149,7 @@ const SECRET_PATTERNS_LITE = [
   { re: /\bAKIA[0-9A-Z]{16}\b/g },
   { re: /\bgsk_[A-Za-z0-9]{20,}/g },
   { re: /\bsk-[A-Za-z0-9_-]{20,}/g },
-  /* UUID — Buttondown·Groq 등이 토큰으로 쓴다 */
+  /* UUID — Groq 등이 토큰으로 쓴다 */
   { re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
   /* 24자 이상 불투명 문자열(공백·구분자 없는 영숫자) */
   { re: /\b[A-Za-z0-9_\-]{32,}\b/g },
