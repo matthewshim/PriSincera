@@ -67,8 +67,9 @@ echo "  ⚠ GEMINI_API_KEY 값을 설정하세요:"
 echo "    echo -n 'YOUR_KEY' | gcloud secrets versions add GEMINI_API_KEY --data-file=-"
 
 echo ""
-# BUTTONDOWN_API_KEY — 2026-11-30 폐기. 유일 소비자 monitor 가 은퇴했고, collector·
-# composer 는 **쓰지도 않으면서 주입만 받고 있었다**(불필요한 자격증명 노출). "  (이미 존재)"
+# BUTTONDOWN_API_KEY — 2026-12-04 계정까지 삭제. 마지막 소비자 monitor 가 은퇴했고
+# (2026-11-30), collector·composer 는 쓰지도 않으면서 주입만 받고 있었다(불필요한
+# 자격증명 노출). 재구성 시 이 시크릿은 만들지 않는다.
 
 # ─── 5. 파이프라인 컨테이너 빌드 ───
 echo -e "\n[5/8] 파이프라인 컨테이너 빌드..."
