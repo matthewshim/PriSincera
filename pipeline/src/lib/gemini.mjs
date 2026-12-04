@@ -3,6 +3,8 @@
  */
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { recordAiCall, recordAiFailure } from './ai-usage.mjs';
+/* 폴백이 조용하면 잡은 성공으로 끝나고 Q1 은 초록을 띄운다(2026-12-01) */
+import { reportDegraded } from './job-run.mjs';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -206,6 +208,7 @@ export async function scoreArticles(articles) {
       }
     } catch (err) {
       console.error(`[Gemini] 스코어링 배치 실패, 기본 점수 적용: ${err.message}`);
+      reportDegraded('SIGNAL 스코어링', batch.length);
       // 실패 시 기본 점수로 포함 (발송 보장)
       for (const a of batch) {
         results.push({ ...a, scores: { S: 2, I: 2, G: 2, N: 2, A: 2, L: 2 }, totalScore: 12, summaryKr: a.title });
@@ -242,6 +245,7 @@ export async function generateComments(articles) {
     }));
   } catch (err) {
     console.error(`[Gemini] 코멘트 생성 실패, 기본 코멘트 적용: ${err.message}`);
+    reportDegraded('에디터 코멘트', articles.length);
     return articles.map(a => ({
       ...a,
       editorComment: `${a.source}에서 발견한 이번 주의 시그널입니다. 원문에서 더 깊은 인사이트를 확인해보세요.`,
@@ -265,6 +269,7 @@ export async function generateEditorNote(articles) {
     return await callGemini(prompt, 5, {}, { overloadMaxMs: COMPOSER_OVERLOAD_MS });
   } catch (err) {
     console.error(`[Gemini] 에디터 노트 생성 실패, 기본값 적용: ${err.message}`);
+    reportDegraded('에디터 노트', 1);
     return {
       editorNote: '이번 주도 노이즈 속에서 의미 있는 시그널들을 포착했습니다. 각 아티클에서 실무에 바로 적용할 수 있는 인사이트를 발견하시길 바랍니다.',
       closingRemark: '다음 주에도 신선한 시그널로 찾아뵙겠습니다.',

@@ -1112,13 +1112,24 @@
   background: var(--admin-text-muted); opacity: 0.18; flex: 0 0 auto;
 }
 .adm-cell.is-success { background: var(--admin-green); opacity: 1; }
+/* '돌긴 했으나 내용이 기본값' — 주의색이다(2026-12-01 신설).
+   §10-2 가 상태색을 **선언된 3종뿐**으로 묶고 있어 네 번째 색을 만들 수 없다.
+   그래서 주황을 저하에 넘기고, is-running 은 색을 쓰지 않는다 — running 은
+   종결 상태가 아니라 일시 상태이고, 경보색을 쓸 이유가 없다. */
+.adm-cell.is-degraded { background: var(--admin-orange); opacity: 1; }
 .adm-cell.is-failed { background: var(--admin-red); opacity: 1; }
-.adm-cell.is-running { background: var(--admin-orange); opacity: 1; }
+.adm-cell.is-running {
+  background: var(--admin-text-muted); opacity: 0.55;
+  outline: 1px solid var(--admin-text-muted); outline-offset: -1px;
+}
 .adm-grid-state {
   flex: 1 1 auto; min-width: 0; font-size: var(--afs-xs);
   color: var(--admin-text-muted); text-align: right; white-space: nowrap;
 }
 .adm-grid-state.is-bad { color: var(--admin-red); }
+/* 저하 사유는 "스코어링 16건 · 코멘트 5건" 처럼 길어진다 — 잘리면 조치가 안 선다.
+   이 한 줄만 줄바꿈을 허용한다(나머지 상태는 짧아 nowrap 이 맞다). */
+.adm-grid-state.is-warn { color: var(--admin-orange); white-space: normal; }
 .adm-grid-axis {
   display: flex; justify-content: space-between; max-width: 210px;
   margin: var(--space-xs) 0 0 112px; font-size: var(--afs-xs); color: var(--admin-text-muted);

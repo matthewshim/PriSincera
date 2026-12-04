@@ -1290,6 +1290,9 @@ router.get('/jobs/runs', async (req, res) => {
             runs: r.runs || 0,
             failures: r.failures || 0,
             error: r.error || null,
+            /* '돌긴 했으나 내용이 기본값' — 건수까지 보낸다. 1/22 와 16/22 는 다르다 */
+            degraded: r.degraded || null,
+            degradedCount: r.degradedCount || 0,
           };
         });
         const last = [...cells].reverse().find((c) => c.status !== 'none') || null;

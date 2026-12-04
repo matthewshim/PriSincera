@@ -36,6 +36,17 @@ function fmtFailAt(iso) {
 
 /* LNB 하단 외부 링크. menuGroups 의 items 에 섞으면 안 된다:
    그쪽 항목은 전부 setActiveTab 을 부르는 <button> 이라 새 창으로 열리지 않는다. */
+/* Q1 격자 셀의 상태. 클래스와 title 이 **같은 분기를 두 번** 쓰고 있어서, 상태를
+   하나 늘리려면 두 곳을 고쳐야 했다 — 이 레포가 반복해 당한 모양이라 표로 만든다.
+   'degraded' = 돌긴 했으나 내용이 기본값으로 대체됨(2026-12-01 신설). */
+const CELL_STATE = {
+  success: { cls: ' is-success', word: '성공' },
+  degraded: { cls: ' is-degraded', word: '성능 저하' },
+  failed: { cls: ' is-failed', word: '실패' },
+  running: { cls: ' is-running', word: '실행 중' },
+};
+const cellState = (s) => CELL_STATE[s] || { cls: '', word: '미실행' };
+
 const EXTERNAL_TOOLS = [
   { label: 'GA4 방문자 통계', href: 'https://analytics.google.com/analytics/web/' },
   { label: 'Search Console', href: 'https://search.google.com/search-console' },
@@ -757,7 +768,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
     } catch (err) {
       console.error('[overview] 집계 실패:', err);
       return {
-        jobs: [], jobsOk: 0, jobsUnavailable: true, jobs7: 0,
+        jobs: [], jobsOk: 0, jobsDegraded: 0, jobsUnavailable: true, jobs7: 0,
         queue: [], products: [], rows: [], quota: [],
         aiUnavailable: true, aiMissing: true, trial: null, todayViews: 0,
         ovError: String((err && err.message) || err).slice(0, 200),
@@ -775,14 +786,20 @@ function Dashboard({ token, adminEmail, onLogout }) {
     const jobs = (jobRuns?.jobs || []).map((j) => {
       const todayCell = (j.cells || []).find((c) => c.date === today);
       const st = todayCell?.status || 'none';
+      /* 무엇이 몇 건 대체됐는지까지 적는다 — "성능 저하" 만으로는 조치가 안 선다 */
+      const degText = (todayCell?.degraded || []).map((d) => `${d.what} ${d.count}건`).join(' · ');
       const state = !j.everRan ? '기록 없음'
         : st === 'success' ? (todayCell.runs > 1 ? `오늘 ${todayCell.runs}회 성공` : '오늘 성공')
+        : st === 'degraded' ? `성능 저하 — ${degText || '기본값 적용'}`
         : st === 'failed' ? `실패 — ${todayCell.error || '사유 미기록'}`
         : st === 'running' ? '실행 중'
         : `미실행 (최근 ${j.last?.date || '-'})`;
-      return { id: j.job, name: j.label, cells: j.cells || [], state, bad: st === 'failed', everRan: j.everRan };
+      return { id: j.job, name: j.label, cells: j.cells || [], state,
+        bad: st === 'failed', degraded: st === 'degraded', everRan: j.everRan };
     });
-    const jobsOk = jobs.filter((j) => !j.bad && j.everRan).length;
+    /* 저하는 '정상'이 아니다 — 이 한 줄이 2026-12-01 에 "오늘 정상"을 말하게 했다 */
+    const jobsOk = jobs.filter((j) => !j.bad && !j.degraded && j.everRan).length;
+    const jobsDegraded = jobs.filter((j) => j.degraded).length;
 
     // Q2 — 흩어져 있던 대기를 한곳에
     const pendingWaymark = waymarkUsers.filter((u) => (u.status || 'pending') === 'pending').length;
@@ -840,7 +857,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
     });
 
     return {
-      jobs, jobsOk, jobsUnavailable: Boolean(jobRuns?.unavailable), jobs7: jobs.length,
+      jobs, jobsOk, jobsDegraded, jobsUnavailable: Boolean(jobRuns?.unavailable), jobs7: jobs.length,
       queue, products, rows, quota,
       aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
       trial: aiUsage?.trial || null,
@@ -989,6 +1006,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 <h3 id="ov-q1">오늘 자동화가 다 돌았나</h3>
                 <div className="adm-legend">
                   <span><i className="adm-cell is-success" aria-hidden="true" />성공</span>
+                  <span><i className="adm-cell is-degraded" aria-hidden="true" />성능 저하</span>
                   <span><i className="adm-cell is-failed" aria-hidden="true" />실패</span>
                   <span><i className="adm-cell" aria-hidden="true" />미실행</span>
                 </div>
@@ -1000,11 +1018,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
                     <span className="adm-cells">
                       {j.cells.map(c => (
                         <i key={c.date}
-                          className={`adm-cell${c.status === 'success' ? ' is-success' : c.status === 'failed' ? ' is-failed' : c.status === 'running' ? ' is-running' : ''}`}
-                          title={`${j.name} ${c.date} ${c.status === 'success' ? '성공' : c.status === 'failed' ? '실패' : c.status === 'running' ? '실행 중' : '미실행'}`} />
+                          className={`adm-cell${cellState(c.status).cls}`}
+                          title={`${j.name} ${c.date} ${cellState(c.status).word}${c.degradedCount ? ` (${c.degradedCount}건 기본값)` : ''}`} />
                       ))}
                     </span>
-                    <span className={`adm-grid-state${j.bad ? ' is-bad' : ''}`}>{j.state}</span>
+                    <span className={`adm-grid-state${j.bad ? ' is-bad' : j.degraded ? ' is-warn' : ''}`}>{j.state}</span>
                   </div>
                 ))}
                 {ov.jobs.length === 0 && <div className="admin-empty">잡 이력을 불러오지 못했습니다.</div>}
@@ -1018,7 +1036,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <p className="adm-note">
                 {ov.jobsUnavailable
                   ? <>이력 저장소를 읽지 못했습니다 — <strong>기록이 없는 것과 조회가 실패한 것은 다릅니다.</strong> 지금 화면은 후자입니다.</>
-                  : <>잡 {ov.jobs7}종 중 <strong>{ov.jobsOk}종</strong>이 오늘 정상입니다. 한 번도 기록이 없는 잡은 <strong>실제로 돌지 않는 잡</strong>일 수 있습니다 — 은퇴 판단의 근거로 씁니다.</>}
+                  : <>잡 {ov.jobs7}종 중 <strong>{ov.jobsOk}종</strong>이 오늘 정상입니다
+                      {ov.jobsDegraded > 0 && <> · <strong>{ov.jobsDegraded}종은 성능 저하</strong>(돌긴 했으나 내용이 기본값으로 대체됐습니다 — 잡은 성공으로 끝나므로 이 줄이 아니면 드러나지 않습니다)</>}.
+                      한 번도 기록이 없는 잡은 <strong>실제로 돌지 않는 잡</strong>일 수 있습니다 — 은퇴 판단의 근거로 씁니다.</>}
               </p>
             </section>
 
@@ -1130,7 +1150,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
                         : '호출 없음'}
                       {/* 이 값은 오늘이 아니라 **14일 합계**다 — 창을 안 적으면
                           "오늘 38회 중 38회 실패"로 읽힌다(2026-12-01 실제 오독). */}
-                      {q.totalFailures > 0 ? ` · 14일 실패 ${q.totalFailures}` : ''}
+                      {/* **시도** 단위다 — 재시도로 흡수된 것도 들어간다. 내용이 실제로
+                          상했는지는 Q1 이 답한다(두 패널이 같은 질문을 두 번 묻지 않는다). */}
+                      {q.totalFailures > 0 ? ` · 14일 시도 실패 ${q.totalFailures}` : ''}
                       {' · '}{q.limitNote}
                     </em>
                   </div>
@@ -1151,7 +1173,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   )}
                   {q.lastFailReason && (
                     <p className="adm-note adm-m0">
-                      마지막 실패{q.lastFailAt ? ` (${fmtFailAt(q.lastFailAt)})` : ''}: {q.lastFailReason}
+                      마지막 시도 실패{q.lastFailAt ? ` (${fmtFailAt(q.lastFailAt)})` : ''}: {q.lastFailReason}
                     </p>
                   )}
                 </div>
@@ -1209,6 +1231,10 @@ function Dashboard({ token, adminEmail, onLogout }) {
                 </div>
               )}
 
+              <p className="adm-note">
+                <strong>시도 실패는 그 자체로 장애가 아닙니다</strong> — 1순위 모델이 503이면 2순위로 넘겨 다시 시도하므로
+                흡수된 재시도도 여기 들어갑니다. <strong>내용이 실제로 상했는지는 Q1 이 답합니다</strong>(성능 저하).
+              </p>
               <p className="adm-note">
                 Firestore 수치는 <strong>Cloud Monitoring 이 센 것</strong>입니다 — 앱 계측이 아니라 Firestore 자신의 집계라
                 부분 집계로 오독될 여지가 없습니다. 한도는 공표된 무료 티어 값이라 <strong>참고치</strong>입니다.
