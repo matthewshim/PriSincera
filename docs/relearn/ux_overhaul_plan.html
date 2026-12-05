@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReLearn 개편 추진계획서</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE  work — 오너 승인용 추진계획서. 결론·결정·근거·일정·지표·리스크를 빠짐없이, 훑어 읽히게
+   IDEA   PriSincera 디자인 시스템의 밤하늘 지면 그대로 — 실물 화면을 축척대로 그린 설계 도면집
+   PICTURE 1440×900 첫 화면의 현행/개편 축척 와이어프레임 대조(무엇이 첫 화면을 차지하는가)
+   COLOUR 딥 나이트 #0a0b10 지면 고정, 잉크 #E2E8F0, cyan #22D3EE(ReLearn), indigo #A5B4FC, gold #E5B25D(승인·결정)
+   TYPE   Pretendard + Inter(라틴), 수치는 JetBrains Mono
+   LAYOUT 상단 결론+핵심 수치, 그 아래 전폭 도면, 이후 섹션은 본문 72ch + 표·도면 전폭 */
+:root{color-scheme:dark;--bg:#0a0b10;--panel:#11131a;--panel2:#161923;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#E2E8F0;--hi:#FAFAFA;--mute:#94A3B8;--cyan:#22D3EE;--indigo:#A5B4FC;--gold:#E5B25D;--ok:#34D399;--bad:#F87171;--lav:#C7D2FE}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Pretendard","Inter",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--cyan)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header.top{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mute);font-size:14px;margin-bottom:18px}
+.status{color:var(--gold);border:1px solid rgba(229,178,93,.4);background:rgba(229,178,93,.08);padding:2px 10px;border-radius:6px}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0 0 18px;color:var(--hi);text-wrap:balance;font-weight:700}
+.lede{font-size:18px;max-width:72ch;margin:0 0 26px;color:var(--ink)}
+.lede b{color:var(--hi)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpi .l{font-size:13px;color:var(--mute)}
+.kpi .v{font-size:26px;color:var(--hi);margin-top:4px;white-space:nowrap}
+.kpi .v s{color:var(--mute);font-size:18px;text-decoration-color:rgba(248,113,113,.7)}
+.kpi .v .ar{color:var(--mute);font-size:18px;margin:0 6px}
+.kpi .v em{font-style:normal;color:var(--cyan)}
+nav.toc{position:sticky;top:0;z-index:5;background:rgba(10,11,16,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:8px;padding-bottom:8px}
+nav.toc a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:6px}
+nav.toc a:hover{color:var(--hi);background:var(--panel2)}
+@media(max-width:900px){nav.toc{position:static}}
+section{padding:52px 0;border-bottom:1px solid var(--line)}
+h2{font-size:28px;line-height:1.2;letter-spacing:-.015em;color:var(--hi);margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;color:var(--hi);margin:30px 0 8px}
+.sub{color:var(--mute);max-width:72ch;margin:0 0 22px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.2em}
+li{margin:4px 0}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:5px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.t-c{color:var(--cyan);border-color:rgba(34,211,238,.35)}
+.t-g{color:var(--gold);border-color:rgba(229,178,93,.4)}
+.t-i{color:var(--indigo);border-color:rgba(165,180,252,.35)}
+.t-r{color:var(--bad);border-color:rgba(248,113,113,.4)}
+.t-o{color:var(--ok);border-color:rgba(52,211,153,.4)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13.5px;padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:bottom}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td b{color:var(--hi)}
+code{font-family:"JetBrains Mono",monospace;font-size:.86em;color:var(--lav);background:rgba(165,180,252,.08);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h4{margin:0 0 6px;color:var(--hi);font-size:16.5px}
+.card p{margin:0;color:var(--ink);font-size:15px}
+.note{border-left:2px solid var(--gold);padding:8px 14px;background:rgba(229,178,93,.05);color:var(--ink);max-width:none;margin:18px 0}
+/* 축척 도면 */
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:8px}
+@media(max-width:760px){.compare{grid-template-columns:1fr}}
+.shot h4{margin:0 0 10px;font-size:15px;color:var(--hi);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.screen{position:relative;aspect-ratio:1440/900;background:#050608;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.b{position:absolute;border-radius:5px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(10px,1.05vw,13px);line-height:1.25;padding:2px 4px;color:var(--ink)}
+.b.gnb{background:#12141b;color:var(--mute)}
+.b.hero{background:rgba(165,180,252,.10);border:1px dashed rgba(165,180,252,.45)}
+.b.week{background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.25)}
+.b.nav{background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.2);color:var(--mute)}
+.b.cont{background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.4)}
+.b.pick{background:rgba(34,211,238,.16);border:1px solid rgba(34,211,238,.6);color:var(--hi)}
+.b.loop{background:rgba(229,178,93,.12);border:1px solid rgba(229,178,93,.5)}
+.b.dead{background:repeating-linear-gradient(135deg,rgba(248,113,113,.10) 0 6px,transparent 6px 12px);border:1px dashed rgba(248,113,113,.45);color:#fca5a5}
+.fold{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--gold)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13.5px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cap{font-size:14px;color:var(--mute);margin-top:10px;max-width:none}
+/* 결정 카드 */
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.dec .card{border-color:rgba(229,178,93,.28)}
+.dec .k{color:var(--gold);font-weight:600;font-size:14px}
+/* 루트 흐름 */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+@media(max-width:760px){.flow{grid-template-columns:1fr}}
+.node{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:16px}
+.node .u{font-family:"JetBrains Mono",monospace;color:var(--cyan);font-size:14px}
+.node h4{margin:4px 0 8px;color:var(--hi)}
+.node ul{margin:0;font-size:14.5px}
+/* 큐레이션 막대 */
+.bars{display:grid;gap:8px;margin:8px 0 6px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.track{height:22px;background:rgba(255,255,255,.03);border-radius:4px;display:flex;overflow:hidden}
+.seg-ok{background:rgba(34,211,238,.55)}
+.seg-bad{background:repeating-linear-gradient(135deg,rgba(248,113,113,.6) 0 5px,rgba(248,113,113,.25) 5px 10px)}
+.bar .n{text-align:right;color:var(--mute);white-space:nowrap}
+/* 간트 */
+.gantt{display:grid;gap:8px;margin-top:10px}
+.grow{display:grid;grid-template-columns:13em minmax(0,1fr);gap:12px;align-items:center;font-size:14.5px}
+.glane{position:relative;height:30px;background:rgba(255,255,255,.025);border-radius:6px}
+.gbar{position:absolute;top:4px;bottom:4px;border-radius:5px;display:flex;align-items:center;padding:0 8px;font-size:12.5px;color:#06121a;font-weight:600;white-space:nowrap;overflow:hidden}
+.gscale{display:grid;grid-template-columns:13em minmax(0,1fr);gap:12px;font-size:12.5px;color:var(--mute)}
+.gticks{display:grid;grid-template-columns:repeat(11,1fr)}
+.gticks span{border-left:1px solid var(--line);padding-left:4px}
+@media(max-width:600px){.grow,.gscale{grid-template-columns:1fr}.gscale>span:first-child{display:none}}
+/* 위상 */
+.phase{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+.phase-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:8px}
+.phase-h h3{margin:0}
+.phase .dod{margin-top:10px;font-size:14.5px;color:var(--mute)}
+.phase .dod b{color:var(--ok)}
+/* 승인 체크 */
+.approve{display:grid;gap:10px}
+.approve label{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;max-width:none}
+.approve input{width:20px;height:20px;margin-top:3px;accent-color:#E5B25D;flex:none}
+.approve label:has(input:checked){border-color:rgba(229,178,93,.5);background:rgba(229,178,93,.06)}
+.approve small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.tally{margin-top:14px;color:var(--gold);font-weight:600}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button.cp{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid rgba(229,178,93,.5);background:rgba(229,178,93,.1);color:var(--gold);cursor:pointer}
+button.cp:focus-visible,.approve input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
+/* As-Is / To-Be */
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 26px}
+.subnav a{font-size:13.5px;color:var(--ink);text-decoration:none;border:1px solid var(--line2);border-radius:6px;padding:5px 10px}
+.subnav a:hover{border-color:var(--cyan);color:var(--hi)}
+.area{border-top:1px solid var(--line);padding:30px 0 8px}
+.area>h3{margin:0 0 4px;font-size:21px}
+.area>.why{color:var(--mute);margin:0 0 16px;max-width:80ch}
+.ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.ab{grid-template-columns:1fr}}
+.side>.lab{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mute)}
+.mock{background:#050608;border:1px solid var(--line2);border-radius:10px;padding:14px;font-size:13.5px;line-height:1.5;color:var(--ink)}
+.mock.asis{border-color:rgba(248,113,113,.28)}
+.mock.tobe{border-color:rgba(52,211,153,.32)}
+.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mk-card{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:10px 12px;margin-top:8px}
+.mk-t{color:var(--hi);font-weight:600;font-size:14px;margin:3px 0}
+.mk-s{color:var(--mute);font-size:12.5px}
+.mk-chip{font-size:11.5px;padding:1px 7px;border-radius:4px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.mk-chip.c{color:var(--mute);border-color:var(--line2)}
+.mk-chip.g{color:var(--gold);border-color:color-mix(in srgb,#E5B25D 16%,transparent);background:color-mix(in srgb,#E5B25D 6%,transparent)}
+.mk-chip.on{background:rgba(34,211,238,.12);color:var(--cyan);border-color:rgba(34,211,238,.45)}
+.mk-btn{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:5px;background:color-mix(in srgb,#22D3EE 18%,transparent);border:1px solid color-mix(in srgb,#22D3EE 45%,transparent);color:#FAFAFA;margin-top:8px;white-space:nowrap}
+.mk-btn.gold{background:rgba(229,178,93,.1);border:1px solid rgba(229,178,93,.5);color:var(--gold)}
+.mk-btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink)}
+.mk-btn.done{background:transparent;border:1px solid color-mix(in srgb,#22D3EE 16%,transparent);color:#67E8F9}
+.mk-block{border-left:2px solid rgba(165,180,252,.5);background:rgba(165,180,252,.05);padding:6px 10px;margin-top:8px;font-size:12.5px;color:var(--ink)}
+.mk-block ul{margin:4px 0 0;padding-left:1.1em}
+.mk-fold{font-size:12.5px;color:var(--mute);margin-top:6px}
+.mk-ec{border-left:2px solid var(--gold);padding:4px 10px;margin-top:6px;font-size:12.5px;color:var(--ink);background:rgba(229,178,93,.05)}
+.mk-tabs{display:flex;gap:4px;margin:8px 0}
+.mk-tab{font-size:12px;padding:3px 9px;border-radius:5px 5px 0 0;border:1px solid var(--line2);border-bottom:0;color:var(--mute);white-space:nowrap}
+.mk-tab.on{color:var(--hi);background:rgba(255,255,255,.05)}
+.mk-list{display:grid;gap:4px;margin-top:6px}
+.mk-li{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.mk-ck{flex:none;width:15px;height:15px;border:1px solid var(--line2);border-radius:4px;margin-top:2px}
+.mk-ck.on{background:var(--ok);border-color:var(--ok)}
+.mk-li.done span{color:var(--mute);text-decoration:line-through}
+.mk-step{border:1px solid var(--line2);border-radius:8px;padding:9px 11px;margin-top:8px}
+.mk-step .h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--hi);font-weight:600}
+.mk-ta{border:1px solid rgba(34,211,238,.45);border-radius:6px;padding:6px 8px;margin-top:6px;color:var(--mute);font-size:12.5px;box-shadow:0 0 0 3px rgba(34,211,238,.08)}
+.mk-dots{display:flex;gap:4px;margin-top:6px}
+.mk-dots i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.08)}
+.mk-dots i.on{background:var(--cyan)}
+.mk-ghost{opacity:.45;filter:saturate(.4)}
+.mk-over{position:relative}
+.mk-over>.cta{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:12.5px;color:var(--ink)}
+.mk-mono{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:rgba(0,0,0,.5);border-radius:6px;padding:8px 10px;margin-top:8px;color:#F1F5F9;line-height:1.7}
+.mk-mono.bad{word-break:break-all}
+.mk-mono mark{background:rgba(248,113,113,.25);color:#fecaca;border-radius:2px}
+.mk-grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mk-pick{background:rgba(255,255,255,.03);border:1px solid var(--line2);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column}
+.mk-pick .mk-t{font-size:13px}
+.mk-pick .mk-btn{align-self:flex-start;margin-top:auto}
+.mk-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#12141b;border-radius:7px;padding:7px 10px;font-size:12.5px}
+.mk-phone{max-width:250px;margin:0 auto;border:1px solid var(--line2);border-radius:18px;padding:10px;background:#050608}
+.delta{margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 22px;font-size:14.5px}
+.delta div{padding-left:14px;position:relative;max-width:none}
+.delta div::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.delta code{font-size:.82em}
+.mtx td:nth-child(2){color:var(--mute)}
+.mlink{font-size:13.5px;font-weight:600;color:var(--cyan);text-decoration:none;border:1px solid rgba(34,211,238,.35);border-radius:6px;padding:2px 9px;margin-left:8px;white-space:nowrap;vertical-align:3px}
+.mlink:hover{background:rgba(34,211,238,.08)}
+.mockbox{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px;align-items:center;background:linear-gradient(135deg,rgba(34,211,238,.07),rgba(165,180,252,.06));border:1px solid rgba(34,211,238,.3);border-radius:14px;padding:20px 22px}
+@media(max-width:760px){.mockbox{grid-template-columns:1fr}}
+.mockbox h3{margin:0 0 4px;font-size:19px}
+.mockbox p{margin:0;color:var(--mute);font-size:14.5px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mgrid a{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:14px;min-height:44px}
+.mgrid a b{display:block;color:var(--hi);font-size:14.5px}
+.mgrid a span{color:var(--mute);font-size:12.5px}
+.mgrid a:hover{border-color:rgba(34,211,238,.5)}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12.5px}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <div class="meta"><span class="status">승인 · 2026-12-05</span><span>추진계획서 v1.7.1 (데일리 메일 시안 · 영어 레이블 · 메인 컬러 틴트)</span><span class="num">2026-12-05</span><span>대상: ReLearn 전 지면 + 시그널 큐레이션 파이프라인</span></div>
+  <h1>ReLearn 개편 추진계획서: 신문형 페이지를 매일 쓰는 학습 도구로</h1>
+  <p class="lede">결론부터 말씀드리면, ReLearn을 <b>소개 랜딩(<code>/relearn</code>)</b>과 <b>오늘의 세션 앱(<code>/relearn/today</code>)</b>으로 나눕니다. 앱의 첫 화면은 <b>“오늘 할 한 가지”를 고르는 띠</b>와 <b>Run(할 일) → ReLearn(한 줄 회고) → Run Log가 한 패널에 보이는 Today's Run</b>로 다시 짭니다. 동시에 시그널 큐레이션의 원인 결함 다섯 가지를 고쳐, 배움 화면에 걸맞지 않은 기사가 올라오지 않게 합니다. 일정은 <b>6단계, 약 11 작업일</b>이고 단계마다 배포·검증 관문을 둡니다. 오너께서 내리신 결정 네 가지는 전부 반영했으며, 마지막 절에 승인 항목 8개를 정리했습니다.</p>
+  <div class="kpis">
+    <div class="kpi"><div class="l">첫 화면 콘텐츠 시작 위치 (1440×900)</div><div class="v num"><s>523px</s><span class="ar">→</span><em>≤ 130px</em></div></div>
+    <div class="kpi"><div class="l">시그널 하루 노출 수</div><div class="v num"><s>23개</s><span class="ar">→</span><em>≤ 10개</em></div></div>
+    <div class="kpi"><div class="l">배움 화면과 맞지 않는 기사 비율 (12/5 표본)</div><div class="v num"><s>26%</s><span class="ar">→</span><em>≤ 5%</em></div></div>
+    <div class="kpi"><div class="l">회고까지 가는 데 필요한 클릭 수</div><div class="v num"><s>탭 전환 1회</s><span class="ar">→</span><em>0회</em></div></div>
+  </div>
+  <div class="mockbox" id="s-mock">
+    <div><h3>화면 목업</h3><p>디자인 시스템 토큰과 12/5·12/1 실제 발행 콘텐츠로 만든 인터랙티브 목업입니다. 상단 바에서 화면과 사용자 상태(로그인·첫 방문·비로그인)를 바꿀 수 있고, Add to Run, 체크, ReLearn(회고), 달력, 계정 메뉴가 실제로 동작합니다. 상단 두 번째 줄 토글(E1~E4 · K · C)로 이름안을 바꿔 볼 수 있습니다.</p></div>
+    <div class="mgrid">
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#landing-guest" target="_blank" rel="noopener"><b>랜딩 /relearn ↗</b><span>히어로 보존 + 소개 6섹션</span></a>
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today" target="_blank" rel="noopener"><b>오늘 · 진행 중 ↗</b><span>픽 + Today's Run</span></a>
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new" target="_blank" rel="noopener"><b>오늘 · 첫 방문 ↗</b><span>빈 상태 → 첫 완료 흐름</span></a>
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-guest" target="_blank" rel="noopener"><b>오늘 · 비로그인 ↗</b><span>예시 루프 + 단일 CTA</span></a>
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#past" target="_blank" rel="noopener"><b>지난 날짜 12/1 ↗</b><span>읽기 전용 루프</span></a>
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#mobile" target="_blank" rel="noopener"><b>모바일 390 ↗</b><span>폰 3대: 첫 화면·시트·랜딩</span></a>
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new-plain" target="_blank" rel="noopener"><b>이름 비교: C 기준안 ↗</b><span>“오늘 할 일에 추가”와 나란히 보기</span></a>
+      <a href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new-pick" target="_blank" rel="noopener"><b>이름 비교: E3 Pick ↗</b><span>가장 짧은 영어 안</span></a>
+      <a href="https://claude.ai/artifact/LKFr9p1ofv4PbhJTz8kcDn#both" target="_blank" rel="noopener"><b>데일리 메일 v2 ↗</b><span>현행과 나란히 비교</span></a>
+    </div>
+  </div>
+</div></header>
+
+<nav class="toc" aria-label="목차"><div class="wrap">
+  <a href="#s-mock">화면 목업</a><a href="#s-picture">첫 화면 대조</a><a href="#s-decisions">결정 반영</a><a href="#s-diagnosis">진단</a><a href="#s-asis">As-Is → To-Be</a><a href="#s-ia">구조·라우팅</a><a href="#s-landing">랜딩</a><a href="#s-app">앱 화면</a><a href="#s-copy">용어</a><a href="#s-curation">큐레이션</a><a href="#s-mail">데일리 메일</a><a href="#s-plan">실행 계획</a><a href="#s-metrics">지표</a><a href="#s-risk">리스크</a><a href="#s-approve">승인</a>
+</div></nav>
+
+<main>
+<section id="s-picture"><div class="wrap">
+  <h2>첫 화면의 58%가 배움도 루프도 아닌 영역에 쓰이고 있습니다</h2>
+  <p class="sub">2026-12-05 라이브 사이트를 1440×900에서 실측했습니다. 블록 하나하나를 실제 픽셀 비율대로 그렸고, 금색 선은 첫 화면이 끝나는 지점입니다. 오른쪽은 개편 후 <code>/relearn/today</code>의 목표 배치입니다.</p>
+  <div class="compare">
+    <div class="shot">
+      <h4>현행 <code>/relearn</code> <span class="tag t-r">콘텐츠 시작 523px</span></h4>
+      <div class="screen" role="img" aria-label="현행 첫 화면: 히어로와 주간 스트립이 상단 58%를 차지하고, 일기장 박스 아래 오른쪽 컬럼이 비어 있음">
+        <div class="b gnb" style="left:0;top:0;width:100%;height:7%">GNB</div>
+        <div class="b hero" style="left:10%;top:12%;width:80%;height:30%">히어로 · 로그인 CTA (382px)</div>
+        <div class="b week" style="left:30%;top:42%;width:40%;height:10%">주간 스트립</div>
+        <div class="b nav" style="left:10.5%;top:58%;width:44%;height:5.5%">채널 탭</div>
+        <div class="b nav" style="left:10.5%;top:65%;width:51%;height:9%">제목 · 주니어/시니어</div>
+        <div class="b nav" style="left:10.5%;top:76%;width:30%;height:5%">도메인 칩</div>
+        <div class="b cont" style="left:10.5%;top:87%;width:51%;height:13%">첫 카드</div>
+        <div class="b loop" style="left:63.7%;top:58%;width:25.8%;height:26%">일기장: 로그인 안내</div>
+        <div class="b dead" style="left:63.7%;top:86%;width:25.8%;height:14%">빈 컬럼</div>
+        <div class="fold"></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h4>개편 <code>/relearn/today</code> <span class="tag t-o">콘텐츠 시작 ≤ 130px</span></h4>
+      <div class="screen" role="img" aria-label="개편 첫 화면: 얇은 앱 헤더 아래 오늘의 픽 4장이 바로 보이고, 오른쪽에 Run과 ReLearn이 함께 있는 Today's Run 패널">
+        <div class="b gnb" style="left:0;top:0;width:100%;height:7%">GNB</div>
+        <div class="b week" style="left:6%;top:9%;width:88%;height:5.5%">앱 헤더 · ‹ 12월 5일(토) › · 이번 달 4일 · 계정</div>
+        <div class="b pick" style="left:6%;top:17%;width:14.5%;height:25%">오늘의 픽<br>테크 트랙</div>
+        <div class="b pick" style="left:21.5%;top:17%;width:14.5%;height:25%">오늘의 픽<br>시그널</div>
+        <div class="b pick" style="left:37%;top:17%;width:14.5%;height:25%">오늘의 픽<br>프롬프트</div>
+        <div class="b pick" style="left:52.5%;top:17%;width:14.5%;height:25%">오늘의 픽<br>일본어</div>
+        <div class="b nav" style="left:6%;top:46%;width:61%;height:5.5%">더 깊이: 채널 탭 (선택 기억)</div>
+        <div class="b cont" style="left:6%;top:53.5%;width:61%;height:46.5%">채널 콘텐츠 (접힌 카드 · 요약 우선)</div>
+        <div class="b loop" style="left:69%;top:17%;width:25%;height:24%">① Run</div>
+        <div class="b loop" style="left:69%;top:43%;width:25%;height:15%">② ReLearn · 한 줄 회고</div>
+        <div class="b loop" style="left:69%;top:60%;width:25%;height:11%">③ Run Log</div>
+        <div class="fold"></div>
+      </div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:rgba(165,180,252,.35)"></i>브랜드 히어로 (랜딩으로 이동, 형태는 그대로 보존)</span>
+    <span><i style="background:rgba(148,163,184,.3)"></i>탐색 장치</span>
+    <span><i style="background:rgba(34,211,238,.5)"></i>배움 콘텐츠</span>
+    <span><i style="background:rgba(229,178,93,.5)"></i>실행·회고 루프</span>
+    <span><i style="background:rgba(248,113,113,.4)"></i>빈 공간</span>
+  </div>
+  <p class="cap">현행 측정값: 히어로 블록 110~492px, 채널 탭 508px, 일기장 238px 높이(본문 2,905px 대비 1:12), 시그널 탭 23개 카드, 모바일 문서 길이 5,914px.</p>
+</div></section>
+
+<section id="s-decisions"><div class="wrap">
+  <h2>오너 결정 네 가지와 계획에 반영한 방식</h2>
+  <p class="sub">12월 5일 진단 보고에 대해 주신 결정입니다. 각 결정이 어느 단계에서 무엇으로 바뀌는지 적었습니다.</p>
+  <div class="dec">
+    <div class="card"><div class="k">D1 · 웨이마크처럼 소개와 서비스를 분리</div><h4>랜딩 <code>/relearn</code> + 앱 <code>/relearn/today</code></h4><p>히어로는 손대지 않고 랜딩에 그대로 둡니다. 앱은 히어로가 없는 새 지면이므로 배치를 자유롭게 정할 수 있습니다. 반영 단계: 3.</p></div>
+    <div class="card"><div class="k">D2 · 사용자에게 보이는 말에서 “궤도” 제거</div><h4>영어 레이블 “Learn → Run → ReLearn”으로 통일 (E1 추천)</h4><p>버튼은 “Add to Run”, 패널은 “Today's Run”, 단계는 Run → ReLearn → Run Log. 레이블은 영어, 안내 문장은 한국어. 3개 언어팩의 문구를 전수 교체합니다(<a href="#s-copy">이름안 비교</a>). 코드·API·데이터의 내부 이름(<code>orbit</code>, <code>currentPace</code>)은 그대로 둡니다. 반영 단계: 4~5.</p></div>
+    <div class="card"><div class="k">D3 · 일기장 탭 구조 폐지</div><h4>Today's Run 패널 (세로 3단계)</h4><p>실행 | 복기 | 리포트 탭을 없애고, 할 일·회고·기록을 한 패널에 동시에 보여줍니다. 2분할 레이아웃은 유지합니다. 반영 단계: 4.</p></div>
+    <div class="card"><div class="k">D4 · 시그널 큐레이션 개선을 범위에 포함</div><h4>원인 다섯 가지 교정 + 사전 검증</h4><p>UI가 읽는 필드명 교정, 적합도 관문, 선정 규칙, 소스 정비, 프롬프트 현행화. 과거 데이터는 재채점하지 않고 앞으로의 데이터에만 적용합니다. 반영 단계: 1~2.</p></div>
+  </div>
+</div></section>
+
+<section id="s-diagnosis"><div class="wrap">
+  <h2>문제는 하나의 원인에서 나옵니다: 루프 서비스가 신문 레이아웃을 입고 있습니다</h2>
+  <p class="sub">세부 근거는 12월 5일 진단 보고에 있습니다. 이 계획이 해소해야 할 항목만 심각도 순으로 추렸습니다.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>#</th><th>문제</th><th>근거</th><th>해소 단계</th></tr></thead>
+    <tbody>
+      <tr><td data-l="#"><span class="tag t-r">치명</span></td><td data-l="문제"><b>루프가 보이지 않는다</b></td><td data-l="근거">실행·복기·리포트가 탭 3개에 숨어 있음. 처음 온 사용자에게 리포트 탭은 빈 화면(<code>LoopReport</code>가 null 반환). 비로그인 사용자에게는 일기장이 무엇인지 미리 보여주는 장치가 없음</td><td data-l="해소">4</td></tr>
+      <tr><td data-l="#"><span class="tag t-r">치명</span></td><td data-l="문제"><b>AI 요약과 에디터 코멘트가 한 번도 노출된 적 없음</b></td><td data-l="근거">UI는 <code>insight</code>·<code>og_image</code>를 읽는데 데이터에는 <code>summaryKr</code>·<code>editorComment</code>·<code>ogImage</code>로 저장됨. 12/5 기준 DM 픽 5개의 코멘트가 화면에 나가지 않음 (<code>SignalArticleCard.jsx:86</code>)</td><td data-l="해소">1</td></tr>
+      <tr><td data-l="#"><span class="tag t-r">높음</span></td><td data-l="문제"><b>배움 화면에 맞지 않는 기사</b></td><td data-l="근거">12/5 시그널 23개 중 6개(26%)가 IT·리더십과 무관 (스낵 브랜드, 미국 학교 세액공제, 기후 인허가 법안 등). 원인 분석은 큐레이션 절에 정리</td><td data-l="해소">2</td></tr>
+      <tr><td data-l="#"><span class="tag t-r">높음</span></td><td data-l="문제"><b>정보 위계 붕괴</b></td><td data-l="근거">트랙 카드를 모두 펼쳐 카드당 약 400px. 시그널 23개가 같은 무게로 나열됨. 첫 카드 전에 탐색 장치가 3겹(채널 탭, 주니어/시니어, 도메인)</td><td data-l="해소">4</td></tr>
+      <tr><td data-l="#"><span class="tag t-g">중간</span></td><td data-l="문제"><b>CTA와 용어 혼선</b></td><td data-l="근거">주요 색 3가지. “일기장 궤도에 추가”는 비유가 두 겹. 트랙 버튼 한 번에 할 일 3개가 등록되는데 표시가 없음. 채널 할 일 제목이 실제 콘텐츠와 연결되지 않은 고정 문구</td><td data-l="해소">4·5</td></tr>
+      <tr><td data-l="#"><span class="tag t-g">중간</span></td><td data-l="문제"><b>상태·문구 결함</b></td><td data-l="근거">빈 상태 문구가 낡음(“이번 주”, “위 배움에서 ‘궤도로’”). 비로그인인데 “실행 0/0”·“기록 없음”이 표시됨. <code>alert</code>/<code>confirm</code> 사용. 날짜를 바꾸면 채널·트랙 선택이 초기화됨</td><td data-l="해소">1</td></tr>
+      <tr><td data-l="#"><span class="tag t-g">중간</span></td><td data-l="문제"><b>모바일</b></td><td data-l="근거">채널 탭이 잘려서 ‘일본어’가 화면 밖으로 나감. 시트 높이가 62vh로 제한됨. 문서 길이 5,914px</td><td data-l="해소">5</td></tr>
+      <tr><td data-l="#"><span class="tag">결함</span></td><td data-l="문제"><b>즉시 고칠 결함</b></td><td data-l="근거">프롬프트가 단어 중간에서 줄바꿈됨(<code>word-break: break-all</code>, DailyDigest.css:328). 시그널 <code>limit</code> 누락. 탭 접근성 의미 구조 누락. 명세 문서가 실제와 다름(삭제된 DailyBriefing 서술, 분기점 760 vs 1024)</td><td data-l="해소">1</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="s-asis"><div class="wrap">
+  <h2>As-Is → To-Be: 영역별로 무엇이 어떻게 바뀌는가</h2>
+  <p class="sub">먼저 14개 영역의 비교표로 전체를 보고, 이어서 핵심 9개 영역을 실제 화면 대조로 봅니다. 목업 속 글은 전부 2026-12-05 실제 발행 콘텐츠이고, 왼쪽은 현재 라이브 화면, 오른쪽은 개편안입니다. 각 영역 아래 초록 점 목록이 구현 명세입니다.</p>
+
+  <div class="scroll"><table class="stack mtx">
+    <thead><tr><th>영역</th><th>As-Is (현행)</th><th>To-Be (개편)</th><th>단계</th></tr></thead>
+    <tbody>
+      <tr><td data-l="영역"><b>진입 동선</b></td><td data-l="As-Is">누구나 <code>/relearn</code> 한 화면으로 진입. 소개와 사용이 섞여 있음. 메일 링크도 같은 곳</td><td data-l="To-Be">비로그인은 랜딩에서 앱으로, 로그인은 GNB에서 앱으로 바로. 메일은 앱으로</td><td data-l="단계">3</td></tr>
+      <tr><td data-l="영역"><b>서비스 소개</b></td><td data-l="As-Is">히어로 태그라인 2줄이 전부. 루프의 가치는 설명되지 않음</td><td data-l="To-Be">랜딩 7개 섹션: 히어로(보존), 공감, 원리, 오늘의 미리보기, 루프 예시, 메일, 닫는 CTA</td><td data-l="단계">3</td></tr>
+      <tr><td data-l="영역"><b>상단 영역</b></td><td data-l="As-Is">히어로 382px + 주간 스트립 7칸(미래 날짜 노출). 과거는 “2026-12-01 Daily Digest”</td><td data-l="To-Be">56px 앱 헤더: 날짜 칩, 달력 팝오버, 실천 배지, 계정 메뉴. 과거는 “12월 1일(월)의 배움”</td><td data-l="단계">4</td></tr>
+      <tr><td data-l="영역"><b>첫 화면</b></td><td data-l="As-Is">채널 탭, 트랙 토글, 도메인 칩을 지나야 첫 카드(약 790px)</td><td data-l="To-Be">오늘의 픽 4장이 130px 아래에서 바로 시작. 카드마다 추가 버튼 하나</td><td data-l="단계">4</td></tr>
+      <tr><td data-l="영역"><b>채널 탭</b></td><td data-l="As-Is">날짜를 바꿀 때마다 트랙으로 초기화. 접근성 의미 구조 없음. 모바일에서 잘림</td><td data-l="To-Be">선택 기억, tablist 의미 구조와 방향키, 모바일 4칸 균등 분할</td><td data-l="단계">1·5</td></tr>
+      <tr><td data-l="영역"><b>트랙 카드</b></td><td data-l="As-Is">학습·할 일 전부 펼침, 카드당 약 400px, 버튼이 실제로 몇 개를 등록하는지 표시 없음</td><td data-l="To-Be">접힘 기본(약 180px), “Add all 3”처럼 개수 명시, 주니어/시니어 선택 기억</td><td data-l="단계">4</td></tr>
+      <tr><td data-l="영역"><b>시그널</b></td><td data-l="As-Is">23개 균등 그리드. 제목과 내부 점수만 있고 요약·코멘트 없음</td><td data-l="To-Be">대표 3개(에디터 코멘트) + 한 줄 행 7개(한국어 요약). 점수 숨김, 카테고리 필터</td><td data-l="단계">1·4</td></tr>
+      <tr><td data-l="영역"><b>프롬프트</b></td><td data-l="As-Is">단어 중간 줄바꿈(Revie/w). 할 일 제목이 콘텐츠와 무관한 고정 문구</td><td data-l="To-Be">단어 단위 줄바꿈. 할 일: “실행: Principal Engineer 코드 리뷰 프롬프트”</td><td data-l="단계">1·4</td></tr>
+      <tr><td data-l="영역"><b>일기장 → 루프</b></td><td data-l="As-Is">실행 | 복기 | 리포트 탭. 회고는 탭을 바꿔야 보임. 리포트는 신규 사용자에게 빈 화면</td><td data-l="To-Be">세 단계를 한 패널에 세로로 동시 노출. 첫 완료 시 회고 유도. 신규 사용자에게는 안내 문구</td><td data-l="단계">4</td></tr>
+      <tr><td data-l="영역"><b>비로그인 상태</b></td><td data-l="As-Is">“로그인 후 관리됩니다” 한 줄. 도크 요약에 “실행 0/0 · 복기 —”</td><td data-l="To-Be">예시 루프를 흐리게 보여주고 그 위에 CTA 하나. 0/0 같은 허위 수치는 없앰</td><td data-l="단계">1·4</td></tr>
+      <tr><td data-l="영역"><b>모바일</b></td><td data-l="As-Is">탭 잘림, 시트 62vh, 문서 5,914px</td><td data-l="To-Be">하단 루프 바(진행률 링·+할 일), 전체 높이 시트, 문서 길이 −40%</td><td data-l="단계">5</td></tr>
+      <tr><td data-l="영역"><b>CTA·색</b></td><td data-l="As-Is">금색·그라데이션·시안 3가지가 경쟁. “일기장 궤도에 추가”</td><td data-l="To-Be">주요 동작은 cyan 틴트 버튼 하나(“Add to Run”). cyan = 나의 것, gold = DM 추천 + 로그인, green = 완료 (<a href="#s-colour">색 규칙</a>)</td><td data-l="단계">4·5</td></tr>
+      <tr><td data-l="영역"><b>피드백</b></td><td data-l="As-Is"><code>alert</code>·<code>confirm</code>, 낡은 빈 상태 문구</td><td data-l="To-Be">인라인 안내와 확인 바, 현재 구조에 맞는 문구</td><td data-l="단계">1</td></tr>
+      <tr><td data-l="영역"><b>큐레이션</b></td><td data-l="As-Is">적합도 기준 없음, 카테고리 상한 8, 총 상한 없음(23개)</td><td data-l="To-Be">R 관문, 카테고리 상한 3, 총 10개, 하한 5개</td><td data-l="단계">2</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="subnav" aria-label="영역 바로가기">
+    <a href="#ab-entry">진입 동선</a><a href="#ab-head">상단 영역</a><a href="#ab-pick">첫 화면</a><a href="#ab-track">트랙 카드</a><a href="#ab-signal">시그널</a><a href="#ab-prompt">프롬프트</a><a href="#ab-loop">Today's Run</a><a href="#ab-mobile">모바일</a><a href="#ab-feedback">문구·피드백</a><a href="#ab-curation">큐레이션 규칙</a>
+  </div>
+
+  <article class="area" id="ab-entry">
+    <h3>1. 진입 동선 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#landing-guest" target="_blank" rel="noopener">랜딩 목업 ↗</a></h3>
+    <p class="why">처음 온 사람과 매일 오는 사람이 같은 문을 쓰고 있습니다. 처음 온 사람에게는 설명이 부족하고, 매일 오는 사람에게는 히어로가 매번 길을 막습니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span></div><div class="mock asis">
+        <div class="mk-bar"><span>GNB · ReLearn</span><span class="mk-s">모든 사용자</span></div>
+        <div class="mk-card"><div class="mk-t">/relearn</div><div class="mk-s">히어로 + 주간 스트립 + 교재 + 일기장 + 루프 푸터가 한 화면에</div></div>
+        <div class="mk-card"><div class="mk-t">데일리 메일 “더 보기”</div><div class="mk-s">→ /relearn (구독자도 히어로부터 다시 봄)</div></div>
+      </div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span></div><div class="mock tobe">
+        <div class="mk-bar"><span>GNB · ReLearn</span><span class="mk-s">로그인 여부로 분기</span></div>
+        <div class="mk-card"><div class="mk-t">비로그인 → /relearn 랜딩</div><div class="mk-s">히어로(보존) → 공감 → 원리 → 오늘의 미리보기 → 예시 → 메일 → “오늘의 세션 열기”</div></div>
+        <div class="mk-card"><div class="mk-t">로그인 → /relearn/today</div><div class="mk-s">바로 오늘의 픽과 Run 패널</div></div>
+        <div class="mk-card"><div class="mk-t">메일 → /relearn/today</div><div class="mk-s">메일 독자는 이미 구독자이므로 소개 단계를 건너뜀</div></div>
+      </div></div>
+    </div>
+    <div class="delta"><div><code>App.jsx</code>에 <code>relearn/today</code> 라우트 추가, <code>relearn</code>은 랜딩으로</div><div><code>Header.jsx</code>: <code>user ? '/relearn/today' : '/relearn'</code>, 두 경로 모두 활성 표시</div><div>메일 템플릿 2곳, DM 마크다운 2곳의 링크 교체</div><div>히어로 CTA: 로그인 성공 후 <code>navigate('/relearn/today')</code>만 추가</div></div>
+  </article>
+
+  <article class="area" id="ab-head">
+    <h3>2. 상단 영역과 날짜 탐색 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#past" target="_blank" rel="noopener">목업에서 보기 ↗</a></h3>
+    <p class="why">매일 쓰는 도구의 상단은 브랜드를 알리는 자리가 아니라 “지금 어디에 있는가”를 알려주는 자리여야 합니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span><span>약 382px</span></div><div class="mock asis" style="text-align:center">
+        <div style="font-size:26px;font-weight:600;background:linear-gradient(135deg,#A5B4FC,#E5B25D);-webkit-background-clip:text;background-clip:text;color:transparent">ReLearn</div>
+        <div class="mk-s" style="margin:2px 0 8px">오늘의 나를 다시 빌드하는 곳.<br>Learn from zero, run again.</div>
+        <span class="mk-btn gold">나의 루프 시작하기 — Google로 로그인</span>
+        <div class="mk-row" style="justify-content:center;margin-top:10px"><span class="mk-chip">월 30</span><span class="mk-chip">화 1</span><span class="mk-chip">수 2</span><span class="mk-chip">목 3</span><span class="mk-chip">금 4</span><span class="mk-chip on">토 5</span><span class="mk-chip" style="opacity:.4">일 6</span></div>
+        <div class="mk-s" style="margin-top:8px">과거 날짜: “ReLearn › 아카이브 / <b>2026-12-01 Daily Digest</b> / 그날의 교재와 일기장 — 배움은 본문에서, 실행·복기는 일기장에서”</div>
+      </div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span><span>56px</span></div><div class="mock tobe">
+        <div class="mk-bar"><span style="color:var(--hi);font-weight:600">ReLearn</span><span class="mk-row"><span class="mk-chip">‹</span><span class="mk-chip on">12월 5일(토) · 오늘</span><span class="mk-chip">›</span></span><span class="mk-row"><span class="mk-chip c">이번 달 4일</span><span class="mk-chip">계정 ▾</span></span></div>
+        <div class="mk-card"><div class="mk-s">날짜 칩을 누르면 팝오버</div><div class="mk-row" style="margin-top:6px"><span class="mk-chip">월 30</span><span class="mk-chip">화 1</span><span class="mk-chip">수 2</span><span class="mk-chip">목 3</span><span class="mk-chip">금 4</span><span class="mk-chip on">토 5</span></div><div class="mk-s" style="margin-top:6px">미래 날짜는 숨김. 내가 할 일을 완료한 날에는 점을 표시</div></div>
+        <div class="mk-card"><div class="mk-s">계정 메뉴: 메일 구독 중 · 해지 / 로그아웃 (기존 루프 푸터에서 이동)</div></div>
+        <div class="mk-s" style="margin-top:8px">과거 날짜: 칩이 “12월 1일(월)”로 바뀌고 “오늘로” 버튼이 나타남. 제목 “12월 1일(월)의 배움”</div>
+      </div></div>
+    </div>
+    <div class="delta"><div><code>AppBar.jsx</code> 신설, <code>DailyWeekStrip</code>은 팝오버 안으로 이동</div><div>완료한 날 표시는 기존 timeline 데이터 재사용(신규 API 없음)</div><div><code>rl-loop-close</code> 푸터 삭제, 구독 로직은 계정 메뉴로 이동</div><div>과거 SEO 제목은 “12월 1일의 배움 — ReLearn”으로 3개 언어 적용</div></div>
+  </article>
+
+  <article class="area" id="ab-pick">
+    <h3>3. 첫 화면: 오늘의 픽 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new" target="_blank" rel="noopener">목업에서 보기 ↗</a></h3>
+    <p class="why">지금은 “무엇을 할지” 고르려면 네 채널을 직접 돌아봐야 합니다. 개편안은 각 채널에서 하나씩 뽑아 첫 화면에 놓아, 루프의 입구를 한 번의 클릭으로 만듭니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span><span>첫 카드까지 약 790px</span></div><div class="mock asis">
+        <div class="mk-tabs"><span class="mk-tab on">테크 트랙</span><span class="mk-tab">IT 시그널</span><span class="mk-tab">AI 프롬프트</span><span class="mk-tab">일본어</span></div>
+        <div class="mk-t" style="font-size:16px">Tech Track Signal</div>
+        <div class="mk-row" style="margin-top:6px"><span class="mk-chip on" style="flex:1;text-align:center">주니어-미드</span><span class="mk-chip" style="flex:1;text-align:center">시니어-리더</span></div>
+        <div class="mk-row" style="margin-top:6px"><span class="mk-chip on">전체</span><span class="mk-chip">AI/LLM</span><span class="mk-chip">System Design</span><span class="mk-chip">DevOps</span><span class="mk-chip">Tech Lead</span></div>
+        <div class="mk-s" style="margin-top:10px">↓ 이 아래부터 첫 카드. 다른 채널의 오늘 콘텐츠는 탭을 눌러야 보임</div>
+      </div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span><span>130px 아래에서 시작</span></div><div class="mock tobe">
+        <div class="mk-s" style="margin-bottom:6px">오늘의 픽 · 하나를 골라 Today's Run에</div>
+        <div class="mk-grid4">
+          <div class="mk-pick"><span class="mk-chip c" style="align-self:flex-start">테크 트랙 · AI/LLM</span><div class="mk-t">에이전트 토큰 오용 탐지: 무한 루프와 폭발적 소비 차단하기</div><span class="mk-btn">Add all 3</span></div>
+          <div class="mk-pick"><span class="mk-chip g" style="align-self:flex-start">시그널 · DM Pick</span><div class="mk-t">UX Research Cheat Sheet</div><div class="mk-s">제품 개발 단계별 UX 리서치 방법 치트시트</div><span class="mk-btn">Add to Run</span></div>
+          <div class="mk-pick"><span class="mk-chip c" style="align-self:flex-start">AI 프롬프트</span><div class="mk-t">Principal Engineer 관점 코드 리뷰</div><div class="mk-s">복사해서 바로 실행</div><span class="mk-btn done">✓ Added</span></div>
+          <div class="mk-pick"><span class="mk-chip c" style="align-self:flex-start">일본어</span><div class="mk-t">前例にとらわれない革新的なアプローチ</div><div class="mk-s">전례에 얽매이지 않는 혁신적 접근</div><span class="mk-btn">Add to Run</span></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="delta"><div><code>TodayPicks.jsx</code> 신설. 데이터는 기존 <code>/api/daily/:date</code>와 트랙 피드를 그대로 사용</div><div>트랙 픽은 관심 도메인 점수 1위, 관심 도메인이 없으면 첫 카드</div><div>추가되는 할 일 제목: “읽기: UX Research Cheat Sheet” 형식, 100자에서 자름</div><div>신규 이벤트 <code>relearn_pick_add{channel}</code>. 모바일에서는 가로 스냅 스크롤 1.2장 보기</div></div>
+  </article>
+
+  <article class="area" id="ab-track">
+    <h3>4. 트랙 카드 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today" target="_blank" rel="noopener">목업에서 보기 ↗</a></h3>
+    <p class="why">카드 하나가 작은 아티클 분량입니다. 4장이면 1,600px이 되어 “고르는” 화면이 아니라 “읽어야 하는” 화면이 됩니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span><span>카드당 약 400px</span></div><div class="mock asis">
+        <div class="mk-card" style="margin-top:0">
+          <div class="mk-row"><span class="mk-chip c">AI/LLM</span><span class="mk-s">#ai-agents #token-misuse #llm #anomaly-detection</span></div>
+          <div class="mk-t">에이전트 토큰 오용 탐지: 무한 루프와 폭발적 소비 차단하기</div>
+          <div class="mk-s">AI 에이전트의 토큰 낭비와 악용 패턴을 탐지하기 위해 통계적 분석과 LLM 기반 분석을 결합한 2단계 파이프라인 구조를 학습합니다.</div>
+          <div class="mk-block">학습 · AI 에이전트가 오작동하여 토큰을 무분별하게 소모하는 현상을 막기 위해 토큰 오용 탐지 기법이 필요합니다…<ul><li>토큰 급증, 재귀적 메타 요약, 무한 루프 등 3가지 남용 패턴</li><li>실행 의도를 파악하는 2단계 분석 파이프라인</li><li>정밀도와 재현율을 함께 만족하는 이상 탐지 설계</li></ul></div>
+          <div class="mk-t" style="font-size:13px;margin-top:8px">◎ LLM 에이전트 호출 로그 분석 및 모니터링 로직 구현하기</div>
+          <div class="mk-s">1. 토큰 수 로깅 설정 2. 재귀·무한 루프 감지 조건문 3. 임계치 초과 시 중단</div>
+          <div class="mk-s" style="color:var(--cyan);margin-top:4px">Google Developers Blog 읽기</div>
+          <span class="mk-btn">+ 일기장 궤도에 추가</span>
+        </div>
+      </div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span><span>카드당 약 180px</span></div><div class="mock tobe">
+        <div class="mk-row"><span class="mk-chip on">주니어-미드</span><span class="mk-chip">시니어-리더</span><span class="mk-s">· 선택 기억</span></div>
+        <div class="mk-card">
+          <div class="mk-row"><span class="mk-chip c">AI/LLM</span><span class="mk-s">#ai-agents #token-misuse</span><span class="mk-chip c" style="margin-left:auto">내 관심</span></div>
+          <div class="mk-t">에이전트 토큰 오용 탐지: 무한 루프와 폭발적 소비 차단하기</div>
+          <div class="mk-s">통계적 분석과 LLM 분석을 결합한 2단계 탐지 파이프라인</div>
+          <div class="mk-fold">▸ 학습 포인트 3개 · ▸ 할 일 3개 미리 보기 · Google Developers Blog ↗</div>
+          <span class="mk-btn">Add all 3</span>
+        </div>
+        <div class="mk-card"><div class="mk-row"><span class="mk-chip c">SYSTEM DESIGN</span></div><div class="mk-t">대규모 분산 시스템을 위한 확장성 아키텍처 기초 설계하기</div><div class="mk-fold">▸ 학습 포인트 3개 · ▸ 할 일 3개 미리 보기</div><span class="mk-btn done">✓ Added</span></div>
+      </div></div>
+    </div>
+    <div class="delta"><div><code>TrackSignalFeed</code>의 <code>compact</code> 경로를 기본으로 사용(이미 있는 접기 구현 재활용)</div><div>태그는 5개에서 2개로. 요약은 2줄로 자름</div><div>버튼 라벨에 <code>action_challenge.tasks.length</code> 표시</div><div>트랙 선택은 <code>localStorage('rl.track')</code>에 기억. 토글은 세그먼트 컨트롤 크기로 축소</div></div>
+  </article>
+
+  <article class="area" id="ab-signal">
+    <h3>5. 시그널 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today" target="_blank" rel="noopener">목업 · 시그널 탭 ↗</a></h3>
+    <p class="why">카드에는 제목과 내부 점수만 있어서 왜 읽어야 하는지 알 수 없습니다. AI가 써 둔 한국어 요약과 에디터 코멘트는 필드명 불일치 때문에 한 번도 화면에 나간 적이 없습니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span><span>23개 균등 그리드</span></div><div class="mock asis">
+        <div class="mk-row" style="justify-content:space-between"><span class="mk-t" style="font-size:15px">IT Tech Signal</span><span class="mk-btn" style="margin:0">일기장 궤도에 추가</span></div>
+        <div class="mk-grid4" style="margin-top:6px">
+          <div class="mk-card"><div class="mk-row"><span class="mk-chip g">DM PICK</span><span class="mk-chip">PRODUCT</span></div><div class="mk-s">★ 40.5 ★ | Nielsen Norman Group</div><div class="mk-t">UX Research Cheat Sheet</div><div class="mk-s" style="color:var(--cyan)">원문 읽기 →</div></div>
+          <div class="mk-card"><div class="mk-row"><span class="mk-chip g">DM PICK</span><span class="mk-chip">PRODUCT</span></div><div class="mk-s">★ 40.5 ★ | Nielsen Norman Group</div><div class="mk-t">Design Systems 101</div><div class="mk-s" style="color:var(--cyan)">원문 읽기 →</div></div>
+          <div class="mk-card"><div class="mk-row"><span class="mk-chip">GLOBAL</span></div><div class="mk-s">★ 27.0 ★ | WIRED</div><div class="mk-t">Uncrustables Is the Nvidia of Snacks</div></div>
+          <div class="mk-card"><div class="mk-row"><span class="mk-chip">GLOBAL</span></div><div class="mk-s">★ 19.5 ★ | TIME</div><div class="mk-t">What Is the New Federal School Choice Tax Credit…</div></div>
+        </div>
+        <div class="mk-s" style="margin-top:8px">… 이렇게 19개 더. 요약·코멘트 노출 0건</div>
+      </div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span><span>대표 3 + 한 줄 행 7</span></div><div class="mock tobe">
+        <div class="mk-row"><span class="mk-chip on">전체</span><span class="mk-chip">Product</span><span class="mk-chip">Attitude</span><span class="mk-chip">Priority</span><span class="mk-chip">AI</span></div>
+        <div class="mk-card"><div class="mk-row"><span class="mk-chip g">DM Pick</span><span class="mk-s">Product · Nielsen Norman Group</span></div><div class="mk-t">UX Research Cheat Sheet</div><div class="mk-s">제품 개발 단계별 UX 리서치 방법 치트시트</div><div class="mk-ec">제품 개발 단계마다 적절한 리서치 방법을 고르는 것이 진정한 우선순위입니다. 감이 아닌 데이터로 확신을 만드세요.</div><span class="mk-btn">Add to Run</span></div>
+        <div class="mk-card"><div class="mk-row"><span class="mk-chip g">DM Pick</span><span class="mk-s">Priority · Stratechery</span></div><div class="mk-t">2026.49: Agent Questions</div><div class="mk-ec">에이전트가 주도할 커머스 판도를 미리 읽어야 합니다. 다가올 변화 속에서 우리 제품의 진짜 차별점을 정의하세요.</div></div>
+        <div class="mk-list" style="margin-top:10px">
+          <div class="mk-li"><span class="mk-chip">AI</span><span><b style="color:var(--hi)">소프트웨어의 미래는 오픈소스다</b> · 구현 비용 급락 속 소프트웨어의 희소 가치 <span class="mk-s">GeekNews</span></span></div>
+          <div class="mk-li"><span class="mk-chip">Attitude</span><span><b style="color:var(--hi)">Why broken hierarchies are so hard to fix</b> · 깨진 위계 구조의 원인과 해결책 <span class="mk-s">McKinsey</span></span></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="delta"><div><code>SignalArticleCard</code>: <code>insight</code> → <code>editorComment</code>, 본문 요약 → <code>summaryKr</code>, <code>og_image</code> → <code>ogImage</code></div><div><code>SignalSection</code>에 <code>featured=3</code>, <code>limit=10</code>, 나머지는 <code>SignalRow</code> 신설</div><div>★ 점수와 Tier 별표는 앱에서 숨김(관리자 화면에만 유지)</div><div>시그널 할 일 제목은 고른 기사로: “읽기: {제목}”. 헤더의 고정 문구 버튼은 삭제</div></div>
+  </article>
+
+  <article class="area" id="ab-prompt">
+    <h3>6. 프롬프트와 일본어 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today" target="_blank" rel="noopener">목업 · 프롬프트/일본어 탭 ↗</a></h3>
+    <p class="why">프롬프트 스니펫이 단어 중간에서 줄바꿈되어 복사하기 전에 읽기부터 어렵습니다. 두 채널 모두 할 일 제목이 실제 콘텐츠와 연결되지 않습니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span></div><div class="mock asis">
+        <div class="mk-mono bad">Act as a Principal Software Engineer and Security Expert. Revie<mark>w</mark> the following code snippet for readability, performance bottl<mark>enecks</mark>, security vulnerabilities…</div>
+        <div class="mk-card"><div class="mk-s">할 일로 추가되는 제목 (고정)</div><div class="mk-t">오늘의 AI 프롬프트 직접 실행해보기</div><div class="mk-t">오늘의 비즈니스 일본어 문장 소리 내어 3번 읽기</div></div>
+      </div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span></div><div class="mock tobe">
+        <div class="mk-mono">Act as a Principal Software Engineer and Security Expert. Review the following code snippet for readability, performance bottlenecks, security vulnerabilities…</div>
+        <div class="mk-row"><span class="mk-btn">복사하기</span><span class="mk-btn ghost">Add to Run</span></div>
+        <div class="mk-card"><div class="mk-s">할 일로 추가되는 제목 (콘텐츠 연결)</div><div class="mk-t">실행: Principal Engineer 코드 리뷰 프롬프트</div><div class="mk-t">따라 읽기 ×3: 前例にとらわれない革新的なアプローチ</div></div>
+      </div></div>
+    </div>
+    <div class="delta"><div><code>DailyDigest.css:328</code> <code>word-break: break-all</code> → <code>overflow-wrap: anywhere</code></div><div><code>relearn.channelOrbits.*</code>를 템플릿 키로: <code>{title}</code> 치환</div><div>관측한 콘텐츠 품질 이슈(범위 밖, 백로그로 기록): 일본어 번역문의 “아프로치” 음차, 프롬프트 테마 “경영 및 전략”과 실제 내용(코드 리뷰) 불일치</div></div>
+  </article>
+
+  <article class="area" id="ab-loop">
+    <h3>7. 일기장 → Today's Run (D3) <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new" target="_blank" rel="noopener">목업에서 보기 ↗</a></h3>
+    <p class="why">회고는 루프를 닫는 행동인데, 지금은 탭을 바꿔야 보입니다. 할 일을 완료해도 아무 일도 일어나지 않으니 루프가 거기서 끊깁니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span><span>로그인 상태</span></div><div class="mock asis">
+        <div class="mk-bar"><span>오늘의 일기장</span><span class="mk-s">실행 1/3 · 복기 —</span></div>
+        <div class="mk-tabs"><span class="mk-tab on">실행</span><span class="mk-tab">복기</span><span class="mk-tab">리포트</span></div>
+        <div class="mk-s">1/3 완료 · 33%</div>
+        <div class="mk-list"><div class="mk-li done"><i class="mk-ck on"></i><span>LLM 에이전트 호출 시 토큰 수 로깅 설정하기</span></div><div class="mk-li"><i class="mk-ck"></i><span>재귀 호출·무한 루프 감지 조건문 작성하기</span></div><div class="mk-li"><i class="mk-ck"></i><span>오늘의 AI 프롬프트 직접 실행해보기</span></div></div>
+        <div class="mk-s" style="margin-top:8px">[추가 입력] [검색] · AI 추천 3개가 아래로 이어짐</div>
+        <div class="mk-s" style="margin-top:8px;color:#fca5a5">회고 입력은 ‘복기’ 탭 안에. 리포트 탭은 신규 사용자에게 내보내기 버튼만 남음</div>
+      </div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span><span>로그인 상태, 첫 완료 직후</span></div><div class="mock tobe">
+        <div class="mk-bar"><span>Today's Run</span><span class="mk-s">12월 5일(토)</span></div>
+        <div class="mk-step"><div class="h"><span>① Run</span><span>1/3</span></div>
+          <div class="mk-list"><div class="mk-li done"><i class="mk-ck on"></i><span>LLM 에이전트 호출 시 토큰 수 로깅 설정하기</span></div><div class="mk-li"><i class="mk-ck"></i><span>재귀 호출·무한 루프 감지 조건문 작성하기</span></div><div class="mk-li"><i class="mk-ck"></i><span>실행: Principal Engineer 코드 리뷰 프롬프트</span></div></div>
+          <div class="mk-s" style="margin-top:6px">+ 직접 추가 · 추천 2개 보기</div></div>
+        <div class="mk-step"><div class="h"><span>② ReLearn · 한 줄 회고</span><span>자동 저장</span></div><div class="mk-ta">방금 토큰 로깅을 붙였네요. 무엇을 알게 됐나요?</div></div>
+        <div class="mk-step"><div class="h"><span>③ Run Log</span><span>이번 달 4일</span></div><div class="mk-dots"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="mk-s" style="margin-top:4px">최근 7일 중 6일 · 회고 9개 · .md 내보내기</div></div>
+      </div></div>
+    </div>
+    <h3 style="font-size:16px;margin-top:22px">상태별 As-Is → To-Be</h3>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>상태</th><th>As-Is</th><th>To-Be</th></tr></thead>
+      <tbody>
+        <tr><td data-l="상태"><b>비로그인</b></td><td data-l="As-Is">요약 “실행 0/0 · 복기 —” + “일기장은 로그인 후 나만의 기록으로 관리됩니다.” + 금색 버튼</td><td data-l="To-Be">세 단계에 예시 내용을 흐리게 채우고 그 위에 “로그인하면 Run과 ReLearn이 내 기록으로 쌓입니다” + 버튼 하나. 요약 수치는 숨김</td></tr>
+        <tr><td data-l="상태"><b>로그인 · 첫 방문</b></td><td data-l="As-Is">“아직 이번 주 궤도가 없어요 — 위 배움에서 ‘궤도로’ 한 번이면 시작됩니다.” 리포트 탭은 비어 있음</td><td data-l="To-Be">① “Today's Run이 비어 있어요. 왼쪽 카드에서 하나 더해 보세요” ② 회고는 잠금 안내(“할 일을 하나 끝내면 열립니다”) ③ “첫 기록이 여기 쌓입니다”</td></tr>
+        <tr><td data-l="상태"><b>로그인 · 첫 완료</b></td><td data-l="As-Is">체크 표시와 진행률만 바뀜</td><td data-l="To-Be">② 회고 입력이 강조되고 안내 문구가 완료한 할 일을 인용. 이벤트 <code>relearn_reflect_nudge</code></td></tr>
+        <tr><td data-l="상태"><b>지난 날짜</b></td><td data-l="As-Is">“2026-12-01의 일기장” 탭 2개, 비로그인에게도 “기록 없음”</td><td data-l="To-Be">“12월 1일(월)의 루프” 읽기 전용 ①② 표시. 비로그인에게는 패널을 숨기고 콘텐츠만 보여줌</td></tr>
+        <tr><td data-l="상태"><b>전환 이전(주 단위) 날짜</b></td><td data-l="As-Is">주 단위 안내 문구 + 탭</td><td data-l="To-Be">같은 안내 문구를 패널 상단 한 줄로. 내용은 ①②로 동일하게 표시</td></tr>
+      </tbody>
+    </table></div>
+    <div class="delta"><div><code>DiaryDock.jsx</code> → <code>TodayLoop.jsx</code> 재작성. <code>OrbitSection</code>·<code>ReflectionSection</code>은 재사용하고 탭만 제거</div><div><code>LoopReport</code> 4칸 통계 → 한 줄 요약 + 7일 점 표시(<code>practice.last7Days</code> 재사용)</div><div>AI 추천은 기본 2개만 보이고 나머지는 펼쳐서 봄</div><div>폐지 이벤트 <code>relearn_dock_tab</code>, 신설 <code>relearn_reflect_nudge</code></div></div>
+  </article>
+
+  <article class="area" id="ab-mobile">
+    <h3>8. 모바일 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#mobile" target="_blank" rel="noopener">목업에서 보기 ↗</a></h3>
+    <p class="why">모바일에서는 루프가 하단 바 한 줄로 줄어 있고, 채널 탭 하나가 화면 밖에 있습니다.</p>
+    <div class="ab">
+      <div class="side"><div class="lab"><span class="tag t-r">As-Is</span><span>390px</span></div><div class="mock asis"><div class="mk-phone">
+        <div class="mk-tabs" style="overflow:hidden"><span class="mk-tab on">테크 트랙</span><span class="mk-tab">IT 시그널</span><span class="mk-tab">AI 프롬프…</span></div>
+        <div class="mk-card"><div class="mk-t">Tech Track Signal</div><div class="mk-s">주니어/시니어 · 도메인 칩 5개(2줄)</div></div>
+        <div class="mk-s" style="margin:8px 0">… 문서 길이 5,914px</div>
+        <div class="mk-bar"><span>오늘의 일기장</span><span class="mk-s">실행 0/0 · 복기 — ▴</span></div>
+        <div class="mk-s" style="margin-top:4px">시트를 펼치면 화면의 62%</div>
+      </div></div></div>
+      <div class="side"><div class="lab"><span class="tag t-o">To-Be</span><span>390px</span></div><div class="mock tobe"><div class="mk-phone">
+        <div class="mk-bar"><span>‹ 12월 5일 ›</span><span class="mk-chip c">12일</span></div>
+        <div class="mk-row" style="margin-top:6px;flex-wrap:nowrap;overflow:hidden"><div class="mk-pick" style="min-width:78%"><div class="mk-t">에이전트 토큰 오용 탐지</div><span class="mk-btn">Add all 3</span></div><div class="mk-pick" style="min-width:30%"><div class="mk-t">UX Research…</div></div></div>
+        <div class="mk-row" style="margin-top:8px;display:grid;grid-template-columns:repeat(4,1fr)"><span class="mk-chip on" style="text-align:center">트랙</span><span class="mk-chip" style="text-align:center">시그널</span><span class="mk-chip" style="text-align:center">프롬프트</span><span class="mk-chip" style="text-align:center">일본어</span></div>
+        <div class="mk-s" style="margin:8px 0">… 접힌 카드</div>
+        <div class="mk-bar"><span>◔ 1/3 · 회고 남기기</span><span class="mk-btn" style="margin:0">+ 할 일</span></div>
+        <div class="mk-s" style="margin-top:4px">펼치면 전체 높이 시트, 끌어서 닫기</div>
+      </div></div></div>
+    </div>
+    <div class="delta"><div>채널 탭은 <code>grid-template-columns: repeat(4,1fr)</code>로, 짧은 라벨 키를 추가</div><div>하단 바: 진행률 링, 다음 행동 문구(회고 남기기 / 할 일 고르기), + 버튼</div><div>시트: <code>100dvh</code>에서 safe-area 제외, 드래그 핸들, 포커스 가둠</div><div>목표: 문서 길이 −40%, 390px에서 가로 스크롤 0</div></div>
+  </article>
+
+  <article class="area" id="ab-feedback">
+    <h3>9. 문구와 피드백 <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-guest" target="_blank" rel="noopener">비로그인 목업 ↗</a></h3>
+    <p class="why">현재 구조와 맞지 않는 문구, 브라우저 기본 대화상자, 비유가 겹친 버튼 이름이 신뢰감을 떨어뜨립니다.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>위치</th><th>As-Is</th><th>To-Be</th></tr></thead>
+      <tbody>
+        <tr><td data-l="위치">추가 버튼</td><td data-l="As-Is">일기장 궤도에 추가 / 일기장 궤도에 추가됨</td><td data-l="To-Be">Add to Run / ✓ Added (트랙은 “Add all 3”)</td></tr>
+        <tr><td data-l="위치">비로그인으로 추가 클릭</td><td data-l="As-Is"><code>alert</code>(“일기장 궤도에 추가하려면 로그인이 필요합니다.”)</td><td data-l="To-Be">버튼 아래 인라인 말풍선: “로그인하면 Today's Run에 더해져요” + [Google로 계속]</td></tr>
+        <tr><td data-l="위치">메일 구독 해지</td><td data-l="As-Is"><code>confirm</code>(“데일리 메일 구독을 해지할까요?”)</td><td data-l="To-Be">계정 메뉴 안 확인 바: “해지하면 내일부터 메일이 오지 않아요” [해지] [취소]</td></tr>
+        <tr><td data-l="위치">할 일 빈 상태</td><td data-l="As-Is">아직 이번 주 궤도가 없어요 — 위 배움에서 “궤도로” 한 번이면 시작됩니다.</td><td data-l="To-Be">Today's Run이 비어 있어요. 왼쪽 픽에서 하나 더해 보세요. (모바일: “위 픽에서”)</td></tr>
+        <tr><td data-l="위치">회고 안내</td><td data-l="As-Is">오늘의 실행을 한 줄로 — 이 기록이 내일의 배움과 추천을 바꿉니다.</td><td data-l="To-Be">완료 전: “할 일을 하나 끝내면 회고가 열려요” / 완료 후: “방금 {할 일}을 끝냈네요. 무엇을 알게 됐나요?”</td></tr>
+        <tr><td data-l="위치">과거 날짜 제목</td><td data-l="As-Is">2026-12-01 Daily Digest / 그날의 교재와 일기장 — 배움은 본문에서, 실행·복기는 일기장에서</td><td data-l="To-Be">12월 1일(월)의 배움 / 서브카피 없음 (날짜 칩이 맥락을 담당)</td></tr>
+        <tr><td data-l="위치">트랙 피드 없음</td><td data-l="As-Is">아직 생성된 트랙 피드가 없습니다.</td><td data-l="To-Be">이 날은 트랙 콘텐츠가 발행되지 않았어요. 다른 채널을 확인해 보세요.</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+
+  <article class="area" id="ab-curation">
+    <h3>10. 큐레이션 규칙 (D4) <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today" target="_blank" rel="noopener">목업 · 시그널 탭 ↗</a></h3>
+    <p class="why">숫자로 비교한 선정 규칙입니다. 원인 분석과 검증 절차는 아래 큐레이션 절에 있습니다.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>규칙</th><th>As-Is</th><th>To-Be</th><th>파일</th></tr></thead>
+      <tbody>
+        <tr><td data-l="규칙">채점 항목</td><td data-l="As-Is">S·I·G·N·A·L 6항목, 합계 6~30</td><td data-l="To-Be">+ R(독자 적합) 관문. 합계는 기존 6항목 그대로 유지</td><td data-l="파일"><code>scoring-prompt.txt</code>, <code>gemini.mjs</code></td></tr>
+        <tr><td data-l="규칙">탈락 조건</td><td data-l="As-Is">가중 점수 14 미만 (최소 보장분과 DM은 예외)</td><td data-l="To-Be">R ≤ 2면 무조건 탈락 + 가중 점수 14 미만</td><td data-l="파일"><code>ScoringService.mjs</code></td></tr>
+        <tr><td data-l="규칙">카테고리 최소 보장</td><td data-l="As-Is">2개, 점수와 무관</td><td data-l="To-Be">1개, R ≥ 3인 기사에 한해</td><td data-l="파일">상동</td></tr>
+        <tr><td data-l="규칙">카테고리 상한</td><td data-l="As-Is">8</td><td data-l="To-Be">3</td><td data-l="파일">상동</td></tr>
+        <tr><td data-l="규칙">하루 총량</td><td data-l="As-Is">상한 없음 (12/5: 23개)</td><td data-l="To-Be">상한 10 (DM 포함), 하한 5</td><td data-l="파일">상동</td></tr>
+        <tr><td data-l="규칙">WIRED · TIME 등급</td><td data-l="As-Is">T1 (가중 1.5배)</td><td data-l="To-Be">T2 (1.0배). dry-run 후 확정</td><td data-l="파일"><code>sources.json</code></td></tr>
+        <tr><td data-l="규칙">프롬프트 전제</td><td data-l="As-Is">“Daily Digest … 주간 뉴스레터”</td><td data-l="To-Be">“ReLearn 일간 배움 화면, 독자 = IT·제품·조직 리더”</td><td data-l="파일"><code>scoring-prompt.txt</code></td></tr>
+        <tr><td data-l="규칙">DM 픽</td><td data-l="As-Is">5개, 카테고리 2개 이상</td><td data-l="To-Be">변경 없음 (R 관문 통과분 중에서 선정)</td><td data-l="파일"><code>scoring.mjs</code></td></tr>
+        <tr><td data-l="규칙">켜고 끄기</td><td data-l="As-Is">—</td><td data-l="To-Be"><code>CURATION_V2</code> 환경변수, 기본값 off에서 검증 후 on</td><td data-l="파일">잡 스펙</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+</div></section>
+
+<section id="s-ia"><div class="wrap">
+  <h2>구조: 소개는 랜딩이, 매일의 사용은 앱이 맡습니다</h2>
+  <p class="sub">웨이마크의 <code>/waymark</code> → <code>/waymark/app</code> 패턴을 따릅니다. 다만 ReLearn의 배움 콘텐츠는 공개이므로 앱도 로그인 없이 열람할 수 있고, 로그인하면 루프 기능이 열립니다.</p>
+  <div class="flow">
+    <div class="node"><div class="u">/relearn</div><h4>소개 랜딩</h4><ul><li>히어로 원형 보존 (h1·태그라인·CTA·CSS·로케일 키)</li><li>서비스 설명, 루프 원리, 오늘의 미리보기, 메일 구독</li><li>정본 주소(canonical) 유지, 사이트맵 우선순위 0.9 유지</li></ul></div>
+    <div class="node"><div class="u">/relearn/today</div><h4>오늘의 세션 앱</h4><ul><li>날짜가 없는 오늘 뷰 (현재 <code>/relearn</code>의 역할을 이어받음)</li><li>검색 노출 제외(noindex): 매일 바뀌는 중복 페이지라서</li><li>로그인 사용자는 GNB의 ReLearn이 여기로 바로 연결됨</li></ul></div>
+    <div class="node"><div class="u">/relearn/daily/:date</div><h4>지난 날짜 (주소 불변)</h4><ul><li>오늘 앱과 같은 화면, Run 패널만 읽기 전용</li><li>정본 주소는 자기 자신 그대로, 301 리다이렉트 체인 유지</li><li>오늘 날짜로 접근하면 <code>/relearn/today</code>로 이동</li></ul></div>
+  </div>
+  <h3>바꿔야 할 주소 접점 9곳 (전수 조사 완료)</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>위치</th><th>현재</th><th>변경</th></tr></thead>
+    <tbody>
+      <tr><td data-l="위치"><code>src/App.jsx</code></td><td data-l="현재"><code>relearn</code> → DailyView</td><td data-l="변경"><code>relearn</code> → ReLearnLanding, <code>relearn/today</code> → DailyView 추가</td></tr>
+      <tr><td data-l="위치"><code>DailyView.jsx</code> 리다이렉트</td><td data-l="현재">오늘 날짜면 <code>/relearn</code>으로</td><td data-l="변경"><code>/relearn/today</code>로</td></tr>
+      <tr><td data-l="위치"><code>Header.jsx</code> GNB·모바일 벤토</td><td data-l="현재"><code>/relearn</code></td><td data-l="변경">비로그인은 랜딩, 로그인은 today. 두 주소 모두 활성 표시</td></tr>
+      <tr><td data-l="위치"><code>email-template.mjs</code> 275·359</td><td data-l="현재"><code>/relearn</code></td><td data-l="변경"><code>/relearn/today</code> (메일 독자는 이미 구독자)</td></tr>
+      <tr><td data-l="위치"><code>scoring.mjs</code> 120·186</td><td data-l="현재">DM 마크다운 링크</td><td data-l="변경">“더 보기”는 today, “구독 관리”는 today의 계정 메뉴</td></tr>
+      <tr><td data-l="위치"><code>server.mjs</code> 520 사이트맵</td><td data-l="현재"><code>/relearn</code> daily 0.9</td><td data-l="변경">유지. today는 사이트맵 제외</td></tr>
+      <tr><td data-l="위치"><code>server.mjs</code> 583·584 301</td><td data-l="현재"><code>/daily</code>, <code>/pacenote</code> → <code>/relearn</code></td><td data-l="변경">유지 (랜딩이 신규 유입을 받음)</td></tr>
+      <tr><td data-l="위치"><code>server.mjs</code> 385, SSR 메타 675~</td><td data-l="현재">404 복귀 링크·메타 주입</td><td data-l="변경">today 메타 추가(noindex), 복귀 링크 유지</td></tr>
+      <tr><td data-l="위치"><code>seoMeta.mjs</code>, <code>prerender-fallback.mjs</code></td><td data-l="현재"><code>/relearn</code> 1건</td><td data-l="변경">랜딩 메타 개정, today 항목 추가</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="s-landing"><div class="wrap">
+  <h2>랜딩: 히어로는 그대로 두고, 그 아래에서 서비스를 설명합니다</h2>
+  <p class="sub">웨이마크 랜딩의 섹션 문법(선언 → 원리 → 실제 시연 → 닫는 CTA)을 따르되, 소재는 ReLearn의 실제 데이터를 씁니다.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>순서</th><th>섹션</th><th>내용</th><th>데이터</th></tr></thead>
+    <tbody>
+      <tr><td data-l="순서">1</td><td data-l="섹션"><b>히어로</b> <span class="tag t-i">보존</span></td><td data-l="내용">현행 그대로. 바뀌는 것은 CTA를 누른 뒤의 동작뿐(로그인 후 <code>/relearn/today</code>로 이동). 문구·스타일·로케일 키는 변경 없음</td><td data-l="데이터">—</td></tr>
+      <tr><td data-l="순서">2</td><td data-l="섹션"><b>문제 공감</b></td><td data-l="내용">“매일 읽지만 남는 게 없다”는 한 문장 선언과 짧은 본문</td><td data-l="데이터">언어팩</td></tr>
+      <tr><td data-l="순서">3</td><td data-l="섹션"><b>루프 원리</b></td><td data-l="내용">가로 3단계(모바일은 세로): Learn → Run → ReLearn. 회고가 다음 날 추천을 바꾼다는 점을 명시</td><td data-l="데이터">언어팩</td></tr>
+      <tr><td data-l="순서">4</td><td data-l="섹션"><b>오늘의 미리보기</b></td><td data-l="내용">오늘의 픽 4장을 읽기 전용으로 보여줌. 누르면 앱의 해당 채널로 이동. 랜딩이 매일 새로워져 검색 신선도도 유지됨</td><td data-l="데이터">공개 API 재사용</td></tr>
+      <tr><td data-l="순서">5</td><td data-l="섹션"><b>루프 예시</b></td><td data-l="내용">샘플 할 일 2개, 회고 1줄, 이번 달 실천 표시를 실제 컴포넌트로 렌더. 화면 안에 “예시”라고 한 번 표기</td><td data-l="데이터">고정 샘플</td></tr>
+      <tr><td data-l="순서">6</td><td data-l="섹션"><b>매일 아침 메일</b></td><td data-l="내용">푸터에 묻혀 있던 구독을 독립 섹션으로 꺼냄. 비로그인은 로그인 후 구독, 로그인은 즉시 구독</td><td data-l="데이터">기존 구독 API</td></tr>
+      <tr><td data-l="순서">7</td><td data-l="섹션"><b>닫는 CTA</b></td><td data-l="내용">“오늘의 세션 열기” 하나. 로그인 상태와 관계없이 앱으로 이동</td><td data-l="데이터">—</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="s-app"><div class="wrap">
+  <h2>앱 화면: 첫 화면에서 고르고, 실행하고, 적을 수 있게</h2>
+  <p class="sub">원칙은 세 가지입니다. 첫 화면에 루프의 입구와 출구가 모두 보일 것. 요약을 먼저 보여주고 자세한 내용은 펼쳐서 볼 것. 주요 동작은 하나의 색과 하나의 이름을 쓸 것.</p>
+  <div class="cols">
+    <div class="card"><h4>A. 앱 헤더 (높이 56px)</h4><p>ReLearn 워드마크(작게), <code>‹ 12월 5일(토) ›</code> 날짜 칩(누르면 주간·월간 달력 팝오버, 현행 DailyWeekStrip을 이 안으로 이동, 미래 날짜는 숨김), 이번 달 실천 배지, 계정 메뉴(구독·해지·로그아웃을 푸터에서 이리로 옮김).</p></div>
+    <div class="card"><h4>B. 오늘의 픽 띠 (신설)</h4><p>채널별 대표 1개씩 4장. 트랙은 관심 도메인 상위 1개, 시그널은 DM 1순위와 에디터 코멘트, 프롬프트는 주제, 일본어는 문장. 각 카드에 버튼은 “Add to Run” 하나뿐이고, 추가한 카드는 완료 표시로 바뀝니다.</p></div>
+    <div class="card"><h4>C. 더 깊이: 채널 영역</h4><p>탭 의미 구조(<code>tablist</code>/<code>tab</code>/<code>tabpanel</code>)와 방향키 이동. 선택한 채널과 주니어/시니어는 브라우저에 기억합니다. 주니어/시니어는 전폭 버튼 대신 작은 세그먼트 컨트롤로 바꿉니다.</p></div>
+    <div class="card"><h4>D. 트랙 카드</h4><p>기본은 접힌 상태(제목·요약·챌린지 제목)입니다. 학습과 할 일은 펼쳐서 봅니다. 버튼에는 “Add all 3”처럼 실제 담기는 개수를 표시합니다. 예상 높이는 약 55% 줄어듭니다.</p></div>
+    <div class="card"><h4>E. 시그널</h4><p>상위 3개는 대표 카드로 크게 보여주고 에디터 코멘트를 노출합니다. 나머지는 한 줄 행(카테고리·제목·한국어 요약·출처)으로 보여줍니다. 내부 점수는 숨기고 카테고리 필터를 둡니다. 하루 최대 10개.</p></div>
+    <div class="card"><h4>F. 프롬프트·일본어</h4><p>프롬프트는 줄바꿈 결함을 고치고 복사를 주요 동작으로 둡니다. 할 일 제목은 콘텐츠와 연결합니다(“실행: {주제} 프롬프트”). 일본어는 현행 구성을 유지하고 할 일 제목에 해당 문장을 넣습니다.</p></div>
+  </div>
+  <h3>Today's Run 패널 (D3: 일기장 탭 대체)</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>단계</th><th>로그인</th><th>비로그인</th><th>지난 날짜</th></tr></thead>
+    <tbody>
+      <tr><td data-l="단계"><b>① Run</b></td><td data-l="로그인">체크리스트, 직접 입력, AI 추천 2개(더 보기로 펼침), 검색 모달. 완료율 막대</td><td data-l="비로그인">예시 할 일 2개를 흐리게 표시하고 그 위에 로그인 CTA 하나</td><td data-l="지난 날짜">그날 완료한 할 일 (읽기 전용)</td></tr>
+      <tr><td data-l="단계"><b>② ReLearn · 한 줄 회고</b></td><td data-l="로그인">항상 보임. 첫 완료가 생기면 입력창으로 시선을 유도하고 안내 문구가 바뀜(“방금 한 일에서 무엇을 배웠나요?”). 자동 저장</td><td data-l="비로그인">예시 회고 1줄</td><td data-l="지난 날짜">그날의 회고, 또는 “회고 없음”</td></tr>
+      <tr><td data-l="단계"><b>③ Run Log</b></td><td data-l="로그인">이번 달 N일, 최근 7일 점 7개, 회고 누적 수. 첫 사용자에게는 “첫 기록이 여기 쌓입니다”. .md 내보내기는 텍스트 링크로</td><td data-l="비로그인">숨김</td><td data-l="지난 날짜">숨김</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">모바일(&lt;1024px)에서는 하단 바에 진행률 링, “+ 할 일” 버튼, 펼침 버튼을 둡니다. 펼치면 전체 높이 시트가 열리고 끌어서 닫을 수 있습니다. 채널 탭은 4칸을 같은 너비로 나눠 스크롤 없이 모두 보이게 합니다. <code>alert</code>·<code>confirm</code>은 인라인 안내와 확인 바로 바꿉니다.</p>
+</div></section>
+
+<section id="s-copy"><div class="wrap">
+  <h2>이름: 레이블은 영어로 — Learn → Run → ReLearn</h2>
+  <p class="sub">“런”은 결국 영어 Run을 한글로 적은 것이라, 한글로 쓰면 오히려 어색합니다. 게다가 요즘 한국어에서 “런하다”는 <b>도망간다</b>는 뜻의 속어로 더 많이 쓰입니다. 사이트 GNB가 이미 Planner's View · Builder's Log · Waymark처럼 영어 레이블을 쓰고 있으니, ReLearn도 같은 방식을 따릅니다.</p>
+
+  <h3>표기 원칙</h3>
+  <div class="dec">
+    <div class="card"><div class="k">레이블 = 영어</div><h4>버튼 · 패널 · 단계 이름</h4><p>Add to Run, Today's Run, Run · ReLearn · Run Log, Added, Add. 서비스 이름과 같은 언어로 씁니다.</p></div>
+    <div class="card"><div class="k">문장 = 한국어</div><h4>안내 · 토스트 · 입력 예시</h4><p>“Today's Run이 비어 있어요”, “첫 완주! ReLearn 한 줄이 열렸어요”. 영어 명사는 문장 속에서 그대로 쓰고 조사만 붙입니다.</p></div>
+    <div class="card"><div class="k">3개 언어 공통</div><h4>레이블은 번역하지 않음</h4><p>ko·en·ja 화면에서 버튼 이름이 같습니다. 언어팩에서 레이블 키는 한 번만 정의하므로 번역이 어긋날 일이 없습니다. 단계 옆 설명(오늘 달릴 것 · 한 줄 회고)만 언어별로 둡니다.</p></div>
+  </div>
+
+  <h3>영어 레이블 4안 <span class="tag">1440 화면에서 실측 · 픽 카드 폭 178px</span></h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>안</th><th>추가 버튼 · 트랙 · 담은 뒤</th><th>패널 · 단계</th><th>버튼 폭</th><th>장점</th><th>약점</th><th>목업</th></tr></thead>
+    <tbody>
+      <tr><td data-l="안"><b>E1 · Add to Run (추천)</b></td><td data-l="버튼"><b>+ Add to Run</b> · Add all 3 · ✓ Added</td><td data-l="패널 · 단계">Today's Run — Run · ReLearn · Run Log<br>진행 “1/3 done”</td><td data-l="폭">123px (69%)</td><td data-l="장점">Add to cart · Add to playlist처럼 누구나 아는 형식이라 처음 봐도 무엇이 일어날지 압니다. 버튼에 브랜드 명사 Run이 들어갑니다</td><td data-l="약점">4안 중 가장 깁니다. 한 줄에는 여유 있게 들어갑니다</td><td data-l="목업"><a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new" target="_blank" rel="noopener">E1 ↗</a></td></tr>
+      <tr><td data-l="안"><b>E2 · + Run (최소형)</b></td><td data-l="버튼">+ Run · Run ×3 · ✓ In Run</td><td data-l="패널 · 단계">Run — Run · ReLearn · Log</td><td data-l="폭">77px (43%)</td><td data-l="장점">가장 짧고 브랜드가 가장 강합니다</td><td data-l="약점">버튼의 “Run”은 “지금 실행”으로 읽혀서, 누르면 무언가 시작될 거라 기대하게 됩니다. 실제 동작(목록에 더하기)과 어긋납니다</td><td data-l="목업"><a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new-plus" target="_blank" rel="noopener">E2 ↗</a></td></tr>
+      <tr><td data-l="안"><b>E3 · Pick (픽 연동형)</b></td><td data-l="버튼">+ Pick · Pick all 3 · ✓ Picked</td><td data-l="패널 · 단계">Today's Run — Run · ReLearn · Run Log</td><td data-l="폭">79px (44%)</td><td data-l="장점">짧고 자연스러운 동사입니다. “오늘의 픽” 띠와 말이 이어집니다</td><td data-l="약점">“픽 카드의 Pick 버튼”이 같은 말을 두 번 하는 셈입니다. 버튼에 Run이 없어 브랜드 고리가 Learn → Pick → Run → ReLearn으로 한 단계 늘어납니다</td><td data-l="목업"><a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new-pick" target="_blank" rel="noopener">E3 ↗</a></td></tr>
+      <tr><td data-l="안"><b>E4 · Queue (빌더형)</b></td><td data-l="버튼">+ Queue · Queue 3 · ✓ Queued</td><td data-l="패널 · 단계">Run Queue — Queue · ReLearn · Log</td><td data-l="폭">95px (53%)</td><td data-l="장점">개발자 도구 감성이 Builder 정체성과 맞습니다</td><td data-l="약점">개발자가 아닌 사용자에게는 낯설고, Queue는 “나중에 할 것”을 쌓는 느낌이라 “오늘 한다”는 의미가 약해집니다</td><td data-l="목업"><a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new-queue" target="_blank" rel="noopener">E4 ↗</a></td></tr>
+      <tr><td data-l="안">참고 · K 한글 런 (v1.3)</td><td data-l="버튼">런에 담기 · 3개 담기 · 담았어요</td><td data-l="패널 · 단계">오늘의 런 — 런 · 리런 · 런 로그</td><td data-l="폭">104px (58%)</td><td data-l="장점">문장과 언어가 같습니다</td><td data-l="약점">영어를 한글로 적은 말이고, “런”이 도망을 뜻하는 속어와 겹칩니다</td><td data-l="목업"><a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new-run" target="_blank" rel="noopener">K ↗</a></td></tr>
+      <tr><td data-l="안">참고 · C 기준안 (v1.2)</td><td data-l="버튼">오늘 할 일에 추가 · 할 일 3개 추가</td><td data-l="패널 · 단계">오늘의 루프 — 오늘 할 일 · 한 줄 회고 · 오늘의 기록</td><td data-l="폭">147px (83%)</td><td data-l="장점">설명이 필요 없습니다</td><td data-l="약점">길고 흔한 말이라 브랜드가 남지 않습니다</td><td data-l="목업"><a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-new-plain" target="_blank" rel="noopener">C ↗</a></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>E1을 추천합니다.</b> 버튼 이름은 짧을수록 좋지만, 그보다 먼저 누르면 무슨 일이 생기는지 알 수 있어야 합니다. E2는 “실행” 버튼처럼 보이고, E3는 픽 카드에서 같은 말을 반복하며, E4는 일반 사용자에게 낯섭니다. E1은 123px로 E2보다 46px 길지만, 카드 폭의 69%로 한 줄에 들어가고 C 기준안(147px)보다 짧습니다. 무엇보다 사용자가 매일 누르는 버튼이 “Run”이라는 브랜드 명사를 말하게 됩니다. 길이를 가장 우선한다면 차선은 E3입니다. 아래 용어표와 본문 화면 문구는 E1 기준이며, 다른 안을 고르셔도 언어팩 값만 바꾸면 됩니다.</div>
+
+  <h3>용어표 (E1 기준)</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>현행</th><th>개편 레이블 (ko·en·ja 공통)</th><th>한국어 보조 설명 · 문장</th></tr></thead>
+    <tbody>
+      <tr><td data-l="현행">일기장 궤도에 추가 / 추가됨</td><td data-l="레이블"><b>Add to Run / Added</b> · 트랙 카드 “Add all 3”</td><td data-l="한국어">토스트 “Today's Run에 더했어요”</td></tr>
+      <tr><td data-l="현행">(신설) 픽 띠 구역 제목</td><td data-l="레이블"><b>Today's Picks</b> · 지난 날짜는 <b>Picks of the Day</b></td><td data-l="한국어">보조 문구 “하나를 골라 Today's Run에 더하세요”</td></tr>
+      <tr><td data-l="현행">(신설) 채널 전체 구역 제목 “더 깊이”</td><td data-l="레이블"><b>Deep Dive</b></td><td data-l="한국어">보조 문구 “채널별 전체 콘텐츠 · 선택한 채널은 기억됩니다”</td></tr>
+      <tr><td data-l="현행">일기장 · 오늘의 일기장</td><td data-l="레이블"><b>Today's Run</b></td><td data-l="한국어">—</td></tr>
+      <tr><td data-l="현행">궤도 · 오늘 궤도 (실행 탭)</td><td data-l="레이블"><b>① Run</b></td><td data-l="한국어">오늘 달릴 것</td></tr>
+      <tr><td data-l="현행">복기 탭 / 회고 혼용</td><td data-l="레이블"><b>② ReLearn</b></td><td data-l="한국어">한 줄 회고</td></tr>
+      <tr><td data-l="현행">리포트 탭</td><td data-l="레이블"><b>③ Run Log</b></td><td data-l="한국어">—</td></tr>
+      <tr><td data-l="현행">실행 0/0</td><td data-l="레이블"><b>1/3 done</b> (할 일이 없으면 숨김)</td><td data-l="한국어">—</td></tr>
+      <tr><td data-l="현행">직접 입력 추가 버튼</td><td data-l="레이블"><b>Add</b> · 추천 목록 “Suggested”</td><td data-l="한국어">입력 예시 “직접 추가 (예: 사이드 프로젝트 30분)”</td></tr>
+      <tr><td data-l="현행">아직 이번 주 궤도가 없어요…</td><td data-l="레이블">—</td><td data-l="한국어"><b>Today's Run이 비어 있어요. 왼쪽 픽에서 하나 더해 보세요.</b></td></tr>
+      <tr><td data-l="현행">(없음)</td><td data-l="레이블">—</td><td data-l="한국어"><b>첫 완주! ReLearn 한 줄이 열렸어요</b> (첫 체크 시 토스트)</td></tr>
+      <tr><td data-l="현행">{date} Daily Digest</td><td data-l="레이블">—</td><td data-l="한국어"><b>12월 1일(월)의 배움</b></td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">코드·API·데이터의 내부 이름(<code>orbit</code>, <code>currentPace</code>)은 그대로 둡니다. i18n 하드코딩 게이트는 그대로 통과해야 합니다(공통 레이블도 언어팩 키로 둡니다). 히어로 CTA “나의 루프 시작하기”의 “루프”는 히어로 수정 금지 원칙에 따라 이번 범위에서 손대지 않으며, 별도 결정이 필요합니다(승인 항목 A5 메모).</p>
+
+  <h3 id="s-channels">채널 이름도 영어 레이블로 (이번 계획에 포함)</h3>
+  <p class="sub">채널 이름은 탭·배지·할 일 분류에 반복해서 찍히는 레이블입니다. 구역 제목(Today's Picks · Deep Dive)만 영어이고 그 아래 탭이 한국어면 원칙이 한 화면에서 깨집니다. <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today" target="_blank" rel="noopener">목업에서 보기 ↗</a></p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>현행 (ko / ja)</th><th>개편 (ko·en·ja 공통)</th><th>모바일 탭 · 할 일 분류</th><th>1-Pick 제목</th></tr></thead>
+    <tbody>
+      <tr><td data-l="현행">테크 트랙 / テックトラック</td><td data-l="개편"><b>Tech Track</b></td><td data-l="짧은 이름">Track</td><td data-l="1-Pick">—</td></tr>
+      <tr><td data-l="현행">IT 시그널 / ITシグナル</td><td data-l="개편"><b>IT Signal</b></td><td data-l="짧은 이름">Signal</td><td data-l="1-Pick">—</td></tr>
+      <tr><td data-l="현행">AI 프롬프트 / AIプロンプト</td><td data-l="개편"><b>AI Prompt</b></td><td data-l="짧은 이름">Prompt</td><td data-l="1-Pick">AI Prompt 1-Pick</td></tr>
+      <tr><td data-l="현행">비즈니스 일본어 · 일본어 / ビジネス日本語</td><td data-l="개편"><b>Business Japanese</b></td><td data-l="짧은 이름">Japanese</td><td data-l="1-Pick">Business Japanese 1-Pick</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">en 언어팩은 이미 Tech Track · IT Signal · AI Prompt를 쓰고 있고 일본어 채널만 “Japanese”라, 실제로는 <b>ko·ja 값을 en에 맞추고 en의 jp 한 키를 Business Japanese로 바꾸는 작업</b>입니다. 390px에서 짧은 이름 4개 탭이 한 줄에 들어가는 것을 목업에서 확인했습니다.</p>
+
+  <h3>영향 범위 (코드 전수 조사 결과)</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>위치</th><th>건수</th><th>처리</th></tr></thead>
+    <tbody>
+      <tr><td data-l="위치"><code>src/locales/ko.json</code> · <code>ja.json</code> — <code>relearn.channels.*</code>, <code>prompt.aiPromptOnePick</code>, <code>jpChannel.businessJpOnePick</code></td><td data-l="건수">6키 × 2언어</td><td data-l="처리"><b>교체</b> (en과 같은 값)</td></tr>
+      <tr><td data-l="위치"><code>relearn.channelOrbits.*</code> (할 일 자동 문장, “오늘의 AI 프롬프트 직접 실행해보기” 등)</td><td data-l="건수">3키 × 2언어</td><td data-l="처리"><b>문장 안 명사만 교체</b>: “오늘의 AI Prompt 직접 실행해보기”</td></tr>
+      <tr><td data-l="위치"><code>pipeline/src/lib/email-template.mjs</code> 219·250행 메일 소제목</td><td data-l="건수">2</td><td data-l="처리"><b>교체</b>: “AI Prompt 1-Pick”, “Business Japanese 1-Pick” — 웹과 메일의 이름이 같아야 합니다</td></tr>
+      <tr><td data-l="위치"><code>TrackSignalFeed.jsx</code> 151행 “Tech Track Signal”</td><td data-l="건수">1</td><td data-l="처리">4단계 재설계에서 제목 자체가 Deep Dive 탭으로 대체되어 소멸</td></tr>
+      <tr><td data-l="위치"><code>server.mjs</code> 681행 · <code>DailyView.jsx</code> 59행 SEO 설명문</td><td data-l="건수">2</td><td data-l="처리"><b>유지</b> — 문장이고, 한국어 검색어(“AI 프롬프트”, “비즈니스 일본어”)가 검색 유입에 유리합니다</td></tr>
+      <tr><td data-l="위치">어드민 대시보드 탭·표 머리글</td><td data-l="건수">6</td><td data-l="처리"><b>범위 밖</b> — 내부 도구. 필요하면 어드민 백로그로</td></tr>
+      <tr><td data-l="위치">코드 주석, 파이프라인 AI 프롬프트 본문, Builder's Log 글</td><td data-l="건수">10+</td><td data-l="처리"><b>변경 없음</b> — 사용자 화면이 아님</td></tr>
+      <tr><td data-l="위치">URL · Firestore 필드 · 언어팩 키 이름</td><td data-l="건수">0</td><td data-l="처리">영향 없음 — 채널은 <code>track/signal/prompt/jp</code> 내부 키로만 저장·라우팅됩니다</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">함께 정할 만한 남은 한국어 레이블: Deep Dive 안의 수준 토글(주니어-미드 · 시니어-리더)과 필터 “전체”. 원칙대로면 Junior–Mid · Senior–Lead · All입니다. 이번 5단계 언어팩 교체에 같이 넣을 수 있고 추가 공수는 없습니다(승인 항목 A5 메모로 결정).</p>
+  <p class="sub"><b>결정(2026-12-05, 오너 승인 후 PD 위임):</b> 수준 토글과 필터도 영어로 바꿉니다(Junior–Mid · Senior–Lead · All, 5단계). 히어로 CTA “나의 루프 시작하기”는 유지합니다.</p>
+
+  <h3 id="s-colour">색: 메인 컬러 Cyan을 틴트 사다리로 — 원색은 점에만, 면은 중간 톤으로</h3>
+  <p class="sub">ReLearn의 메인 컬러는 <b>Cyan <code>#22D3EE</code></b>입니다(<code>--accent-relearn</code>, index.css에서 선언하는 유일한 자리). 디자인 시스템은 원색과 무채 사이의 중간 톤으로 <b>틴트 4단(4.5 · 6 · 16 · 18%, §9-4)</b>과 밝은 단계 <b>cyan-light <code>#67E8F9</code></b>를 이미 정해 두었습니다. v1은 원색을 너무 많이 썼고, v2는 반대로 그 중간을 통째로 비웠습니다. v3는 시스템이 정한 중간 톤으로 메인 컬러를 넓게, 약하게 칠합니다. <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today" target="_blank" rel="noopener">v3 보기 ↗</a> <a class="mlink" href="https://claude.ai/artifact/UtLQcQsyvmLEZhsvUmHLHc#today-c2" target="_blank" rel="noopener">v2와 비교 ↗</a></p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>단계</th><th>값</th><th>v3에서 쓰는 곳</th></tr></thead>
+    <tbody>
+      <tr><td data-l="단계"><b>원색 100%</b></td><td data-l="값">#22D3EE</td><td data-l="쓰는 곳">점과 선만: 진행 막대, 선택 탭 밑줄, Run Log 완주 점</td></tr>
+      <tr><td data-l="단계"><b>밝은 단계</b></td><td data-l="값">#67E8F9</td><td data-l="쓰는 곳">틴트 위 글자: Added, 선택 칩, 링크, eyebrow, 지금 할 단계 번호</td></tr>
+      <tr><td data-l="단계"><b>18% 활성 배경</b></td><td data-l="값">color-mix 18%</td><td data-l="쓰는 곳">주요 버튼 “Add to Run”, 선택된 칩·세그먼트 (테두리는 45%)</td></tr>
+      <tr><td data-l="단계"><b>16% 비활성 테두리</b></td><td data-l="값">color-mix 16%</td><td data-l="쓰는 곳">Today's Run 패널 테두리, Added 버튼, 카드 hover</td></tr>
+      <tr><td data-l="단계"><b>6% 강조 배경</b></td><td data-l="값">color-mix 6%</td><td data-l="쓰는 곳">지금 할 단계 박스, “내 관심” 배지, 담은 신호 버튼</td></tr>
+      <tr><td data-l="단계"><b>4.5% 존 배경</b></td><td data-l="값">color-mix 4.5%</td><td data-l="쓰는 곳">Today's Run 패널 전체 — 오른쪽 열이 ReLearn의 자리임을 면으로 알림</td></tr>
+    </tbody>
+  </table></div>
+  <h3>색마다 뜻 하나</h3>
+  <div class="dec">
+    <div class="card"><div class="k" style="color:#67E8F9">Cyan = 나의 것</div><h4>내 Run · 선택 · 진행</h4><p>Add to Run, Today's Run 패널, 선택 상태, “내 관심”. ReLearn 지면의 주인공 색입니다.</p></div>
+    <div class="card"><div class="k">Gold = DM이 고른 것</div><h4>DM Pick · 에디터 코멘트 · 로그인</h4><p>§9-10 “추천 강조는 gold”를 따릅니다. 단, <b>다른 것과 구별될 때만</b> 칠합니다. 시그널 탭(10개 중 DM 3개)에서는 금색이 쓰이지만, 오늘의 픽 띠는 4장이 모두 추천이라 한 장만 금색이면 “이것이 더 추천”이라는 거짓 위계가 생깁니다. 그래서 픽 띠의 배지는 4장 모두 무채색입니다.</p></div>
+    <div class="card"><div class="k" style="color:#34D399">Green = 완료</div><h4>체크 · 자동 저장됨</h4><p>§1-4 “상태색을 브랜드 액센트로 대체하지 않는다”. 체크박스 한 곳에만 작게 씁니다.</p></div>
+  </div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>v2에서 어긴 규범</th><th>v3 교정</th></tr></thead>
+    <tbody>
+      <tr><td data-l="v2">주요 버튼을 토큰에 없는 밝은 회색(#E6EAF2)으로 칠함 (§2)</td><td data-l="v3">Builder's Log·Sylphio처럼 지면 액센트에서 파생한 스코프 CTA: cyan 18% 배경 + 45% 테두리</td></tr>
+      <tr><td data-l="v2">DM Pick·에디터 코멘트까지 회색 (§9-10)</td><td data-l="v3">gold 6% 배경 + 16% 테두리, 코멘트는 gold 4.5% 면 + 45% 좌측선</td></tr>
+      <tr><td data-l="v2">완료 체크를 cyan으로 (§1-4)</td><td data-l="v3">success green #34D399</td></tr>
+      <tr><td data-l="v2">틴트 4단을 하나도 쓰지 않음 (§9-4)</td><td data-l="v3">위 사다리 6단계로 배치</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">채널 배지(트랙·프롬프트·일본어)는 무채색으로 두고 아이콘으로 구분합니다. 네 채널에 색을 하나씩 주면 v1처럼 색이 경쟁합니다. 실사이트 CSS에서 ReLearn이 cyan을 참조하는 횟수는 14회로, indigo(36)·gold(33)·lavender(30)보다 적습니다. <b>메인 컬러가 자기 지면에서 가장 덜 쓰이는 상태</b>이므로, 4단계 구현에서 이 배정으로 바로잡습니다. 규칙은 1단계에서 <code>docs/core/design_system.md</code>에 “ReLearn 지면 색 배정”으로 추가합니다.</p>
+  </div></section>
+
+<section id="s-curation"><div class="wrap">
+  <h2>큐레이션: 엉뚱한 기사는 프롬프트 탓이 아니라 선정 규칙 탓입니다</h2>
+  <p class="sub">12월 5일 발행분 23개를 카테고리별로 나누고, 배움 화면에 맞지 않는 기사를 빗금으로 표시했습니다. 판정은 작성자 기준이며, 2단계 검증에서 오너 표본 판정으로 다시 확정합니다.</p>
+  <div class="bars" role="img" aria-label="12월 5일 카테고리별 기사 수: Global 8개 중 6개 부적합, AI 8개, Priority 3개, Attitude 2개, Product 2개">
+    <div class="bar"><span>Global Lens</span><div class="track"><span class="seg-ok" style="width:8.7%"></span><span class="seg-bad" style="width:26.1%"></span></div><span class="n num">8 (부적합 6)</span></div>
+    <div class="bar"><span>AI &amp; Future</span><div class="track"><span class="seg-ok" style="width:34.8%"></span></div><span class="n num">8</span></div>
+    <div class="bar"><span>Priority</span><div class="track"><span class="seg-ok" style="width:13%"></span></div><span class="n num">3</span></div>
+    <div class="bar"><span>Attitude</span><div class="track"><span class="seg-ok" style="width:8.7%"></span></div><span class="n num">2</span></div>
+    <div class="bar"><span>Product</span><div class="track"><span class="seg-ok" style="width:8.7%"></span></div><span class="n num">2</span></div>
+  </div>
+  <p class="cap">부적합 6건: TikTok 외모 콘텐츠 실험, 젠슨 황 증언 논평, Uncrustables 스낵, 크리스마스 AI 장난감 판매, 기후 인허가 법안, 미국 학교 선택 세액공제. 모두 WIRED·TIME 출처이며 가중 점수는 19.5~30으로 품질 컷(14점)을 넉넉히 통과했습니다.</p>
+  <h3>원인 다섯 가지와 교정안</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>#</th><th>원인</th><th>근거</th><th>교정</th></tr></thead>
+    <tbody>
+      <tr><td data-l="#">C1</td><td data-l="원인"><b>필드명 불일치로 AI 산출물이 화면에 안 나감</b></td><td data-l="근거">UI는 <code>insight</code>·<code>og_image</code>, 데이터는 <code>summaryKr</code>·<code>editorComment</code>·<code>ogImage</code></td><td data-l="교정">UI가 정본 필드를 읽게 수정. 대표 카드에는 에디터 코멘트, 한 줄 행에는 한국어 요약. 파이프라인 변경 없음</td></tr>
+      <tr><td data-l="#">C2</td><td data-l="원인"><b>독자 적합도 기준이 없음</b></td><td data-l="근거">SIGNAL 6항목(S·I·G·N·A·L)은 글의 품질은 재지만 “이 독자에게 맞는가”는 재지 않음. 잘 쓴 일반 뉴스가 고득점을 받음</td><td data-l="교정">7번째 항목 <b>R(독자 적합)</b>을 추가. 대상은 IT·제품·조직 리더. <b>R ≤ 2면 점수와 무관하게 탈락</b>하는 관문으로 운용</td></tr>
+      <tr><td data-l="#">C3</td><td data-l="원인"><b>카테고리 최소 보장과 상한이 관문을 우회함</b></td><td data-l="근거"><code>MIN_PER_CATEGORY=2</code>는 점수와 무관하게 통과. <code>MAX_PER_CATEGORY=8</code>이라 Global이 8개까지 채워짐</td><td data-l="교정">최소 보장은 2개에서 1개로 줄이고 R 관문 통과분에만 적용(2개면 5개 카테고리 × 2 = 10으로 상한을 보장분이 다 채움). 카테고리 상한 3, 하루 총 상한 10(DM 포함). 공급이 적은 날의 하한은 5</td></tr>
+      <tr><td data-l="#">C4</td><td data-l="원인"><b>일반 뉴스 매체에 T1 가중치 1.5배</b></td><td data-l="근거">WIRED·TIME·Economist가 T1. “매체 품질” 등급이 “독자 적합”처럼 작동함</td><td data-l="교정">Global 소스의 등급 재검토(WIRED·TIME을 T2로). 가중치는 R 관문을 통과한 기사에만 적용</td></tr>
+      <tr><td data-l="#">C5</td><td data-l="원인"><b>프롬프트가 낡음</b></td><td data-l="근거"><code>scoring-prompt.txt</code>가 여전히 “Daily Digest”, “주간 뉴스레터”를 전제로 함</td><td data-l="교정">ReLearn 일간 배움 화면 기준으로 현행화하고 독자 정의를 명시. 출력 JSON에 <code>R</code>만 추가해 하위 호환 유지</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">검증과 안전장치: 새 규칙은 먼저 <b>쓰기 없는 사전 실행(dry-run)</b>으로 최근 14일 저장분에 돌려 이전/이후 선정 결과를 비교합니다. 오너께서 50건 표본을 판정해 부적합 비율 ≤ 5%를 확인한 뒤에 배포합니다. 점수 덮어쓰기는 되돌릴 수 없으므로 <b>과거 발행분은 재채점하지 않고</b> 배포 다음 날 발행분부터 적용합니다. 메일 발송 가드 두 겹과 DM 픽 개수(5)는 바꾸지 않습니다. 환경변수 <code>CURATION_V2</code>로 켜고 끌 수 있게 만들어 즉시 롤백할 수 있게 합니다. Gemini 비용 증가는 출력 필드 1개 수준이라 무시할 만합니다.</p>
+</div></section>
+
+<section id="s-mail"><div class="wrap">
+  <h2>데일리 메일: 매일 구독자에게 가장 먼저 닿는 ReLearn인데, 검토에서 빠져 있었습니다</h2>
+  <p><a class="mlink" href="https://claude.ai/artifact/LKFr9p1ofv4PbhJTz8kcDn" target="_blank" rel="noopener">메일 v2 시안 보기 ↗</a> <a class="mlink" href="https://claude.ai/artifact/LKFr9p1ofv4PbhJTz8kcDn#both" target="_blank" rel="noopener">현행과 나란히 ↗</a> <a class="mlink" href="https://claude.ai/artifact/LKFr9p1ofv4PbhJTz8kcDn#m" target="_blank" rel="noopener">모바일 375 ↗</a></p>
+  <p class="sub">v1.6까지 메일은 링크 2곳과 소제목 2곳의 이름 교체만 다뤘습니다. 12월 5일 실데이터로 실제 템플릿(<code>pipeline/src/lib/email-template.mjs</code>)을 렌더링해 웹과 같은 기준으로 다시 봤습니다. 메일은 2026년 4월의 “Daily Digest” 뉴스레터 구조 그대로이고, ReLearn으로 승계된 뒤 이름만 붙었습니다.</p>
+
+  <h3>As-Is 진단 (12/5 렌더링, 640px 폭에서 높이 3,606px)</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>구분</th><th>현상</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td data-l="구분"><b>데이터 결함</b></td><td data-l="현상">AI 한국어 요약이 메일에 한 번도 실리지 않았습니다. 대신 RSS 영어 원문 발췌가 5개 실립니다</td><td data-l="근거">템플릿은 <code>article.summary</code>(RSS 원문)를 읽고, 한국어 요약은 <code>summaryKr</code>에 있습니다. 웹의 <code>insight</code>/<code>summaryKr</code> 불일치와 같은 종류</td></tr>
+      <tr><td data-l="구분"><b>죽은 섹션</b></td><td data-l="현상">Builder's Log 섹션이 실제 발송본에 한 번도 나가지 않았습니다</td><td data-l="근거">파이프라인 컨테이너는 <code>pipeline/</code>만 담는데 composer가 <code>../../src/data/</code>를 읽어 파일을 못 찾습니다. 경로만 고치면 8월부터 언어별 객체가 된 커밋 메시지(<code>msg.ko</code>)를 문자열로 처리하다 렌더링 예외가 나 <b>전 구독자 발송이 실패</b>합니다(로컬 재현). 두 결함이 서로를 가리고 있습니다</td></tr>
+      <tr><td data-l="구분"><b>루프 부재</b></td><td data-l="현상">버튼 9개 모두 같은 보라 그라데이션이고, 그중 5개는 외부 원문으로 나갑니다. Today's Run에 더하거나 ReLearn을 쓰러 가는 길이 없습니다</td><td data-l="근거">“원문 읽기” ×5, “더 많은 시그널”, “나만의 궤도 기록하기 (Pace Note)”, “페이스노트 캘린더에서 기록하기”, “데일리 포털에서 확인하기”</td></tr>
+      <tr><td data-l="구분"><b>채널 누락</b></td><td data-l="현상">ReLearn의 핵심 채널인 Tech Track이 메일에 없습니다</td><td data-l="근거">시그널 · 프롬프트 · 일본어 · Pace Note · Builder's Log만 렌더링</td></tr>
+      <tr><td data-l="구분"><b>이름 7종</b></td><td data-l="현상">한 서비스를 7가지로 부릅니다. ReLearn은 제목에만 있습니다</td><td data-l="근거">ReLearn Daily(제목) · Daily Insights &amp; Study(머리) · IT Tech Signal · Skill Up 1-Pick · Pace Note · 데일리 포털 · AI 큐레이션 뉴스레터(꼬리). D2에서 없애기로 한 “궤도”도 남아 있습니다</td></tr>
+      <tr><td data-l="구분"><b>폐기된 기능</b></td><td data-l="현상">Pace Note 추천 3개를 매일 무작위로 섞어 보내고, 삭제된 페이스노트 캘린더로 안내합니다</td><td data-l="근거"><code>composer.mjs</code> — 추천 풀을 <code>Math.random()</code>으로 섞어 3개</td></tr>
+      <tr><td data-l="구분"><b>디자인 시스템 이탈</b></td><td data-l="현상">보라 4종·초록·파랑·분홍, 알약 버튼, 이모지 다수. 메인 컬러 cyan은 거의 없습니다</td><td data-l="근거">공개 지면 보라 금지(v7.10), 사각 버튼(§4-4), 본문 이모지 0 게이트(11/1)를 모두 지나쳤습니다. 메일 HTML은 CSS 게이트의 검사 대상이 아니었습니다</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>결정 반영 (12/5 오너 결정)</h3>
+  <div class="dec">
+    <div class="card"><div class="k">M1 · Pace Note</div><h4>메일에서 삭제</h4><p>예전 버전의 기능이라 섹션을 없앱니다. 추천 풀과 <code>pacenote-composer</code> 잡은 유지합니다. 앱의 Run 단계 “Suggested”(AI 추천)가 같은 풀을 <code>pacenote-api</code>로 읽기 때문입니다.</p></div>
+    <div class="card"><div class="k">M2 · Builder's Log</div><h4>메일에서 제외</h4><p>섹션과 composer의 로딩 코드(죽은 경로)를 함께 지웁니다. 두 결함이 서로를 가리던 상태가 함께 사라집니다.</p></div>
+    <div class="card"><div class="k">M3 · Tech Track</div><h4>주니어-미드 카드 1장 + 시니어 링크</h4><p>트랙 콘텐츠는 매일 두 수준(주니어-미드 · 시니어-리더)으로 나옵니다. 웹은 사용자가 고르지만, 메일은 모두에게 같은 내용이 가므로 하나를 정해야 합니다. 웹 기본값인 주니어-미드 1위 카드를 싣고, 아래에 “Senior–Lead 버전 보기” 글자 링크를 둡니다. 구독자별 맞춤은 하지 않습니다.</p></div>
+    <div class="card"><div class="k">M4 · 한국어 요약</div><h4>개편에 포함</h4><p>별도 핫픽스 없이 6단계 템플릿 재작성에서 <code>summaryKr</code>로 바꿉니다. 비어 있으면 제목만 싣고 영어 원문은 싣지 않습니다.</p></div>
+  </div>
+
+  <h3>To-Be 구조 — 웹 첫 화면을 그대로 메일로</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>순서</th><th>블록</th><th>내용</th><th>버튼 · 링크</th></tr></thead>
+    <tbody>
+      <tr><td data-l="순서">0</td><td data-l="블록"><b>제목줄</b></td><td data-l="내용">“ReLearn Daily · 12/5(토) — {DM 1순위 기사 한국어 요약}”. 이모지 없음. 열어 보기 전에 오늘 무엇이 왔는지 보이게</td><td data-l="버튼">—</td></tr>
+      <tr><td data-l="순서">1</td><td data-l="블록"><b>머리</b></td><td data-l="내용">ReLearn 워드마크 · 날짜 · 한 줄 “오늘의 배움 4가지와 DM이 고른 시그널입니다”. 통계 띠(전체·DM·카테고리 수)는 삭제</td><td data-l="버튼">—</td></tr>
+      <tr><td data-l="순서">2</td><td data-l="블록"><b>Today's Picks</b></td><td data-l="내용">채널별 1장씩 4장: Tech Track(주니어-미드 1위) · IT Signal(DM 1순위) · AI Prompt(주제와 한 줄 설명) · Business Japanese(문장과 해석). 웹 픽 띠와 같은 데이터</td><td data-l="버튼">카드마다 <b>Add to Run</b> → <code>/relearn/today?add={key}</code></td></tr>
+      <tr><td data-l="순서">3</td><td data-l="블록"><b>IT Signal · DM Pick</b></td><td data-l="내용">DM Pick 2~4순위 3개(1순위는 위 Today's Picks 카드에 있어 중복 제거): 한국어 제목, <code>summaryKr</code>, 에디터 코멘트(gold 좌측선)</td><td data-l="버튼">“원문” 글자 링크 · “나머지 N개는 Deep Dive에서”</td></tr>
+      <tr><td data-l="순서">4</td><td data-l="블록"><b>주요 버튼</b></td><td data-l="내용">메일 안에서 유일한 채운 버튼</td><td data-l="버튼"><b>Today's Run 열기</b> → <code>/relearn/today</code> (카드의 Add to Run은 옅은 보조 버튼)</td></tr>
+      <tr><td data-l="순서">5</td><td data-l="블록"><b>꼬리</b></td><td data-l="내용">prisincera.com · 구독 해지 · 저작권 한 줄. “AI 큐레이션 뉴스레터” 같은 옛 이름은 삭제</td><td data-l="버튼">구독 해지</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>메일에서 바로 Add to Run.</b> 카드 버튼은 <code>/relearn/today?add=track:{id}</code>처럼 담을 대상을 실어 앱을 엽니다. 로그인 상태면 앱이 바로 담고 “Today's Run에 더했어요” 토스트를 띄운 뒤 주소에서 <code>add</code>를 지웁니다(새로고침해도 두 번 담기지 않음). 비로그인이면 로그인 후 같은 동작을 이어 갑니다. 메일이 “읽고 끝”이 아니라 루프의 첫 칸이 되게 하는 장치입니다. 모든 링크에 <code>utm_source=daily_mail</code>을 붙여 효과를 잽니다.</div>
+  <p class="sub"><b>색과 형식.</b> 웹 v3 색 배정을 그대로 씁니다. cyan 틴트 버튼, DM Pick과 에디터 코멘트만 gold, 사각 버튼, 이모지 없음. 메일 프로그램은 <code>color-mix()</code>와 CSS 변수를 지원하지 않으므로 같은 값을 미리 계산한 hex/rgba로 넣습니다(예: cyan 18% → <code>rgba(34,211,238,.18)</code>). 표 기반 레이아웃과 인라인 스타일은 유지합니다. 시안은 위 링크에 있습니다(12/5 실데이터 렌더링).</p>
+</div></section>
+
+<section id="s-plan"><div class="wrap">
+  <h2>실행 계획: 6단계, 약 11 작업일, 단계마다 배포하고 확인합니다</h2>
+  <p class="sub">큐레이션(1·2단계)은 화면 작업과 독립적이라 병행할 수 있습니다. 각 단계는 따로 배포할 수 있고, 다음 단계는 앞 단계의 완료 기준(DoD)을 통과한 뒤에 시작합니다.</p>
+  <div class="gscale"><span></span><div class="gticks num"><span>1일</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span></div></div>
+  <div class="gantt" role="img" aria-label="일정: 1단계 1일차, 2단계 1.5~3일차, 3단계 2~4일차, 4단계 4~7일차, 5단계 7.5~9일차, 6단계 9~11일차">
+    <div class="grow"><span>1 기반 교정</span><div class="glane"><span class="gbar" style="left:0;width:7%;background:#94A3B8">0.6d</span></div></div>
+    <div class="grow"><span>2 큐레이션 v2</span><div class="glane"><span class="gbar" style="left:4.9%;width:18.0%;background:#A5B4FC">1.5d + 관측 3일</span></div></div>
+    <div class="grow"><span>3 라우팅 분리·랜딩</span><div class="glane"><span class="gbar" style="left:9.0%;width:18.8%;background:#22D3EE">2d</span></div></div>
+    <div class="grow"><span>4 앱 재설계</span><div class="glane"><span class="gbar" style="left:27.8%;width:29.5%;background:#22D3EE">3d</span></div></div>
+    <div class="grow"><span>5 모바일·용어·QA</span><div class="glane"><span class="gbar" style="left:57.3%;width:24.5%;background:#E5B25D">2.3d</span></div></div>
+    <div class="grow"><span>6 데일리 메일 v2</span><div class="glane"><span class="gbar" style="left:81.8%;width:18.2%;background:#22D3EE">2d</span></div></div>
+  </div>
+
+  <div class="phase"><div class="phase-h"><h3>1단계 · 기반 교정과 기준선 측정</h3><span class="tag">0.6일</span><span class="tag t-o">결정 불필요</span></div>
+    <ul><li>프롬프트 줄바꿈을 <code>overflow-wrap:anywhere</code>로 교정. 시그널 <code>limit</code> 연결</li><li>C1 필드명 정합: <code>summaryKr</code>·<code>editorComment</code>·<code>ogImage</code>를 읽게 수정(<code>SignalArticleCard.jsx</code>)</li><li>낡은 빈 상태 문구, 비로그인 요약 표시 수정. <code>alert</code>/<code>confirm</code>을 인라인 처리로 교체</li><li>채널 탭·트랙 선택을 localStorage에 기억. 탭 접근성 의미 구조 보강</li><li>GA4 기준선 스냅샷: 최근 28일 퍼널 4단계 수치를 문서에 기록</li></ul>
+    <div class="dod"><b>완료 기준</b> design-check·i18n 게이트·빌드 통과. 라이브에서 DM 코멘트 노출과 줄바꿈 정상을 content-type 기준으로 배포 확인. 기준선 수치 기록 완료</div></div>
+
+  <div class="phase"><div class="phase-h"><h3>2단계 · 큐레이션 v2 (C2~C5)</h3><span class="tag">1.5일 + 관측 3일</span><span class="tag t-g">D4</span></div>
+    <ul><li><code>scoring-prompt.txt</code> 현행화와 R 항목 추가. <code>gemini.mjs</code> 파싱에 R 반영(없으면 3으로 간주해 하위 호환)</li><li><code>ScoringService.mjs</code>: R 관문, 최소 보장 조건화, 카테고리 상한 3, 총 상한 10, 하한 5</li><li><code>sources.json</code> Global 등급 재검토. 단위 테스트(<code>pipeline/src/tests</code>)에 관문·상한 사례 추가</li><li>dry-run 비교 리포트(14일) 작성 → 오너 50건 표본 판정 → <code>CURATION_V2=true</code>로 배포</li></ul>
+    <div class="dod"><b>완료 기준</b> 표본 부적합 ≤ 5%. 배포 후 3일 동안 잡 상태 정상(degraded 0), 하루 노출 5~10개, 메일 정상 발송</div></div>
+
+  <div class="phase"><div class="phase-h"><h3>3단계 · 라우팅 분리와 소개 랜딩</h3><span class="tag">2일</span><span class="tag t-g">D1</span></div>
+    <ul><li><code>ReLearnLanding.jsx</code> 신설: 현행 히어로 마크업과 CSS를 그대로 옮기고 아래 섹션 2~7을 추가</li><li><code>/relearn/today</code> 라우트, GNB 로그인 분기, 주소 접점 9곳 수정(위 표)</li><li>SSR 메타: 랜딩은 정본 주소, today는 noindex. prerender·사이트맵 정합</li><li>3개 언어팩 키 추가(<code>relearn.landing.*</code>)</li></ul>
+    <div class="dod"><b>완료 기준</b> 히어로를 기존 빌드와 픽셀 대조해 차이 0. 기존 URL 전부 200 또는 301. 메일 링크가 today로 열림. SSR 스모크 통과</div></div>
+
+  <div class="phase"><div class="phase-h"><h3>4단계 · 앱 재설계</h3><span class="tag">3일</span><span class="tag t-g">D3</span></div>
+    <ul><li>앱 헤더(날짜 칩과 달력 팝오버, 실천 배지, 계정 메뉴). 루프 닫힘 푸터 제거</li><li><code>TodayPicks.jsx</code> 신설(기존 공개 API만 사용, 신규 API 없음). 콘텐츠와 연결된 할 일 제목(<code>/add</code> 100자 제한 준수)</li><li><code>DiaryDock</code>을 <code>TodayLoop</code>로 재작성: 세 단계를 동시에 노출, 회고 유도, 비로그인 예시, 지난 날짜 읽기 전용</li><li>트랙 카드 접힘과 등록 개수 표시. 시그널 대표 3개 + 한 줄 행 + 필터. 색 배정 적용(주요 동작은 cyan 틴트, DM 추천·로그인은 gold, 완료는 green — 색 섹션 기준)</li><li>신규 이벤트: <code>relearn_pick_add</code>, <code>relearn_reflect_nudge</code>, <code>relearn_landing_cta</code></li></ul>
+    <div class="dod"><b>완료 기준</b> 1440×900에서 콘텐츠 시작 ≤ 130px, 루프 3단계가 첫 화면 안에 들어옴. 로그인·비로그인·신규 사용자·지난 날짜 4가지 상태를 브라우저로 검증</div></div>
+
+  <div class="phase"><div class="phase-h"><h3>5단계 · 모바일, 용어, 문서, 육안 QA</h3><span class="tag">2.3일</span><span class="tag t-g">D2</span></div>
+    <ul><li>모바일 하단 루프 바와 전체 높이 시트, 채널 탭 4칸 균등 분할</li><li>용어표대로 ko·en·ja 언어팩 전수 교체. “궤도”가 사용자 노출 문구에 0건인지 확인</li><li><b>채널 이름 영어화</b>: ko·ja 언어팩 9키(채널 6 · 할 일 문장 3), 모바일 짧은 탭 이름 (+0.3일). 메일의 채널 이름은 6단계 재작성에서 함께 처리</li><li>문서 정합: <code>ui_specification</code> v2.0, <code>product_strategy</code> 현행 구조 갱신, <code>design_system</code> 사용처 표기</li><li>캡처 하네스 재구축(이번 진단에서 쓴 puppeteer 스크립트 재사용)과 3폭(1440·768·390) × 4상태 육안 QA</li></ul>
+    <div class="dod"><b>완료 기준</b> 390px에서 가로 스크롤 0, 탭 4개가 모두 보임. 사용자 노출 “궤도” 0건. 사용자 화면에 한국어 채널 이름 0건(SEO 설명문 제외). 육안 QA에서 오너 지적 0</div></div>
+
+  <div class="phase"><div class="phase-h"><h3>6단계 · 데일리 메일 v2</h3><span class="tag">2일</span><span class="tag t-g">M1~M4</span></div>
+    <ul><li><code>email-template.mjs</code> 재작성: 머리 · Today's Picks 4장 · DM Pick 3 · 주요 버튼 1개 · 꼬리. 웹과 같은 이름과 색(미리 계산한 값), 사각 버튼, 이모지 0 (1일)</li><li><code>composer.mjs</code>: Tech Track 주니어-미드 1위와 일본어·프롬프트 데이터를 메일에 전달, Pace Note·Builder's Log 로딩 코드 삭제, <code>summaryKr</code> 사용, 제목줄 변경. <code>MailService</code>의 링크를 <code>/relearn/today</code>로</li><li><code>study-composer.mjs</code>에 프롬프트 제목(<code>prompt_title</code>) 필드 추가. 지금은 제목이 없어 메일·웹 모두 설명 문장을 제목으로 씁니다(웹 목업의 프롬프트 제목은 자리표시였음)</li><li>앱: <code>?add=</code> 딥링크 처리(로그인 상태 즉시 담기, 비로그인은 로그인 뒤 이어서, 처리 후 주소 정리) (0.5일)</li><li>검증: <code>test-email-template.mjs</code> 갱신(한국어 요약 · 빈 요약 · 트랙 없음 · XSS), 테스트 메일을 Gmail(웹·앱) · Apple Mail · Outlook에서 확인, 발송 가드 두 겹은 건드리지 않음 (0.5일)</li></ul>
+    <div class="dod"><b>완료 기준</b> 테스트 메일에서 영어 RSS 발췌 0, 보라 계열 색 0, 이모지 0, 채운 버튼 1개. 640px 높이 3,606px → 2,150px 이하(시안 실측 2,079px, −42%). 메일의 Add to Run을 눌러 Today's Run에 실제로 담김(로그인·비로그인 둘 다). 다음 날 정기 발송이 정상(잡 상태 degraded 0)</div></div>
+</div></section>
+
+
+<section id="s-metrics"><div class="wrap">
+  <h2>성공 지표: 이미 심어 둔 GA4 퍼널로 같은 자로 잽니다</h2>
+  <p class="sub">기준선은 1단계에서 실측해 채웁니다. 아직 재지 않은 숫자는 적지 않았습니다. 목표는 배포 후 28일 평균을 기준선과 비교합니다.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>지표</th><th>정의 (이벤트)</th><th>기준선</th><th>목표</th></tr></thead>
+    <tbody>
+      <tr><td data-l="지표"><b>회고 전환율</b> <span class="tag t-c">핵심</span></td><td data-l="정의"><code>reflect_save</code> ÷ <code>complete_toggle</code> 사용자</td><td data-l="기준선">1단계 측정</td><td data-l="목표">2배</td></tr>
+      <tr><td data-l="지표"><b>할 일 추가율</b></td><td data-l="정의"><code>orbit_add</code>(+<code>pick_add</code>) ÷ <code>learn_view</code></td><td data-l="기준선">1단계 측정</td><td data-l="목표">+50%</td></tr>
+      <tr><td data-l="지표"><b>로그인 전환율</b></td><td data-l="정의"><code>login_cta</code>·<code>landing_cta</code> → 로그인 완료</td><td data-l="기준선">1단계 측정</td><td data-l="목표">+30%</td></tr>
+      <tr><td data-l="지표"><b>7일 내 재방문</b></td><td data-l="정의">로그인 사용자 D7 재방문</td><td data-l="기준선">1단계 측정</td><td data-l="목표">악화 없음 → +20%</td></tr>
+      <tr><td data-l="지표"><b>큐레이션 부적합 비율</b></td><td data-l="정의">주 1회 20건 표본 판정</td><td data-l="기준선">26% (12/5)</td><td data-l="목표">≤ 5%</td></tr>
+      <tr><td data-l="지표"><b>메일 → 앱 진입률</b></td><td data-l="정의"><code>utm_source=daily_mail</code> 세션 ÷ 발송 수, 그중 Add to Run 비율</td><td data-l="기준선">측정 불가(현재 UTM 없음) — v2 첫 4주가 기준선</td><td data-l="목표">4주 뒤 기준선 대비 +30%</td></tr>
+      <tr><td data-l="지표"><b>첫 화면 효율</b></td><td data-l="정의">1440×900 콘텐츠 시작 위치 / 모바일 문서 길이</td><td data-l="기준선">523px / 5,914px</td><td data-l="목표">≤ 130px / −40%</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="s-risk"><div class="wrap">
+  <h2>리스크와 대응</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>리스크</th><th>영향</th><th>대응</th></tr></thead>
+    <tbody>
+      <tr><td data-l="리스크"><b><code>/relearn</code> 성격 변경에 따른 검색 영향</b></td><td data-l="영향">오늘 콘텐츠 색인 페이지가 소개 페이지로 바뀜</td><td data-l="대응">랜딩에 오늘의 미리보기를 넣어 매일 갱신 유지. 영속 자산은 <code>/relearn/daily/:date</code>가 계속 담당. 배포 후 2주간 Search Console 관찰</td></tr>
+      <tr><td data-l="리스크"><b>기존 북마크·메일 링크</b></td><td data-l="영향">재방문자가 랜딩에서 한 번 더 눌러야 함</td><td data-l="대응">로그인 사용자는 GNB가 today로 바로 연결. 메일 링크는 today로 교체. 랜딩 첫 화면 CTA가 앱으로 이동</td></tr>
+      <tr><td data-l="리스크"><b>히어로 불가침 원칙</b></td><td data-l="영향">랜딩으로 옮기는 과정에서 시각 변화가 생길 수 있음</td><td data-l="대응">마크업·CSS·키를 그대로 옮기고 픽셀 대조를 3단계 완료 기준으로 둠. 바뀌는 것은 CTA를 누른 뒤의 이동 동작뿐이며, 이 항목은 별도 승인 요청</td></tr>
+      <tr><td data-l="리스크"><b>R 관문이 너무 엄격할 가능성</b></td><td data-l="영향">공급이 적은 날 시그널이 비어 보임</td><td data-l="대응">하한 5개(R=3 경계 기사로 보충). dry-run으로 14일 분포를 먼저 확인. 문제가 생기면 <code>CURATION_V2</code>를 꺼서 즉시 롤백</td></tr>
+      <tr><td data-l="리스크"><b>데이터·API 변경</b></td><td data-l="영향">회귀 위험</td><td data-l="대응">pacenote API와 데이터 스키마는 바꾸지 않음. 화면은 기존 엔드포인트만 재사용. 파이프라인은 출력 필드 1개 추가뿐(하위 호환)</td></tr>
+      <tr><td data-l="리스크"><b>메일 프로그램별 렌더링 차이</b></td><td data-l="영향">Outlook·Gmail 앱에서 색·여백이 깨지거나 다크 모드에서 색이 뒤집힘</td><td data-l="대응">표 레이아웃과 인라인 스타일 유지, 미리 계산한 색, 3개 클라이언트 실발송 확인을 완료 기준에 포함. 정기 발송 전날 테스트 메일로 최종 확인</td></tr>
+      <tr><td data-l="리스크"><b>메일 개편 당일 발송 실패</b></td><td data-l="영향">구독자가 그날 메일을 못 받음</td><td data-l="대응">발송 가드 두 겹 유지. 템플릿 예외는 구독자 전원 실패로 번지므로(Builder's Log 사례) 렌더링을 발송 전에 한 번 시험 실행하고, 실패하면 발송을 멈추고 잡을 degraded로 기록</td></tr>
+      <tr><td data-l="리스크"><b>배포가 실제로 일어났는지</b></td><td data-l="영향">웹훅이 조용히 실패한 전례가 있음</td><td data-l="대응">단계마다 빌드 발화를 먼저 확인하고, 해시가 아니라 content-type으로 판정</td></tr>
+    </tbody>
+  </table></div>
+  <h3>범위 밖</h3>
+  <ul><li>히어로의 시각 요소와 문구(보존). PaceNote 데이터 모델과 성장 루프 계산식. 웨이마크·Sylphio 지면. i18n SSR 결정 4건(별도 백로그)</li><li>트랙·프롬프트·일본어 생성 프롬프트의 품질 개선. 이번에는 시그널 선정만 다룹니다</li><li>메일의 구독자별 맞춤(저장한 수준·관심 도메인·어제의 ReLearn 반영). 구독자와 계정 연결이 먼저 필요해 별도 과제로 둡니다</li></ul>
+</div></section>
+
+<section id="s-approve"><div class="wrap">
+  <h2>승인 요청 항목</h2>
+  <p class="sub">항목별로 체크하신 뒤 “승인 내역 복사”를 눌러 대화에 붙여 주시면 그대로 착수합니다. 체크하지 않은 항목은 보류로 처리하고 대안을 다시 드립니다.</p>
+  <div class="approve" id="ap">
+    <label><input type="checkbox" id="ap1"><span><b>A1. 범위와 일정</b> 6단계(데일리 메일 포함), 약 11 작업일, 단계별 배포<small>큐레이션은 화면 작업과 병행</small></span></label>
+    <label><input type="checkbox" id="ap2"><span><b>A2. 라우팅</b> 랜딩 <code>/relearn</code> + 앱 <code>/relearn/today</code>(noindex)<small>지난 날짜 URL과 301은 불변</small></span></label>
+    <label><input type="checkbox" id="ap3"><span><b>A3. 히어로 CTA의 이동 동작만 변경</b> 로그인 후 <code>/relearn/today</code>로 이동<small>문구·스타일·로케일 키는 변경 없음, 픽셀 대조로 보증</small></span></label>
+    <label><input type="checkbox" id="ap4"><span><b>A4. 앱 화면 구성</b> 앱 헤더, 오늘의 픽, Today's Run 패널(탭 폐지)<small>루프 닫힘 푸터는 제거하고 계정은 헤더 메뉴로</small></span></label>
+    <label><input type="checkbox" id="ap5"><span><b>A5. 이름 체계</b> E1 “Add to Run”(Today's Run · Run → ReLearn → Run Log) 채택, 레이블 영어·문장 한국어 원칙(구역 제목 Today's Picks · Deep Dive, 채널 이름 Tech Track · IT Signal · AI Prompt · Business Japanese 포함), 색 배정(메인 cyan 틴트 사다리 · gold는 DM 추천과 로그인 · green은 완료)<small>레이블은 ko·en·ja 공통. 다른 안(E2~E4, K, C)을 원하시면 이 항목에 메모해 주세요. 히어로 CTA의 “루프”는 범위 밖(유지). 수준 토글·“전체” 필터 영어화 여부도 메모로</small></span></label>
+    <label><input type="checkbox" id="ap6"><span><b>A6. 큐레이션 규칙</b> R 관문(R ≤ 2 탈락), 카테고리 최소 보장 1, 상한 3, 하루 상한 10, 하한 5<small>과거 발행분은 재채점하지 않음, 플래그로 롤백 가능</small></span></label>
+    <label><input type="checkbox" id="ap7"><span><b>A7. 소스 등급</b> WIRED·TIME을 T1에서 T2로<small>dry-run 결과를 보고 최종 확정</small></span></label>
+    <label><input type="checkbox" id="ap8"><span><b>A8. 표본 판정 참여</b> 2단계에서 50건, 운영 중 주 1회 20건<small>부적합 비율 지표의 근거</small></span></label>
+    <label><input type="checkbox" id="ap9"><span><b>A9. 데일리 메일 v2</b> Pace Note·Builder's Log 삭제, Today's Picks 4장 + DM Pick 2~4순위 + 주요 버튼 1개, 메일에서 Add to Run 딥링크, 한국어 요약 (<a href="https://claude.ai/artifact/LKFr9p1ofv4PbhJTz8kcDn" target="_blank" rel="noopener">시안</a>)<small>Tech Track은 주니어-미드 1장 + 시니어 링크. 제목줄 “ReLearn Daily · 날짜 — DM 1순위 한국어 요약”</small></span></label>
+  </div>
+  <div class="tally" id="tally" aria-live="polite">0 / 8 승인</div>
+  <div class="btnrow"><button class="cp" id="cpBtn" type="button">승인 내역 복사</button></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">ReLearn 개편 추진계획서 v1.7.1 · 2026-12-05 · 근거: 라이브 실측(puppeteer, 1440·390), 코드 조사(DailyView·DiaryDock·4채널·파이프라인 scoring/ScoringService/sources), 12/5 공개 API 데이터. 부적합 판정 6건은 작성자 기준이며 2단계에서 오너 표본 판정으로 재확정합니다.</div></footer>
+
+<script>
+{
+  const boxes = [...document.querySelectorAll('#ap input')];
+  const tally = document.getElementById('tally');
+  const btn = document.getElementById('cpBtn');
+  const KEY = 'relearn-plan-approval-v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+  boxes.forEach(b => { if (saved[b.id]) b.checked = true; });
+  const update = () => {
+    const n = boxes.filter(b => b.checked).length;
+    tally.textContent = n + ' / ' + boxes.length + ' 승인';
+    const state = {};
+    boxes.forEach(b => { state[b.id] = b.checked; });
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  };
+  boxes.forEach(b => b.addEventListener('change', update));
+  update();
+  btn.addEventListener('click', async () => {
+    const lines = boxes.map(b => {
+      const title = b.parentElement.querySelector('b').textContent;
+      return (b.checked ? '[승인] ' : '[보류] ') + title;
+    });
+    const text = 'ReLearn 개편 추진계획서 v1.5 승인 내역\n' + lines.join('\n');
+    try { await navigator.clipboard.writeText(text); btn.textContent = '복사했습니다'; }
+    catch (e) { btn.textContent = '복사가 막혀 있습니다. 항목을 직접 알려 주세요'; }
+    setTimeout(() => { btn.textContent = '승인 내역 복사'; }, 2200);
+  });
+}
+</script>
+</body>
+</html>

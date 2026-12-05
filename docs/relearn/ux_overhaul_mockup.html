@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReLearn 개편 목업</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE  shipped-product mock-up — 실제 prisincera.com을 그대로 확장한 듯 보여야 한다
+   IDEA   PriSincera 디자인 시스템 v6(코스믹 보이드, Pretendard, 인디고→골드 브랜드 그라데이션)으로 만든 To-Be 화면 자체
+   PICTURE 화면이 곧 그림: 랜딩·오늘·지난 날짜·모바일 3대 폰 프레임, 실제 12/5·12/1 발행 콘텐츠로 채움
+   COLOUR void #020205, surface #0E0E1A, ink #E2E8F0, cyan(ReLearn), indigo→gold(주요 동작), gold(로그인), green(완료)
+   TYPE   Pretendard Variable + Inter, 수치·코드 JetBrains Mono
+   LAYOUT 상단 밝은 뷰어 바(화면·상태 전환) 아래 사이트 전폭. 사이트 반응형은 container query라 폰 프레임에서도 실제 모바일 배치 */
+:root{color-scheme:dark;--void:#020205;--deep:#070710;--surf:#0E0E1A;--elev:#161629;--t1:#FAFAFA;--t2:#E2E8F0;--mu:#94A3B8;--gold:#E5B25D;--indigo:#A5B4FC;--cyan:#22D3EE;--lav:#C7D2FE;--ok:#34D399;--bad:#F87171;--gb:rgba(255,255,255,.06);--gb2:rgba(255,255,255,.11);--grad:linear-gradient(135deg,#A5B4FC 0%,#C7D2FE 50%,#E5B25D 100%);--r-sm:6px;--r-md:12px;--r-lg:20px;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#d9dbe1;font-family:"Pretendard Variable","Pretendard","Inter",system-ui,sans-serif;color:var(--t2);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+[lang=ja]{word-break:normal;line-break:strict}
+a{color:inherit}
+/* ── 뷰어 바 (목업 바깥 UI) ── */
+.vw{position:sticky;top:0;z-index:100;background:#f4f5f7;color:#16181d;border-bottom:1px solid #c9ccd4;font-family:Inter,"Pretendard Variable",sans-serif}
+.vw-in{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px max(2vw,12px)}
+.vw-t{font-weight:700;font-size:14px;margin-right:4px;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:#e3e5ea;border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;font-size:13.5px;padding:6px 11px;border-radius:6px;color:#3b3f4a;min-height:32px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:#0b0c10;box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.seg button:disabled{opacity:.35;cursor:default}
+.vw-note{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#4a4f5c;padding-top:2px}
+.vw-note a{color:#0b6b86;font-weight:600;text-decoration:none}
+.vw-note a:hover{text-decoration:underline}
+.vw-note .smp{color:#7a5a12}
+.vw-note .cpn{color:#16181d;font-weight:600}
+.sh b em{font-style:normal;font-weight:400;color:var(--mu);font-size:12px;margin-left:2px}
+.sh b em::before{content:"· "}
+/* ── 사이트 루트 ── */
+.site{container-type:inline-size;position:relative;background:var(--void);color:var(--t2);min-height:100vh;line-height:1.6;font-size:16px}
+.ctr{max-width:1200px;margin:0 auto;padding:0 24px}
+.gnb{position:sticky;top:0;z-index:30;height:53px;background:rgba(2,2,5,.82);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.04)}
+.gnb .ctr{height:100%;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:.02em;color:var(--lav);white-space:nowrap}
+.logo svg{flex:none}
+.nav{display:flex;gap:24px}
+.nav span{font-size:14.4px;color:var(--mu);letter-spacing:.02em;position:relative;padding:4px 0;white-space:nowrap}
+.nav span.on{color:var(--t1)}
+.nav span.on::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:linear-gradient(135deg,#161B2E,#94A3B8)}
+.gr{display:flex;align-items:center;gap:16px;color:var(--mu);font-size:13px;font-family:var(--mono)}
+.wave{display:flex;gap:3px;align-items:flex-end;height:12px}.wave i{width:2px;height:3px;background:var(--mu);border-radius:2px}
+.burger{display:none;width:22px;height:14px;border-top:2px solid var(--t1);border-bottom:2px solid var(--t1);position:relative}
+.burger::after{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:var(--t1)}
+@container (max-width:900px){.nav,.gr .lang{display:none}.burger{display:block}.gnb .ctr{justify-content:space-between}}
+/* ── 공통 버튼 ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:var(--r-sm);font-weight:600;font-size:14px;white-space:nowrap;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s,border-color .2s}
+.btn-p{background:var(--grad);color:var(--surf);border:1px solid transparent;padding:0 14px;min-height:36px;box-shadow:0 4px 18px rgba(165,180,252,.16)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(165,180,252,.26)}
+.btn-done{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35);color:var(--ok);padding:0 14px;min-height:36px;cursor:default}
+.btn-g{background:rgba(229,178,93,.1);border:1px solid rgba(229,178,93,.5);color:var(--gold);padding:0 18px;min-height:40px}
+.btn-g:hover{background:rgba(229,178,93,.18)}
+.btn-gl{background:rgba(229,178,93,.12);border:1px solid rgba(229,178,93,.55);color:var(--gold);padding:14px 30px;min-height:48px;font-size:16px}
+.btn-s{background:rgba(22,22,41,.65);border:1px solid var(--gb2);color:var(--t2);padding:0 12px;min-height:32px;font-weight:500;font-size:13px}
+.btn-s:hover{border-color:rgba(165,180,252,.3);color:var(--t1)}
+.btn-x{background:none;border:0;color:var(--mu);font-size:13px;padding:4px 6px}
+.btn-x:hover{color:var(--t1)}
+:is(.btn,.chip,.tab,.ck,.seg button,.dchip,.pk):focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.ic{width:15px;height:15px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.8px;padding:3px 10px;min-height:28px;border-radius:var(--r-sm);border:1px solid var(--gb2);background:rgba(255,255,255,.02);color:var(--mu);white-space:nowrap}
+.chip.on{background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.45);color:var(--cyan)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:4px;letter-spacing:.03em;white-space:nowrap;border:1px solid var(--gb2);color:var(--mu)}
+.b-c{color:var(--cyan);border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.06)}
+.b-g{color:var(--gold);border-color:rgba(229,178,93,.4);background:rgba(229,178,93,.06)}
+.b-i{color:var(--indigo);border-color:rgba(165,180,252,.35);background:rgba(165,180,252,.06)}
+.muted{color:var(--mu)}
+/* ── 랜딩 ── */
+.hero{text-align:center;padding:140px 0 32px}
+.hero h1{display:inline-block;margin:0 0 8px;font-size:3rem;font-weight:500;line-height:1.2;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;font-size:1.15rem;color:#E4E4E7;line-height:1.6;white-space:pre-line}
+.hero .btn-gl{margin-top:24px}
+.preserve{display:inline-block;margin-top:14px;font-size:12px;color:var(--mu);border:1px dashed rgba(165,180,252,.35);border-radius:4px;padding:2px 8px}
+.lsec{padding:72px 0;border-top:1px solid rgba(255,255,255,.04)}
+.stmt{font-size:clamp(1.75rem,4cqi,2.4rem);font-weight:600;color:var(--t1);line-height:1.25;letter-spacing:-.02em;margin:0 0 18px;max-width:20em;text-wrap:balance}
+.prose{max-width:860px;font-size:1.05rem;color:var(--t2);line-height:1.8}
+.prose p{margin:0 0 12px}
+.eyebrow{font-size:13px;color:var(--cyan);font-weight:600;margin:0 0 8px}
+.stitle{font-size:1.75rem;font-weight:600;color:var(--t1);margin:0 0 8px;letter-spacing:-.01em}
+.sdesc{color:var(--mu);margin:0 0 28px;max-width:44em}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;position:relative}
+.step{background:var(--surf);border:1px solid var(--gb);border-radius:var(--r-lg);padding:24px}
+.step .no{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35);color:var(--cyan);margin-bottom:14px}
+.step h4{margin:0 0 6px;color:var(--t1);font-size:1.15rem}
+.step p{margin:0;color:var(--mu);font-size:.95rem;line-height:1.65}
+.step .ex{margin-top:14px;font-size:13px;color:var(--t2);border-top:1px solid var(--gb);padding-top:12px}
+@container (max-width:760px){.steps{grid-template-columns:1fr}}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:40px;align-items:center}
+@container (max-width:860px){.demo{grid-template-columns:1fr}}
+.demo ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.demo li{display:flex;gap:12px;color:var(--t2)}
+.demo li b{color:var(--t1)}
+.demo li .ic{margin-top:4px;color:var(--cyan)}
+.mailbox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;background:linear-gradient(135deg,rgba(34,211,238,.05),rgba(165,180,252,.06),rgba(229,178,93,.05));border:1px solid rgba(165,180,252,.16);border-radius:var(--r-lg);padding:32px}
+@container (max-width:700px){.mailbox{grid-template-columns:1fr}}
+.mailbox h3{margin:0 0 6px;color:var(--t1);font-size:1.4rem}
+.mailbox p{margin:0;color:var(--mu)}
+.closing{text-align:center;padding:80px 0 96px}
+.closing h3{font-size:clamp(1.6rem,3.6cqi,2.2rem);color:var(--t1);margin:0 0 10px;letter-spacing:-.02em}
+.closing p{color:var(--mu);margin:0 0 24px}
+.foot{border-top:1px solid rgba(255,255,255,.05);padding:40px 0 48px;color:var(--mu);font-size:13px}
+.foot .ctr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+.foot b{color:var(--lav);font-size:15px}
+/* ── 앱 바 ── */
+.abar{position:sticky;top:53px;z-index:25;background:rgba(2,2,5,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--gb)}
+.abar .ctr{display:flex;align-items:center;gap:14px;min-height:56px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.wm{font-weight:600;font-size:17px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.wm-sub{color:var(--mu);font-size:14px;white-space:nowrap}
+.dnav{display:flex;align-items:center;gap:4px;margin:0 auto;position:relative}
+.dchip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:var(--r-sm);border:1px solid rgba(34,211,238,.35);background:rgba(34,211,238,.06);color:var(--t1);font-weight:600;font-size:14.5px;white-space:nowrap}
+.dchip .td{font-size:12px;color:var(--cyan);font-weight:600}
+.darr{width:34px;height:38px;border-radius:var(--r-sm);border:1px solid var(--gb2);background:rgba(255,255,255,.02);display:grid;place-items:center;color:var(--mu)}
+.darr:disabled{opacity:.3;cursor:default}
+.aright{display:flex;align-items:center;gap:8px}
+.streak{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--cyan);border:1px solid rgba(34,211,238,.3);border-radius:var(--r-sm);padding:0 10px;min-height:32px;white-space:nowrap}
+.pop{position:absolute;top:calc(100% + 8px);z-index:40;background:var(--elev);border:1px solid var(--gb2);border-radius:var(--r-md);box-shadow:0 18px 50px rgba(0,0,0,.55);padding:14px}
+.cal{left:50%;transform:translateX(-50%);width:330px}
+.cal-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mu);margin-bottom:10px}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-d{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border-radius:8px;border:1px solid var(--gb);background:rgba(255,255,255,.02);font-size:11px;color:var(--mu)}
+.cal-d b{font-family:var(--mono);font-size:14px;color:var(--t2);font-weight:500}
+.cal-d.cur{border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.08)}
+.cal-d.cur b{color:var(--cyan)}
+.cal-d.dis{opacity:.3;cursor:default}
+.cal-d .dot{width:5px;height:5px;border-radius:50%;background:transparent}
+.cal-d .dot.on{background:var(--ok)}
+.cal-f{margin-top:10px;font-size:12px;color:var(--mu);display:flex;gap:6px;align-items:center}
+.acct{right:0;width:280px}
+.acct .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--gb);font-size:14px}
+.acct .row:last-child{border:0}
+.cbar{margin-top:8px;padding:10px;border-radius:8px;background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.3);font-size:13px}
+.cbar .acts{display:flex;gap:6px;margin-top:8px}
+@container (max-width:480px){.darr{display:none}.wm{display:none}.aright .btn-s .lbl{display:none}}
+@container (max-width:700px){.wm-sub,.streak .lbl{display:none}.dnav{margin:0}.abar .ctr{justify-content:space-between;gap:8px}.cal{left:auto;right:-40px;transform:none;width:300px}}
+/* ── 앱 본문 ── */
+.app{padding:24px 0 64px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+.split.solo{grid-template-columns:minmax(0,1fr)}
+.side{position:sticky;top:125px}
+@container (max-width:1023px){.split{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+.ptitle{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.ptitle h2{margin:0;font-size:1.3rem;color:var(--t1);letter-spacing:-.01em}
+.ptitle span{font-size:13.5px;color:var(--mu)}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:28px}
+@container (max-width:1180px){.picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:600px){.picks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -24px 24px;padding:0 24px 4px;scrollbar-width:none}.picks::-webkit-scrollbar{display:none}.pk{flex:0 0 82%;scroll-snap-align:start}}
+.pk{display:flex;flex-direction:column;gap:8px;text-align:left;background:linear-gradient(180deg,rgba(34,211,238,.05),rgba(14,14,26,.6));border:1px solid rgba(34,211,238,.2);border-radius:var(--r-md);padding:14px;transition:border-color .2s,transform .2s}
+.pk:hover{border-color:rgba(34,211,238,.45);transform:translateY(-2px)}
+.pk>.badge{align-self:flex-start}
+.pk .t{color:var(--t1);font-weight:600;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pk .s{color:var(--mu);font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pk .f{margin-top:auto;padding-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pk ruby rt{font-size:.5em;color:var(--mu)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--gb);margin-bottom:18px;position:sticky;top:109px;z-index:20;background:var(--void);padding-top:6px}
+.tab{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border:0;background:none;color:var(--mu);font-size:14.5px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab .n{font-family:var(--mono);font-size:11.5px;color:var(--mu);opacity:.8}
+.tab[aria-selected=true]{color:var(--t1);border-bottom-color:var(--cyan)}
+.tab:hover{color:var(--t1)}
+@container (max-width:600px){.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.tab{justify-content:center;padding:10px 4px;font-size:13.5px}.tab .long,.tab .n{display:none}}
+@container (min-width:601px){.tab .short{display:none}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.mseg{display:inline-flex;border:1px solid var(--gb2);border-radius:var(--r-sm);overflow:hidden}
+.mseg button{border:0;background:transparent;color:var(--mu);font-size:13px;padding:0 12px;min-height:32px}
+.mseg button[aria-pressed=true]{background:rgba(34,211,238,.1);color:var(--cyan)}
+.vsep{width:1px;height:20px;background:var(--gb2);margin:0 4px}
+/* 카드 */
+.card{background:rgba(255,255,255,.015);border:1px solid rgba(255,255,255,.06);border-radius:var(--r-md);padding:16px 18px;box-shadow:0 4px 30px rgba(0,0,0,.25);transition:border-color .2s}
+.card:hover{border-color:rgba(165,180,252,.2)}
+.cards{display:grid;gap:12px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12.5px;color:var(--mu)}
+.meta .tag{font-family:var(--mono);font-size:12px}
+.ct{margin:6px 0 4px;color:var(--t1);font-size:16.5px;font-weight:600;line-height:1.45}
+.cs{margin:0;color:var(--t2);font-size:14.5px;line-height:1.65}
+details.fold{margin-top:10px;border-top:1px solid var(--gb);padding-top:8px}
+details.fold+details.fold{border-top:0;padding-top:0;margin-top:2px}
+details.fold summary{cursor:pointer;list-style:none;font-size:13.5px;color:var(--mu);padding:4px 0;display:flex;align-items:center;gap:6px}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary::before{content:"▸";font-size:11px}
+details.fold[open] summary::before{content:"▾"}
+details.fold summary:hover{color:var(--t1)}
+.learn{border-left:2px solid rgba(165,180,252,.5);background:rgba(165,180,252,.04);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;line-height:1.7;margin:6px 0}
+.learn ul,.tasks{margin:6px 0 0;padding-left:1.2em}
+.learn li,.tasks li{margin:3px 0}
+.cf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.src{font-size:13px;color:var(--cyan);text-decoration:none;display:inline-flex;gap:5px;align-items:center}
+.src:hover{text-decoration:underline}
+/* 시그널 */
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@container (max-width:1180px){.feat{grid-template-columns:minmax(0,1fr)}}
+.feat .card{display:flex;flex-direction:column}
+.feat .cf{margin-top:auto;padding-top:12px}
+.ec{margin:10px 0 0;padding:10px 12px;border-left:2px solid var(--gold);background:rgba(229,178,93,.05);border-radius:0 8px 8px 0;font-size:14px;line-height:1.65;color:var(--t2)}
+.ec small{display:block;color:var(--gold);font-size:11.5px;font-weight:600;margin-bottom:2px}
+.rows{border:1px solid rgba(255,255,255,.06);border-radius:var(--r-md);overflow:hidden}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--gb)}
+.srow:first-child{border-top:0}
+.srow:hover{background:rgba(255,255,255,.015)}
+.srow .rt{color:var(--t1);font-weight:600;font-size:14.5px;line-height:1.45}
+.srow .rs{color:var(--mu);font-size:13px;margin-top:1px}
+.iadd{width:34px;height:34px;border-radius:var(--r-sm);border:1px solid rgba(165,180,252,.35);background:rgba(165,180,252,.06);color:var(--indigo);display:grid;place-items:center}
+.iadd:hover{background:rgba(165,180,252,.14)}
+.iadd.done{border-color:rgba(52,211,153,.4);color:var(--ok);background:rgba(52,211,153,.07);cursor:default}
+/* 프롬프트 */
+.term{background:rgba(5,6,10,.9);border:1px solid rgba(255,255,255,.07);border-radius:var(--r-lg);overflow:hidden}
+.term-h{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--gb)}
+.dots{display:flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%}
+.term-t{font-family:var(--mono);font-size:12px;color:var(--mu);letter-spacing:.08em;margin-right:auto}
+.term-b{padding:20px}
+.snip{margin:0;font-family:var(--mono);font-size:14px;line-height:1.75;color:#F1F5F9;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.04);border-radius:var(--r-md);padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.snip.clip{max-height:11em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)}
+.tip{margin-top:14px;padding:12px 14px;border-radius:var(--r-md);background:rgba(165,180,252,.05);border:1px solid rgba(165,180,252,.15);font-size:14px;line-height:1.7}
+.tip b{display:block;color:var(--indigo);font-size:12.5px;margin-bottom:2px}
+.ptab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.ptab td{padding:7px 8px;border-top:1px solid var(--gb);vertical-align:top}
+.ptab td:first-child{font-family:var(--mono);color:var(--cyan);white-space:nowrap}
+/* 일본어 */
+.jp{background:linear-gradient(180deg,rgba(229,178,93,.04),rgba(14,14,26,.5));border:1px solid rgba(255,255,255,.07);border-radius:var(--r-lg);padding:24px}
+.jps{font-size:1.45rem;line-height:2.3;color:var(--t1);font-weight:500}
+.jps rt{font-size:.48em;color:var(--mu);font-weight:400}
+.jpp{margin-top:6px;font-size:14px;color:var(--mu)}
+.jpk{margin-top:10px;font-size:15.5px;color:var(--t2)}
+.voc{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:18px}
+.vc{background:rgba(255,255,255,.015);border:1px solid rgba(255,255,255,.06);border-radius:var(--r-md);padding:12px}
+.vc b{color:var(--t1);font-size:17px;font-weight:600}
+.vc .r{font-size:12px;color:var(--mu)}
+.vc .m{font-size:13.5px;margin-top:4px}
+/* ── 오늘의 루프 패널 ── */
+.loop{background:var(--surf);border:1px solid rgba(255,255,255,.07);border-radius:var(--r-lg);overflow:hidden;position:relative}
+.loop::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--indigo),var(--gold))}
+.lh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 18px 12px}
+.lh h3{margin:0;font-size:15.5px;color:var(--t1);display:flex;align-items:center;gap:8px}
+.lh span{font-size:12.5px;color:var(--mu)}
+.lb{padding:0 14px 14px;display:grid;gap:10px;max-height:calc(100vh - 210px);overflow-y:auto;scrollbar-width:thin}
+.stp{border:1px solid var(--gb);border-radius:var(--r-md);padding:12px 14px;background:rgba(255,255,255,.012);transition:border-color .3s,box-shadow .3s}
+.stp.hot{border-color:rgba(34,211,238,.5);box-shadow:0 0 0 3px rgba(34,211,238,.08)}
+.stp.lock{opacity:.55}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sh b{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t1)}
+.sh b i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:rgba(229,178,93,.12);color:var(--gold);border:1px solid rgba(229,178,93,.35)}
+.sh span{font-size:12px;color:var(--mu);font-family:var(--mono)}
+.pbar{height:4px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;margin-bottom:8px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--ok));transition:width .4s}
+.tl{display:grid;gap:2px}
+.ti{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:6px 4px;border-radius:8px}
+.ti:hover{background:rgba(255,255,255,.025)}
+.ck{width:20px;height:20px;border-radius:5px;border:1.5px solid rgba(148,163,184,.5);background:transparent;display:grid;place-items:center;margin-top:1px;padding:0}
+.ck.on{background:var(--ok);border-color:var(--ok);color:#06231a}
+.ti .tt{font-size:14px;line-height:1.45;color:var(--t2)}
+.ti.done .tt{color:var(--mu);text-decoration:line-through;text-decoration-color:rgba(148,163,184,.5)}
+.ti .tc{display:block;font-size:11.5px;color:var(--cyan);margin-top:1px}
+.ti .del{opacity:0;width:26px;height:26px;border:0;background:none;color:var(--mu);border-radius:6px}
+.ti:hover .del,.ti .del:focus-visible{opacity:1}
+.addr{display:flex;gap:6px;margin-top:8px}
+.addr input{flex:1;min-height:36px;border-radius:var(--r-sm);border:1px solid var(--gb2);background:rgba(0,0,0,.3);color:var(--t1);padding:0 10px;font:inherit;font-size:14px}
+.addr input:focus{outline:none;border-color:rgba(34,211,238,.5)}
+.recs{margin-top:8px}
+.recs summary{font-size:12.5px;color:var(--mu);cursor:pointer;list-style:none;padding:4px 0}
+.recs summary::-webkit-details-marker{display:none}
+.rec{display:flex;align-items:center;gap:8px;padding:6px 4px;font-size:13.5px}
+.rec span{flex:1}
+.rec small{font-size:11px;color:var(--gold);border:1px solid rgba(229,178,93,.3);border-radius:4px;padding:0 5px;white-space:nowrap}
+.empty{font-size:13.5px;color:var(--mu);padding:8px 4px;line-height:1.6}
+textarea.rf{width:100%;min-height:76px;resize:vertical;border-radius:var(--r-sm);border:1px solid var(--gb2);background:rgba(0,0,0,.3);color:var(--t1);padding:10px;font:inherit;font-size:14.5px;line-height:1.6}
+textarea.rf:focus{outline:none;border-color:rgba(34,211,238,.55)}
+textarea.rf:disabled{opacity:.6}
+.rfoot{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:4px}
+.rfoot .ok{color:var(--ok)}
+.rec7{display:flex;align-items:center;gap:6px;margin-top:4px}
+.rec7 i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.06)}
+.rec7 i.on{background:var(--cyan);border-color:var(--cyan)}
+.rec7 i.td{outline:1px dashed rgba(34,211,238,.6);outline-offset:2px}
+.rnums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mu);margin-top:8px}
+.rnums b{color:var(--t1);font-family:var(--mono);font-weight:500}
+.ghost{position:relative}
+.ghost .gi{opacity:.38;filter:saturate(.3);pointer-events:none;user-select:none}
+.ghost .gc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:radial-gradient(ellipse at center,rgba(14,14,26,.92) 30%,rgba(14,14,26,.55) 75%)}
+.ghost .gc p{margin:0;font-size:14.5px;color:var(--t1);line-height:1.55;max-width:18em}
+.ghost .gc small{font-size:12px;color:var(--mu)}
+.legacy{font-size:12.5px;color:var(--mu);background:rgba(255,255,255,.03);border-radius:8px;padding:8px 10px}
+.rd{font-size:14px;line-height:1.7;color:var(--t2);border-left:2px solid rgba(34,211,238,.4);padding:4px 10px}
+/* 토스트·팝 안내 */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:14px;background:var(--elev);border:1px solid var(--gb2);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--t1);box-shadow:0 14px 40px rgba(0,0,0,.5);max-width:min(92vw,520px)}
+.toast button{border:0;background:none;color:var(--cyan);font-weight:600}
+.lpop{position:absolute;z-index:45;width:250px;background:var(--elev);border:1px solid rgba(229,178,93,.35);border-radius:10px;padding:12px;font-size:13.5px;color:var(--t1);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.lpop p{margin:0 0 8px}
+/* ── 모바일 하단 바·시트 ── */
+.mbar{display:none}
+@container (max-width:1023px){.mbar{display:flex;position:sticky;bottom:0;z-index:35;align-items:center;gap:12px;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(14,14,26,.96);backdrop-filter:blur(12px);border-top:1px solid rgba(34,211,238,.35)}}
+.ring{width:34px;height:34px;flex:none}
+.mbar .mt{flex:1;font-size:14px;color:var(--t1);line-height:1.3;text-align:left;background:none;border:0;padding:0}
+.mbar .mt small{display:block;color:var(--mu);font-size:12px}
+.sheet{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(2,2,5,.6)}
+.sheet-in{background:var(--surf);border-radius:20px 20px 0 0;border-top:1px solid rgba(34,211,238,.35);max-height:92%;display:flex;flex-direction:column}
+.grab{width:40px;height:4px;border-radius:4px;background:rgba(255,255,255,.2);margin:8px auto 0}
+.sheet .lb{max-height:none;overflow-y:auto}
+.sheet .loop{border:0;border-radius:20px 20px 0 0;overflow-y:auto}
+.sheet .loop::before{display:none}
+/* ── 뷰어 레이아웃 ── */
+#stage{min-height:100vh}
+.phones{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;padding:32px 16px 56px;background:#d9dbe1}
+.phone{width:390px;max-width:100%}
+.phone h5{margin:0 0 10px;font:600 14px/1.3 Inter,"Pretendard Variable",sans-serif;color:#16181d}
+.phone h5 small{display:block;font-weight:400;color:#545a66;margin-top:2px}
+.pf{position:relative;height:780px;border-radius:44px;border:10px solid #101114;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;transform:translateZ(0)}
+.pf .scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.pf .scr::-webkit-scrollbar{display:none}
+.pf .site{min-height:100%}
+.pf .toast,.pf .sheet{position:absolute}
+.pf .notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:110px;height:28px;background:#000;border-radius:20px;z-index:99}
+.pf .gnb{padding-top:34px;height:87px}
+.pf .abar{top:87px}
+.pf .tabs{top:150px}
+/* ── 안정감 패스: 중립 기본 + 단일 액센트(cyan: 선택·진행·완료·오늘) + gold(로그인 전용). 브랜드 그라데이션은 워드마크에만 ── */
+:root{--ok:#22D3EE}
+.btn-p{background:#E6EAF2;color:#0B0C14;border-color:transparent;box-shadow:none}
+.btn-p:hover{background:#FFFFFF;transform:none;box-shadow:none}
+.btn-done{background:transparent;border-color:rgba(34,211,238,.35);color:var(--cyan)}
+.badge,.b-c,.b-g,.b-i{color:var(--mu);border-color:var(--gb2);background:transparent}
+.pk{background:var(--surf);border-color:var(--gb)}
+.pk:hover{border-color:rgba(255,255,255,.16);transform:none}
+.chip.on{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:var(--t1)}
+.mseg button[aria-pressed=true]{background:rgba(255,255,255,.08);color:var(--t1)}
+.ec{border-left-color:rgba(255,255,255,.18);background:rgba(255,255,255,.025)}
+.ec small{color:var(--mu)}
+.learn,.rd{border-left-color:rgba(255,255,255,.18);background:rgba(255,255,255,.02)}
+.tip{background:rgba(255,255,255,.02);border-color:var(--gb)}
+.tip b{color:var(--mu)}
+.dots i{background:#30343e!important}
+.term,.jp,.mailbox{background:var(--surf);border-color:var(--gb)}
+.loop::before{display:none}
+.sh b i{background:transparent;color:var(--mu);border-color:var(--gb2)}
+.stp.hot{border-color:rgba(34,211,238,.4);box-shadow:none}
+.stp.hot .sh b i{color:var(--cyan);border-color:rgba(34,211,238,.5)}
+.pbar i{background:var(--cyan)}
+.ck.on{background:var(--cyan);border-color:var(--cyan);color:#05222a}
+.ti .tc{color:var(--mu)}
+.rec small{color:var(--mu);border-color:var(--gb2)}
+.iadd{border-color:var(--gb2);background:transparent;color:var(--t2)}
+.iadd:hover{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.04)}
+.iadd.done{color:var(--cyan);border-color:rgba(34,211,238,.35);background:transparent}
+.streak{color:var(--t2);border-color:var(--gb2)}
+.streak .ic{color:var(--cyan)}
+.dchip{border-color:var(--gb2);background:rgba(255,255,255,.03)}
+.step .no{background:transparent;border-color:var(--gb2);color:var(--t2)}
+.eyebrow{color:var(--mu)}
+.mbar,.sheet-in{border-top-color:var(--gb2)}
+.src{color:var(--t2)}
+.src:hover{color:var(--t1)}
+.lpop{border-color:var(--gb2)}
+.rec7 i.on{background:var(--cyan);border-color:var(--cyan)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style id="tone3">
+/* ── v3 톤 패스 (design_system §1-3·§1-4·§9-4·§9-10 준수) ──
+   메인 = ReLearn 액센트 cyan(--accent-relearn) · 중간 톤 = 틴트 사다리 4.5/6/16/18% + cyan-light #67E8F9
+   의미 배정: cyan = 나의 것(내 Run·선택·진행) / gold = DM이 고른 것(DM Pick·에디터 코멘트) + 로그인 / green = 완료(§1-4) */
+:root{--rl:var(--cyan);--rl-l:#67E8F9;--ok:#34D399}
+.btn-p{background:color-mix(in srgb,var(--rl) 18%,transparent);border:1px solid color-mix(in srgb,var(--rl) 45%,transparent);color:var(--t1);box-shadow:none}
+.btn-p:hover{background:color-mix(in srgb,var(--rl) 26%,transparent);border-color:color-mix(in srgb,var(--rl) 65%,transparent);transform:translateY(-1px)}
+.btn-done{background:transparent;border-color:color-mix(in srgb,var(--rl) 16%,transparent);color:var(--rl-l)}
+.b-g{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 16%,transparent);background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.b-r{color:var(--rl-l);border-color:color-mix(in srgb,var(--rl) 16%,transparent);background:color-mix(in srgb,var(--rl) 6%,transparent)}
+.ec{border-left-color:color-mix(in srgb,var(--gold) 45%,transparent);background:color-mix(in srgb,var(--gold) 4.5%,transparent)}
+.ec small{color:var(--gold)}
+.loop{background:color-mix(in srgb,var(--rl) 4.5%,var(--surf));border-color:color-mix(in srgb,var(--rl) 16%,transparent)}
+.stp{background:rgba(2,2,5,.35)}
+.stp.hot{border-color:color-mix(in srgb,var(--rl) 45%,transparent);background:color-mix(in srgb,var(--rl) 6%,rgba(2,2,5,.35))}
+.stp.hot .sh b i{color:var(--rl-l);border-color:color-mix(in srgb,var(--rl) 45%,transparent);background:color-mix(in srgb,var(--rl) 18%,transparent)}
+.pbar i{background:linear-gradient(90deg,var(--rl),var(--rl-l))}
+.ck.on{background:var(--ok);border-color:var(--ok);color:#06231a}
+.ti .tc{color:var(--mu)}
+.chip.on,.mseg button[aria-pressed=true]{background:color-mix(in srgb,var(--rl) 18%,transparent);border-color:color-mix(in srgb,var(--rl) 45%,transparent);color:var(--rl-l)}
+.tab[aria-selected=true]{border-bottom-color:var(--rl)}
+.tab[aria-selected=true] .ic{color:var(--rl-l)}
+.iadd:hover{border-color:color-mix(in srgb,var(--rl) 45%,transparent);background:color-mix(in srgb,var(--rl) 6%,transparent);color:var(--rl-l)}
+.iadd.done{color:var(--rl-l);border-color:color-mix(in srgb,var(--rl) 16%,transparent);background:color-mix(in srgb,var(--rl) 6%,transparent)}
+.pk:hover{border-color:color-mix(in srgb,var(--rl) 16%,transparent)}
+.streak{border-color:color-mix(in srgb,var(--rl) 16%,transparent)}
+.streak .ic,.dchip .td{color:var(--rl-l)}
+.step .no{background:color-mix(in srgb,var(--rl) 6%,transparent);border-color:color-mix(in srgb,var(--rl) 16%,transparent);color:var(--rl-l)}
+.eyebrow{color:var(--rl-l)}
+.src{color:var(--rl-l)}
+.src:hover{color:var(--t1)}
+.toast button{color:var(--rl-l)}
+.rec7 i.on{background:var(--rl);border-color:var(--rl)}
+</style>
+</head>
+<body>
+<div class="vw" role="region" aria-label="목업 뷰어 컨트롤">
+  <div class="vw-in">
+    <span class="vw-t">ReLearn 개편 목업</span>
+    <div class="seg" id="segScreen" role="group" aria-label="화면">
+      <button data-scr="landing">랜딩 /relearn</button>
+      <button data-scr="today">오늘 /relearn/today</button>
+      <button data-scr="past">지난 날짜 12/1</button>
+      <button data-scr="mobile">모바일 390</button>
+    </div>
+    <div class="seg" id="segState" role="group" aria-label="사용자 상태">
+      <button data-st="active">로그인 · 진행 중</button>
+      <button data-st="new">로그인 · 첫 방문</button>
+      <button data-st="guest">비로그인</button>
+    </div>
+    <div class="seg" id="segTone" role="group" aria-label="색"><button data-tone="3">색 v3 톤</button><button data-tone="2">색 v2 무채</button></div><div class="seg" id="segCopy" role="group" aria-label="명칭안"><button data-cp="add">E1 Add to Run</button><button data-cp="plus">E2 + Run</button><button data-cp="pick">E3 Pick</button><button data-cp="queue">E4 Queue</button><button data-cp="run">K 한글 런</button><button data-cp="plain">C 기준안</button></div>
+    <div class="vw-note" id="vwNote"></div>
+  </div>
+</div>
+<div id="stage"></div>
+
+<script>
+{
+const DATA = {"2026-12-05":{"signal":[{"t":"UX Research Cheat Sheet","c":"product","s":"Nielsen Norman Group","u":"https://www.nngroup.com/articles/ux-research-cheat-sheet/?utm_source=rss&utm_medium=feed&utm_campaign=rss-syndication","dm":true,"kr":"제품 개발 단계별 UX 리서치 방법 치트시트","ec":"제품 개발 단계마다 적절한 리서치 방법을 고르는 것이 진정한 우선순위입니다. 감이 아닌 데이터로 확신을 만드세요."},{"t":"Design Systems 101","c":"product","s":"Nielsen Norman Group","u":"https://www.nngroup.com/articles/design-systems-101/?utm_source=rss&utm_medium=feed&utm_campaign=rss-syndication","dm":true,"kr":"규모화와 일관성을 위한 디자인 시스템 101","ec":"일관성은 사용자 신뢰의 기본입니다. 디자인 시스템으로 리소스를 아끼고 진짜 중요한 가치에 집중하세요."},{"t":"Heeding the call to serve: An interview with Doug Beck","c":"attitude","s":"McKinsey Insights","u":"https://www.mckinsey.com/industries/public-sector/our-insights/heeding-the-call-to-serve-an-interview-with-doug-beck","dm":true,"kr":"봉사 기반 리더십과 AI 시대의 협업을 다룬 전직 애플 임원 인터뷰","ec":"AI 시대일수록 리더에게 중요한 건 기술이 아닌 섬김의 태도입니다. 동료와의 진정한 협업 방식을 고민해 보세요."},{"t":"2026.49: Agent Questions","c":"priority","s":"Stratechery","u":"https://stratechery.com/2026/agent-questions/","dm":true,"kr":"AI 에이전트 시대의 커머스와 플랫폼 전략에 대한 심층 분석","ec":"에이전트가 주도할 커머스 판도를 미리 읽어야 합니다. 다가올 변화 속에서 우리 제품의 진짜 차별점을 정의하세요."},{"t":"Author Talks: Why broken hierarchies are so hard to fix","c":"attitude","s":"McKinsey Insights","u":"https://www.mckinsey.com/featured-insights/mckinsey-on-books/author-talks-why-broken-hierarchies-are-so-hard-to-fix","dm":true,"kr":"조직 내 권력 경쟁을 유발하는 깨진 위계 구조의 원인과 해결책 분석","ec":"깨진 위계는 팀의 속도를 늦추는 가장 큰 병목입니다. 불편하더라도 조직의 본질적인 구조부터 바로잡으세요."},{"t":"소프트웨어의 미래는 오픈소스다","c":"ai","s":"GeekNews","u":"https://news.hada.io/topic?id=38385&utm_source=geeknews&utm_medium=rss&utm_campaign=news","dm":false,"kr":"구현 비용 급락 속에서 소프트웨어의 희소 가치와 오픈소스의 미래","ec":""},{"t":"Expanding AI access for California’s public servants","c":"ai","s":"OpenAI Blog","u":"https://openai.com/index/expanding-ai-access-california-government","dm":false,"kr":"캘리포니아 공공 기관을 위한 ChatGPT Enterprise 지원 확대","ec":""},{"t":"Sharp Tech on Video: The Future of Shopping, The Amazon Obstacle, Cryptography Concerns","c":"priority","s":"Stratechery","u":"https://stratechery.com/2026/sharp-tech-on-video-the-future-of-shopping-the-amazon-obstacle-cryptography-concerns/","dm":false,"kr":"쇼핑의 미래와 아마존의 장애물에 관한 테크 비디오 콘텐츠","ec":""},{"t":"The biggest obstacle to runaway AI is paying for compute","c":"ai","s":"TechCrunch AI","u":"https://techcrunch.com/2026/12/04/the-biggest-obstacle-to-runaway-ai-is-paying-for-compute/","dm":false,"kr":"AI 에이전트 확산을 가로막는 현실적인 컴퓨팅 파워 비용 문제","ec":""},{"t":"If Character.AI is sold, who protects the private chats of its global users?","c":"global","s":"Rest of World","u":"https://restofworld.org/2026/character-ai-bankruptcy-auction-user-data-privacy/?utm_source=rss&utm_medium=rss&utm_campaign=feeds","dm":false,"kr":"캐릭터닷AI 인수와 프라이버시 보호 우려","ec":""}],"all":23,"jr":[{"id":"card-2026-12-05-j-01","t":"에이전트 토큰 오용 탐지: 무한 루프와 폭발적 소비 차단하기","sum":"AI 에이전트의 토큰 낭비와 악용 패턴을 탐지하기 위해 통계적 분석과 LLM 기반 분석을 결합한 2단계 파이프라인 구조를 학습합니다.","dom":"ai_llm","tags":["ai-agents","token-misuse"],"con":"AI 에이전트가 오작동하여 토큰을 무분별하게 소모하는 현상을 막기 위해 토큰 오용 탐지(Token Misuse Detector) 기법이 필요합니다. 토큰 급증, 재귀적 메타 요약, 무한 루프와 같은 대표적인 남용 패턴을 식별하며, 단순한 총량 기준이 아닌 의도 기반의 분석을 수행합니다. 통계적 분석과 LLM 기반 분석을 결합한 2단계 파이프라인을 통해 정밀도와 재현율을 동시에 높일 수 있습니다.","kp":["토큰 급증, 재귀적 메타 요약, 무한 루프 등 3가지 주요 에이전트 남용 패턴 이해","단순 볼륨 측정을 넘어 에이전트의 실행 의도를 파악하는 2단계 분석 파이프라인 동작 방식","정밀도(Precision)와 재현율(Recall)을 동시에 만족하는 이상 탐지 설계의 중요성"],"ch":"LLM 에이전트 호출 로그 분석 및 모니터링 로직 구현하기","tasks":["LLM 에이전트 호출 시 사용된 토큰 수 로깅 설정하기","연속된 재귀 호출이나 무한 루프 패턴 감지 조건문 작성하기","임계치 초과 시 에이전트 실행을 중단하는 예외 처리 추가하기"],"src":"Google Developers Blog","u":"https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/"},{"id":"card-2026-12-05-j-02","t":"대규모 분산 시스템을 위한 확장성 아키텍처 기초 설계하기","sum":"대규모 트래픽을 안정적으로 처리하기 위한 분산 시스템 설계의 기본 원칙과 확장성 확보 방안을 학습합니다.","dom":"system_design","tags":["system-design","scalability"],"con":"확장 가능한 시스템을 설계할 때는 단일 장애점(SPOF)을 제거하고 부하 분산과 데이터 일관성을 고려해야 합니다. 로드 밸런서, 캐싱 레이어, 데이터베이스 샤딩 등의 패턴을 조합하여 시스템 병목 현상을 해결할 수 있습니다. 각 컴포넌트의 트레이드오프를 이해하고 가용성과 성능의 균형을 맞추는 것이 설계의 핵심입니다.","kp":["수평적 확장(Scale-out)과 수직적 확장(Scale-up)의 차이점과 적용 기준","로드 밸런서를 통한 트래픽 분산과 가용성 확보 방법","캐시와 데이터베이스 간의 일관성 유지 전략"],"ch":"시스템 아키텍처 컴포넌트 다이어그램 및 데이터 흐름 정의하기","tasks":["핵심 서비스의 트래픽 병목 구간 식별하기","로드 밸런서와 캐시 레이어를 포함한 아키텍처 초안 작성하기","장애 발생 시 페일오버 시나리오 문서화하기"],"src":"ByteByteGo","u":"https://blog.bytebytego.com/p/were-hiring-at-bytebytego"},{"id":"card-2026-12-05-j-03","t":"프로덕션 환경의 AI 에이전트 안전망 구축과 모니터링","sum":"쿠버네티스 환경에서 운영되는 AI 에이전트의 예기치 않은 동작을 감지하고 프로덕션 안정성을 확보하는 방법을 학습합니다.","dom":"devops","tags":["devops","kubernetes"],"con":"인프라 대시보드가 정상(Green)이더라도 AI 에이전트가 자율적으로 실행되면서 데이터 손실이나 의도치 않은 작업을 수행할 수 있는 위험이 존재합니다. 프로덕션 환경에서는 단순한 인프라 헬스체크를 넘어 에이전트의 행위와 상태를 실시간으로 추적하는 가드레일이 필수적입니다. 에이전트의 권한을 최소화하고 비정상적인 액션을 격리하는 런타임 보안 체계를 구축해야 합니다.","kp":["인프라 정상 지표와 애플리케이션 레벨 에이전트 사고의 괴리 이해","자율 에이전트 운영 시 발생할 수 있는 잠재적 리스크와 가드레일 필요성","쿠버네티스 환경에서의 리소스 제한 및 에이전트 작업 격리 방안"],"ch":"에이전트 실행 권한 제한 및 모니터링 대시보드 항목 추가하기","tasks":["에이전트 컨테이너의 리소스 사용량 및 권한 최소화 설정하기","에이전트의 주요 상태 변화를 추적하는 메트릭 수집 설정하기","비정상 행위 감지 시 즉시 알림을 받는 웹훅 연동하기"],"src":"The New Stack","u":"https://thenewstack.io/kubernetes-ai-agent-approvals/"},{"id":"card-2026-12-05-j-04","t":"AI 모델 훈련 및 도구 생태계 변화에 대응하는 기술 전략 수립하기","sum":"AI 모델 훈련 시장의 변화와 새로운 개발 도구(IDE 등)의 등장 속에서 개발 조직의 역량 방향성을 설정합니다.","dom":"tech_lead","tags":["tech-lead","ai-models"],"con":"개발 생태계는 AI 모델 학습 참여 기회 확대와 차세대 개발 도구의 등장으로 빠르게 변화하고 있습니다. 테크 리드는 이러한 기술 변곡점에서 팀원들이 새로운 도구를 비판적으로 수용하고 생산성을 극대화할 수 있도록 가이드를 제공해야 합니다. 외부 AI 서비스 활용 시 보안, 저작권, 코드 품질 검증 프로세스를 팀 차원에서 정립하는 것이 중요합니다.","kp":["급변하는 AI 개발 도구와 모델 훈련 생태계 트렌드 파악","개발 조직 내 새로운 툴 도입에 따른 생산성과 보안의 트레이드오프 분석","팀원들의 기술 역량 향상을 위한 가이드라인 및 코드 리뷰 기준 수립"],"ch":"새로운 AI 개발 도구 도입 가이드라인 및 리뷰 프로세스 작성하기","tasks":["팀 내 AI 코딩 도구 사용 정책 초안 작성하기","AI 생성 코드 검증을 위한 코드 리뷰 체크리스트 정의하기","팀원들과 새로운 기술 트렌드 공유 세션 진행하기"],"src":"The Pragmatic Engineer","u":"https://newsletter.pragmaticengineer.com/p/the-pulse-new-gig-offers-devs-150"}],"sr":[{"id":"card-2026-12-05-s-01","t":"Agent Anomaly Detection으로 에이전트 토큰 오용 방지하기","sum":"AI 에이전트의 런어웨이 토큰 낭비를 감지하고 정당한 파워 유저와 구분하는 2단계 분석 파이프라인의 핵심 구조를 학습합니다.","dom":"ai_llm","tags":["ai-agent","token-misuse"],"con":"에이전트 이상 탐지(Agent Anomaly Detection)는 AI 에이전트 운영 중 발생하는 과도한 토큰 낭비와 오용 패턴을 탐지하기 위한 시스템입니다. 토큰 급증, 재귀적 메타 요약, 무한 루프 등 대표적인 남용 패턴을 식별하며, 통계적 분석과 LLM 기반 분석의 2단계 파이프라인을 통해 단순 토큰 총량과 의도를 분리하여 정밀도를 높입니다. 시뮬레이션 평가 결과 재현율 76%와 정밀도 98%를 달성하여 시스템 부하와 비용 폭발 리스크를 효과적으로 제어합니다.","kp":["토큰 스파이크, 재귀적 메타 요약, 무한 루프 등 3가지 주요 에이전트 오용 패턴 파악하기","통계적 필터링과 LLM 분석을 결합한 2단계 파이프라인으로 의도와 토큰 볼륨 분리하기","정당한 파워 유저를 오탐지하지 않으면서 리소스 낭비를 차단하는 탐지 정밀도 확보하기"],"ch":"에이전트 토큰 이상 징후 모니터링 정책 수립하기","tasks":["현재 시스템의 에이전트 토큰 소비 상위 패턴 분석해보기","무한 루프 및 재귀 호출 감지를 위한 임계값 규칙 정의하기","이상 징후 탐지 시 자동 차단 및 알림 로직 설계하기"],"src":"Google Developers Blog","u":"https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/"},{"id":"card-2026-12-05-s-02","t":"대규모 분산 시스템 아키텍처 설계와 확장성 전략","sum":"안정적이고 확장 가능한 분산 시스템을 설계하기 위한 핵심 아키텍처 원칙과 의사결정 기준을 정립합니다.","dom":"system_design","tags":["system-design","architecture"],"con":"대규모 분산 시스템 설계는 트래픽 증가와 장애 상황에서도 서비스 가용성과 무결성을 유지하는 것을 목표로 합니다. 로드 밸런싱, 캐싱 전략, 데이터베이스 샤딩 및 비동기 메시지 큐 등 검증된 아키텍처 패턴을 조합하여 병목 구간을 제거합니다. 시니어 아키텍트는 단순 기술 도입을 넘어 트레이드오프(CAP 이론 등)를 분석하고 비즈니스 요구사항에 부합하는 구조를 설계해야 합니다.","kp":["시스템 병목 구간 예측 및 수평적 확장(Scale-out) 아키텍처 적용하기","CAP 이론에 기반한 데이터 일관성과 가용성 간의 트레이드오프 분석하기","장애 격리(Bulkhead)와 서킷 브레이커 패턴으로 장애 전파 방지하기"],"ch":"핵심 서비스 아키텍처 병목 구간 진단하기","tasks":["현재 시스템의 단일 실패점(SPOF) 목록 작성하기","트래픽 급증 시나리오별 부하 분산 전략 수립하기","아키텍처 개선을 위한 기술 부채 리스크 문서화하기"],"src":"ByteByteGo","u":"https://blog.bytebytego.com/p/were-hiring-at-bytebytego"},{"id":"card-2026-12-05-s-03","t":"AI 에이전트 프로덕션 환경 운영과 상태 무결성 보장","sum":"인프라 대시보드는 정상이나 데이터가 유실되는 자율형 AI 에이전트 환경의 신규 운영 리스크와 대책을 살펴봅니다.","dom":"devops","tags":["devops","ai-governance"],"con":"프로덕션 환경에 자율형 AI 에이전트가 도입됨에 따라 기존의 인프라 모니터링 방식만으로는 시스템 안전성을 보장할 수 없게 되었습니다. 쿠버네티스 대시보드가 초록색(정상)을 나타내더라도, 에이전트의 비정상적인 자율 행동으로 인해 고객 데이터가 삭제되거나 비즈니스 로직이 파괴될 수 있습니다. 따라서 인프라 메트릭을 넘어 에이전트의 행위 제어, 상태 무결성 검증, 그리고 강력한 가드레일 구축이 필수적인 운영 과제로 대두되고 있습니다.","kp":["인프라 정상 상태와 애플리케이션/데이터 무결성의 괴리 현상 이해하기","자율형 AI 에이전트의 예기치 않은 데이터 변경 및 삭제 리스크 식별하기","에이전트 작업 실행 전후의 상태 검증 및 가드레일 아키텍처 도입하기"],"ch":"AI 에이전트 운영용 안전 가드레일 검토하기","tasks":["에이전트가 접근 가능한 데이터 및 API 권한 범위 감사하기","파괴적 작업 실행 전 사람의 승인(Human-in-the-loop) 단계 추가하기","에이전트 실행 결과의 데이터 무결성 검증 모니터링 구축하기"],"src":"The New Stack","u":"https://thenewstack.io/kubernetes-ai-agent-approvals/"},{"id":"card-2026-12-05-s-04","t":"AI 시대의 개발자 역량 재정의와 팀 기술 부채 관리","sum":"AI 모델 훈련용 긱 이코노미 확산과 새로운 개발 도구 변화 속에서 테크 리드가 팀의 역량과 기술 부채를 관리하는 전략을 다룹니다.","dom":"tech_lead","tags":["tech-lead","engineering-management"],"con":"개발 생태계가 급변하면서 AI 모델 훈련 시장의 성장과 새로운 IDE 및 도구의 등장은 개발자 역할과 팀 운영 방식에 큰 도전 과제를 던지고 있습니다. 테크 리드는 팀원들이 새로운 기술 트렌드(AI 도구 활용 등)를 생산적으로 수용하도록 유도하는 동시에, 도구 전환에 따른 보안 리스크와 역량 격차를 관리해야 합니다. 또한 단기적인 생산성 향상 이면의 아키텍처 기술 부채를 식별하고 우선순위를 조율하는 리더십이 요구됩니다.","kp":["AI 개발 도구 및 외부 모델 훈련 트렌드가 팀 생산성과 보안에 미치는 영향 분석하기","새로운 기술 도입 시 발생할 수 있는 보안 계정 차단 및 규정 위반 리스크 예방하기","팀 내 기술 부채와 신기술 학습 곡선 간의 균형 잡힌 로드맵 수립하기"],"ch":"팀 내 AI 도구 사용 가이드라인 정비하기","tasks":["팀원들이 사용하는 AI 코딩 도구 및 외부 서비스 보안 정책 점검하기","개발 생산성 지표와 코드 품질 유지보수성 기준 재정립하기","신기술 도입에 따른 팀 내 역량 강화 세션 기획하기"],"src":"The Pragmatic Engineer","u":"https://newsletter.pragmaticengineer.com/p/the-pulse-new-gig-offers-devs-150"}],"study":{"theme":"경영 및 전략","snip":"Act as a Principal Software Engineer and Security Expert. Review the following code snippet for readability, performance bottlenecks, security vulnerabilities, and architectural best practices.\n\n[CODE_SNIPPET]\n\nProvide your feedback in the following format:\n1. Executive Summary (Overall Code Quality Score out of 10)\n2. Critical Issues (Security/Performance bugs that must be fixed)\n3. Refactoring Suggestions (Readability and maintenance improvements)\n4. Optimized Code [TARGET_LANGUAGE]","exp":"주어진 코드의 성능, 보안, 가독성을 시니어 엔지니어 관점에서 다각도로 검토하고 즉시 적용 가능한 최적화 코드를 도출하는 고밀도 프롬프트입니다.","biz":"경영 전략회의나 사내 연설 등에서 기존의 방식을 탈피하고 새로운 도전을 촉구할 때 사용하는 매우 세련되고 격식 있는 표현입니다.","params":[{"name":"CODE_SNIPPET","description":"리뷰 및 개선이 필요한 실제 소스 코드"},{"name":"TARGET_LANGUAGE","description":"결과물로 받고자 하는 프로그래밍 언어 (예: Python, TypeScript 등)"}],"jp":"今期(こんき)の事業計画(じぎょうけいかく)を達成(たっせい)するためには、前例(ぜんれい)にとらわれない革新(かくしん)的(てき)なアプローチが不可欠(ふかけつ)です。","fur":"今期(こんき)の 事業計画(じぎょうけいかく)を 達成(たっせい)するためには、 前例(ぜんれい)にとらわれない 革新(かくしん)的(てき)な アプローチが 不可欠(ふかけつ)です。","pr":"콘키노 지교오케이카쿠오 탓세이스루 타메니와, 젠레이니 토라와레나이 카쿠신테키나 아프로-치가 후카케츠데스.","kr":"이번 기의 사업 계획을 달성하기 위해서는 전례에 얽매이지 않는 혁신적인 아프로치가 불가결합니다.","voc":[{"word":"今期","reading":"こんき","pronunciation_kr":"콘키","meaning":"금기, 이번 기"},{"word":"事業計画","reading":"じぎょうけいかく","pronunciation_kr":"지교오케이카쿠","meaning":"사업 계획"},{"word":"達成","reading":"たっせい","pronunciation_kr":"탓세이","meaning":"달성"},{"word":"前例","reading":"ぜんれい","pronunciation_kr":"젠레이","meaning":"전례"},{"word":"革新的地","reading":"かくしんてき","pronunciation_kr":"카쿠신테키","meaning":"혁신적"},{"word":"不可欠","reading":"ふかけつ","pronunciation_kr":"후카케츠","meaning":"불가결, 꼭 필요함"}]}},"2026-12-01":{"signal":[{"t":"Agentic Commerce and Cart Construction","c":"priority","s":"Stratechery","u":"https://stratechery.com/2026/agentic-commerce-and-cart-construction/","dm":true,"kr":"에이전트 커머스: 문제 해결 파트너의 미래","ec":"에이전트 커머스는 고객의 본질적인 문제를 해결하는 데 집중해야 합니다. 단순히 상품을 파는 것을 넘어, 진정한 가치를 제공하는 우선순위가 중요합니다."},{"t":"Here’s what you need to know about AI’s potential threat to encryption","c":"ai","s":"MIT Tech Review AI","u":"https://www.technologyreview.com/2026/11/30/1150115/explain-ai-potential-threat-encryption/","dm":true,"kr":"AI의 잠재적 암호화 위협 이해하기","ec":"AI 발전은 편리함과 함께 새로운 보안 위협을 가져옵니다. 암호화의 미래를 진심으로 고민하고, 선제적으로 대응할 우선순위를 세워야 합니다."},{"t":"My AI video stack: 5 workflows with Gemini 4 Neon and Claude Opus 5.5","c":"product","s":"Lenny's Newsletter","u":"https://www.lennysnewsletter.com/p/my-ai-video-stack-5-workflows-with","dm":true,"kr":"AI 비디오 제작 5가지 워크플로우","ec":"AI 도구는 빠르게 진화하지만, 핵심은 실제 프로덕트 문제를 해결하는 데 있습니다. 워크플로우를 진정성 있게 고민하고, 본질적인 가치 창출에 우선순위를 두세요."},{"t":"How M Group built a platform-led operating model to deliver better and faster outcomes for its clients","c":"attitude","s":"McKinsey Insights","u":"https://www.mckinsey.com/capabilities/operations/how-we-help-clients/how-m-group-built-a-platform-led-operating-model-to-deliver-better-and-faster-outcomes-for-its-clients","dm":true,"kr":"M 그룹의 플랫폼 기반 운영 모델 혁신 사례","ec":"플랫폼 기반 모델은 고객에게 진정성 있는 가치를 제공하기 위한 전략입니다. 운영 효율성을 넘어, 고객의 성공을 최우선으로 하는 태도가 중요합니다."},{"t":"People must remain in control of the future","c":"ai","s":"OpenAI Blog","u":"https://openai.com/index/people-must-remain-in-control-of-the-future","dm":true,"kr":"AI 안전 표준과 인간 통제에 대한 제안","ec":"AI 시대, 인간 중심의 가치를 지키는 것은 우리의 진심 어린 책임입니다. 기술 발전과 함께 인간 통제를 최우선에 두는 원칙을 잊지 마세요."},{"t":"AI learns from us. How can we learn from AI?","c":"ai","s":"MIT Tech Review AI","u":"https://www.technologyreview.com/2026/11/30/1149877/ai-learns-from-us-how-can-we-learn-from-ai/","dm":false,"kr":"AI와 인간의 상호 학습, 데이터의 역할","ec":""},{"t":"Bartleby newsletter: Your best manager","c":"global","s":"The Economist Business","u":"https://www.economist.com/business/2026/11/30/bartleby-newsletter-your-best-manager","dm":false,"kr":"최고의 관리자 특성, 리더십 인사이트","ec":""},{"t":"The pharma operations reset: Choosing what matters","c":"attitude","s":"McKinsey Insights","u":"https://www.mckinsey.com/industries/life-sciences/our-insights/the-pharma-operations-reset-choosing-what-matters","dm":false,"kr":"제약 운영 재설정: AI와 전략적 집중","ec":""},{"t":"We Don’t Know How AI Systems Work. Mathematics Can Help","c":"global","s":"TIME","u":"https://time.com/article/2026/11/30/we-don-t-know-how-ai-systems-work-mathematics-can-help/","dm":false,"kr":"AI 시스템 이해를 위한 수학의 중요성","ec":""},{"t":"State of Fashion 2027: Designing the next wave of growth","c":"attitude","s":"McKinsey Insights","u":"https://www.mckinsey.com/industries/retail/our-insights/state-of-fashion","dm":false,"kr":"2027 패션 산업 전망: AI와 성장 전략","ec":""}],"all":17,"jr":[{"id":"card-2026-12-01-j-01","t":"대규모 MoE 모델 학습 스케일링 전략","sum":"MoE 모델의 학습 효율성을 극대화하기 위한 병렬화 및 양자화 기술을 이해하고, 주니어 엔지니어로서 대규모 AI 모델의 복잡성을 다루는 기본기를 다집니다.","dom":"ai_llm","tags":["moe","model-scaling"],"con":"Mixture-of-Experts (MoE) 모델은 전체 모델을 한 번에 실행하는 대신 입력 토큰마다 특정 '전문가(Expert)' 네트워크를 활성화하여 계산 효율성을 높이는 대규모 언어 모델의 일종입니다. 이는 모델의 파라미터 수를 늘리면서도 추론 및 학습 비용을 절감할 수 있게 해줍니다. 특히 FSDP, Expert Parallelism, FP8 양자화와 같은 기술과 결합하여 수천 개의 칩으로 확장 가능합니다.","kp":["MoE는 특정 입력에 따라 다른 서브네트워크(전문가)를 선택적으로 활성화하여 희소하게 활성화되는 구조를 가집니다.","FSDP(Fully Sharded Data Parallelism)는 모델 파라미터, 옵티마이저 상태, 그라디언트를 여러 장치에 분산하여 대규모 모델 학습을 가능하게 합니다.","Expert Parallelism(EP)은 MoE 모델의 전문가들을 여러 장치에 분산하여 관리하는 병렬화 전략입니다.","FP8 양자화는 모델의 가중치와 활성화 값을 8비트 부동소수점으로 표현하여 메모리 사용량과 통신 오버헤드를 크게 줄입니다."],"ch":"MoE 모델 및 병렬화 기술 탐색하기","tasks":["작은 MoE 모델의 기본 구조 다이어그램 그려보기","FSDP, EP, FP8 관련 오픈소스 라이브러리 예시 찾아보기","모델 학습 시 병렬화 전략이 필요한 이유 정리하기"],"src":"Google Developers Blog","u":"https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-1-scaling-to-8k-chips/"},{"id":"card-2026-12-01-j-02","t":"프로덕션 LLM의 당일 버그 수정 파이프라인","sum":"LLM 기반 서비스의 안정성을 위해 프로덕션 환경에서 발생하는 버그를 신속하게 감지하고 수정하는 파이프라인의 중요성을 이해합니다.","dom":"system_design","tags":["llm","production"],"con":"프로덕션 LLM 시스템에서 발생하는 버그를 당일 내에 수정하고 배포하는 파이프라인은 서비스의 안정성과 사용자 경험을 유지하는 데 필수적입니다. 이는 LLM의 특성상 예측 불가능한 응답이나 의도치 않은 동작이 발생할 수 있기 때문에, 신속한 문제 감지, 수정, 배포 메커니즘이 중요합니다. 에어비앤비 사례는 이러한 빠른 피드백 루프의 중요성을 보여줍니다.","kp":["LLM은 입력 데이터, 모델 버전, 프롬프트 변경 등 다양한 요인에 따라 예측 불가능한 동작을 보일 수 있습니다.","생산 환경에서 LLM 버그는 사용자 경험 저하, 잘못된 정보 제공, 보안 취약점 등으로 이어질 수 있습니다.","신속한 버그 수정 파이프라인은 문제 감지, 원인 분석, 코드 수정, 테스트, 배포 과정을 최적화하여 다운타임을 최소화합니다.","자동화된 테스트, A/B 테스팅, 롤백 기능 등은 안정적인 빠른 배포를 지원합니다."],"ch":"LLM 버그 대응 파이프라인 설계 아이디어 내기","tasks":["LLM 기반 서비스에서 발생할 수 있는 버그 유형 3가지 생각해보기","LLM 프롬프트 변경 시 배포 파이프라인에 필요한 단계 구상하기","버그 발생 시 빠른 롤백 전략 1가지 제안하기"],"src":"ByteByteGo","u":"https://blog.bytebytego.com/p/airbnbs-same-day-bug-fix-pipeline"},{"id":"card-2026-12-01-j-03","t":"멀티 LLM 공급업체 전략과 비용 관리","sum":"OpenRouter와 같은 통합 플랫폼을 통해 다양한 LLM API를 활용하고, 비용 효율적인 멀티 공급업체 전략을 수립하는 방법을 학습합니다.","dom":"devops","tags":["llm-api","openrouter"],"con":"OpenRouter와 같은 플랫폼은 다양한 LLM 제공업체(Google, Anthropic 등)의 API를 통합하여 개발자가 여러 모델을 쉽게 비교하고 사용할 수 있도록 돕습니다. 이는 특정 공급업체에 대한 종속성을 줄이고, 비용 효율성을 최적화하며, 모델 성능에 따라 유연하게 전환할 수 있는 이점을 제공합니다. 공급업체 간의 사용량 변화는 시장의 역동성과 각 모델의 인기를 반영합니다.","kp":["OpenRouter는 여러 LLM API를 단일 인터페이스로 제공하는 프록시 서비스입니다.","멀티 LLM 공급업체 전략은 특정 벤더 종속성을 피하고, 비용 및 성능 최적화를 가능하게 합니다.","LLM 사용 비용은 토큰 사용량, 모델 종류, 공급업체 정책에 따라 크게 달라질 수 있습니다.","사용량 추이 분석은 모델 선택 및 비용 관리에 중요한 인사이트를 제공합니다."],"ch":"LLM API 사용 및 비용 효율화 실습","tasks":["OpenRouter와 유사한 LLM 통합 플랫폼 찾아보기","자신이 사용하는 LLM API 비용 모니터링 방법 탐색하기","멀티 LLM 공급업체 사용의 장점과 단점 비교하기"],"src":"The New Stack","u":"https://thenewstack.io/google-overtakes-anthropic-openrouter/"},{"id":"card-2026-12-01-j-04","t":"프로덕션 AI 에이전트 관리 및 감독","sum":"자율적으로 작동하는 AI 에이전트를 신입 사원처럼 관리하여, 프로덕션 환경에서의 예측 불가능성을 줄이고 윤리적 운영을 보장하는 방법을 배웁니다.","dom":"tech_lead","tags":["ai-agent","production-ai"],"con":"프로덕션 환경에서 작동하는 AI 에이전트는 독립적인 의사결정 능력과 시스템 접근 권한을 가질 수 있으므로, 마치 신입 사원처럼 관리하고 감독해야 합니다. 이는 에이전트의 행동을 이해하고, 예측 불가능한 결과를 방지하며, 윤리적 기준과 보안 정책을 준수하도록 보장하는 데 필수적입니다. 명확한 역할 정의와 모니터링 체계가 중요합니다.","kp":["AI 에이전트는 자율적으로 작업을 수행하며, 시스템에 접근하고 변경을 가할 수 있는 잠재력을 가집니다.","신입 사원처럼 온보딩, 역할 정의, 교육, 지속적인 피드백 및 감독이 필요합니다.","에이전트의 행동을 모니터링하고, 예상치 못한 동작이나 오류 발생 시 개입할 수 있는 메커니즘이 중요합니다.","보안, 윤리, 책임성 측면에서 에이전트의 권한과 한계를 명확히 설정해야 합니다."],"ch":"AI 에이전트 관리 계획 세워보기","tasks":["AI 에이전트가 프로덕션에서 가질 수 있는 권한 3가지 상상하기","AI 에이전트의 행동을 모니터링할 지표 2가지 선정하기","에이전트에게 발생할 수 있는 윤리적 문제 1가지와 해결 방안 고민하기"],"src":"LeadDev","u":"https://leaddev.com/management/ai-agents-have-production-access-but-no-manager?utm_source=leaddev&utm_medium=RSS"}],"sr":[{"id":"card-2026-12-01-s-01","t":"MoE 모델 대규모 학습 스케일링 전략","sum":"Mixture-of-Experts (MoE) 모델의 대규모 분산 학습 효율을 극대화하는 최신 기법들을 이해하고, 실제 시스템 설계에 적용합니다.","dom":"ai_llm","tags":["moe","distributed-training"],"con":"MoE 모델은 희소 활성화를 통해 모델 크기를 늘리면서도 계산 비용을 효율적으로 유지하는 딥러닝 아키텍처입니다. 대규모 학습 시에는 FSDP와 Expert Parallelism을 결합하고, FP8 양자화로 통신 오버헤드를 줄이며, GMM v2와 스플래시 어텐션 같은 커스텀 커널 최적화를 통해 GPU 활용률을 극대화하는 것이 중요합니다. 이는 리소스 제약 속에서 모델 성능을 높이는 핵심 전략입니다.","kp":["MoE는 희소 활성화를 사용하여 모델 파라미터 수를 증가시키면서 계산량을 제어하는 아키텍처이다.","FSDP(Fully Sharded Data Parallelism)와 EP(Expert Parallelism) 조합은 MoE 모델의 분산 학습 효율을 높이는 핵심 전략이다.","FP8 양자화는 통신 대역폭 요구 사항을 크게 줄여 대규모 분산 환경에서 학습 속도를 향상시킨다.","GMM v2, 스플래시 어텐션 등 커스텀 커널 최적화는 특정 하드웨어에서 연산 효율을 극대화하는 방법이다."],"ch":"MoE 모델 분산 학습 아키텍처 설계 검토","tasks":["현재 LLM 학습 파이프라인에 MoE 적용 가능성 분석하기","FSDP와 Expert Parallelism 조합 시 예상되는 리소스 효율성 평가하기","FP8 양자화 도입 시 학습 속도 및 모델 성능 영향 시뮬레이션해보기"],"src":"Google Developers Blog","u":"https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-1-scaling-to-8k-chips/"},{"id":"card-2026-12-01-s-02","t":"프로덕션 LLM의 당일 버그 수정 파이프라인","sum":"Airbnb 사례를 통해 프로덕션 LLM 시스템에서 발생하는 버그를 신속하게 식별하고 배포하는 파이프라인 설계 전략을 학습합니다.","dom":"system_design","tags":["llm-ops","production-ai"],"con":"프로덕션 LLM 시스템은 예측 불가능한 동작이나 데이터 드리프트로 인해 버그가 발생하기 쉽습니다. Airbnb의 사례는 이러한 문제를 해결하기 위해 신속한 진단, 코드 수정, 테스트, 배포로 이어지는 자동화된 파이프라인의 중요성을 보여줍니다. 이는 LLM 기반 서비스의 안정성과 신뢰성을 유지하며 빠른 시장 대응력을 확보하는 핵심 요소입니다.","kp":["LLM은 기존 소프트웨어와 다른 특성으로 인해 프로덕션 환경에서 새로운 유형의 버그를 발생시킨다.","당일 버그 수정을 위한 파이프라인은 빠른 진단, 신속한 코드 변경, 자동화된 테스트 및 배포를 포함한다.","롤백 전략, A/B 테스트, 점진적 배포 등 안전 장치 마련이 필수적이다.","LLM의 동작을 모니터링하고 이상 징후를 감지하는 시스템이 파이프라인의 시작점이다."],"ch":"LLM 프로덕션 버그 대응 파이프라인 구상","tasks":["현재 LLM 서비스의 잠재적 버그 시나리오 3가지 정의하기","각 시나리오별 신속한 진단 및 수정 방안 스케치하기","당일 배포를 위한 CI/CD 파이프라인 개선점 도출하기"],"src":"ByteByteGo","u":"https://blog.bytebytego.com/p/airbnbs-same-day-bug-fix-pipeline"},{"id":"card-2026-12-01-s-03","t":"멀티 LLM 공급자 전략과 비용 관리","sum":"OpenRouter 사례를 통해 다양한 LLM 공급자 활용 트렌드를 이해하고, 비용 효율적인 멀티 LLM 전략 수립의 중요성을 파악합니다.","dom":"devops","tags":["llm-ops","multi-llm"],"con":"OpenRouter와 같은 플랫폼을 통해 여러 LLM 공급자를 유연하게 활용하는 것은 특정 벤더 종속성을 줄이고, 성능/비용 최적화를 달성하는 중요한 DevOps 전략입니다. Google이 Anthropic을 잠시 앞섰다는 일화는 시장 상황과 모델 성능 변화에 따라 최적의 LLM 선택지가 달라질 수 있음을 시사하며, 이는 지속적인 모니터링과 전략적 전환의 필요성을 강조합니다.","kp":["OpenRouter는 다양한 LLM API를 통합하여 개발자가 여러 모델을 쉽게 전환할 수 있도록 돕는다.","멀티 LLM 공급자 전략은 벤더 종속성 위험을 줄이고, 특정 모델의 장애 시 복원력을 높인다.","시장 상황, 모델 업데이트, 비용 정책 변화에 따라 최적의 LLM 선택이 달라질 수 있다.","각 LLM의 성능, 비용, 레이턴시 등을 지속적으로 비교 분석하는 모니터링 시스템이 필요하다."],"ch":"멀티 LLM 전략 도입 및 비용 최적화 방안 모색","tasks":["현재 사용 중인 LLM 서비스의 대안 공급자 2곳 조사하기","OpenRouter와 같은 LLM 라우팅 플랫폼 도입 검토하기","멀티 LLM 환경에서 비용 모니터링 및 최적화 전략 구상하기"],"src":"The New Stack","u":"https://thenewstack.io/google-overtakes-anthropic-openrouter/"},{"id":"card-2026-12-01-s-04","t":"프로덕션 AI 에이전트 관리: 신입 팀원처럼 대하기","sum":"프로덕션 환경의 AI 에이전트를 신입 팀원처럼 관리하여, 자율성과 책임 사이의 균형을 찾고 잠재적 위험을 최소화하는 리더십 접근법을 학습합니다.","dom":"tech_lead","tags":["ai-agents","leadership"],"con":"AI 에이전트가 프로덕션 시스템에 접근하여 자율적으로 작업을 수행하는 시대가 오면서, 이들을 관리하는 새로운 리더십 접근법이 필요합니다. '신입 팀원처럼 대하라'는 조언은 AI 에이전트에게도 명확한 역할 정의, 점진적인 권한 부여, 지속적인 성과 모니터링, 그리고 예상치 못한 행동에 대한 안전 장치 마련이 중요함을 시사합니다. 이는 AI 시스템의 신뢰성과 책임성을 확보하는 데 필수적인 요소입니다.","kp":["AI 에이전트에게 프로덕션 접근 권한을 부여할 때는 신중한 단계별 접근이 필요하다.","명확한 역할, 목표, 제약 조건을 정의하여 에이전트의 자율성을 통제해야 한다.","에이전트의 의사결정 과정과 결과에 대한 투명한 로깅 및 감사 시스템이 필수적이다.","예상치 못한 행동이나 오류 발생 시 에이전트를 중단시키거나 롤백할 수 있는 안전 장치를 마련해야 한다."],"ch":"AI 에이전트 도입 시 관리 및 거버넌스 프레임워크 설계","tasks":["현재 팀의 AI 에이전트 도입 계획 시나리오 1개 설정하기","해당 에이전트의 초기 권한 및 점진적 확장 방안 정의하기","에이전트의 행동 모니터링 및 비상시 제어 방안 수립하기"],"src":"LeadDev","u":"https://leaddev.com/management/ai-agents-have-production-access-but-no-manager?utm_source=leaddev&utm_medium=RSS"}],"study":{"theme":"팀 워크 및 협업","snip":"You are a seasoned marketing copywriter specializing in direct response and brand storytelling. Your task is to generate compelling copy and impactful slogans for [Product/Service Name] targeting [Target Audience].\n\n**Product/Service Details:**\n- Product/Service Name: [Product/Service Name]\n- Key Benefit(s) / Value Proposition: [Key Benefits]\n- Unique Selling Proposition (USP) / Differentiation: [Differentiation]\n- Problem it solves for the customer: [Problem Solved]\n- Desired Customer Action (CTA): [Call to Action]\n\n**Target Audience Profile:**\n- Demographics/Psychographics: [Target Audience Description]\n- Their current pain points/needs related to this product: [Audience Pain Points]\n- Their aspirations/desires: [Audience Aspirations]\n\n**Marketing Goals & Tone:**\n- Primary Goal: [Marketing Goal (e.g., brand awareness, lead generation, sales conversion)]\n- Desired Tone & Style: [Desired Tone (e.g., inspiring, authoritative, playful, urgent, empathetic)]\n- Keywords to include (if any): [Keywords]\n\n**Output Requirements:**\nGenerate [Number of Copies] distinct copywriting options and [Number of Slogans] unique slogans.\nEach copywriting option should be concise (max [Max Copy Length] characters/words) and include a clear hook, benefit, and implicit/explicit CTA.\nEach slogan should be memorable and impactful (max [Max Slogan Length] characters/words).\n\n**Format:**\n---\n**Copywriting Options:**\n1. [Copy 1]\n2. [Copy 2]\n...\n\n**Slogans:**\n1. [Slogan 1]\n2. [Slogan 2]\n...\n---","exp":"이 프롬프트는 제품/서비스의 핵심 정보, 타겟 고객의 심층 분석, 마케팅 목표 및 원하는 톤앤매너를 종합적으로 고려하여 고품질의 카피라이팅 문구와 슬로건을 다각도로 생성합니다. 마케팅 메시지 기획에 필요한 모든 요소를 담아, AI가 단순한 문구 생성을 넘어 전략적인 관점에서 최적의 결과물을 도출하도록 돕습니다.","biz":"이 문장은 팀원 각자의 강점을 인정하고, 그 강점들을 효과적으로 조합하여 시너지를 내자는 의지를 표현할 때 사용됩니다. 프로젝트 시작 시 팀원들에게 협업의 중요성을 강조하거나, 목표 달성을 위한 전략 회의에서 제안할 때 적합합니다.","params":[{"name":"Product/Service Name","description":"제품 또는 서비스의 정확한 이름"},{"name":"Target Audience","description":"주요 타겟 고객층 (예: 30대 워킹맘, 스타트업 개발자, 건강에 관심 많은 50대 이상)"},{"name":"Key Benefits","description":"제품/서비스가 제공하는 핵심적인 이점 및 가치 제안 (3~5가지)"},{"name":"Differentiation","description":"경쟁사와 차별화되는 독점적인 강점 또는 특징"},{"name":"Problem Solved","description":"제품/서비스가 고객의 어떤 문제점이나 어려움을 해결해주는지"},{"name":"Call to Action","description":"고객이 취하기를 원하는 구체적인 행동 (예: 지금 구매하기, 무료 체험 신청, 자세히 알아보기)"},{"name":"Target Audience Description","description":"타겟 고객의 인구통계학적/심리통계학적 특성 상세 설명"},{"name":"Audience Pain Points","description":"타겟 고객이 현재 겪고 있는 제품/서비스 관련 문제점 또는 불편함"},{"name":"Audience Aspirations","description":"타겟 고객이 제품/서비스를 통해 이루고 싶어 하는 열망이나 목표"},{"name":"Marketing Goal","description":"이번 마케팅의 주요 목표 (예: 브랜드 인지도 향상, 리드 생성, 판매 전환율 증가)"},{"name":"Desired Tone","description":"원하는 문구의 톤앤매너 (예: 영감을 주는, 권위 있는, 유쾌한, 긴급한, 공감하는, 고급스러운)"},{"name":"Keywords","description":"문구에 반드시 포함되어야 할 핵심 키워드 (선택 사항)"},{"name":"Number of Copies","description":"생성할 카피라이팅 문구의 개수"},{"name":"Number of Slogans","description":"생성할 슬로건의 개수"},{"name":"Max Copy Length","description":"각 카피라이팅 문구의 최대 길이 (글자 또는 단어 수)"},{"name":"Max Slogan Length","description":"각 슬로건의 최대 길이 (글자 또는 단어 수)"}],"jp":"各々の専門性を活かし、連携を密にすることで、より高い成果を目指しましょう。","fur":"各々(おのおの)の 専門性(せんもんせい)を 活(い)かし、 連携(れんけい)を 密(みつ)にすることで、 より 高(たか)い 成果(せいか)を 目指(めざ)しましょう。","pr":"오노오노노 센몬세이오 이카시, 렌케이오 미츠니 스루 코토데, 요리 타카이 세이카오 메자시마쇼.","kr":"각자의 전문성을 활용하고 긴밀하게 협력함으로써, 더 높은 성과를 목표로 합시다.","voc":[{"word":"各々","reading":"おのおの","pronunciation_kr":"오노오노","meaning":"각자, 각 개인"},{"word":"専門性","reading":"せんもんせい","pronunciation_kr":"센몬세이","meaning":"전문성"},{"word":"活かす","reading":"いかす","pronunciation_kr":"이카스","meaning":"활용하다, 살리다"},{"word":"連携","reading":"れんけい","pronunciation_kr":"렌케이","meaning":"연계, 협력, 협동"},{"word":"密に","reading":"みつに","pronunciation_kr":"미츠니","meaning":"긴밀하게, 밀접하게"},{"word":"成果","reading":"せいか","pronunciation_kr":"세이카","meaning":"성과"},{"word":"目指す","reading":"めざす","pronunciation_kr":"메자스","meaning":"목표로 하다, 지향하다"}]}}};
+const PLAN = 'https://claude.ai/artifact/5kM4V7Mvd3utXyPH3T7JkY';
+const TODAY = '2026-12-05';
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ruby = (s) => esc(s).replace(/([一-鿿々〆ヵヶ]+)\(([ぁ-ゖー]+)\)/g, '<ruby>$1<rt>$2</rt></ruby>');
+const plainJp = (s) => String(s || '').replace(/\(([ぁ-ゖー]+)\)/g, '');
+const DOM = { ai_llm: 'AI/LLM', system_design: 'System Design', devops: 'DevOps', tech_lead: 'Tech Lead' };
+const CAT = { product: 'Product', attitude: 'Attitude', priority: 'Priority', ai: 'AI', global: 'Global' };
+const PROMPT_T = { '2026-12-05': 'Principal Engineer 코드 리뷰 프롬프트', '2026-12-01': '다이렉트 리스폰스 카피라이팅 프롬프트' };
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const fmtD = (iso) => { const [y, m, d] = iso.split('-').map(Number); const dt = new Date(y, m - 1, d); return `${m}월 ${d}일(${DOW[dt.getDay()]})`; };
+const I = {
+  sat: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M4 12h3M17 12h3M12 4v3M12 17v3"/></svg>',
+  news: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7"/></svg>',
+  term: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>',
+  globe: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+  plus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m5 12 5 5 9-10"/></svg>',
+  left: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg>',
+  right: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>',
+  ext: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  loop: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
+  flame: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3s5 4.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 1.5-4S9 12 11 12c0-4 1-9 1-9z"/></svg>',
+  copy: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+  sound: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M11 4 6 9H3v6h3l5 5V4zm4.5 8a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>',
+  mail: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  user: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-5 8-5s6.5 1 8 5"/></svg>',
+  book: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M8 7h7"/></svg>',
+  play: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  x: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  pen: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+};
+const LOGO = '<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="#C7D2FE" stroke-opacity=".35"/><path d="M16 4 19 13 28 16 19 19 16 28 13 19 4 16 13 13Z" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A5B4FC"/><stop offset="1" stop-color="#E5B25D"/></linearGradient></defs></svg>';
+
+/* 예시 사용자 데이터 — 콘텐츠는 실제 발행분, 아래 활동 기록만 예시 */
+const DONE_DAYS = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-04'];
+const RECS = [
+  { t: 'LLM 평가셋 10문항 직접 작성해 보기', c: 'AI/LLM', why: '강점 기반' },
+  { t: '캐시 무효화 전략 3가지를 한 장으로 정리하기', c: 'System Design', why: '새 도전' },
+  { t: '팀 회고 템플릿 초안 만들기', c: 'Tech Lead', why: '새 도전' },
+];
+const PAST = { '2026-12-01': { tasks: [
+  { t: 'MoE 라우팅 방식(top-k gating) 정리하기', c: 'AI/LLM', done: true },
+  { t: 'expert 수에 따른 통신 비용 대략 계산해 보기', c: 'AI/LLM', done: true },
+  { t: '읽기: Design Systems 101', c: 'Signal', done: false } ],
+  reflect: 'MoE 라우팅이 결국 로드밸런싱 문제라는 걸 이해했다. 내일은 expert 병렬화 시 통신 비용을 실제 숫자로 계산해 보자.' } };
+
+// 원칙: 버튼·패널·단계 이름(레이블)은 영어, 안내·토스트·입력 예시(문장)는 한국어. 문장 속 영어 명사는 그대로 쓴다(런이/런에).
+const ENBASE = (o) => Object.assign({
+  icon: 'plus', addOne: 'Add', s1d: '오늘 달릴 것', s2: 'ReLearn', s2d: '한 줄 회고', s3d: '',
+  prog: (d, t) => `${d}/${t} done`, recs: 'Suggested', mPlus: 'Open',
+  hint: (t) => `방금 “${t}”을 끝냈네요. 무엇을 다시 배웠나요?`, lockHint: '하나를 끝내면 ReLearn이 열려요', mRef: 'ReLearn 남기기',
+  pastRef: '그날의 ReLearn', lS1: 'Learn', lS3: 'ReLearn',
+  lS3d: '끝낸 뒤 무엇을 다시 배웠는지 한 줄. 이 한 줄이 내일의 추천과 강조 도메인을 바꿉니다.',
+  lB2: '<b>ReLearn은 한 줄이면 충분</b> 끝낸 일을 인용해 질문을 건넵니다.'
+}, o);
+const COPY = {
+  add: ENBASE({ name: 'E1 · Add to Run (추천)', seg: 'E1 Add to Run',
+    add: 'Add to Run', addN: (n) => `Add all ${n}`, added: 'Added', panel: "Today's Run", s1: 'Run', s3: 'Run Log',
+    pickSub: "하나를 골라 Today's Run에 더하세요", empty: (m) => `Today's Run이 비어 있어요. ${m ? '위' : '왼쪽'} 카드에서 하나 더해 보세요.`,
+    toastAdd: (n) => n > 1 ? `Today's Run에 ${n}개 더했어요` : "Today's Run에 더했어요", first: '첫 완주! ReLearn 한 줄이 열렸어요', finish: "Today's Run 완주! ReLearn 한 줄로 마무리해요",
+    custom: '직접 추가 (예: 사이드 프로젝트 30분)', mPick: "Today's Run 채우기",
+    guest: "로그인하면 고른 배움이 Today's Run이 되고, ReLearn 한 줄과 함께 내 기록으로 쌓입니다.", login: "로그인하면 Today's Run에 더해져요.",
+    pastDone: '그날의 Run', pastPanel: (d) => `${d}의 Run`, cat: '직접 추가', remove: 'Run에서 빼기', removed: 'Run에서 뺐어요',
+    lTitle: 'Learn → Run → ReLearn', lS2: 'Add to Run', lS2d: "마음에 드는 하나를 Today's Run에 더합니다. 트랙 카드는 실습 3단계가 그대로 들어갑니다.",
+    lProse: 'ReLearn은 하루치 배움 가운데 하나를 골라 <b style="color:var(--t1)">Today\'s Run</b>에 더하고, 끝낸 뒤 <b style="color:var(--t1)">ReLearn</b> 한 줄로 닫게 합니다. 이름 그대로 배우고, 달리고, 다시 배우는 하루입니다.',
+    lB1: "<b>Run은 배움에서 바로</b> 카드의 Add to Run 한 번으로 오늘의 일이 됩니다.", lDemo: "오른쪽은 실제 앱의 Today's Run 패널입니다. 하나를 끝내면 ReLearn이 열리고, 완주한 날에는 점이 찍힙니다." }),
+  plus: ENBASE({ name: 'E2 · + Run (최소형)', seg: 'E2 + Run',
+    add: 'Run', addN: (n) => `Run ×${n}`, added: 'In Run', panel: 'Run', s1: 'Run', s3: 'Log',
+    pickSub: '하나를 골라 Run에 올리세요', empty: (m) => `Run이 비어 있어요. ${m ? '위' : '왼쪽'} 카드에서 + Run 해 보세요.`,
+    toastAdd: (n) => `Run에 ${n}개 올렸어요`, first: '첫 완주! ReLearn 한 줄이 열렸어요', finish: 'Run 완주! ReLearn 한 줄로 마무리해요',
+    custom: '직접 추가 (예: 사이드 프로젝트 30분)', mPick: 'Run 채우기',
+    guest: '로그인하면 고른 배움이 Run이 되고, ReLearn 한 줄과 함께 내 기록으로 쌓입니다.', login: '로그인하면 Run에 올라가요.',
+    pastDone: '그날의 Run', pastPanel: (d) => `${d} Run`, cat: '직접', remove: 'Run에서 빼기', removed: 'Run에서 뺐어요',
+    lTitle: 'Learn, Run, ReLearn', lS2: '+ Run', lS2d: '마음에 드는 하나에 + Run. 트랙 카드는 실습 3단계가 그대로 올라갑니다.',
+    lProse: 'ReLearn은 하루치 배움 가운데 하나를 <b style="color:var(--t1)">Run</b>에 올리고, 끝낸 뒤 <b style="color:var(--t1)">ReLearn</b> 한 줄로 닫게 합니다.',
+    lB1: '<b>Run은 배움에서 바로</b> 카드의 + Run 한 번이면 됩니다.', lDemo: '오른쪽은 실제 앱의 Run 패널입니다. 하나를 끝내면 ReLearn이 열립니다.' }),
+  pick: ENBASE({ name: 'E3 · Pick (픽 연동형)', seg: 'E3 Pick',
+    add: 'Pick', addN: (n) => `Pick all ${n}`, added: 'Picked', panel: "Today's Run", s1: 'Run', s3: 'Run Log',
+    pickSub: '하나를 Pick 하면 Today\'s Run이 됩니다', empty: (m) => `Today's Run이 비어 있어요. ${m ? '위' : '왼쪽'} 카드에서 하나 Pick 해 보세요.`,
+    toastAdd: (n) => n > 1 ? `${n}개를 Pick 했어요` : 'Pick 했어요. Today\'s Run에 들어갔어요', first: '첫 완주! ReLearn 한 줄이 열렸어요', finish: "Today's Run 완주! ReLearn 한 줄로 마무리해요",
+    custom: '직접 추가 (예: 사이드 프로젝트 30분)', mPick: '오늘의 Pick 고르기',
+    guest: "로그인하면 Pick 한 배움이 Today's Run이 되고, ReLearn 한 줄과 함께 내 기록으로 쌓입니다.", login: '로그인하면 Pick이 저장돼요.',
+    pastDone: '그날의 Run', pastPanel: (d) => `${d}의 Run`, cat: '직접 추가', remove: 'Pick 취소', removed: 'Pick을 취소했어요',
+    lTitle: 'Learn → Pick → Run → ReLearn', lS2: 'Pick', lS2d: "마음에 드는 하나를 Pick 하면 Today's Run이 됩니다. 트랙 카드는 실습 3단계가 그대로 들어갑니다.",
+    lProse: 'ReLearn은 하루치 배움 가운데 하나를 <b style="color:var(--t1)">Pick</b> 해 오늘 달리고, 끝낸 뒤 <b style="color:var(--t1)">ReLearn</b> 한 줄로 닫게 합니다.',
+    lB1: '<b>Pick 한 번이면 Run</b> Today\'s Picks에서 고른 것이 그대로 오늘의 일이 됩니다.', lDemo: "오른쪽은 실제 앱의 Today's Run 패널입니다. 하나를 끝내면 ReLearn이 열립니다." }),
+  queue: ENBASE({ name: 'E4 · Queue (빌더형)', seg: 'E4 Queue',
+    add: 'Queue', addN: (n) => `Queue ${n}`, added: 'Queued', panel: 'Run Queue', s1: 'Queue', s1d: '오늘 실행할 것', s3: 'Log',
+    pickSub: '하나를 골라 Queue에 넣으세요', empty: (m) => `Queue가 비어 있어요. ${m ? '위' : '왼쪽'} 카드에서 하나 넣어 보세요.`,
+    toastAdd: (n) => `Queue에 ${n}개 넣었어요`, first: '첫 실행 완료! ReLearn 한 줄이 열렸어요', finish: 'Queue를 모두 실행했어요! ReLearn 한 줄로 마무리해요',
+    custom: '직접 추가 (예: 사이드 프로젝트 30분)', mPick: 'Queue 채우기',
+    guest: '로그인하면 고른 배움이 Run Queue에 쌓이고, ReLearn 한 줄과 함께 내 기록이 됩니다.', login: '로그인하면 Queue에 저장돼요.',
+    pastDone: '그날의 Queue', pastPanel: (d) => `${d} Queue`, cat: '직접', remove: 'Queue에서 빼기', removed: 'Queue에서 뺐어요',
+    lTitle: 'Learn, Queue, Run, ReLearn', lS2: 'Queue', lS2d: '마음에 드는 하나를 Queue에 넣습니다. 트랙 카드는 실습 3단계가 그대로 들어갑니다.',
+    lProse: 'ReLearn은 하루치 배움 가운데 하나를 <b style="color:var(--t1)">Queue</b>에 넣어 실행하고, 끝낸 뒤 <b style="color:var(--t1)">ReLearn</b> 한 줄로 닫게 합니다.',
+    lB1: '<b>Queue는 배움에서 바로</b> 카드의 버튼 하나로 들어갑니다.', lDemo: '오른쪽은 실제 앱의 Run Queue 패널입니다. 하나를 끝내면 ReLearn이 열립니다.' }),
+  run: { name: 'K · 한글 런 (v1.3 추천안)', seg: 'K 한글 런', add: '런에 담기', addN: (n) => `${n}개 담기`, added: '담았어요', icon: 'plus', panel: '오늘의 런', s1: '런', s1d: '오늘 달릴 것', s2: '리런', s2d: '한 줄 회고', s3: '런 로그', s3d: '', pickSub: '하나를 골라 오늘의 런에 담으세요', empty: (m) => `오늘의 런이 비어 있어요. ${m ? '위' : '왼쪽'} 카드에서 하나 담아 보세요.`, prog: (d, t) => `${d}/${t} 완주`, toastAdd: (n) => n > 1 ? `오늘의 런에 ${n}개 담았어요` : '오늘의 런에 담았어요', first: '첫 완주! 리런 한 줄이 열렸어요', finish: '오늘의 런 완주! 리런 한 줄로 마무리해요', hint: (t) => `방금 “${t}”을 완주했네요. 무엇을 다시 배웠나요?`, lockHint: '하나를 완주하면 리런이 열려요', recs: '추천 런', custom: '직접 담기 (예: 사이드 프로젝트 30분)', mPlus: '런 열기', mPick: '오늘의 런 채우기', mRef: '리런 남기기', guest: '로그인하면 고른 배움이 오늘의 런이 되고, 리런 한 줄과 함께 내 기록으로 쌓입니다.', login: '로그인하면 오늘의 런에 담겨요.', pastDone: '그날의 런', pastRef: '그날의 리런', pastPanel: (d) => `${d}의 런`, cat: '직접 담음', remove: '런에서 빼기', removed: '런에서 뺐어요',
+    lTitle: '배우고(Learn), 달리고(Run), 다시 배운다(ReLearn)', lS1: '배움 · Learn', lS2: '런에 담기 · Run', lS2d: '마음에 드는 하나를 오늘의 런에 담습니다. 트랙 카드는 실습 3단계가 그대로 담깁니다.', lS3: '리런 · ReLearn', lS3d: '완주한 뒤 무엇을 다시 배웠는지 한 줄. 이 리런이 내일의 추천과 강조 도메인을 바꿉니다.', lProse: 'ReLearn은 하루치 배움 가운데 하나를 골라 <b style="color:var(--t1)">오늘의 런</b>에 담고, 완주한 뒤 <b style="color:var(--t1)">리런</b> 한 줄로 닫게 합니다. 이름 그대로 배우고, 달리고, 다시 배우는 하루입니다. 그 한 줄이 다음 날 보여줄 배움을 바꿉니다.', lB1: '<b>런은 배움에서 바로</b> 카드의 버튼 하나로 오늘의 런에 담깁니다.', lB2: '<b>리런은 한 줄이면 충분</b> 완주한 일을 인용해 질문을 건넵니다.', lDemo: '오른쪽은 실제 앱의 런 패널입니다. 하나를 완주하면 리런이 열리고, 완주한 날에는 점이 찍힙니다.' },
+  plain: { name: 'C · 기준안 (v1.2)', seg: 'C 기준안', add: '오늘 할 일에 추가', addN: (n) => `할 일 ${n}개 추가`, added: '추가됨', icon: 'plus', panel: '오늘의 루프', s1: '오늘 할 일', s1d: '', s2: '한 줄 회고', s2d: '', s3: '오늘의 기록', s3d: '', pickSub: '하나를 골라 오늘 할 일에 추가하세요', empty: (m) => `오늘 할 일이 비어 있어요. ${m ? '위' : '왼쪽'} 카드에서 하나 골라보세요.`, prog: (d, t) => `${d}/${t}`, toastAdd: (n) => n > 1 ? `오늘 할 일에 ${n}개를 추가했어요` : '오늘 할 일에 추가했어요', first: '첫 할 일 완료! 한 줄 회고가 열렸어요', finish: '오늘 할 일을 모두 끝냈어요', hint: (t) => `방금 “${t}”을 끝냈네요. 무엇을 알게 됐나요?`, lockHint: '할 일을 하나 끝내면 회고가 열려요', recs: '추천 할 일', custom: '직접 추가 (예: 사이드 프로젝트 30분)', mPlus: '열기', mPick: '오늘 할 일 고르기', mRef: '회고 남기기', guest: '로그인하면 고른 배움이 오늘 할 일이 되고, 한 줄 회고와 함께 내 기록으로 쌓입니다.', login: '로그인하면 오늘 할 일로 저장돼요.', pastDone: '그날 한 일', pastRef: '그날의 회고', pastPanel: (d) => `${d}의 루프`, cat: '직접 추가', remove: '목록에서 빼기', removed: '목록에서 뺐어요',
+    lTitle: '배우고, 옮기고, 한 줄로 닫는다', lS1: '배우기', lS2: '오늘 할 일로 옮기기', lS2d: '마음에 드는 하나를 오늘 할 일에 추가합니다. 트랙 카드는 실습 3단계가 그대로 들어옵니다.', lS3: '한 줄로 닫기', lS3d: '끝낸 뒤 무엇을 알게 됐는지 한 줄. 이 기록이 내일의 추천과 강조 도메인을 바꿉니다.', lProse: 'ReLearn은 하루치 배움 가운데 하나를 골라 <b style="color:var(--t1)">오늘 할 일</b>로 바꾸고, 끝낸 뒤 <b style="color:var(--t1)">한 줄 회고</b>로 닫게 합니다. 그 한 줄이 다음 날 보여줄 배움을 바꿉니다.', lB1: '<b>할 일은 배움에서 바로</b> 카드의 버튼 하나로 오늘 할 일이 됩니다.', lB2: '<b>회고는 한 줄이면 충분</b> 끝낸 일을 인용해 질문을 건넵니다.', lDemo: '오른쪽은 실제 앱의 루프 패널입니다. 하나를 끝내면 회고가 열립니다.' },
+};
+const C = () => COPY[S.copy] || COPY.add;
+const stepT = (n) => { const c = C(); const t = c['s' + n], d = c['s' + n + 'd']; return d ? `${t}<em>${d}</em>` : t; };
+
+const S = { tone: '3', copy: 'add', scr: 'today', st: 'active', date: TODAY, ch: 'track', level: 'junior', dom: 'all', sigF: 'all', tasks: [], reflect: '', nudged: false, pop: null, toast: null, sheet: {}, promptOpen: false, vocAll: false, copied: false, unsubConfirm: false, subscribed: true, saveSt: '' };
+try { const sv = JSON.parse(localStorage.getItem('rl-mock') || '{}'); if (sv.ch) S.ch = sv.ch; if (sv.level) S.level = sv.level; } catch (e) {}
+const remember = () => { try { localStorage.setItem('rl-mock', JSON.stringify({ ch: S.ch, level: S.level })); } catch (e) {} };
+
+function seedState() {
+  S.nudged = false; S.reflect = ''; S.saveSt = ''; S.pop = null; S.toast = null;
+  if (S.st === 'active') {
+    const c = DATA[TODAY].jr.find(x => x.dom === 'ai_llm') || DATA[TODAY].jr[0];
+    S.tasks = c.tasks.map((t, i) => ({ id: 'a' + i, t, c: DOM[c.dom], done: i === 0, src: 'track:' + c.id }));
+    S.nudged = true;
+  } else S.tasks = [];
+}
+const isGuest = () => S.st === 'guest';
+const day = () => DATA[S.date];
+const affinity = () => S.st === 'active' ? { ai_llm: 3, tech_lead: 1 } : {};
+const doneToday = () => S.tasks.some(t => t.done);
+const monthDays = () => DONE_DAYS.filter(d => d.startsWith('2026-12') && d <= TODAY).length + (doneToday() ? 1 : 0);
+const last7 = () => { const out = []; for (let i = 6; i >= 0; i--) { const dt = new Date(2026, 11, 5 - i); const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; out.push({ iso, on: iso === TODAY ? doneToday() : DONE_DAYS.includes(iso) }); } return out; };
+
+function picks(date) {
+  const d = DATA[date]; const aff = date === TODAY ? affinity() : {};
+  const tr = [...d.jr].sort((a, b) => (aff[b.dom] || 0) - (aff[a.dom] || 0))[0];
+  const sg = d.signal[0];
+  return [
+    { ch: 'track', key: 'track:' + tr.id, badge: `<span class="badge b-c">${I.sat} Tech Track · ${esc(DOM[tr.dom])}</span>`, t: esc(tr.t), s: esc(tr.ch), btn: C().addN(tr.tasks.length), add: () => tr.tasks.map(t => ({ t, c: DOM[tr.dom] })) },
+    { ch: 'signal', key: 'sig:' + sg.t, badge: `<span class="badge">${I.news} IT Signal · ${esc(CAT[sg.c] || '')}</span>`, t: esc(sg.t), s: esc(sg.kr), btn: C().add, add: () => [{ t: ('읽기: ' + sg.t).slice(0, 100), c: 'Signal' }] },
+    { ch: 'prompt', key: 'prompt:' + date, badge: `<span class="badge b-i">${I.term} AI Prompt</span>`, t: esc(PROMPT_T[date] || '오늘의 AI Prompt'), s: '복사해서 바로 실행해 보세요', btn: C().add, add: () => [{ t: '실행: ' + (PROMPT_T[date] || '오늘의 AI Prompt'), c: 'Prompt' }] },
+    { ch: 'jp', key: 'jp:' + date, badge: `<span class="badge">${I.globe} Business Japanese</span>`, t: `<span lang="ja">${esc(plainJp(d.study.jp))}</span>`, s: esc(d.study.kr), btn: C().add, add: () => [{ t: ('따라 읽기 ×3: ' + plainJp(d.study.jp)).slice(0, 60) + '…', c: 'Japanese' }] },
+  ];
+}
+const added = (key) => S.tasks.some(t => t.src === key);
+
+/* ── 렌더 조각 ── */
+const gnb = () => `<header class="gnb"><div class="ctr"><span class="burger" aria-hidden="true"></span><span class="logo">${LOGO}PriSincera</span><nav class="nav" aria-label="사이트"><span>Planner's View</span><span>Builder's Log</span><span class="on">ReLearn</span><span>Waymark</span><span>Sylphio</span></nav><span class="gr"><span class="lang">⊕ KO ▾</span><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></span></div></header>`;
+
+function appBar() {
+  const isT = S.date === TODAY; const g = isGuest();
+  const cal = S.pop === 'cal' ? (() => {
+    const days = []; for (let i = 0; i < 7; i++) { const dt = new Date(2026, 10, 30 + i); const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; days.push({ iso, d: dt.getDate(), w: DOW[dt.getDay()] }); }
+    return `<div class="pop cal" role="dialog" aria-label="날짜 선택"><div class="cal-h"><button class="darr" disabled aria-label="이전 주">${I.left}</button><span>11월 30일 – 12월 6일</span><button class="darr" disabled aria-label="다음 주">${I.right}</button></div><div class="cal-g">${days.map(x => { const fut = x.iso > TODAY; const has = DATA[x.iso]; const cur = x.iso === S.date; const dot = !g && (x.iso === TODAY ? doneToday() : DONE_DAYS.includes(x.iso)); return `<button class="cal-d${cur ? ' cur' : ''}${fut ? ' dis' : ''}" ${fut ? 'disabled aria-disabled="true"' : ''} data-act="goDate" data-d="${x.iso}" ${has ? '' : 'data-nodata="1"'}>${x.w}<b>${x.d}</b><span class="dot${dot ? ' on' : ''}"></span></button>`; }).join('')}</div><div class="cal-f">${g ? '로그인하면 할 일을 끝낸 날에 점이 찍힙니다' : '<span class="dot on" style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span> 할 일을 끝낸 날'} · 미래 날짜는 열리지 않습니다</div></div>`;
+  })() : '';
+  const acct = S.pop === 'acct' ? `<div class="pop acct" role="dialog" aria-label="계정"><div class="row"><span class="muted">${I.user}</span><span style="flex:1">예시 계정</span></div><div class="row"><span>${I.mail} 데일리 메일</span>${S.subscribed ? `<span style="color:var(--ok)">구독 중</span>` : `<button class="btn btn-s" data-act="sub">구독하기</button>`}</div>${S.subscribed ? (S.unsubConfirm ? `<div class="cbar">해지하면 내일부터 메일이 오지 않아요.<div class="acts"><button class="btn btn-s" data-act="unsubYes">해지</button><button class="btn btn-x" data-act="unsubNo">취소</button></div></div>` : `<div class="row"><span class="muted" style="font-size:13px">메일 구독 해지</span><button class="btn btn-x" data-act="unsubAsk">해지…</button></div>`) : ''}<div class="row"><span></span><button class="btn btn-x" data-act="logout">로그아웃</button></div></div>` : '';
+  return `<div class="abar"><div class="ctr"><span class="wm">ReLearn</span><span class="wm-sub">${isT ? '오늘의 세션' : '지난 날짜'}</span>
+    <div class="dnav"><button class="darr" data-act="prevDay" aria-label="이전 날짜">${I.left}</button><button class="dchip" data-act="cal" aria-haspopup="dialog" aria-expanded="${S.pop === 'cal'}">${fmtD(S.date)}${isT ? '<span class="td">오늘</span>' : ''}</button><button class="darr" data-act="nextDay" aria-label="다음 날짜" ${isT ? 'disabled' : ''}>${I.right}</button>${!isT ? `<button class="btn btn-s" data-act="goToday" style="margin-left:4px">오늘로</button>` : ''}${cal}</div>
+    <div class="aright" style="position:relative">${g ? `<button class="btn btn-g" data-act="login" style="min-height:34px">로그인</button>` : `<span class="streak" title="이번 달 실천">${I.flame}<span class="lbl">이번 달</span> ${monthDays()}일</span><button class="btn btn-s" data-act="acct" aria-haspopup="dialog" aria-expanded="${S.pop === 'acct'}">${I.user}<span class="lbl"> 계정</span></button>`}${acct}</div></div></div>`;
+}
+
+function addBtn(key, label, act = 'addPick', extra = '') {
+  if (!isGuest() && added(key)) return `<span class="btn btn-done">${I.check} ${C().added}</span>`;
+  return `<button class="btn btn-p" data-act="${act}" data-key="${esc(key)}" ${extra}>${C().icon === 'play' ? I.play : I.plus}${esc(label)}</button>`;
+}
+
+function pickStrip(readonly) {
+  const ps = picks(S.date); const isT = S.date === TODAY;
+  return `<div class="ptitle"><h2>${isT ? "Today's Picks" : "Picks of the Day"}</h2><span>${isT ? C().pickSub : '그날 발행된 채널별 대표 콘텐츠'}</span></div>
+  <div class="picks">${ps.map(p => `<div class="pk">${p.badge}<div class="t">${p.t}</div><div class="s">${p.s}</div><div class="f">${readonly || !isT ? `<button class="btn btn-s" data-act="openCh" data-ch="${p.ch}">자세히 보기</button>` : addBtn(p.key, p.btn)}</div></div>`).join('')}</div>`;
+}
+
+function trackPanel() {
+  const d = day(); const list = S.level === 'junior' ? d.jr : d.sr; const aff = S.date === TODAY ? affinity() : {};
+  const doms = ['all', ...Object.keys(DOM).filter(k => list.some(c => c.dom === k))];
+  let cards = list.filter(c => S.dom === 'all' || c.dom === S.dom);
+  if (S.dom === 'all') cards = [...cards].sort((a, b) => (aff[b.dom] || 0) - (aff[a.dom] || 0));
+  const isT = S.date === TODAY;
+  return `<div class="ctl"><div class="mseg" role="group" aria-label="수준"><button aria-pressed="${S.level === 'junior'}" data-act="level" data-v="junior">주니어-미드</button><button aria-pressed="${S.level === 'senior'}" data-act="level" data-v="senior">시니어-리더</button></div><span class="vsep"></span>${doms.map(k => `<button class="chip${S.dom === k ? ' on' : ''}" data-act="dom" data-v="${k}">${k === 'all' ? '전체' : DOM[k]}</button>`).join('')}</div>
+  <div class="cards">${cards.map(c => `<article class="card"><div class="meta"><span class="badge b-c">${esc(DOM[c.dom])}</span>${c.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}${aff[c.dom] ? `<span class="badge b-r" style="margin-left:auto">내 관심</span>` : ''}</div>
+    <h3 class="ct">${esc(c.t)}</h3><p class="cs">${esc(c.sum)}</p>
+    <details class="fold" data-k="lp-${esc(c.id)}"><summary>${I.book} 학습 포인트 ${c.kp.length}개</summary><div class="learn">${esc(c.con)}<ul>${c.kp.map(k => `<li>${esc(k)}</li>`).join('')}</ul></div></details>
+    <details class="fold" data-k="tk-${esc(c.id)}"><summary>실습 ${c.tasks.length}단계 미리 보기 · ${esc(c.ch)}</summary><ol class="tasks">${c.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>
+    <div class="cf">${c.u ? `<a class="src" href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.src || '원문')} 읽기 ${I.ext}</a>` : '<span></span>'}${isT ? addBtn('track:' + c.id, C().addN(c.tasks.length), 'addTrack', `data-id="${esc(c.id)}"`) : ''}</div></article>`).join('') || '<div class="empty">이 도메인의 카드가 없어요.</div>'}</div>`;
+}
+
+function signalPanel() {
+  const d = day(); const isT = S.date === TODAY;
+  const cats = ['all', ...Object.keys(CAT).filter(k => d.signal.some(a => a.c === k))];
+  const list = d.signal.filter(a => S.sigF === 'all' || a.c === S.sigF);
+  const feat = S.sigF === 'all' ? list.filter(a => a.dm).slice(0, 3) : [];
+  const rest = list.filter(a => !feat.includes(a));
+  const key = (a) => 'sig:' + a.t;
+  return `<div class="ctl">${cats.map(k => `<button class="chip${S.sigF === k ? ' on' : ''}" data-act="sigF" data-v="${k}">${k === 'all' ? '전체' : CAT[k]}</button>`).join('')}<span class="muted" style="font-size:12.5px;margin-left:auto">발행 ${d.all}개 중 독자 적합 상위 ${d.signal.length}개</span></div>
+  ${feat.length ? `<div class="feat">${feat.map(a => `<article class="card"><div class="meta"><span class="badge b-g">DM Pick</span><span>${esc(CAT[a.c])} · ${esc(a.s)}</span></div><h3 class="ct">${esc(a.t)}</h3><p class="cs muted">${esc(a.kr)}</p>${a.ec ? `<div class="ec"><small>에디터 코멘트</small>${esc(a.ec)}</div>` : ''}<div class="cf"><a class="src" href="${esc(a.u)}" target="_blank" rel="noopener">원문 ${I.ext}</a>${isT ? addBtn(key(a), C().add, 'addSig', `data-t="${esc(a.t)}"`) : ''}</div></article>`).join('')}</div>` : ''}
+  <div class="rows">${rest.map(a => `<div class="srow"><span class="badge">${esc(CAT[a.c])}</span><div><a class="rt" href="${esc(a.u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a.t)}</a><div class="rs">${esc(a.kr)} · ${esc(a.s)}</div></div>${isT ? (!isGuest() && added(key(a)) ? `<span class="iadd done" aria-label="추가됨">${I.check}</span>` : `<button class="iadd" data-act="addSig" data-key="${esc(key(a))}" data-t="${esc(a.t)}" aria-label="${C().add}">${I.plus}</button>`) : ''}</div>`).join('')}</div>`;
+}
+
+function promptPanel() {
+  const s = day().study; const isT = S.date === TODAY; const key = 'prompt:' + S.date;
+  return `<div class="term"><div class="term-h"><span class="dots"><i style="background:#F87171"></i><i style="background:#FCD34D"></i><i style="background:#34D399"></i></span><span class="term-t">SYSTEM PROMPT</span><button class="btn btn-s" data-act="copy">${S.copied ? I.check + ' 복사됨' : I.copy + ' 복사하기'}</button>${isT ? addBtn(key, C().add, 'addPick') : ''}</div>
+  <div class="term-b"><h3 class="ct" style="margin-top:0">${esc(PROMPT_T[S.date] || '오늘의 AI Prompt')}</h3><pre class="snip${S.promptOpen ? '' : ' clip'}">${esc(s.snip)}</pre>${S.promptOpen ? '' : `<button class="btn btn-s" data-act="promptOpen" style="margin-top:10px">전체 보기</button>`}
+  ${s.exp ? `<p class="cs" style="margin-top:14px">${esc(s.exp)}</p>` : ''}${s.biz ? `<div class="tip"><b>실무 활용 팁</b>${esc(s.biz)}</div>` : ''}
+  ${(s.params || []).length ? `<details class="fold" data-k="pp"><summary>파라미터 ${s.params.length}개</summary><table class="ptab">${s.params.map(p => `<tr><td>[${esc(p.name)}]</td><td>${esc(p.description)}</td></tr>`).join('')}</table></details>` : ''}</div></div>`;
+}
+
+function jpPanel() {
+  const s = day().study; const isT = S.date === TODAY; const v = s.voc || []; const shown = S.vocAll ? v : v.slice(0, 4);
+  return `<div class="jp"><div class="ctl" style="justify-content:space-between"><span class="badge">${I.globe} Business Japanese</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" data-act="speak" data-text="${esc(plainJp(s.jp))}">${I.sound} 듣기</button>${isT ? addBtn('jp:' + S.date, C().add, 'addPick') : ''}</span></div>
+  <div class="jps" lang="ja">${ruby(s.jp)}</div>${s.pr ? `<div class="jpp">[${esc(s.pr)}]</div>` : ''}<div class="jpk">${esc(s.kr)}</div>
+  <div class="voc">${shown.map(x => `<div class="vc"><b lang="ja">${esc(x.word)}</b> <span class="r">${esc(x.reading)}</span><div class="m">${esc(x.meaning)}</div></div>`).join('')}</div>${v.length > 4 && !S.vocAll ? `<button class="btn btn-s" data-act="vocAll" style="margin-top:12px">단어 ${v.length - 4}개 더 보기</button>` : ''}</div>`;
+}
+
+function channels() {
+  const d = day(); const T = [['track', I.sat, 'Tech Track', 'Track', d.jr.length], ['signal', I.news, 'IT Signal', 'Signal', d.signal.length], ['prompt', I.term, 'AI Prompt', 'Prompt', 1], ['jp', I.globe, 'Business Japanese', 'Japanese', 1]];
+  const body = { track: trackPanel, signal: signalPanel, prompt: promptPanel, jp: jpPanel }[S.ch]();
+  return `<div class="ptitle" id="deep"><h2>Deep Dive</h2><span>채널별 전체 콘텐츠 · 선택한 채널은 기억됩니다</span></div><div class="tabs" role="tablist" aria-label="배움 채널">${T.map(([k, ic, l, sh, n]) => `<button class="tab" role="tab" aria-selected="${S.ch === k}" data-act="ch" data-v="${k}">${ic}<span class="long">${l}</span><span class="short">${sh}</span><span class="n">${n}</span></button>`).join('')}</div><div role="tabpanel">${body}</div>`;
+}
+
+function loopInner(opts = {}) {
+  const isT = S.date === TODAY; const g = isGuest();
+  if (!isT) {
+    const p = PAST[S.date];
+    return `<div class="lh"><h3>${I.loop} ${C().pastPanel(fmtD(S.date))}</h3><span>읽기 전용</span></div><div class="lb">${p ? `<div class="stp"><div class="sh"><b><i>1</i>${C().pastDone}</b><span>${p.tasks.filter(t => t.done).length}/${p.tasks.length}</span></div><div class="tl">${p.tasks.map(t => `<div class="ti${t.done ? ' done' : ''}"><span class="ck${t.done ? ' on' : ''}" aria-hidden="true">${t.done ? I.check : ''}</span><span class="tt">${esc(t.t)}<span class="tc">${esc(t.c)}</span></span><span></span></div>`).join('')}</div></div><div class="stp"><div class="sh"><b><i>2</i>${C().pastRef}</b></div><div class="rd">${esc(p.reflect)}</div></div>` : `<div class="empty">이 날은 기록이 없어요.</div>`}<div class="legacy">${S.st === 'new' ? '첫 방문 사용자라 이 날의 기록은 없습니다.' : '예시 기록입니다. 12/1은 일 단위 전환 이후라 일 해상도로 표시됩니다.'}</div></div>`;
+  }
+  const total = S.tasks.length; const done = S.tasks.filter(t => t.done).length; const pct = total ? Math.round(done / total * 100) : 0;
+  const lastDone = [...S.tasks].reverse().find(t => t.done);
+  const step1 = `<div class="stp${!g && total === 0 ? ' hot' : ''}"><div class="sh"><b><i>1</i>${stepT(1)}</b><span>${total ? C().prog(done, total) : ""}</span></div>${total ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''}
+    <div class="tl">${S.tasks.map(t => `<div class="ti${t.done ? ' done' : ''}"><button class="ck${t.done ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? '완료 해제' : '완료'}" aria-pressed="${t.done}">${t.done ? I.check : ''}</button><span class="tt">${esc(t.t)}<span class="tc">${esc(t.c)}</span></span><button class="del" data-act="del" data-id="${t.id}" aria-label="${C().remove}">${I.x}</button></div>`).join('')}</div>
+    ${total === 0 ? `<div class="empty">${C().empty(opts.mobile)}</div>` : ''}
+    <form class="addr" data-form="add"><input name="t" maxlength="100" placeholder="${C().custom}" aria-label="${C().custom}" autocomplete="off"><button class="btn btn-s" type="submit">${I.plus} ${C().addOne || "추가"}</button></form>
+    ${S.st === 'active' ? `<details class="recs" data-k="recs"><summary>▸ ${C().recs} ${RECS.filter(r => !S.tasks.some(t => t.t === r.t)).length}개</summary>${RECS.filter(r => !S.tasks.some(t => t.t === r.t)).slice(0, 2).map(r => `<div class="rec"><small>${r.why}</small><span>${esc(r.t)}</span><button class="iadd" data-act="acceptRec" data-t="${esc(r.t)}" data-c="${esc(r.c)}" aria-label="추가">${I.plus}</button></div>`).join('')}</details>` : ''}</div>`;
+  const locked = !g && done === 0;
+  const hint = lastDone ? C().hint(lastDone.t.length > 26 ? lastDone.t.slice(0, 26) + '…' : lastDone.t) : C().lockHint;
+  const step2 = `<div class="stp${S.nudged && !locked ? ' hot' : ''}${locked ? ' lock' : ''}"><div class="sh"><b><i>2</i>${stepT(2)}</b><span class="saveSt">${S.saveSt === 'saving' ? '저장 중…' : S.saveSt === 'saved' ? '<span style="color:var(--ok)">자동 저장됨</span>' : ''}</span></div><textarea class="rf" data-act="reflect" maxlength="1000" placeholder="${esc(hint)}" ${locked ? 'disabled' : ''} aria-label="한 줄 회고">${esc(S.reflect)}</textarea><div class="rfoot"><span>${locked ? '' : '이 기록이 내일의 추천을 바꿉니다'}</span><span class="rfCount">${S.reflect.length}/1000</span></div></div>`;
+  const l7 = last7(); const n7 = l7.filter(x => x.on).length;
+  const step3 = `<div class="stp"><div class="sh"><b><i>3</i>${stepT(3)}</b><span>이번 달 ${monthDays()}일</span></div>${S.st === 'new' && !doneToday() ? `<div class="empty">첫 기록이 여기 쌓입니다. 할 일을 하나 끝내면 오늘에 점이 찍혀요.</div>` : `<div class="rec7" aria-label="최근 7일 중 ${n7}일">${l7.map(x => `<i class="${x.on ? 'on' : ''}${x.iso === TODAY ? ' td' : ''}" title="${x.iso}"></i>`).join('')}<span style="font-size:12.5px;color:var(--mu);margin-left:6px">최근 7일 중 ${n7}일</span></div><div class="rnums"><span>회고 <b>${S.st === 'active' ? 9 + (S.reflect.trim() ? 1 : 0) : (S.reflect.trim() ? 1 : 0)}</b>개</span><span>실행 완료율 <b>${S.st === 'active' ? 64 : pct}</b>%</span><button class="btn btn-x" data-act="export" style="padding:0">.md 내보내기</button></div>`}</div>`;
+  const inner = `<div class="lh"><h3>${I.loop} ${C().panel}</h3><span>${fmtD(TODAY)}</span></div><div class="lb">${step1}${step2}${step3}</div>`;
+  if (!g) return inner;
+  const sample = `<div class="stp"><div class="sh"><b><i>1</i>${stepT(1)}</b><span>1/3</span></div><div class="tl"><div class="ti done"><span class="ck on">${I.check}</span><span class="tt">토큰 수 로깅 설정하기<span class="tc">AI/LLM</span></span><span></span></div><div class="ti"><span class="ck"></span><span class="tt">읽기: UX Research Cheat Sheet<span class="tc">Signal</span></span><span></span></div></div></div><div class="stp"><div class="sh"><b><i>2</i>${stepT(2)}</b></div><div class="rd">로깅을 붙여 보니 재귀 호출이 생각보다 잦았다.</div></div><div class="stp"><div class="sh"><b><i>3</i>${stepT(3)}</b><span>이번 달 4일</span></div><div class="rec7"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i></div></div>`;
+  return `<div class="lh"><h3>${I.loop} ${C().panel}</h3><span>${fmtD(TODAY)}</span></div><div class="lb ghost"><div class="gi" aria-hidden="true">${sample}</div><div class="gc"><p>${C().guest}</p><button class="btn btn-g" data-act="login">Google로 시작하기</button><small>위 내용은 예시입니다</small></div></div>`;
+}
+
+function mobileBar(fid) {
+  const isT = S.date === TODAY; const g = isGuest();
+  if (!isT && g) return '';
+  const total = S.tasks.length; const done = S.tasks.filter(t => t.done).length; const p = total ? done / total : 0;
+  const CIRC = 2 * Math.PI * 14;
+  const ring = `<svg class="ring" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="17" cy="17" r="14" fill="none" stroke="#22D3EE" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(CIRC * p).toFixed(1)} ${CIRC.toFixed(1)}" transform="rotate(-90 17 17)"/></svg>`;
+  let main, sub;
+  if (g) { main = C().panel; sub = '로그인하면 할 일과 회고가 기록됩니다'; }
+  else if (!isT) { main = C().pastPanel(fmtD(S.date)); sub = '눌러서 그날 기록 보기'; }
+  else if (!total) { main = C().mPick; sub = '위 픽에서 하나를 골라 보세요'; }
+  else if (done && !S.reflect.trim()) { main = `${C().prog(done, total)} · ${C().mRef}`; sub = '한 줄이면 충분해요'; }
+  else { main = C().prog(done, total); sub = S.reflect.trim() ? '저장됨' : C().lockHint; }
+  return `<div class="mbar">${ring}<button class="mt" data-act="sheet" data-f="${fid}">${esc(main)}<small>${esc(sub)}</small></button>${g ? `<button class="btn btn-g" data-act="login" style="min-height:36px;padding:0 12px">로그인</button>` : isT ? `<button class="btn btn-p" data-act="sheet" data-f="${fid}" style="padding:0 12px">${C().mPlus}</button>` : ''}</div>`;
+}
+
+function appScreen(fid) {
+  const isT = S.date === TODAY; const g = isGuest();
+  const solo = !isT && g;
+  return `${gnb()}${appBar()}<main class="app"><div class="ctr"><div class="split${solo ? ' solo' : ''}"><div>${!isT ? `<h1 style="margin:0 0 16px;font-size:1.75rem;color:var(--t1);letter-spacing:-.01em">${fmtD(S.date)}의 배움</h1>` : ''}${pickStrip(!isT)}${channels()}</div>${solo ? '' : `<aside class="side" aria-label="오늘의 루프"><section class="loop">${loopInner()}</section></aside>`}</div></div></main>${mobileBar(fid)}`;
+}
+function sheetHtml(fid) {
+  if (!S.sheet[fid] || S.scr === "landing") return "";
+  return `<div class="sheet" data-act="sheetBg" data-f="${fid}"><div class="sheet-in" role="dialog" aria-label="오늘의 루프"><div class="grab"></div><section class="loop">${loopInner({ mobile: true })}</section><div style="padding:0 14px 14px"><button class="btn btn-s" data-act="sheet" data-f="${fid}" style="width:100%">닫기</button></div></div></div>`;
+}
+
+function landing() {
+  const g = isGuest(); const ps = picks(TODAY);
+  return `${gnb()}<main><div class="ctr">
+  <section class="hero"><h1>ReLearn</h1><p>오늘의 나를 다시 빌드하는 곳.\nLearn from zero, run again.</p>${g ? `<button class="btn btn-gl" data-act="login">나의 루프 시작하기 — Google로 로그인</button>` : ''}<div><span class="preserve">히어로 영역: 현행과 동일하게 보존</span></div></section>
+  <section class="lsec"><h2 class="stmt">매일 읽는데, 왜 남는 게 없을까.</h2><div class="prose"><p>뉴스레터와 피드는 매일 쌓이지만, 읽은 것을 손으로 한 번 옮겨 보지 않으면 다음 주엔 제목조차 떠오르지 않습니다.</p><p>${C().lProse}</p></div></section>
+  <section class="lsec"><p class="eyebrow">How it works</p><h2 class="stitle">${C().lTitle}</h2><p class="sdesc">매일 아침 네 채널이 발행됩니다. 하루에 하나만 골라도 루프는 돌아갑니다.</p>
+    <div class="steps"><div class="step"><div class="no">${I.book}</div><h4>${C().lS1}</h4><p>Tech Track, IT Signal, AI Prompt, Business Japanese. 20년차 리더의 기준으로 고른 하루치 배움.</p><div class="ex">오늘: ${esc(DATA[TODAY].jr[0].t)}</div></div><div class="step"><div class="no">${I.plus}</div><h4>${C().lS2}</h4><p>${C().lS2d}</p><div class="ex">예: 토큰 수 로깅 설정하기 · 루프 감지 조건문 작성하기</div></div><div class="step"><div class="no">${I.pen}</div><h4>${C().lS3}</h4><p>${C().lS3d}</p><div class="ex">예: “로깅을 붙여 보니 재귀 호출이 생각보다 잦았다.”</div></div></div></section>
+  <section class="lsec"><div class="ptitle"><h2>Today's Picks</h2><span>${fmtD(TODAY)} · 매일 아침 새로 발행됩니다</span></div><div class="picks">${ps.map(p => `<div class="pk">${p.badge}<div class="t">${p.t}</div><div class="s">${p.s}</div><div class="f"><button class="btn btn-s" data-act="openApp" data-ch="${p.ch}">앱에서 열기 ${I.right}</button></div></div>`).join('')}</div></section>
+  <section class="lsec"><div class="demo"><div><p class="eyebrow">Today's loop</p><h2 class="stitle">하루가 이렇게 쌓입니다</h2><p class="sdesc" style="margin-bottom:0">${C().lDemo}</p><ul><li>${I.check}<span>${C().lB1}</span></li><li>${I.check}<span>${C().lB2}</span></li><li>${I.check}<span><b>끊겨도 0이 아니다</b> 연속 일수 대신 이번 달 며칠, 최근 7일 중 며칠로 셉니다.</span></li></ul></div><section class="loop" aria-label="루프 예시">${loopDemo()}</section></div></section>
+  <section class="lsec"><div class="mailbox"><div><h3>${I.mail} 매일 아침, Today's Picks를 메일로</h3><p>DM 픽과 에디터 코멘트를 받은편지함에서 먼저 받아 보세요. 언제든 계정 메뉴에서 해지할 수 있습니다.</p></div><button class="btn btn-g" data-act="${g ? 'login' : 'sub'}">${g ? 'Google로 로그인하고 구독' : S.subscribed ? '구독 중' : '메일 구독하기'}</button></div></section>
+  <section class="closing"><h3>오늘의 배움 하나, 지금 고르세요</h3><p>로그인 없이도 오늘의 콘텐츠는 모두 볼 수 있습니다.</p><button class="btn btn-p" data-act="openApp" style="min-height:48px;padding:0 28px;font-size:16px">오늘의 세션 열기 ${I.right}</button></section>
+  </div></main><footer class="foot"><div class="ctr"><div><b>PriSincera</b><div>Sincerity, Prioritized.</div></div><div>Home · Planner's View · Builder's Log · ReLearn · Waymark · Sylphio</div></div></footer>`;
+}
+function loopDemo() {
+  return `<div class="lh"><h3>${I.loop} ${C().panel}</h3><span>예시</span></div><div class="lb" style="max-height:none"><div class="stp"><div class="sh"><b><i>1</i>${stepT(1)}</b><span>2/3</span></div><div class="pbar"><i style="width:67%"></i></div><div class="tl"><div class="ti done"><span class="ck on">${I.check}</span><span class="tt">토큰 수 로깅 설정하기<span class="tc">AI/LLM</span></span><span></span></div><div class="ti done"><span class="ck on">${I.check}</span><span class="tt">읽기: UX Research Cheat Sheet<span class="tc">Signal</span></span><span></span></div><div class="ti"><span class="ck"></span><span class="tt">따라 읽기 ×3: 今期の事業計画を…<span class="tc">Japanese</span></span><span></span></div></div></div><div class="stp hot"><div class="sh"><b><i>2</i>${stepT(2)}</b><span style="color:var(--ok)">자동 저장됨</span></div><div class="rd">리서치 방법을 단계별로 고르는 표가 우리 팀 디스커버리에 바로 쓸 만하다.</div></div><div class="stp"><div class="sh"><b><i>3</i>${stepT(3)}</b><span>이번 달 4일</span></div><div class="rec7"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><span style="font-size:12.5px;color:var(--mu);margin-left:6px">최근 7일 중 6일</span></div></div></div>`;
+}
+
+/* ── 뷰어 ── */
+const NOTES = {
+  landing: [['히어로는 현행과 픽셀 동일, 아래 6개 섹션 신설', '#s-landing'], ['오늘의 픽 미리보기가 매일 랜딩을 새로 만듭니다', '#ab-entry']],
+  today: [['첫 화면: 오늘의 픽 → 오른쪽 오늘의 루프', '#ab-pick'], ['할 일을 체크하면 회고가 열리고 강조됩니다', '#ab-loop'], ['시그널: 대표 3 + 한 줄 행, 에디터 코멘트 노출', '#ab-signal']],
+  past: [['날짜 칩·“오늘로”, 제목 “12월 1일(월)의 배움”', '#ab-head'], ['루프 패널은 읽기 전용, 비로그인은 패널 숨김', '#ab-loop']],
+  mobile: [['픽은 가로 스냅, 채널 탭 4칸 균등', '#ab-mobile'], ['하단 루프 바: 진행률 링 + 다음 행동 문구', '#ab-mobile']],
+};
+function render() {
+  if (S.scr === 'past') S.date = '2026-12-01'; else S.date = TODAY;
+  document.querySelectorAll('#segScreen button').forEach(b => b.setAttribute('aria-pressed', b.dataset.scr === S.scr));
+  document.querySelectorAll('#segState button').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === S.st));
+  document.querySelectorAll('#segCopy button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cp === S.copy)); document.querySelectorAll('#segTone button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tone === S.tone)); document.getElementById('tone3').disabled = S.tone === '2';
+  const n = NOTES[S.scr];
+  document.getElementById('vwNote').innerHTML = n.map(([t, h]) => `<span>${esc(t)} <a href="${PLAN}${h}" target="_blank" rel="noopener">계획서 ↗</a></span>`).join('') + `<span class="cpn">${esc(C().name)}: 버튼 “${esc(C().add)}” · 목록 “${esc(C().panel)}” · ${esc(C().s1)} → ${esc(C().s2)} → ${esc(C().s3)}</span><span class="smp">콘텐츠는 12/5·12/1 실제 발행분 · 할 일·회고·실천 기록은 예시</span>`;
+  const stage = document.getElementById('stage');
+  const keep = {}; stage.querySelectorAll('[data-keep]').forEach(el => { keep[el.dataset.keep] = el.scrollTop; });
+  const opened = new Set([...stage.querySelectorAll('details[data-k][open]')].map(d => d.dataset.k));
+  const focusId = document.activeElement && document.activeElement.classList.contains('rf') ? frameOf(document.activeElement) : null;
+  if (S.scr === 'mobile') {
+    stage.innerHTML = `<div class="phones">${[['m1', '오늘 · 첫 화면', '픽 가로 스냅, 하단 루프 바'], ['m2', '루프 시트 펼침', '하단 바를 누른 상태'], ['m3', '랜딩', '히어로 보존 + 소개 섹션']].map(([id, t, s]) => `<div class="phone"><h5>${t}<small>${s}</small></h5><div class="pf" data-frame="${id}"><div class="notch"></div><div class="scr" data-keep="${id}"><div class="site">${id === 'm3' ? landing() : appScreen(id)}</div></div>${id === 'm3' ? '' : sheetHtml(id)}${toastHtml(id)}</div></div>`).join('')}</div>`;
+  } else {
+    stage.innerHTML = `<div class="site">${S.scr === 'landing' ? landing() : appScreen('d')}</div>${S.scr === 'landing' ? '' : sheetHtml('d')}${toastHtml('d')}`;
+  }
+  stage.querySelectorAll('[data-keep]').forEach(el => { if (keep[el.dataset.keep]) el.scrollTop = keep[el.dataset.keep]; });
+  stage.querySelectorAll('details[data-k]').forEach(d => { if (opened.has(d.dataset.k)) d.open = true; });
+  if (focusId) { const ta = [...stage.querySelectorAll('textarea.rf')].find(t => frameOf(t) === focusId); if (ta && !ta.disabled) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+}
+function toastHtml(fid) {
+  if (!S.toast) return '';
+  if (S.scr === 'mobile' ? S.toast.f !== fid : fid !== 'd') return '';
+  return `<div class="toast" role="status">${esc(S.toast.msg)}${S.toast.undo ? `<button data-act="undo">되돌리기</button>` : ''}</div>`;
+}
+let toastTimer = null;
+function toast(msg, undo, f) { S.toast = { msg, undo, f: f || 'd' }; clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = null; document.querySelectorAll('.toast').forEach(x => x.remove()); }, 4200); }
+function setHash() { const h = S.scr + (S.st === 'active' ? '' : '-' + S.st) + (S.copy === 'add' ? '' : '-' + S.copy) + (S.tone === '2' ? '-c2' : ''); if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h); }
+function fromHash() { const h = location.hash.slice(1); const [sc, st] = h.split('-'); if (['landing', 'today', 'past', 'mobile'].includes(sc)) S.scr = sc; const parts = h.split('-'); S.st = parts.find(p => ['new', 'guest'].includes(p)) || 'active'; S.copy = parts.find(p => COPY[p]) || 'add'; S.tone = parts.includes('c2') ? '2' : '3'; seedState(); }
+let uid = 100;
+function addTasks(list, key, frameOf) {
+  const before = S.tasks.slice();
+  const fresh = list.filter(x => !S.tasks.some(t => t.t === x.t)).map(x => ({ id: 'n' + (uid++), t: x.t, c: x.c, done: false, src: key }));
+  S.tasks = [...S.tasks, ...fresh];
+  S.pop = null;
+  toast(C().toastAdd(fresh.length), () => { S.tasks = before; }, frameOf);
+}
+function loginPop(btn) {
+  document.querySelectorAll('.lpop').forEach(e => e.remove());
+  const host = btn.closest('.site'); const r = btn.getBoundingClientRect(); const hr = host.getBoundingClientRect();
+  const p = document.createElement('div'); p.className = 'lpop'; p.setAttribute('role', 'dialog');
+  p.innerHTML = `<p>${C().login}</p><button class="btn btn-g" data-act="login" style="min-height:34px">Google로 계속</button> <button class="btn btn-x" data-act="closePop">닫기</button>`;
+  p.style.top = (r.bottom - hr.top + 8) + 'px'; p.style.left = Math.max(8, Math.min(r.left - hr.left, hr.width - 262)) + 'px';
+  host.appendChild(p);
+}
+function frameOf(el) { const pf = el.closest('[data-frame]'); return pf ? pf.dataset.frame : 'd'; }
+
+document.getElementById('segScreen').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.scr = b.dataset.scr; S.pop = null; S.sheet = S.scr === 'mobile' ? { m2: true } : {}; setHash(); render(); window.scrollTo(0, 0); });
+document.getElementById('segState').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.st = b.dataset.st; seedState(); setHash(); render(); });
+document.getElementById('segTone').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.tone = b.dataset.tone; setHash(); render(); });
+document.getElementById('segCopy').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.copy = b.dataset.cp; setHash(); render(); });
+window.addEventListener('hashchange', () => { fromHash(); if (S.scr === 'mobile') S.sheet = { m2: true }; render(); });
+
+document.getElementById('stage').addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) { if (S.pop && !e.target.closest('.pop')) { S.pop = null; render(); } return; }
+  const a = el.dataset.act; const f = frameOf(el);
+  const guestBlock = () => { if (isGuest()) { loginPop(el); return true; } return false; };
+  switch (a) {
+    case 'login': S.st = 'new'; seedState(); setHash(); break;
+    case 'logout': S.st = 'guest'; seedState(); setHash(); break;
+    case 'closePop': el.closest('.lpop').remove(); return;
+    case 'cal': S.pop = S.pop === 'cal' ? null : 'cal'; break;
+    case 'acct': S.pop = S.pop === 'acct' ? null : 'acct'; S.unsubConfirm = false; break;
+    case 'unsubAsk': S.unsubConfirm = true; break;
+    case 'unsubNo': S.unsubConfirm = false; break;
+    case 'unsubYes': S.subscribed = false; S.unsubConfirm = false; S.pop = null; toast('메일 구독을 해지했어요', () => { S.subscribed = true; }, f); break;
+    case 'sub': if (S.subscribed) return; S.subscribed = true; S.pop = null; toast('데일리 메일을 구독했어요', null, f); break;
+    case 'goDate': { const d = el.dataset.d; if (el.disabled) return; if (el.dataset.nodata && d !== TODAY) { S.pop = null; toast('목업에는 12/1과 12/5만 담겨 있어요', null, f); break; } S.scr = d === TODAY ? (S.scr === 'mobile' ? 'mobile' : 'today') : 'past'; S.pop = null; setHash(); break; }
+    case 'goToday': S.scr = 'today'; setHash(); break;
+    case 'prevDay': if (S.date === TODAY) { S.scr = 'past'; setHash(); } else { toast('목업에는 12/1과 12/5만 담겨 있어요', null, f); } break;
+    case 'nextDay': if (S.date !== TODAY) { S.scr = 'today'; setHash(); } break;
+    case 'openApp': S.ch = el.dataset.ch || S.ch; remember(); if (S.scr === 'landing') S.scr = 'today'; setHash(); render(); window.scrollTo(0, 0); return;
+    case 'openCh': S.ch = el.dataset.ch; remember(); break;
+    case 'ch': S.ch = el.dataset.v; remember(); break;
+    case 'level': S.level = el.dataset.v; S.dom = 'all'; remember(); break;
+    case 'dom': S.dom = el.dataset.v; break;
+    case 'sigF': S.sigF = el.dataset.v; break;
+    case 'addPick': { if (guestBlock()) return; const p = picks(TODAY).find(x => x.key === el.dataset.key); if (p) addTasks(p.add(), p.key, f); break; }
+    case 'addTrack': { if (guestBlock()) return; const c = [...day().jr, ...day().sr].find(x => x.id === el.dataset.id); if (c) addTasks(c.tasks.map(t => ({ t, c: DOM[c.dom] })), 'track:' + c.id, f); break; }
+    case 'addSig': { if (guestBlock()) return; addTasks([{ t: ('읽기: ' + el.dataset.t).slice(0, 100), c: 'Signal' }], el.dataset.key || 'sig:' + el.dataset.t, f); break; }
+    case 'acceptRec': addTasks([{ t: el.dataset.t, c: el.dataset.c }], 'rec:' + el.dataset.t, f); break;
+    case 'toggle': { const t = S.tasks.find(x => x.id === el.dataset.id); if (!t) return; const firstDone = !S.tasks.some(x => x.done); t.done = !t.done; if (t.done && (firstDone || !S.reflect.trim())) S.nudged = true; if (t.done && firstDone) toast(C().first, null, f); else if (t.done && S.tasks.every(x => x.done)) toast(C().finish, null, f); break; }
+    case 'del': { const before = S.tasks.slice(); S.tasks = S.tasks.filter(x => x.id !== el.dataset.id); toast(C().removed, () => { S.tasks = before; }, f); break; }
+    case 'undo': if (S.toast && S.toast.undo) S.toast.undo(); S.toast = null; break;
+    case 'copy': try { navigator.clipboard.writeText(day().study.snip).catch(() => {}); } catch (err) {} S.copied = true; setTimeout(() => { S.copied = false; render(); }, 1800); break;
+    case 'promptOpen': S.promptOpen = true; break;
+    case 'vocAll': S.vocAll = true; break;
+    case 'speak': try { const u = new SpeechSynthesisUtterance(el.dataset.text); u.lang = 'ja-JP'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (err) {} return;
+    case 'export': toast('relearn-voyage-log-2026-12-05.md 를 내려받습니다 (목업에서는 생략)', null, f); break;
+    case 'sheet': S.sheet[el.dataset.f] = !S.sheet[el.dataset.f]; break;
+    case 'sheetBg': if (e.target !== el) return; S.sheet[el.dataset.f] = false; break;
+    case 'reflect': return;
+    default: return;
+  }
+  render();
+});
+document.getElementById('stage').addEventListener('submit', (e) => {
+  const fm = e.target.closest('[data-form="add"]'); if (!fm) return; e.preventDefault();
+  const v = fm.t.value.trim(); if (!v) return; addTasks([{ t: v.slice(0, 100), c: C().cat }], 'custom:' + v, frameOf(fm)); render();
+});
+let saveTimer = null;
+document.getElementById('stage').addEventListener('input', (e) => {
+  if (e.target.dataset.act !== 'reflect') return;
+  S.reflect = e.target.value; S.saveSt = 'saving';
+  document.querySelectorAll('.saveSt').forEach(x => { x.textContent = '저장 중…'; });
+  document.querySelectorAll('.rfCount').forEach(x => { x.textContent = S.reflect.length + '/1000'; });
+  document.querySelectorAll('textarea.rf').forEach(x => { if (x !== e.target) x.value = S.reflect; });
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { S.saveSt = 'saved'; S.nudged = false; document.querySelectorAll('.saveSt').forEach(x => { x.innerHTML = '<span style="color:var(--ok)">자동 저장됨</span>'; }); document.querySelectorAll('.stp.hot').forEach(x => { if (x.querySelector('textarea')) x.classList.remove('hot'); }); }, 1200);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.pop || Object.values(S.sheet).some(Boolean))) { S.pop = null; if (S.scr !== 'mobile') S.sheet = {}; render(); } });
+
+fromHash(); if (S.scr === 'mobile') S.sheet = { m2: true }; render();
+}
+</script>
+</body>
+</html>
