@@ -172,23 +172,25 @@ assert([...long].length === PROMPT_TITLE_MAX && long.endsWith('…'), `상한 ${
   assert(withNull.includes('주어진 코드의 성능, 보안, 가독성을'), '메일: prompt_title null(옛 문서) → explanation 이 제목');
 }
 
-// ── 발송 플래그 MAIL_V2_ENABLED (PD 결정: 코드 상수, 기본 false) ──
+// ── 발송 플래그 MAIL_V2_ENABLED (PD 결정: 코드 상수. 2026-12-05 오너 [TEST] 확인 후 true) ──
 console.log('\n[플래그] 구독자 발송 v2 스위치');
 {
-  assert(MAIL_V2_ENABLED === false, '기본값 false — 머지만으로 구독자 메일이 바뀌지 않는다');
+  assert(MAIL_V2_ENABLED === true, '현재값 true — 오너 [TEST] 확인 뒤 켬(되돌리기는 false 한 줄)');
   assert(legacySubject('2026-12-05') === '📬 ReLearn Daily - 12/5(토)', '기존 제목 형식 그대로 (12/5(토))');
   assert(legacySubject('2026-05-03') === '📬 ReLearn Daily - 5/3(일)', '기존 제목 형식 (한 자리 월)');
   const calls = []; let v2Called = 0;
-  const off = prepareDailyEmail(params, { renderV2: (p) => { v2Called++; return renderDailyEmailParts(p); }, onDegraded: (w) => calls.push(w), log: quiet });
+  const off = prepareDailyEmail(params, { v2Enabled: false, renderV2: (p) => { v2Called++; return renderDailyEmailParts(p); }, onDegraded: (w) => calls.push(w), log: quiet });
   assert(off.version === 'v1' && v2Called === 0, '플래그 off: v2 를 시도하지 않고 v1 로');
   assert(off.subject === legacySubject(params.date), '플래그 off: 제목은 기존 형식');
   assert(calls.length === 0, '플래그 off 의 v1 은 정상 경로 — degraded 보고 없음');
   const html = off.renderHtml('https://example.invalid/u?t=1');
   assert(typeof html === 'string' && html.includes('<!DOCTYPE html>') && !/Builder's Log|빌더스 로그/i.test(html), '플래그 off HTML: Builder\'s Log 없음');
-  const offAbort = prepareDailyEmail(params, { renderV1: () => { throw new Error('v1 boom'); }, onDegraded: (w) => calls.push(w), log: quiet });
+  const offAbort = prepareDailyEmail(params, { v2Enabled: false, renderV1: () => { throw new Error('v1 boom'); }, onDegraded: (w) => calls.push(w), log: quiet });
   assert(offAbort.version === null && calls.includes('mail_render_abort'), '플래그 off + v1 실패 → 중단 + degraded');
   const on = prepareDailyEmail(params, { v2Enabled: true, log: quiet });
   assert(on.version === 'v2' && !on.subject.startsWith('📬'), '플래그 on: v2 제목(이모지 없음)');
+  const dflt = prepareDailyEmail(params, { log: quiet });
+  assert(dflt.version === 'v2', '기본(플래그 상수) 경로: v2 로 발송');
 }
 
 console.log('\n[어드민 테스트 발송] 항상 v2 + [TEST]');

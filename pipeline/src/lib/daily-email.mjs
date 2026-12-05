@@ -22,7 +22,7 @@ import { renderDailyEmail as renderDailyEmailV1 } from './email-template-v1.mjs'
  *   true : v2 → (실패 시) v1 → 중단
  * 어드민 테스트 발송은 이 값과 무관하게 항상 v2 를 렌더한다(renderDailyEmailForTest).
  */
-export const MAIL_V2_ENABLED = false;
+export const MAIL_V2_ENABLED = true;
 
 /** 메일의 모든 "앱 열기" 목적지. v1 폴백의 dailyPageUrl 도 여기로 보낸다. */
 export const TODAY_URL = 'https://www.prisincera.com/relearn/today';
