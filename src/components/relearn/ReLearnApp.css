@@ -19,8 +19,10 @@
 }
 .rl-abar-in { display: flex; align-items: center; gap: var(--space-12); min-height: 56px; }
 .rl-abar-wm {
-  /* 그라디언트 텍스트는 페이지당 h1 1곳(장식 예산) — 앱 헤더 워드마크는 단색 */
-  font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); text-decoration: none; white-space: nowrap;
+  /* 앱 헤더 브랜드 워드마크 — Waymark 앱 헤더(.wma-brand)와 같은 표현(오너 승인 2026-12-05, 반영 2026-12-06). §9-13 예산 21→22(ai_pattern_remediation_plan §8-0) */
+  display: inline-block; font-size: var(--fs-lg); font-weight: 600; text-decoration: none; white-space: nowrap;
+  background: var(--gradient-brand); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
 }
 .rl-abar-sub { font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
 .rl-dnav { position: relative; display: flex; align-items: center; gap: var(--space-xs); margin: 0 auto; }
@@ -316,11 +318,14 @@
 /* 토스트 */
 .rl-toast {
   position: fixed; left: 50%; bottom: var(--space-lg); transform: translateX(-50%); z-index: 90;
-  display: flex; align-items: center; gap: var(--space-12); max-width: min(92vw, 520px);
+  /* left:50% 고정 배치는 남은 폭(뷰포트의 절반)으로 줄어들어 375에서 문구가 한 단어씩 꺾였다 — 내용 폭을 쓰고 상한만 둔다 */
+  display: flex; align-items: center; gap: var(--space-12); width: max-content; max-width: min(92vw, 520px);
   padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md); border-radius: var(--radius-md);
   background: var(--bg-elevated); border: 1px solid var(--glass-border-hover);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); font-size: var(--fs-sm); color: var(--text-primary);
 }
+.rl-toast > span { min-width: 0; flex: 1 1 auto; }
+.rl-toast > button { flex-shrink: 0; }
 
 /* ── 반응형 ── */
 @media (min-width: 1024px) {
@@ -344,6 +349,10 @@
   .rl-loop.open .rl-lb { display: grid; max-height: 70vh; overflow-y: auto; }
 }
 @media (max-width: 768px) {
+  /* 토스트 — 좁은 폭에선 로그인 버튼을 문구 아래 줄로(문구 1~2줄 유지). 닫기는 문구 옆 */
+  .rl-toast { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm) var(--space-12); }
+  .rl-toast > .rl-textbtn { grid-column: 2; grid-row: 1; align-self: start; }
+  .rl-toast > .rl-abtn { grid-column: 1; grid-row: 2; justify-self: start; }
   .rl-app { padding-top: 53px; }
   .rl-abar-sub, .rl-streak-l, .rl-abtn-l { display: none; }
   /* 375에서 한 줄에 다 들어가지 않는다(en·로그인 상태 최대 483px) — 두 줄로 접고, 헤더는 고정하지 않는다(작은 화면 세로 공간) */
