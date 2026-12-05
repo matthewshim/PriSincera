@@ -17,12 +17,13 @@ import { fileURLToPath } from 'url';
 import { scoreArticles, generateComments } from './lib/gemini.mjs';
 import { applyTierWeights, selectTopN } from './lib/scoring.mjs';
 import { getTodayKST } from './lib/storage.mjs';
-import { getDailySignal, saveDailySignal } from './repositories/DailyRepository.mjs';
-import { filterAndCapArticles, mapEditorComments } from './services/ScoringService.mjs';
+import { getDailySignal, saveDailySignal, saveDailySignalCandidates } from './repositories/DailyRepository.mjs';
+import { filterAndCapArticles, mapEditorComments, isCurationV2, prepareCurationPool } from './services/ScoringService.mjs';
+import { persistCandidatePool } from './services/CandidatePoolService.mjs';
 import { dispatchDailyEmail, isEmailAlreadySent } from './services/MailService.mjs';
 import { getActiveSubscribers } from './lib/subscribers.mjs';
 import { db } from './lib/firestore.mjs';
-import { withJobRun } from './lib/job-run.mjs';
+import { withJobRun, reportDegraded } from './lib/job-run.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -78,7 +79,16 @@ async function main() {
 
     // 3. Tier 가중치 적용
     console.log('\n--- Phase 2: 가중치 + 선정 ---');
-    const weighted = applyTierWeights(scored);
+    // 큐레이션 v2: R(독자 적합) 관문을 가중치·DM 선정보다 먼저 건다 — 가중치는 관문
+    // 통과분에만 적용되고, DM 픽 5개도 통과분 안에서 고른다(개수는 그대로).
+    // 관문 통과 0개면 그날만 v1 으로 되돌리고 잡 상태를 degraded(curation_v2_gate_empty)로 남긴다.
+    const prep = prepareCurationPool(scored, { curationV2: isCurationV2(), onDegraded: reportDegraded });
+    const { pool, curationV2 } = prep;
+    if (prep.gate) {
+      console.log(`[Composer] 큐레이션 v2: R 관문 ${scored.length}개 → ${prep.gate.passed.length}개 (탈락 ${prep.gate.dropped.length})`);
+      if (prep.fellBack) console.warn('[Composer] ⚠ R 관문 통과 0개 — 오늘은 v1 규칙으로 선정합니다 (degraded: curation_v2_gate_empty).');
+    }
+    const weighted = applyTierWeights(pool);
 
     // 4. 상위 5개 DM 픽 선정
     const dmPicks = selectTopN(weighted, settings.dmPickCount || 5);
@@ -95,9 +105,10 @@ async function main() {
     const dmPickIds = dmWithComments.map(a => a.id);
 
     // 6. 품질 필터링 — 카테고리별 최소 보장 + 점수 필터 + 카테고리별 캡
-    const { filteredArticles, catSummary } = filterAndCapArticles(weighted, dmPickIds);
+    const { filteredArticles, catSummary, report } = filterAndCapArticles(weighted, dmPickIds, { curationV2 });
     console.log(`[Composer] 품질 필터: ${weighted.length}개 → ${filteredArticles.length}개`);
     console.log(`[Composer] 카테고리별: ${catSummary}`);
+    if (report) console.log(`[Composer] 큐레이션 v2 선정 사유: ${JSON.stringify(report.byReason)}`);
 
     // 7. 스코어링된 데일리 데이터 갱신
     finalArticles = mapEditorComments(filteredArticles, dmWithComments, dmPickIds);
@@ -113,6 +124,13 @@ async function main() {
     });
 
     console.log(`[Composer] 데일리 데이터 갱신 완료: ${finalArticles.length}개 (DM 픽 ${dmWithComments.length}개)`);
+
+    // 8. 채점 후보 풀 전체 보존 (daily_signal_candidates/{date}, 추가 전용, 플래그 무관).
+    //    실패해도 경고만 남기고 발송으로 넘어간다 — persistCandidatePool 은 던지지 않는다.
+    await persistCandidatePool(saveDailySignalCandidates, {
+      date: todayStr, scored, weighted, filtered: filteredArticles, dmPickIds,
+      curationV2, gate: prep.gate, fellBack: prep.fellBack,
+    });
   }
 
 

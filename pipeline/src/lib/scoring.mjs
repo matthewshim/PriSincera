@@ -21,6 +21,53 @@ const CATEGORY_NAMES = {
   product: 'Product Craft',
 };
 
+// ─── R(독자 적합) — 큐레이션 v2 ─────────────────────
+
+/** R이 없거나 1~5 정수가 아닐 때 간주하는 값. "모른다"를 관문 통과(경계)로 본다. */
+export const DEFAULT_READER_FIT = 3;
+
+/**
+ * Gemini 가 돌려준 R 값을 정규화합니다. 1~5 정수만 인정하고 나머지는 3.
+ * 문자열 "4" 같은 숫자 표기는 받아 준다 — 모델이 가끔 따옴표를 붙인다.
+ */
+export function normalizeReaderFit(value) {
+  return isValidReaderFit(value) ? Number(value) : DEFAULT_READER_FIT;
+}
+
+/** R 원값이 1~5 정수(또는 그 숫자 문자열)인지 — 아니면 3으로 대체(rImputed)된다 */
+export function isValidReaderFit(value) {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  return Number.isInteger(n) && n >= 1 && n <= 5;
+}
+
+const SIGNAL_KEYS = ['S', 'I', 'G', 'N', 'A', 'L'];
+
+/**
+ * 모델 total 을 R 합산 실수에 한해서만 교정합니다 (2단계 1차, PD 결정 2026-12-05).
+ * - total === 6항목 합 + R  → 모델이 R 까지 더한 것 → 6항목 합으로 교정(corrected)
+ * - 그 밖의 불일치           → 모델 total 을 그대로 쓴다(기존 동작 — 전면 재계산하면 플래그 off 인데 선정이 바뀐다), mismatch 로만 센다
+ * 6항목 중 하나라도 숫자가 아니면 판단하지 않고 그대로 둔다.
+ * @returns {{ total: any, corrected: boolean, mismatch: boolean }}
+ */
+export function reconcileTotal(scores, total) {
+  const vals = SIGNAL_KEYS.map(k => Number(scores?.[k]));
+  if (vals.some(v => !Number.isFinite(v)) || !Number.isFinite(Number(total))) return { total, corrected: false, mismatch: false };
+  const sum6 = vals.reduce((a, b) => a + b, 0);
+  const t = Number(total);
+  if (t === sum6) return { total, corrected: false, mismatch: false };
+  const R = Number(scores?.R);
+  if (isValidReaderFit(scores?.R) && t === sum6 + R) return { total: sum6, corrected: true, mismatch: false };
+  return { total, corrected: false, mismatch: true };
+}
+
+/**
+ * 아티클의 R(독자 적합)을 읽습니다. R 도입 전 저장분과 스코어링 실패 폴백분에는
+ * R이 없으므로 3으로 간주합니다(하위 호환).
+ */
+export function getReaderFit(article) {
+  return normalizeReaderFit(article?.scores?.R);
+}
+
 /**
  * Tier 가중치를 적용하여 최종 점수를 계산합니다.
  */
