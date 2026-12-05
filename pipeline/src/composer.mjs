@@ -11,18 +11,17 @@
  * 6. 스코어링된 데일리 JSON 갱신 (dm_picks 포함)
  * 7. Gmail SMTP로 전체 구독자에게 HTML 이메일 발송
  */
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { scoreArticles, generateComments } from './lib/gemini.mjs';
 import { applyTierWeights, selectTopN } from './lib/scoring.mjs';
-import { getTodayKST } from './lib/storage.mjs';
+import { getTodayKST, readJSON } from './lib/storage.mjs';
 import { getDailySignal, saveDailySignal, saveDailySignalCandidates } from './repositories/DailyRepository.mjs';
 import { filterAndCapArticles, mapEditorComments, isCurationV2, prepareCurationPool } from './services/ScoringService.mjs';
 import { persistCandidatePool } from './services/CandidatePoolService.mjs';
 import { dispatchDailyEmail, isEmailAlreadySent } from './services/MailService.mjs';
 import { getActiveSubscribers } from './lib/subscribers.mjs';
-import { db } from './lib/firestore.mjs';
 import { withJobRun, reportDegraded } from './lib/job-run.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -163,50 +162,28 @@ async function main() {
   const subscribers = await getActiveSubscribers();
   console.log(`[Composer] 활성 구독자: ${subscribers.length}명`);
 
-  // PriStudy 데일리 문장 로드 (오늘자)
+  // PriStudy 데일리 로드 (오늘자) — 메일의 AI Prompt(prompt_title·explanation·prompt_snippet)와 Business Japanese(sentence_jp·sentence_kr) 카드 데이터
   const { getStudyContent } = await import('./repositories/StudyRepository.mjs');
   studyData = await getStudyContent(todayStr);
   if (studyData) {
     console.log(`[Composer] PriStudy 오늘의 1문장 로드 완료`);
   }
 
-  // Pace Note 로드 (전체 추천 풀 중 임의의 미션 3개 노출)
-  let paceNotes = [];
+  // Tech Track 주니어-미드 피드 로드 (tech-composer 가 GCS daily/junior_{date}.json 에 배포).
+  // 메일 v2 Today's Picks 의 Tech Track 카드 = cards[0]. 없거나 읽기 실패면 카드만 생략하고 발송은 계속한다.
+  // (Pace Note·Builder's Log 는 메일 v2 에서 빠졌다 — 개편 6단계 M1·M2)
+  let trackFeed = null;
   try {
-    const poolRef = db.collection('config').doc('pacenote_daily_pool');
-    const doc = await poolRef.get();
-    if (doc.exists && doc.data().pool) {
-      const activePool = doc.data().pool.filter(item => item.isActive !== false);
-      if (activePool.length > 0) {
-        // 무작위로 섞어서 3개 추출
-        const shuffled = [...activePool].sort(() => 0.5 - Math.random());
-        paceNotes = shuffled.slice(0, 3);
-        console.log(`[Composer] Pace Note 추천 풀에서 임의의 미션 3개 무작위 추출 완료 (전체 풀 크기: ${activePool.length})`);
-      }
-    }
+    trackFeed = await readJSON(`daily/junior_${todayStr}.json`);
+    console.log(`[Composer] Tech Track 주니어 피드 ${trackFeed ? `로드 완료 (카드 ${(trackFeed.cards || []).length}개)` : '없음 — Tech Track 카드 생략'}`);
   } catch (err) {
-    console.error('[Composer] Pace Note 추천 풀 로드 중 오류 발생:', err.message);
-  }
-
-  // Builder's Log 로드 (상시 노출)
-  let latestBuilderLog = null;
-  try {
-    const buildersLogPath = join(__dirname, '..', '..', 'src', 'data', 'buildersLogMeta.json');
-    if (existsSync(buildersLogPath)) {
-      const logs = JSON.parse(readFileSync(buildersLogPath, 'utf8'));
-      if (logs && logs.length > 0) {
-        latestBuilderLog = logs[0]; // 가장 처음에 위치한 최근 포스트
-        console.log(`[Composer] 최신 빌더스 로그 추출 완료: Ch. ${latestBuilderLog.chapterNo} - ${latestBuilderLog.slug}`);
-      }
-    }
-  } catch (err) {
-    console.error('[Composer] 빌더스 로그 로드 중 오류 발생:', err.message);
+    console.error('[Composer] Tech Track 주니어 피드 로드 실패 — 카드 생략:', err.message);
   }
 
   let emailResult = { sent: 0, total: 0 };
   
   if (subscribers.length > 0) {
-    emailResult = await dispatchDailyEmail(todayStr, finalArticles, subscribers, studyData, paceNotes, latestBuilderLog);
+    emailResult = await dispatchDailyEmail(todayStr, finalArticles, subscribers, studyData, trackFeed);
   } else {
     console.log('[Composer] 구독자가 없습니다. 이메일 발송 스킵.');
   }

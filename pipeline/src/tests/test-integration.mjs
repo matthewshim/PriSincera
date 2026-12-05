@@ -5,7 +5,7 @@
  * 실행: node pipeline/src/tests/test-integration.mjs
  */
 
-process.env.UNSUBSCRIBE_SECRET = 'integration-test-secret-32bytes!';
+process.env.UNSUBSCRIBE_SECRET = 'integration-test-secret-32bytes!'; // 테스트 전용 가짜 값 secret-scan:ignore
 
 let passed = 0;
 let failed = 0;
@@ -66,8 +66,10 @@ const html = renderDailyEmail({
 assert(html.includes('<!DOCTYPE html>'), '이메일 HTML 생성');
 assert(html.includes('테스트 아티클 1'), '아티클 제목 포함');
 assert(html.includes('테스트 코멘트'), '에디터 코멘트 포함');
-assert(html.includes('More Signals'), 'More Signals 섹션');
-assert(html.includes('prisignal/2026-04-29'), '포털 URL');
+// 메일 v2(개편 6단계): 'More Signals' 섹션 → Today's Picks, 포털 URL(dailyPageUrl) → /relearn/today 고정
+assert(html.includes("Today's Picks") && html.includes('IT Signal · AI'), "Today's Picks 섹션 (DM 1순위 = IT Signal 카드)");
+assert(html.includes('https://www.prisincera.com/relearn/today?utm_source=daily_mail') && !html.includes('prisignal/2026-04-29'),
+       '앱 URL = /relearn/today (넘긴 dailyPageUrl 은 무시)');
 assert(html.includes('token='), '개인화 해지 URL');
 
 // ── Phase 3: mailer ──

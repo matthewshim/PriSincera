@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { callGemini } from './lib/gemini.mjs';
 import { saveStudyContent } from './repositories/StudyRepository.mjs';
 import { withJobRun } from './lib/job-run.mjs';
+import { normalizePromptTitle, PROMPT_TITLE_TARGET } from './lib/prompt-title.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,11 +49,13 @@ async function main() {
     console.log(`- 해석: ${studyData.sentence_kr}`);
 
     // 3. AI 프롬프트 콘텐츠 생성
+    // prompt_title: 메일 v2·웹 AI Prompt 카드의 제목(개편 6단계). 없거나 못 쓰면 null 로 두고 explanation 이 대신한다.
     const promptSystemPrompt = `당신은 20년차 IT 기획자이자 AI 프롬프트 엔지니어링 전문가입니다.
 사용자가 내일 당장 실무에 복사해서 쓸 수 있는 '고밀도 AI 프롬프트 1-Pick'을 생성해주세요.
 반드시 아래 JSON 형식으로만 응답하세요.
 
 {
+  "prompt_title": "이 프롬프트가 해 주는 일을 한눈에 알 수 있는 짧은 한국어 제목. 공백 포함 ${PROMPT_TITLE_TARGET}자 이내의 명사구, 마침표·따옴표·이모지 없이 (예: 회의록에서 액션 아이템 뽑기)",
   "prompt_snippet": "프롬프트 템플릿 코드 (영문/국문 혼용, 변수는 [대괄호]로 표시)",
   "explanation": "이 프롬프트가 어떤 문제를 해결하는지 간단한 한국어 설명",
   "business_context": "실무에서 이 프롬프트를 언제, 어떻게 활용하면 좋은지 PO의 관점에서 작성한 팁",
@@ -76,8 +79,13 @@ async function main() {
     console.log(`- 프롬프트: ${promptData.prompt_snippet.substring(0, 50)}...`);
 
     // 4. 통합 데이터 저장 (Firestore)
+    const promptTitle = normalizePromptTitle(promptData.prompt_title);
+    if (promptTitle) console.log(`- 프롬프트 제목: ${promptTitle}`);
+    else console.warn('⚠️ prompt_title 없음 또는 사용 불가 — null 저장(카드는 explanation 을 제목으로 씀)');
     const combinedData = {
       ...studyData,
+      // 없으면 null 로 덮는다 — saveStudyContent 가 merge 라, 같은 날 재실행 때 이전 제목이 새 프롬프트에 남지 않게
+      prompt_title: promptTitle || null,
       prompt_snippet: promptData.prompt_snippet,
       explanation: promptData.explanation,
       business_context_prompt: promptData.business_context, // 필드명 충돌 방지

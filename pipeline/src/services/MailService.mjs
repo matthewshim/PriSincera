@@ -2,9 +2,10 @@
  * MailService — 이메일 HTML 렌더링, 전송, 전송 결과 이력 기록 전담
  */
 import { sendToSubscribers } from '../lib/mailer.mjs';
-import { renderDailyEmail } from '../lib/email-template.mjs';
+import { buildDailyEmailParams, prepareDailyEmail } from '../lib/daily-email.mjs';
 import { buildUnsubscribeUrl } from '../lib/subscribers.mjs';
 import { db, COLLECTIONS } from '../lib/firestore.mjs';
+import { reportDegraded } from '../lib/job-run.mjs';
 
 /**
  * 당일 이메일 발송이 진행 중이거나 완료되었는지 확인합니다.
@@ -28,19 +29,22 @@ export async function isEmailAlreadySent(todayStr) {
  * @param {string} todayStr 
  * @param {Array} finalArticles 
  * @param {Array} subscribers 
- * @param {Object} [studyData]
+ * @param {Object} [studyData]  study_content/{date} (prompt·jp)
+ * @param {Object} [trackFeed]  GCS daily/junior_{date}.json — cards[0] 이 Tech Track 카드가 된다. 없으면 카드 생략
  */
-export async function dispatchDailyEmail(todayStr, finalArticles, subscribers, studyData, paceNotes, latestBuilderLog) {
-  // 리런 승계 이후 CTA는 리런 아카이브 상세로 직결 (301 경유 제거)
-  const dailyPageUrl = `https://www.prisincera.com/relearn/daily/${todayStr}`;
-  
-  // 날짜 한국어 포맷 (예: 5/3(일))
-  const [y, m, d] = todayStr.split('-');
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const dateObj = new Date(Number(y), Number(m) - 1, Number(d));
-  const dateKr = `${Number(m)}/${Number(d)}(${days[dateObj.getDay()]})`;
+export async function dispatchDailyEmail(todayStr, finalArticles, subscribers, studyData, trackFeed) {
+  // 메일 v2(개편 6단계): 앱 링크는 전부 /relearn/today — 템플릿이 고정으로 건다.
+  // 발송 전 렌더 가드: v2 → (실패 시) v1 → (둘 다 실패 시) 발송 중단 + degraded.
+  // 중단은 아래 Pending 락보다 먼저 일어나므로 락이 남지 않아 재실행으로 다시 보낼 수 있다.
+  const params = buildDailyEmailParams({ date: todayStr, articles: finalArticles, studyData, trackFeed });
+  const prepared = prepareDailyEmail(params, { onDegraded: reportDegraded });
+  if (!prepared.version) {
+    console.error(`[MailService] ❌ 메일 렌더 실패(v2·v1) — 발송하지 않습니다. ${prepared.errors.join(' / ')}`);
+    return { sent: 0, failed: 0, total: subscribers.length, results: [], aborted: true };
+  }
+  console.log(`[MailService] 메일 템플릿 ${prepared.version} 로 발송합니다.`);
 
-  const subject = `📬 ReLearn Daily - ${dateKr}`;
+  const subject = prepared.subject;
 
   // 발송 시작 전 Pending(Lock) 상태 기록하여 중복 트리거 차단
   try {
@@ -58,16 +62,7 @@ export async function dispatchDailyEmail(todayStr, finalArticles, subscribers, s
   }
 
   // 구독자별 개인화된 HTML 렌더링 (unsubscribe URL 개별 생성)
-  const htmlRenderer = (subscriberEmail) => renderDailyEmail({
-    date: todayStr,
-    articles: finalArticles,
-    totalCount: finalArticles.length,
-    dailyPageUrl,
-    unsubscribeUrl: buildUnsubscribeUrl(subscriberEmail),
-    studyData,
-    paceNotes,
-    latestBuilderLog,
-  });
+  const htmlRenderer = (subscriberEmail) => prepared.renderHtml(buildUnsubscribeUrl(subscriberEmail));
 
   // 발송 실행
   const emailResult = await sendToSubscribers(subject, htmlRenderer, subscribers);
