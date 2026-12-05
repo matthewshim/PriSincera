@@ -41,3 +41,12 @@ export async function getDailyIndex() {
     dates: snap.docs.map(d => d.data().date)
   };
 }
+
+/**
+ * 하루치 채점 후보 풀 전체를 저장합니다 (daily_signal_candidates/{date}).
+ * daily_signals 와 분리된 추가 전용 컬렉션 — 선정 규칙 dry-run 비교용. 같은 날 재실행이면 덮어쓴다.
+ */
+export async function saveDailySignalCandidates(dateStr, data) {
+  const docRef = db.collection(COLLECTIONS.DAILY_SIGNAL_CANDIDATES || 'daily_signal_candidates').doc(dateStr);
+  await docRef.set(data);
+}

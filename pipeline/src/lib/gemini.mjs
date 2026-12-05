@@ -5,6 +5,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { recordAiCall, recordAiFailure } from './ai-usage.mjs';
 /* 폴백이 조용하면 잡은 성공으로 끝나고 Q1 은 초록을 띄운다(2026-12-01) */
 import { reportDegraded } from './job-run.mjs';
+import { normalizeReaderFit, isValidReaderFit, reconcileTotal } from './scoring.mjs';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -65,6 +66,9 @@ const COMPOSER_OVERLOAD_MS = 120_000;
  * @param {object} opts
  * @param {number} [opts.overloadMaxMs=0] 503 장기 재시도를 포함한 총 소요 시간 상한(ms).
  *   0이면 장기 재시도 없음(기존 동작). 호출부가 잡 타임아웃을 고려해 opt-in한다.
+ * @param {boolean} [opts.recordUsage=true] false 면 ai_usage 카운터(Firestore)를 적지 않는다.
+ *   운영 잡은 넘기지 않는다(기본 true = 기존 동작). 로컬 재채점(curation-rescore-r.mjs)처럼
+ *   운영 Firestore 에 한 건도 쓰면 안 되는 호출 전용. 이 함수의 Firestore 접점은 이 두 기록뿐이다.
  */
 export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts = {}) {
   const modelsToTry = GEMINI_MODELS;
@@ -81,6 +85,7 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
     ...genOverrides,   // 호출부 오버라이드
   };
   const overloadMaxMs = Number(opts.overloadMaxMs) || 0;
+  const recordUsage = opts.recordUsage !== false;
   const startedAt = Date.now();
 
   let lastError;
@@ -107,7 +112,7 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
       /* 시도 단위로 센다 — 한도는 성공이 아니라 요청으로 소모된다(ai-usage 원칙 3).
          호출 **앞**에서 적는 이유: 타임아웃·프로세스 종료로 응답을 못 받아도
          할당량은 이미 태워졌다. 뒤에서 적으면 그 건이 집계에서 사라진다. */
-      await recordAiCall('gemini', { model: modelName, caller: 'pipeline' });
+      if (recordUsage) await recordAiCall('gemini', { model: modelName, caller: 'pipeline' });
       const result = await model.generateContent(prompt);
       response = result.response;
       const text = response.text();
@@ -123,7 +128,7 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
       const diag = fin
         ? ` [finishReason=${fin} 프롬프트 ${u.promptTokenCount ?? '?'}·사고 ${u.thoughtsTokenCount ?? 0}·출력 ${u.candidatesTokenCount ?? '?'}/${generationConfig.maxOutputTokens}]`
         : '';
-      await recordAiFailure('gemini', { model: modelName, reason: `${err?.message}${diag}` });
+      if (recordUsage) await recordAiFailure('gemini', { model: modelName, reason: `${err?.message}${diag}` });
       const msg = String(err?.message || '');
       const is429 = err?.status === 429 || /\b429\b|Too Many Requests|RESOURCE_EXHAUSTED/i.test(msg);
       // 무료 티어 '일일(per-day)' 할당량 소진은 대기/재시도해도 오늘 안엔 회복 불가 +
@@ -174,6 +179,35 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
 }
 
 /**
+ * 모델 응답 한 건의 scores 에 R(독자 적합)을 정규화해 붙입니다.
+ * R이 없거나 1~5 정수가 아니면 3으로 간주하고 imputed=true 를 돌려줍니다(하위 호환 —
+ * R 도입 전 프롬프트 응답, 모델이 필드를 빠뜨린 경우). 호출부는 이를 아티클 최상위
+ * rImputed:true 로 남겨 "모름"과 "실제 3"을 구분한다. 모델이 scores 밖 최상위에 R을
+ * 둔 경우도 받습니다. R은 관문 전용이라 totalScore(6항목 합계)에는 더하지 않습니다.
+ * @returns {{ scores: object, imputed: boolean }}
+ */
+export function withReaderFit(score) {
+  const scores = score && typeof score.scores === 'object' && score.scores !== null ? score.scores : {};
+  const raw = scores.R ?? score?.R;
+  const R = normalizeReaderFit(raw);
+  const imputed = !isValidReaderFit(raw);
+  return { scores: { ...scores, R }, imputed };
+}
+
+/** 스코어링 프롬프트 조립 — 운영 잡과 로컬 재채점이 같은 프롬프트를 쓰도록 한 곳에 둔다 */
+export function buildScoringPrompt(template, batch) {
+  const articlesText = batch.map(a =>
+    `- id: ${a.id}\n  제목: ${a.title}\n  출처: ${a.source} (Tier ${a.tier})\n  카테고리: ${a.category}\n  요약: ${(a.summary || '').slice(0, 200)}`
+  ).join('\n\n');
+  return template.replace('{{articles}}', articlesText);
+}
+
+/** 스코어링 프롬프트 템플릿(파일) — 재채점 스크립트용 */
+export function loadScoringTemplate() {
+  return loadTemplate('scoring-prompt.txt');
+}
+
+/**
  * 아티클 배치를 SIGNAL 기준으로 스코어링합니다.
  * @param {Array} articles - 스코어링할 아티클 배열 (최대 5개씩 배치)
  * @returns {Promise<Array>} 스코어가 추가된 아티클 배열
@@ -183,14 +217,11 @@ export async function scoreArticles(articles) {
   // 배치 크기를 12개로 확대하여 일일 총 호출 수 60% 이상 절감 (컨텍스트가 긴 Flash에 최적화)
   const batchSize = 12;
   const results = [];
+  const totalCheck = { corrected: 0, mismatch: 0 }; // 2단계 1차 관측 — R 합산 교정·기타 불일치 건수
 
   for (let i = 0; i < articles.length; i += batchSize) {
     const batch = articles.slice(i, i + batchSize);
-    const articlesText = batch.map(a =>
-      `- id: ${a.id}\n  제목: ${a.title}\n  출처: ${a.source} (Tier ${a.tier})\n  카테고리: ${a.category}\n  요약: ${a.summary.slice(0, 200)}`
-    ).join('\n\n');
-
-    const prompt = template.replace('{{articles}}', articlesText);
+    const prompt = buildScoringPrompt(template, batch);
     console.log(`[Gemini] 스코어링 배치 ${Math.floor(i / batchSize) + 1}/${Math.ceil(articles.length / batchSize)} (${batch.length}개)`);
 
     try {
@@ -198,11 +229,16 @@ export async function scoreArticles(articles) {
       for (const score of scores) {
         const article = batch.find(a => a.id === score.id);
         if (article) {
+          const fit = withReaderFit(score);
+          const tc = reconcileTotal(fit.scores, score.total);
+          if (tc.corrected) totalCheck.corrected++;
+          if (tc.mismatch) totalCheck.mismatch++;
           results.push({
             ...article,
-            scores: score.scores,
-            totalScore: score.total,
+            scores: fit.scores,
+            totalScore: tc.total,
             summaryKr: score.summaryKr || '',
+            ...(fit.imputed ? { rImputed: true } : {}),
           });
         }
       }
@@ -211,7 +247,7 @@ export async function scoreArticles(articles) {
       reportDegraded('SIGNAL 스코어링', batch.length);
       // 실패 시 기본 점수로 포함 (발송 보장)
       for (const a of batch) {
-        results.push({ ...a, scores: { S: 2, I: 2, G: 2, N: 2, A: 2, L: 2 }, totalScore: 12, summaryKr: a.title });
+        results.push({ ...a, scores: { S: 2, I: 2, G: 2, N: 2, A: 2, L: 2, R: 3 }, totalScore: 12, summaryKr: a.title, rImputed: true });
       }
     }
 
@@ -221,6 +257,7 @@ export async function scoreArticles(articles) {
     }
   }
 
+  console.log(`[Gemini] total 점검: R 합산 교정 ${totalCheck.corrected}건 · 기타 불일치(모델 total 유지) ${totalCheck.mismatch}건`);
   return results;
 }
 

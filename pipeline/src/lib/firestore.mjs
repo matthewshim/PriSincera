@@ -38,6 +38,7 @@ export const COLLECTIONS = {
   EMAIL_LOGS: 'email_logs',
   FAILED_EMAILS: 'failed_emails',
   DAILY_SIGNALS: 'daily_signals',
+  DAILY_SIGNAL_CANDIDATES: 'daily_signal_candidates',
   STUDY_CONTENT: 'study_content',
   STUDY_PROGRESS: 'study_progress',
   ADMIN_CONFIG: 'admin_config',
