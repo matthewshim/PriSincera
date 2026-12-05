@@ -796,14 +796,18 @@
           },
           {
             "h": "5. Processing entrustment and overseas transfer",
-            "body": "· Google Cloud / Firebase — authentication, storage, hosting (United States, etc.)\n· Groq, Inc. — trial AI responses; your entered decision content is transferred (United States)\n· Google (Gmail SMTP) — invitation and notification email (United States)\n· Browser push services — web-push delivery\nWith BYOK, decision content is sent directly from your browser to the external AI provider you choose and does not pass through the operator’s server. You may decline overseas transfer, but the related AI features may then be unavailable."
+            "body": "· Google Cloud / Firebase — authentication, storage, hosting (United States, etc.)\n· Groq, Inc. — trial AI responses; your entered decision content is transferred (United States)\n· Google (Gmail SMTP) — invitation and notification email (United States)\n· Browser push services — web-push delivery\n· Google LLC (Google Analytics 4) — visit analytics; a cookie identifier and the other information in section 6 (United States)\nWith BYOK, decision content is sent directly from your browser to the external AI provider you choose and does not pass through the operator’s server. You may decline overseas transfer, but the related AI features may then be unavailable."
           },
           {
-            "h": "6. Your rights",
+            "h": "6. Visit analytics (automatic collection)",
+            "body": "The PriSincera website (including Waymark) uses Google Analytics 4 (Google LLC, United States) for visit statistics that help us improve the service.\n· What is collected: a cookie identifier, pages visited and navigation between screens, device and browser information, approximate location (country/city level)\n· Purpose: statistics on which screens are used and where people stop, so we can improve the service. Your decision records and conversations are never sent.\n· Retention: deleted automatically under the Google Analytics data retention setting (up to 14 months).\n· How to opt out: block cookies in your browser settings or install the Google Analytics Opt-out Browser Add-on (tools.google.com/dlpage/gaoptout). Opting out does not limit your use of the service."
+          },
+          {
+            "h": "7. Your rights",
             "body": "You may request access to, correction of, deletion of, or suspension of processing of your personal data. Decision records can be deleted within the service; other requests go to matthew.shim@prisincera.com."
           },
           {
-            "h": "7. Safeguards, children, and the data officer",
+            "h": "8. Safeguards, children, and the data officer",
             "body": "We protect data with transport encryption (HTTPS), server access authentication, and database security rules, and keep real secrets separate. Children under 14 may not sign up. The data protection officer is the operator (PriSincera, matthew.shim@prisincera.com)."
           }
         ]
