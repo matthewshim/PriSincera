@@ -153,11 +153,23 @@ export function usePaceNoteData() {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statement }),
     }).then(applyMutation), [call, applyMutation]);
 
-  // Click-to-Orbit: 데일리 카드의 action_challenge를 주간 오빗으로 주입 (계약 §2.2)
-  const addOrbit = useCallback((actionChallenge) =>
-    call('/add-orbit', 'add_orbit_from_signal', { action_challenge: actionChallenge }, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action_challenge: actionChallenge }),
-    }).then(applyMutation), [call, applyMutation]);
+  // Click-to-Orbit: 데일리 카드의 action_challenge를 오늘 할 일로 주입 (계약 §2.2)
+  // domain: 트랙 도메인 → 할 일 분류(AI/LLM 등). 409(이미 담김)는 실패가 아니다 — 서버가 준 목록을 반영하고
+  // duplicate: true 로 돌려준다(개편 4단계: ?add= 딥링크 재진입·중복 클릭이 두 번 담기지 않게).
+  const addOrbit = useCallback(async (actionChallenge, domain) => {
+    // 데스크톱(Tauri) 커맨드 인자는 이전과 같게 — domain 은 웹 API 에만 보낸다(Rust 커맨드 계약 미확인)
+    if (desktop) return tauriInvoke('add_orbit_from_signal', { action_challenge: actionChallenge }).then(applyMutation);
+    const payload = { action_challenge: actionChallenge, ...(domain ? { domain } : {}) };
+    const res = await fetchWithAuth(`/api/pacenote/add-orbit?lang=${locale}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok || res.status === 409) {
+      applyMutation(body);
+      return { ...body, duplicate: res.status === 409 };
+    }
+    throw new Error(body.error || t('relearn.status.requestFail', { status: res.status }));
+  }, [desktop, locale, fetchWithAuth, applyMutation, t]);
 
   return {
     data,

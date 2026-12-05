@@ -1,5 +1,5 @@
 /**
- * ReflectionSection — 일기장(DiaryDock) 복기 탭: 한 줄 항해 일지 (디바운스 자동 저장)
+ * ReflectionSection — Today's Run ② ReLearn: 한 줄 회고 (디바운스 자동 저장, 개편 4단계)
  *
  * Phase B-0 3/3: 프레젠테이션은 리런 시안(v4) 기준 신작, 저장은 usePaceNoteData의
  * saveDiary(기존 /diary API — 성장 루프 회고 신호 적재 포함)를 셸에서 받아 사용.
@@ -7,6 +7,8 @@
  * props:
  *   statement — 현재 저장된 회고 (usePaceNoteData().data.current.statement)
  *   onSave    — (text) => Promise  (saveDiary)
+ *   placeholder · locked · foot · ariaLabel — 개편 4단계 Today's Run ② 단계용(완료 전 잠금 안내, 완료 후 회고 유도 문장)
+ *   onFocus   — 입력에 시선이 닿았을 때(회고 유도 계측용, 옵션)
  */
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from '../../contexts/LanguageContext';
@@ -15,7 +17,7 @@ import './ReLearnSections.css';
 const MAX_LEN = 1000;   // pacenote-api /diary 제한과 동일
 const DEBOUNCE_MS = 1200;
 
-export default function ReflectionSection({ statement = '', onSave }) {
+export default function ReflectionSection({ statement = '', onSave, placeholder, locked = false, foot = '', ariaLabel, onFocus }) {
   const { t } = useTranslation();
   const [text, setText] = useState(statement);
   const [status, setStatus] = useState('idle'); // idle | saving | saved | error
@@ -49,16 +51,20 @@ export default function ReflectionSection({ statement = '', onSave }) {
   };
 
   return (
-    <div className="rl-card rl-reflect">
+    <div className="rl-reflect">
       <textarea
         className="rl-reflect-area"
         value={text}
         onChange={handleChange}
-        placeholder={t('relearn.reflect.placeholder')}
+        placeholder={placeholder || t('relearn.reflect.placeholder')}
+        disabled={locked}
+        aria-label={ariaLabel}
+        onFocus={onFocus}
         maxLength={MAX_LEN}
         spellCheck={false}
       />
       <div className="rl-reflect-foot">
+        {foot && status === 'idle' && !text && <span className="rl-reflect-note">{foot}</span>}
         <span className={`rl-reflect-save ${status}`}>
           {status === 'saving' && t('relearn.reflect.saving')}
           {status === 'saved' && t('relearn.reflect.saved')}

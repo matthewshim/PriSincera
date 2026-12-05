@@ -7,11 +7,12 @@
  */
 import { useTranslation } from '../../contexts/LanguageContext';
 
-export default function LoginHint({ onLogin, floating = false }) {
+// text(옵션): 안내 문장 덮어쓰기 — 앱(개편 4단계)은 Today's Run 용어 문장을 넘긴다
+export default function LoginHint({ onLogin, floating = false, text }) {
   const { t } = useTranslation();
   return (
     <div className={`rl-login-hint${floating ? ' floating' : ''}`} role="status">
-      <span className="rl-login-hint-t">{t('relearn.loginHint.text')}</span>
+      <span className="rl-login-hint-t">{text || t('relearn.loginHint.text')}</span>
       <button type="button" className="rl-login-hint-btn haptic-trigger" onClick={onLogin}>
         {t('relearn.loginHint.cta')}
       </button>
