@@ -6,6 +6,7 @@
  * SMTP·Firestore·GCS 를 부르지 않는다(렌더 함수와 보고 채널을 주입).
  */
 import {
+  MAIL_V2_ENABLED, legacySubject, renderDailyEmailForTest,
   buildDailyEmailParams, pickTrackCard, prepareDailyEmail, fallbackSubject, localizeKo,
   TODAY_URL, DEGRADED_V2_FALLBACK, DEGRADED_RENDER_ABORT,
 } from '../lib/daily-email.mjs';
@@ -109,7 +110,7 @@ console.log('\n[prepareDailyEmail — 발송 전 렌더 가드]');
 // 경로 1: v2 정상
 {
   const calls = [];
-  const g = prepareDailyEmail(params, { onDegraded: (w, n) => calls.push([w, n]), log: quiet });
+  const g = prepareDailyEmail(params, { v2Enabled: true, onDegraded: (w, n) => calls.push([w, n]), log: quiet });
   assert(g.version === 'v2', '경로 1: v2 정상 → v2');
   assert(g.subject === renderDailyEmailParts({ ...params, unsubscribeUrl: 'x' }).subject && g.subject.startsWith('ReLearn Daily · 12/5(토) — '),
     `경로 1: 발송 제목 = v2 subject (${g.subject})`);
@@ -127,12 +128,12 @@ for (const [label, badV2] of [
   ['undefined 반환', () => undefined],
 ]) {
   const calls = [];
-  const g = prepareDailyEmail(params, { renderV2: badV2, onDegraded: (w, n) => calls.push([w, n]), log: quiet });
+  const g = prepareDailyEmail(params, { v2Enabled: true, renderV2: badV2, onDegraded: (w, n) => calls.push([w, n]), log: quiet });
   assert(g.version === 'v1' && g.subject === fallbackSubject('2026-12-05'), `경로 2(${label}): v1 폴백, 제목 = ${g.subject}`);
   assert(calls.length === 1 && calls[0][0] === DEGRADED_V2_FALLBACK, `경로 2(${label}): degraded(${DEGRADED_V2_FALLBACK}) 1회`);
 }
 {
-  const g = prepareDailyEmail(params, { renderV2: () => { throw new Error('boom'); }, log: quiet });
+  const g = prepareDailyEmail(params, { v2Enabled: true, renderV2: () => { throw new Error('boom'); }, log: quiet });
   const h = g.renderHtml('https://www.prisincera.com/api/unsubscribe?email=s%40x.y&token=v1tok');
   assert(h.includes('<!DOCTYPE html>') && h.includes('token=v1tok') && h.includes(TODAY_URL), '경로 2: 구독자별 v1 HTML(해지 URL·/relearn/today)');
   assert(g.errors.length === 1 && g.errors[0].includes('boom'), '경로 2: v2 오류 메시지 보존');
@@ -142,7 +143,7 @@ for (const [label, badV2] of [
 // 경로 3: v2·v1 모두 실패 → 발송 중단 + degraded
 {
   const calls = [];
-  const g = prepareDailyEmail(params, {
+  const g = prepareDailyEmail(params, { v2Enabled: true,
     renderV2: () => { throw new Error('v2 boom'); },
     renderV1: () => { throw new Error('v1 boom'); },
     onDegraded: (w, n) => calls.push([w, n]),
@@ -151,7 +152,7 @@ for (const [label, badV2] of [
   assert(g.version === null && g.subject === null && g.renderHtml === null, '경로 3: version null (MailService 는 이때 락·발송 전에 반환)');
   assert(calls.map((c) => c[0]).join(',') === `${DEGRADED_V2_FALLBACK},${DEGRADED_RENDER_ABORT}`, `경로 3: degraded 보고 (${calls.map((c) => c[0]).join(', ')})`);
   assert(g.errors.length === 2 && g.errors[1].includes('v1 boom'), '경로 3: 두 오류 메시지 보존');
-  const g2 = prepareDailyEmail(params, { renderV2: () => { throw new Error('x'); }, renderV1: () => '', onDegraded: () => {}, log: quiet });
+  const g2 = prepareDailyEmail(params, { v2Enabled: true, renderV2: () => { throw new Error('x'); }, renderV1: () => '', onDegraded: () => {}, log: quiet });
   assert(g2.version === null, '경로 3: v1 이 빈 html 이어도 중단');
 }
 
@@ -169,6 +170,35 @@ assert([...long].length === PROMPT_TITLE_MAX && long.endsWith('…'), `상한 ${
   const withNull = renderDailyEmailParts({ date: '2026-12-05', unsubscribeUrl: 'u', studyData: { ...studyData, prompt_title: null } }).html;
   assert(withTitle.includes('>코드 리뷰 고밀도 프롬프트<'), '메일: prompt_title 이 있으면 제목으로');
   assert(withNull.includes('주어진 코드의 성능, 보안, 가독성을'), '메일: prompt_title null(옛 문서) → explanation 이 제목');
+}
+
+// ── 발송 플래그 MAIL_V2_ENABLED (PD 결정: 코드 상수, 기본 false) ──
+console.log('\n[플래그] 구독자 발송 v2 스위치');
+{
+  assert(MAIL_V2_ENABLED === false, '기본값 false — 머지만으로 구독자 메일이 바뀌지 않는다');
+  assert(legacySubject('2026-12-05') === '📬 ReLearn Daily - 12/5(토)', '기존 제목 형식 그대로 (12/5(토))');
+  assert(legacySubject('2026-05-03') === '📬 ReLearn Daily - 5/3(일)', '기존 제목 형식 (한 자리 월)');
+  const calls = []; let v2Called = 0;
+  const off = prepareDailyEmail(params, { renderV2: (p) => { v2Called++; return renderDailyEmailParts(p); }, onDegraded: (w) => calls.push(w), log: quiet });
+  assert(off.version === 'v1' && v2Called === 0, '플래그 off: v2 를 시도하지 않고 v1 로');
+  assert(off.subject === legacySubject(params.date), '플래그 off: 제목은 기존 형식');
+  assert(calls.length === 0, '플래그 off 의 v1 은 정상 경로 — degraded 보고 없음');
+  const html = off.renderHtml('https://example.invalid/u?t=1');
+  assert(typeof html === 'string' && html.includes('<!DOCTYPE html>') && !/Builder's Log|빌더스 로그/i.test(html), '플래그 off HTML: Builder\'s Log 없음');
+  const offAbort = prepareDailyEmail(params, { renderV1: () => { throw new Error('v1 boom'); }, onDegraded: (w) => calls.push(w), log: quiet });
+  assert(offAbort.version === null && calls.includes('mail_render_abort'), '플래그 off + v1 실패 → 중단 + degraded');
+  const on = prepareDailyEmail(params, { v2Enabled: true, log: quiet });
+  assert(on.version === 'v2' && !on.subject.startsWith('📬'), '플래그 on: v2 제목(이모지 없음)');
+}
+
+console.log('\n[어드민 테스트 발송] 항상 v2 + [TEST]');
+{
+  const t = renderDailyEmailForTest(params, 'https://example.invalid/u');
+  assert(t.subject.startsWith('[TEST] ReLearn Daily · '), `제목 앞 [TEST] (${t.subject.slice(0, 40)})`);
+  assert(t.html.includes("Today's Picks"), '플래그와 무관하게 v2 HTML');
+  let threw = false;
+  try { renderDailyEmailForTest(params, 'u', { renderV2: () => ({ subject: '', html: '' }) }); } catch { threw = true; }
+  assert(threw, 'v2 가 비면 폴백하지 않고 예외 — 테스트에서 v2 고장을 숨기지 않는다');
 }
 
 console.log('\n---------------------------');

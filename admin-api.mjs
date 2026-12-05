@@ -255,6 +255,10 @@ router.post('/email/send-test', async (req, res) => {
   try {
     const { to } = req.body || {};
     if (!to) return res.status(400).json({ error: '수신 이메일 필요' });
+    // 수신 주소는 정확히 1개 — 쉼표·세미콜론·공백으로 여러 주소를 넣으면 nodemailer 가 모두에게 보낸다
+    if (typeof to !== 'string' || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to.trim())) {
+      return res.status(400).json({ error: '수신 이메일은 주소 1개만 입력할 수 있습니다' });
+    }
 
     // 오늘 날짜 구하기 (KST)
     const { getTodayKST } = await import('./pipeline/src/lib/storage.mjs');
@@ -269,56 +273,26 @@ router.post('/email/send-test', async (req, res) => {
     const { getStudyContent } = await import('./pipeline/src/repositories/StudyRepository.mjs');
     const studyData = await getStudyContent(todayStr);
 
-    // 오늘의 Pace Note 가져오기 (무작위 3종)
-    let paceNotes = [];
+    // Tech Track 주니어-미드 피드 (composer 와 같은 GCS 경로). 실패하면 카드만 빠진다
+    let trackFeed = null;
     try {
-      const { db } = await import('./pipeline/src/lib/firestore.mjs');
-      const poolRef = db.collection('config').doc('pacenote_daily_pool');
-      const doc = await poolRef.get();
-      if (doc.exists && doc.data().pool) {
-        const activePool = doc.data().pool.filter(item => item.isActive !== false);
-        if (activePool.length > 0) {
-          const shuffled = [...activePool].sort(() => 0.5 - Math.random());
-          paceNotes = shuffled.slice(0, 3);
-        }
-      }
+      const { readJSON } = await import('./pipeline/src/lib/storage.mjs');
+      trackFeed = await readJSON(`daily/junior_${todayStr}.json`);
     } catch (err) {
-      console.error('[Admin Email Test] Pace Note 로딩 실패:', err.message);
+      console.error('[Admin Email Test] 트랙 피드 로딩 실패(카드 생략):', err.message);
     }
 
-    // 최신 빌더스 로그 가져오기
-    let latestBuilderLog = null;
-    try {
-      const buildersLogPath = path.join(__dirname, 'src', 'data', 'buildersLogMeta.json');
-      if (fs.existsSync(buildersLogPath)) {
-        const logs = JSON.parse(fs.readFileSync(buildersLogPath, 'utf8'));
-        if (logs && logs.length > 0) {
-          latestBuilderLog = logs[0];
-        }
-      }
-    } catch (err) {
-      console.error('[Admin Email Test] 빌더스 로그 로딩 실패:', err.message);
-    }
-
-    // 템플릿 렌더링
-    const { renderDailyEmail } = await import('./pipeline/src/lib/email-template.mjs');
-    const htmlContent = renderDailyEmail({
-      date: todayStr,
-      articles: articles,
-      totalCount: articles.length,
-      dailyPageUrl: `https://www.prisincera.com/relearn/daily/${todayStr}`,
-      unsubscribeUrl: `https://www.prisincera.com/unsubscribe?email=${encodeURIComponent(to)}`,
-      studyData: studyData,
-      paceNotes: paceNotes,
-      latestBuilderLog: latestBuilderLog,
-    });
+    // 메일 v2 렌더(개편 6단계) — 구독자 발송 플래그(MAIL_V2_ENABLED)와 무관하게 항상 v2, 제목 앞 "[TEST] ".
+    // 수신자는 요청 본문의 to 1개뿐이다 — 구독자 목록(subscribers)은 이 경로에서 읽지 않는다.
+    const { buildDailyEmailParams, renderDailyEmailForTest } = await import('./pipeline/src/lib/daily-email.mjs');
+    const params = buildDailyEmailParams({ date: todayStr, articles, studyData, trackFeed });
+    const { subject, html: htmlContent } = renderDailyEmailForTest(
+      params,
+      `https://www.prisincera.com/unsubscribe?email=${encodeURIComponent(to)}`,
+    );
 
     const { sendEmail } = await import('./pipeline/src/lib/mailer.mjs');
-    const result = await sendEmail(
-      to,
-      `[PriSincera 테스트 발송] 오늘의 템플릿 미리보기`,
-      htmlContent,
-    );
+    const result = await sendEmail(to, subject, htmlContent);
     res.json({ success: true, messageId: result.messageId });
   } catch (err) {
     console.error('[Admin Email]', err.message);

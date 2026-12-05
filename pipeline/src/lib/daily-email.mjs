@@ -16,6 +16,14 @@
 import { renderDailyEmailParts, formatDateShort } from './email-template.mjs';
 import { renderDailyEmail as renderDailyEmailV1 } from './email-template-v1.mjs';
 
+/**
+ * 구독자 발송에 v2 를 쓸지 — 코드 상수(환경 변수 아님). gcloud 없이 커밋 한 줄로 켜고 되돌리기 위해서다(PD 결정 2026-12-05).
+ *   false: 구독자에게 v1(Builder's Log·Pace Note 제외판) + 기존 제목 형식 "📬 ReLearn Daily - M/D(요)"
+ *   true : v2 → (실패 시) v1 → 중단
+ * 어드민 테스트 발송은 이 값과 무관하게 항상 v2 를 렌더한다(renderDailyEmailForTest).
+ */
+export const MAIL_V2_ENABLED = false;
+
 /** 메일의 모든 "앱 열기" 목적지. v1 폴백의 dailyPageUrl 도 여기로 보낸다. */
 export const TODAY_URL = 'https://www.prisincera.com/relearn/today';
 
@@ -76,6 +84,14 @@ export function buildDailyEmailParams({ date, articles, studyData, trackFeed } =
 
 const nonEmpty = (s) => typeof s === 'string' && s.trim() !== '';
 
+/** 플래그 off 일 때의 구독자 메일 제목 — 6단계 이전 MailService 와 같은 형식(첫날 경험을 바꾸지 않는다) */
+export function legacySubject(date) {
+  const [y, m, d] = String(date).split('-');
+  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  const dateObj = new Date(Number(y), Number(m) - 1, Number(d));
+  return `📬 ReLearn Daily - ${Number(m)}/${Number(d)}(${days[dateObj.getDay()]})`;
+}
+
 /** v1 폴백 제목 — v2 제목은 v2 렌더에서 나오므로 v2 가 깨진 날엔 쓸 수 없다. 이모지 없음. */
 export function fallbackSubject(date) {
   return `ReLearn Daily · ${formatDateShort(date)}`;
@@ -99,11 +115,12 @@ export function prepareDailyEmail(params, deps = {}) {
     renderV1 = renderDailyEmailV1,
     onDegraded = () => {},
     log = console,
+    v2Enabled = MAIL_V2_ENABLED,
   } = deps;
   const errors = [];
 
-  // 1) v2
-  try {
+  // 1) v2 — 플래그가 켜졌을 때만 시도한다. 꺼져 있으면 곧장 v1(정상 경로, degraded 아님)
+  if (v2Enabled) try {
     const parts = renderV2({ ...params, unsubscribeUrl: PROBE_UNSUBSCRIBE_URL });
     if (!parts || !nonEmpty(parts.html) || !nonEmpty(parts.subject)) throw new Error('v2 렌더 결과가 비어 있음(html 또는 subject)');
     const subject = parts.subject;
@@ -128,7 +145,8 @@ export function prepareDailyEmail(params, deps = {}) {
     studyData: params.studyData,
   };
   try {
-    const subject = fallbackSubject(params.date);
+    // 플래그 off 의 v1 은 정상 경로라 기존 제목, 플래그 on 에서 v2 가 깨진 날의 v1 은 이모지 없는 폴백 제목
+    const subject = v2Enabled ? fallbackSubject(params.date) : legacySubject(params.date);
     const html = renderV1({ ...v1Params, unsubscribeUrl: PROBE_UNSUBSCRIBE_URL });
     if (!nonEmpty(html) || !nonEmpty(subject)) throw new Error('v1 렌더 결과가 비어 있음');
     return {
@@ -144,4 +162,16 @@ export function prepareDailyEmail(params, deps = {}) {
   }
 
   return { version: null, subject: null, renderHtml: null, errors };
+}
+
+/**
+ * 어드민 테스트 발송용 — MAIL_V2_ENABLED 와 무관하게 항상 v2 로 렌더한다(테스트의 목적이 v2 확인).
+ * 실패하면 예외를 그대로 던진다(폴백하지 않는다 — 테스트에서 v2 가 깨졌다는 사실을 숨기지 않는다).
+ * @returns {{ subject: string, html: string }} subject 앞에 "[TEST] "
+ */
+export function renderDailyEmailForTest(params, unsubscribeUrl, deps = {}) {
+  const { renderV2 = renderDailyEmailParts } = deps;
+  const parts = renderV2({ ...params, unsubscribeUrl });
+  if (!parts || !nonEmpty(parts.html) || !nonEmpty(parts.subject)) throw new Error('v2 렌더 결과가 비어 있음(html 또는 subject)');
+  return { subject: `[TEST] ${parts.subject}`, html: parts.html };
 }
