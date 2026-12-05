@@ -2,7 +2,7 @@
  * purge 단위 테스트 — Firestore 없이 가짜 db 로 돈다.
  * 실행: node src/tests/test-purge.mjs
  */
-import { isPurgeDryRun, toMillis, planPurge, redactResults, runPurge, PURGE_CAP } from '../lib/purge.mjs';
+import { isPurgeDryRun, toMillis, planPurge, redactResults, redactEmails, runPurge, PURGE_CAP } from '../lib/purge.mjs';
 
 let pass = 0, fail = 0;
 function assert(cond, name) { if (cond) { pass++; console.log(`  PASS ${name}`); } else { fail++; console.log(`  FAIL ${name}`); } }
@@ -56,6 +56,10 @@ assert(pc.failedEmails.length + pc.emailLogs.length + pc.subscribers.length === 
 console.log('\n[주소 지우기]');
 const red = redactResults([{ to: 'a@example.com', success: false, error: 'x' }, null]);
 assert(!('to' in red[0]) && red[0].success === false && red[0].error === 'x' && red[1] === null, 'to 만 지우고 나머지는 남김');
+
+const smtp = redactResults([{ to: 'User.Name+x@sub.example.co.kr', success: false, error: '550 5.1.1 <User.Name+x@sub.example.co.kr> recipient rejected; also bob@example.com' }]);
+assert(!/@/.test(JSON.stringify(smtp)) && smtp[0].error.includes('[redacted]') && smtp[0].error.startsWith('550 5.1.1'), 'error 문자열 안의 주소도 0건(나머지 문구는 유지)');
+assert(redactEmails('no address here') === 'no address here', '주소 없는 문구는 그대로');
 
 console.log('\n[실행 — 가짜 db]');
 function fakeDb(data) {

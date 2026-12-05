@@ -71,11 +71,17 @@ export function planPurge({ subscribers = [], emailLogs = [], failedEmails = [] 
   return { subscribers: subscribersT, emailLogs: emailLogsT, failedEmails: failedEmailsT, skipped, capped };
 }
 
-/** results[].to 를 지운 사본 */
+const EMAIL_IN_TEXT_RE = /[^\s<>()"',;:@]+@[^\s<>()"',;:@]+\.[^\s<>()"',;:@]+/g;
+
+/** 문자열 안의 이메일 주소를 [redacted] 로 (SMTP 오류 문구는 "<user@domain> recipient rejected" 처럼 주소를 되풀이한다) */
+export const redactEmails = (s) => String(s).replace(EMAIL_IN_TEXT_RE, '[redacted]');
+
+/** results[].to 를 지우고, error 문자열 안의 주소도 가린 사본 */
 export function redactResults(results) {
   return (results || []).map(r => {
     if (!r || typeof r !== 'object') return r;
     const { to, ...rest } = r; // eslint-disable-line no-unused-vars
+    if (typeof rest.error === 'string') rest.error = redactEmails(rest.error);
     return rest;
   });
 }
