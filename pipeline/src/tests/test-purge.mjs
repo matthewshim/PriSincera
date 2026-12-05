@@ -1,0 +1,100 @@
+/**
+ * purge 단위 테스트 — Firestore 없이 가짜 db 로 돈다.
+ * 실행: node src/tests/test-purge.mjs
+ */
+import { isPurgeDryRun, toMillis, planPurge, redactResults, runPurge, PURGE_CAP } from '../lib/purge.mjs';
+
+let pass = 0, fail = 0;
+function assert(cond, name) { if (cond) { pass++; console.log(`  PASS ${name}`); } else { fail++; console.log(`  FAIL ${name}`); } }
+
+const NOW = Date.parse('2026-12-05T00:00:00Z');
+const daysAgo = (n) => new Date(NOW - n * 86400000);
+const iso = (n) => daysAgo(n).toISOString();
+const ts = (n) => ({ toDate: () => daysAgo(n) }); // Firestore Timestamp 흉내
+
+console.log('\n[플래그] PURGE_DRY_RUN');
+assert(isPurgeDryRun({}) === true, '미설정이면 dry-run');
+assert(isPurgeDryRun({ PURGE_DRY_RUN: 'true' }) === true, "'true' 면 dry-run");
+assert(isPurgeDryRun({ PURGE_DRY_RUN: '0' }) === true, "'0' 같은 모호한 값도 dry-run");
+assert(isPurgeDryRun({ PURGE_DRY_RUN: ' FALSE ' }) === false, "'false'(대소문자·공백 무시)일 때만 실제 파기");
+
+console.log('\n[시각 읽기]');
+assert(toMillis(ts(1)) === daysAgo(1).getTime(), 'Timestamp(toDate)');
+assert(toMillis(iso(2)) === daysAgo(2).getTime(), 'ISO 문자열');
+assert(toMillis(null) === null && toMillis('') === null && toMillis('nope') === null && toMillis({}) === null, '읽을 수 없으면 null');
+
+console.log('\n[계획]');
+const docs = {
+  subscribers: [
+    { id: 's-old', data: { status: 'unsubscribed', unsubscribedAt: ts(31) } },
+    { id: 's-new', data: { status: 'unsubscribed', unsubscribedAt: ts(29) } },
+    { id: 's-active', data: { status: 'active', unsubscribedAt: null } },
+    { id: 's-nots', data: { status: 'unsubscribed' } },
+  ],
+  emailLogs: [
+    { id: 'l-old', data: { sentAt: iso(91), results: [{ to: 'a@example.com', success: true }] } },
+    { id: 'l-new', data: { sentAt: iso(89), results: [{ to: 'a@example.com', success: true }] } },
+    { id: 'l-done', data: { sentAt: iso(120), results: [{ success: true }] } },
+    { id: 'l-nots', data: { results: [{ to: 'a@example.com' }] } },
+  ],
+  failedEmails: [
+    { id: 'f-old', data: { createdAt: iso(100) } },
+    { id: 'f-new', data: { createdAt: iso(10) } },
+  ],
+};
+const p = planPurge(docs, NOW);
+assert(p.subscribers.join() === 's-old', '해지 30일 지난 구독자만 (29일·활성·시각 없음 제외)');
+assert(p.emailLogs.join() === 'l-old', '90일 지난 발송 이력만, 이미 지운 것·시각 없는 것 제외');
+assert(p.failedEmails.join() === 'f-old', '90일 지난 실패 기록만');
+assert(p.skipped.noTimestamp === 2, '시각 없는 문서는 건너뛴 수로 센다');
+assert(p.capped === false, '상한 미도달');
+
+const many = { failedEmails: Array.from({ length: 600 }, (_, i) => ({ id: `f${i}`, data: { createdAt: iso(100) } })), subscribers: docs.subscribers };
+const pc = planPurge(many, NOW);
+assert(pc.failedEmails.length + pc.emailLogs.length + pc.subscribers.length === PURGE_CAP && pc.capped, `한 번에 최대 ${PURGE_CAP}건, capped 표시`);
+
+console.log('\n[주소 지우기]');
+const red = redactResults([{ to: 'a@example.com', success: false, error: 'x' }, null]);
+assert(!('to' in red[0]) && red[0].success === false && red[0].error === 'x' && red[1] === null, 'to 만 지우고 나머지는 남김');
+
+console.log('\n[실행 — 가짜 db]');
+function fakeDb(data) {
+  const ops = [];
+  const mk = (col) => (d) => ({ id: d.id, data: () => d.data, ref: { col, id: d.id } });
+  const colMap = { subscribers: 'subscribers', email_logs: 'emailLogs', failed_emails: 'failedEmails' };
+  return {
+    ops,
+    collection(name) {
+      const q = { where: () => q, limit: () => q, get: async () => ({ docs: (data[colMap[name]] || []).map(mk(name)) }) };
+      return q;
+    },
+    batch() {
+      return { delete: (ref) => ops.push(['delete', ref.col, ref.id]), update: (ref, v) => ops.push(['update', ref.col, ref.id, v]), commit: async () => ops.push(['commit']) };
+    },
+  };
+}
+const C = { SUBSCRIBERS: 'subscribers', EMAIL_LOGS: 'email_logs', FAILED_EMAILS: 'failed_emails' };
+const logs = [];
+const dbDry = fakeDb(docs);
+const r1 = await runPurge(dbDry, C, { dryRun: true, now: NOW, log: (m) => logs.push(m) });
+assert(r1.dryRun && r1.written === 0 && dbDry.ops.length === 0, 'dry-run 은 아무것도 쓰지 않는다');
+assert(r1.planned.subscribers === 1 && r1.planned.emailLogs === 1 && r1.planned.failedEmails === 1, 'dry-run 도 대상 건수는 보고');
+assert(logs.every(m => !m.includes('@')), '로그에 이메일 주소가 없다');
+
+const dbReal = fakeDb(docs);
+const r2 = await runPurge(dbReal, C, { dryRun: false, now: NOW, log: () => {} });
+const kinds = dbReal.ops.map(o => o.slice(0, 3).join(':'));
+assert(r2.written === 3, '실제 실행: 3건 처리');
+assert(kinds.includes('delete:failed_emails:f-old') && kinds.includes('delete:subscribers:s-old'), '실패 기록·해지 구독자 삭제');
+const upd = dbReal.ops.find(o => o[0] === 'update');
+assert(upd && upd[2] === 'l-old' && upd[3].results.every(r => !('to' in r)) && upd[3].recipientsPurgedAt, '발송 이력은 주소만 지우고 표시를 남김');
+assert(dbReal.ops.at(-1)[0] === 'commit', '한 배치로 커밋');
+
+const dbEmpty = fakeDb({});
+const r3 = await runPurge(dbEmpty, C, { dryRun: false, now: NOW, log: () => {} });
+assert(r3.written === 0 && dbEmpty.ops.length === 0, '대상 없으면 커밋도 없음');
+
+console.log('\n---------------------------');
+console.log(`결과: ${pass} 통과 / ${fail} 실패`);
+console.log('---------------------------');
+if (fail) process.exit(1);

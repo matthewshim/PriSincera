@@ -1,7 +1,8 @@
 import { callGemini } from './lib/gemini.mjs';
-import { db } from './lib/firestore.mjs';
+import { db, COLLECTIONS } from './lib/firestore.mjs';
 import { kstDateOf, computePractice } from './lib/practice-stats.mjs';
-import { withJobRun } from './lib/job-run.mjs';
+import { withJobRun, reportDegraded } from './lib/job-run.mjs';
+import { runPurge } from './lib/purge.mjs';
 
 // 카테고리/도메인 → affinity 키 ('AI/LLM'→'ai_llm') — pacenote-api와 동일 규칙
 function affinityKey(category) {
@@ -217,6 +218,14 @@ async function main() {
     }, { merge: true });
 
     console.log(`🎉 [PaceNote Composer] 성공적으로 업데이트 완료. (현재 풀 크기: ${updatedPool.length})`);
+
+    // 6. 보존 기간 지난 개인정보 파기 (purge.mjs — 기본 dry-run, 실패해도 잡은 계속)
+    try {
+      await runPurge(db, COLLECTIONS);
+    } catch (err) {
+      console.error('⚠️ [purge] 실패 — 다음 실행에서 다시 시도:', err.message);
+      reportDegraded('purge_failed', 1);
+    }
 
   } catch (error) {
     console.error('❌ [PaceNote Composer] 실패:', error.message);
