@@ -1,774 +1,410 @@
 /**
- * Daily Digest HTML 이메일 템플릿 엔진
+ * ReLearn Daily 메일 템플릿 v2 (ReLearn 개편 6단계)
  *
- * 외부 SaaS(Buttondown)의 마크다운 자동 변환을 걷어내고(2026-04-29 전환)
- * 디자인을 프로그래매틱으로 구현한 엔진. 템플릿 변수 제약이 없으므로
- * 아티클별 개별 카드를 생성합니다. 디자인 원형 HTML 은 2026-12-04 삭제됐고,
- * 이 파일이 유일한 정본입니다.
+ * 구성: 머리 → Today's Picks 4장(Tech Track · IT Signal · AI Prompt · Business Japanese)
+ *       → IT Signal DM Pick 2~4순위 → 주요 버튼 1개(Today's Run 열기) → 꼬리.
+ * 정본 시안: docs/relearn/ux_overhaul_mail_mockup.html, 결정: ux_overhaul_plan.html 6단계 · M1~M4.
  *
- * 사용:
+ * 규칙
+ * - 표 레이아웃 + 인라인 스타일. 메일 프로그램은 color-mix()·CSS 변수를 지원하지 않으므로
+ *   색은 모듈 로드 시 hex 로 미리 계산해 넣는다(PALETTE).
+ * - 이모지 0, 보라 0, 사각 버튼(radius 6px), 채운 버튼은 주요 버튼 1개뿐.
+ * - 시그널 본문은 summaryKr 만 쓴다. 비어 있으면 제목만 싣고 RSS 원문(summary)은 싣지 않는다(M4).
+ * - Pace Note(M1)·Builder's Log(M2) 섹션은 없다. 해당 인자는 받아도 무시한다.
+ * - 이 함수의 예외는 구독자 전원 발송 실패로 번지므로 모든 입력을 null 안전하게 다룬다.
+ *
+ * 사용 (현행 composer/MailService 호환):
  *   import { renderDailyEmail } from './email-template.mjs';
- *   const html = renderDailyEmail({ date, articles, totalCount, dailyPageUrl, unsubscribeUrl });
+ *   const html = renderDailyEmail({ date, articles, totalCount, unsubscribeUrl, studyData, trackCard });
+ *
+ * 제목줄·미리보기 문구까지 필요하면:
+ *   const { subject, preheader, html } = renderDailyEmailParts({ ...같은 인자 });
  */
 
-const CATEGORY_ICONS = {
-  attitude: '🎯',
-  priority: '⚡',
-  ai: '🤖',
-  global: '🌍',
-  product: '📦',
+// ─── 색 (미리 계산) ──────────────────────────────
+
+const hex = (r, g, b) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (fg, bg, a) => {
+  const f = rgb(fg);
+  const b = rgb(bg);
+  return hex(...f.map((v, i) => b[i] + (v - b[i]) * a));
 };
+
+const VOID = '#020205';
+const SURF = '#0E0E1A';
+const T1 = '#FAFAFA';
+const T2 = '#E2E8F0';
+const MU = '#94A3B8';
+const FAINT = '#64748B';
+const CY = '#22D3EE';
+const CYL = '#67E8F9';
+const GOLD = '#E5B25D';
+
+const PALETTE = Object.freeze({
+  line: mix('#FFFFFF', SURF, 0.08),
+  lineOut: mix('#FFFFFF', VOID, 0.08),
+  cy6: mix(CY, SURF, 0.06),
+  cy16: mix(CY, SURF, 0.16),
+  cy18o: mix(CY, VOID, 0.18),
+  cy45o: mix(CY, VOID, 0.45),
+  g6: mix(GOLD, SURF, 0.06),
+  g16: mix(GOLD, SURF, 0.16),
+  g45: mix(GOLD, SURF, 0.45),
+  g45bg: mix(GOLD, SURF, 0.045),
+});
+const P = PALETTE;
+
+const FONT = "'Pretendard','Apple SD Gothic Neo','Malgun Gothic',-apple-system,'Segoe UI',sans-serif";
+const MONO = "'JetBrains Mono',SFMono-Regular,Menlo,Consolas,monospace";
+
+// ─── 이름표 ──────────────────────────────────────
 
 const CATEGORY_NAMES = {
+  product: 'Product',
   attitude: 'Attitude',
   priority: 'Priority',
-  ai: 'AI & Future',
-  global: 'Global Lens',
-  product: 'Product Craft',
+  ai: 'AI',
+  global: 'Global',
 };
 
-const CATEGORY_COLORS = {
-  attitude: '#C084FC',
-  priority: '#7C3AED',
-  ai: '#22D3EE',
-  global: '#FDE68A',
-  product: '#F0ABFC',
+const DOMAIN_NAMES = {
+  ai_llm: 'AI/LLM',
+  system_design: 'System Design',
+  devops: 'DevOps',
+  tech_lead: 'Tech Lead',
 };
+
+const SITE = 'https://www.prisincera.com';
+const TODAY_URL = `${SITE}/relearn/today`;
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 // ─── Helper ─────────────────────────────────────
 
 function escapeHtml(str) {
-  if (!str) return '';
-  return str
+  if (str === null || str === undefined) return '';
+  return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+const esc = escapeHtml;
 
+function parseDate(dateStr) {
+  const [y, m, d] = String(dateStr || '').split('-').map(Number);
+  return { y, m, d, dow: DAYS[new Date(y, m - 1, d).getDay()] };
+}
+
+/** "2026-04-29" → "4월 29일 (수)" (기존 export 유지) */
 function formatDateKR(dateStr) {
-  const [y, m, d] = dateStr.split('-');
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const dt = new Date(Number(y), Number(m) - 1, Number(d));
-  return `${Number(m)}월 ${Number(d)}일 (${days[dt.getDay()]})`;
+  const { m, d, dow } = parseDate(dateStr);
+  return `${m}월 ${d}일 (${dow})`;
 }
 
-// ─── Card Renderers ─────────────────────────────
+/** "2026-12-05" → "12/5(토)" — 제목줄용 */
+function formatDateShort(dateStr) {
+  const { m, d, dow } = parseDate(dateStr);
+  return `${m}/${d}(${dow})`;
+}
 
-/**
- * DM Pick 아티클 카드 (프리미엄 디자인)
- */
-function renderDmPickCard(article, index) {
-  const icon = CATEGORY_ICONS[article.category] || '📌';
-  const catName = CATEGORY_NAMES[article.category] || article.category;
-  const catColor = CATEGORY_COLORS[article.category] || '#C084FC';
-  const score = article.weightedScore ? article.weightedScore.toFixed(1) : '';
-  const tierBadge = article.tier === 1 ? ' 🌟' : '';
+/** "2026-12-05" → "12월 5일 토요일" — 머리용 */
+function formatDateLong(dateStr) {
+  const { m, d, dow } = parseDate(dateStr);
+  return `${m}월 ${d}일 ${dow}요일`;
+}
 
-  let commentHtml = '';
-  if (article.editorComment) {
-    commentHtml = `
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-           style="margin:12px 0 16px;">
-      <tr>
-        <td style="border-left:3px solid #7C3AED; background:rgba(124,58,237,0.06); padding:10px 14px; border-radius:0 8px 8px 0;">
-          <p style="margin:0; font-family:'Pretendard',-apple-system,sans-serif; font-size:13px; color:#A1A1AA; line-height:1.6; font-style:italic;">
-            💬 ${escapeHtml(article.editorComment)}
-          </p>
-        </td>
-      </tr>
-    </table>`;
-  }
-
-  return `
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-       style="margin-bottom:16px; background-color:#111111; border:1px solid rgba(255,255,255,0.05); border-top:1px solid rgba(255,255,255,0.1); border-radius:16px;">
-  <tr>
-    <td style="padding:20px 22px;">
-      <!-- Meta row -->
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-        <tr>
-          <td style="padding-bottom:10px;">
-            <span style="display:inline-block; font-family:'Inter',-apple-system,sans-serif; font-size:11px; font-weight:600; color:${catColor}; background:rgba(124,58,237,0.12); border:1px solid rgba(124,58,237,0.25); border-radius:100px; padding:3px 12px; letter-spacing:0.02em;">
-              ${icon} DM Pick · ${escapeHtml(catName)}
-            </span>
-            <span style="font-family:'Inter',-apple-system,sans-serif; font-size:12px; color:#71717A; margin-left:8px;">
-              ★ ${score}${tierBadge} · ${escapeHtml(article.source)}
-            </span>
-          </td>
-        </tr>
-      </table>
-      <!-- Title -->
-      <p style="margin:0 0 8px; font-family:'Pretendard',-apple-system,sans-serif; font-size:16px; font-weight:700; color:#FFFFFF; line-height:1.5;">
-        ${index + 1}. ${escapeHtml(article.title)}
-      </p>
-      <!-- Summary -->
-      <p style="margin:0 0 4px; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; color:#FAFAFA; line-height:1.7;">
-        ${escapeHtml(article.summary || '')}
-      </p>
-      ${commentHtml}
-      <!-- CTA Button -->
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-        <tr>
-          <td bgcolor="#7C3AED"
-              style="background:linear-gradient(135deg,#7C3AED,#A855F7); border-radius:100px; padding:8px 22px;">
-            <a href="${escapeHtml(article.url)}"
-               style="font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#FFFFFF; text-decoration:none; display:inline-block;">
-              → 원문 읽기
-            </a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>`;
+/** 쿼리는 해시 앞에 붙인다(#deep 뒤에 붙이면 프래그먼트가 되어 서버·GA가 못 읽는다). */
+function withUtm(url, campaign) {
+  const [base, hash] = String(url).split('#');
+  const q = `utm_source=daily_mail&utm_medium=email&utm_campaign=${encodeURIComponent(campaign)}`;
+  return base + (base.includes('?') ? '&' : '?') + q + (hash !== undefined ? '#' + hash : '');
 }
 
 /**
- * More Signals — 카테고리별 그룹
+ * Add to Run 딥링크. 키 형식은 웹(4단계)과 고정 합의: track:{cardId} · signal · prompt · jp
+ * → https://www.prisincera.com/relearn/today?add={key}&utm_source=daily_mail&...
  */
-function renderMoreSignals(articles, dailyPageUrl) {
-  const otherArticles = articles.filter(a => !a.isDmPick);
-  if (otherArticles.length === 0) return '';
-  return `
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-       style="margin-top:8px;">
-  <tr>
-    <td style="padding: 24px; background: rgba(196,181,253,0.05); border: 1px solid rgba(196,181,253,0.1); border-radius: 12px; text-align: center;">
-      <p style="margin:0 0 12px; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:16px; font-weight:700; color:#C084FC; line-height:1.3;">
-        ✨ 더 많은 시그널이 기다리고 있어요!
-      </p>
-      <p style="margin:0 0 20px; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; color:#A1A1AA; line-height:1.5;">
-        이 외에도 ${otherArticles.length}개의 유익한 IT Tech Signal 아티클이 준비되어 있습니다. 전체 리스트와 상세 인사이트를 웹에서 바로 확인해 보세요.
-      </p>
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
-        <tr>
-          <td bgcolor="#7C3AED" style="background:linear-gradient(135deg,#7C3AED,#A855F7); border-radius:100px; padding:10px 24px;">
-            <a href="${escapeHtml(dailyPageUrl)}" style="font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#FFFFFF; text-decoration:none; display:inline-block;">
-              → 더 많은 시그널 보러가기
-            </a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>`;
+function addToRunUrl(key) {
+  return `${TODAY_URL}?add=${encodeURIComponent(key)}&utm_source=daily_mail&utm_medium=email&utm_campaign=pick`;
+}
+
+/** http(s) 만 링크로 쓴다. javascript: 등은 버린다. */
+function safeHttpUrl(url) {
+  const s = String(url || '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
+/** 후리가나 괄호 표기 제거: 日本語(にほんご) → 日本語 */
+const plainJp = (s) => String(s || '').replace(/[(（][ぁ-ゖァ-ヺー]+[)）]/g, '');
+
+const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+function clip(s, n) {
+  const t = oneLine(s);
+  return t.length > n ? t.slice(0, n) + '…' : t;
+}
+
+const nonEmpty = (s) => typeof s === 'string' && s.trim() !== '';
+
+// ─── 데이터 정리 ─────────────────────────────────
+
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+/** publishedAt 은 RSS 문자열("Fri, 04 Dec 2026 18:00:00 +0000" · "Fri, 04 Dec 2026") 또는 ISO. 못 읽으면 가장 오래된 것으로. */
+function publishedMs(a) {
+  const t = Date.parse(a && a.publishedAt);
+  return Number.isFinite(t) ? t : -Infinity;
 }
 
 /**
- * 데일리 포털 CTA 블록
+ * 결정적 순위: ① weightedScore 내림차순 ② publishedAt 최신순 ③ title 사전순(localeCompare, 'ko' 고정).
+ * 입력 배열 순서에 기대지 않는다.
  */
-function renderPortalCTA(dailyPageUrl) {
-  return `
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-       style="margin-top:24px;">
-  <tr>
-    <td align="center" bgcolor="#111111"
-        style="background:rgba(124,58,237,0.08); border:1px solid rgba(124,58,237,0.15); border-radius:16px; padding:24px;">
-      <p style="margin:0 0 14px; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; color:#A1A1AA;">
-        📡 오늘의 전체 시그널을 확인하세요
-      </p>
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-        <tr>
-          <td bgcolor="#7C3AED"
-              style="background:linear-gradient(135deg,#7C3AED,#A855F7,#C084FC); border-radius:100px; padding:13px 36px;">
-            <a href="${escapeHtml(dailyPageUrl)}"
-               style="font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:14px; font-weight:600; color:#FFFFFF; text-decoration:none; display:inline-block;">
-              데일리 포털에서 확인하기 →
-            </a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>`;
+function compareSignals(a, b) {
+  const ds = num(b.weightedScore) - num(a.weightedScore);
+  if (ds) return ds;
+  const pa = publishedMs(a);
+  const pb = publishedMs(b);
+  if (pa !== pb) return pb > pa ? 1 : -1;
+  return String(a.title || '').localeCompare(String(b.title || ''), 'ko');
 }
 
-/**
- * Daily Digest 오늘의 1문장 섹션
- */
-function renderStudySection(studyData, date) {
-  if (!studyData) return '';
-
-  let html = `
-<!-- ═══ PRISTUDY ═══ -->
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-  <tr>
-    <td style="padding: 24px 32px 24px;">
-      <div style="height:1px; background: linear-gradient(90deg, transparent, rgba(16,185,129,0.25), transparent);"></div>
-    </td>
-  </tr>
-  <tr>
-    <td style="padding: 0 24px;">
-      <p style="margin:0 0 16px; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:17px; font-weight:700; color:#10B981; line-height:1.3;">
-        🚀 Skill Up 1-Pick
-      </p>
-  `;
-
-  // AI 프롬프트 1-Pick
-  if (studyData.prompt_snippet) {
-    html += `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-             style="background-color:#111111; border:1px solid rgba(34, 211, 238, 0.15); border-radius:16px; margin-bottom: 16px;">
-        <tr>
-          <td style="padding:20px 22px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              <tr>
-                <td style="padding-bottom:12px;">
-                  <span style="display:inline-block; font-family:'Inter',-apple-system,sans-serif; font-size:11px; font-weight:600; color:#22D3EE; background:rgba(34, 211, 238, 0.12); border:1px solid rgba(34, 211, 238, 0.25); border-radius:100px; padding:3px 12px; letter-spacing:0.02em;">
-                    🤖 AI 프롬프트 1-Pick
-                  </span>
-                  <span style="font-family:'Inter',-apple-system,sans-serif; font-size:12px; color:#71717A; margin-left:8px;">
-                    실무 활용 스니펫
-                  </span>
-                </td>
-              </tr>
-            </table>
-            <div style="margin:0 0 12px; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; color:#FAFAFA; line-height:1.6; padding: 12px; background: rgba(34, 211, 238, 0.05); border: 1px solid rgba(34,211,238,0.1); border-radius: 8px;">
-              ${escapeHtml(studyData.prompt_snippet).replace(/\\n/g, '<br>')}
-            </div>
-            <p style="margin:0; font-family:'Pretendard',-apple-system,sans-serif; font-size:13px; color:#A1A1AA; line-height:1.6;">
-              ${escapeHtml(studyData.explanation || '')}
-            </p>
-          </td>
-        </tr>
-      </table>
-    `;
-  }
-
-  // 비즈니스 일본어 1-Pick
-  if (studyData.sentence_jp) {
-    html += `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-             style="background-color:#111111; border:1px solid rgba(16,185,129,0.15); border-radius:16px;">
-        <tr>
-          <td style="padding:20px 22px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              <tr>
-                <td style="padding-bottom:12px;">
-                  <span style="display:inline-block; font-family:'Inter',-apple-system,sans-serif; font-size:11px; font-weight:600; color:#10B981; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.25); border-radius:100px; padding:3px 12px; letter-spacing:0.02em;">
-                    🇯🇵 비즈니스 일본어 1-Pick
-                  </span>
-                  <span style="font-family:'Inter',-apple-system,sans-serif; font-size:12px; color:#71717A; margin-left:8px;">
-                    ${escapeHtml(studyData.theme || '오늘의 표현')}
-                  </span>
-                </td>
-              </tr>
-            </table>
-            <p style="margin:0 0 8px; font-family:'Pretendard',-apple-system,sans-serif; font-size:17px; font-weight:700; color:#FFFFFF; line-height:1.5;">
-              ${escapeHtml(studyData.sentence_jp)}
-            </p>
-            <p style="margin:0 0 16px; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; color:#A1A1AA; line-height:1.6;">
-              ${escapeHtml(studyData.sentence_kr)}
-            </p>
-          </td>
-        </tr>
-      </table>
-    `;
-  }
-
-  html += `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top: 16px;">
-        <tr>
-          <td bgcolor="#8B5CF6"
-              style="background:linear-gradient(135deg,#8B5CF6,#6D28D9); border-radius:100px; padding:8px 22px;">
-            <a href="https://www.prisincera.com/relearn"
-               style="font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#FFFFFF; text-decoration:none; display:inline-block;">
-              → 나만의 궤도 기록하기 (Pace Note)
-            </a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>`;
-
-  return html;
+/** DM 픽을 순위대로. DM 픽이 하나도 없으면 전체 아티클을 같은 기준으로 대체. */
+function rankSignals(articles) {
+  const list = Array.isArray(articles) ? articles.filter(Boolean) : [];
+  const dm = list.filter((a) => a.isDmPick).sort(compareSignals);
+  return dm.length ? dm : [...list].sort(compareSignals);
 }
 
-// ─── Pace Note Section Renderer ─────────────────
-function renderPaceNoteSection(paceNotes) {
-  if (!paceNotes || paceNotes.length === 0) return '';
+const signalHeadline = (a) => (nonEmpty(a.summaryKr) ? a.summaryKr : a.title || '');
 
-  const getPaceCategoryMeta = (category) => {
-    const metas = {
-      'Mindset': { color: '#10B981', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.25)', icon: '🎯' },
-      'Health & Wellness': { color: '#10B981', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.25)', icon: '🌿' },
-      'Branding': { color: '#60A5FA', bg: 'rgba(96,165,250,0.12)', border: 'rgba(96,165,250,0.25)', icon: '✨' },
-      'Networking': { color: '#60A5FA', bg: 'rgba(96,165,250,0.12)', border: 'rgba(96,165,250,0.25)', icon: '🤝' },
-      'Deep Work': { color: '#A78BFA', bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.25)', icon: '⚡' },
-      'Productivity': { color: '#A78BFA', bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.25)', icon: '📈' },
-      'AI & Future': { color: '#22D3EE', bg: 'rgba(34,211,238,0.12)', border: 'rgba(34,211,238,0.25)', icon: '🤖' },
-    };
-    return metas[category] || { color: '#A78BFA', bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.25)', icon: '💫' };
-  };
+// ─── 조각 ────────────────────────────────────────
 
-  const itemsHtml = paceNotes.map((item, idx) => {
-    const cat = getPaceCategoryMeta(item.category);
-    const titleText = typeof item.title === 'object' ? (item.title.ko || item.title.en || '') : item.title;
-    return `
-      <!-- Pace Note Item ${idx + 1} -->
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-             style="margin-bottom:12px; background-color:#111111; border:1px solid rgba(255,255,255,0.05); border-left:3px solid ${cat.color}; border-radius:8px;">
-        <tr>
-          <td style="padding:16px 20px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              <tr>
-                <td style="padding-bottom:6px;">
-                  <span style="display:inline-block; font-family:'Inter',-apple-system,sans-serif; font-size:11px; font-weight:600; color:${cat.color}; background:${cat.bg}; border:1px solid ${cat.border}; border-radius:100px; padding:2px 10px; letter-spacing:0.02em;">
-                    ${cat.icon} ${escapeHtml(item.category)}
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <p style="margin:0; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; font-weight:600; color:#FAFAFA; line-height:1.5;">
-                    ${escapeHtml(titleText)}
-                  </p>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>`;
-  }).join('');
+const badge = (txt, gold) =>
+  `<span style="display:inline-block;font-family:${FONT};font-size:12px;line-height:18px;font-weight:600;color:${gold ? GOLD : MU};background:${gold ? P.g6 : SURF};border:1px solid ${gold ? P.g16 : P.line};border-radius:4px;padding:1px 8px;">${txt}</span>`;
 
-  return `
-<!-- ═══ PACENOTE SECTION ═══ -->
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-  <tr>
-    <td style="padding: 12px 32px 24px;">
-      <div style="height:1px; background: linear-gradient(90deg, transparent, rgba(96,165,250,0.25), transparent);"></div>
-    </td>
-  </tr>
-  <tr>
-    <td style="padding: 0 24px;">
-      <p style="margin:0 0 4px; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:17px; font-weight:700; color:#60A5FA; line-height:1.3;">
-        🎯 오늘의 Pace Note 추천
-      </p>
-      <p style="margin:0 0 16px; font-family:'Pretendard',-apple-system,sans-serif; font-size:13px; color:#A1A1AA; line-height:1.4;">
-        타인의 속도에 휩쓸리지 않고, 오직 자신만의 속도로 성장하는 일일 미션
-      </p>
-      
-      ${itemsHtml}
-      
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top: 14px; margin-bottom: 8px;">
-        <tr>
-          <td bgcolor="#4F46E5"
-              style="background:linear-gradient(135deg,#4F46E5,#6D28D9); border-radius:100px; padding:8px 22px;">
-            <a href="https://www.prisincera.com/relearn"
-               style="font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#FFFFFF; text-decoration:none; display:inline-block;">
-              → 페이스노트 캘린더에서 기록하기
-            </a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>`;
+const addBtn = (key) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border:1px solid ${P.cy16};background:${P.cy6};border-radius:6px;">
+  <a href="${esc(addToRunUrl(key))}" target="_blank" style="display:inline-block;padding:8px 14px;font-family:${FONT};font-size:14px;line-height:18px;font-weight:600;color:${CYL};text-decoration:none;">+ Add to Run</a></td></tr></table>`;
+
+/** 줄바꿈 규칙: keep-all 은 한국어에만. 일본어는 normal(+strict 금칙), 영문·코드는 normal + 긴 토큰 끊기. */
+const WRAP = {
+  ko: 'word-break:keep-all;',
+  ja: 'word-break:normal;line-break:strict;',
+  en: 'word-break:normal;overflow-wrap:anywhere;',
+};
+
+/** DM 1순위 카드의 에디터 코멘트 한 줄(2줄 분량). 서버에서 약 70자로 자르고, 실제로 잘렸을 때만 말줄임. */
+const COMMENT_CLIP = 70;
+const pickComment = (text) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 12px;"><tr><td style="border-left:2px solid ${P.g45};background:${P.g45bg};padding:8px 12px;">
+        <p style="margin:0;font-family:${FONT};font-size:13px;line-height:20px;color:${T2};${WRAP.ko}"><span style="font-weight:600;color:${GOLD};">에디터 코멘트</span>&nbsp; ${esc(clip(text, COMMENT_CLIP))}</p></td></tr></table>`;
+
+function pickCard({ badgeTxt, title, sub, key, extra = '', lang, titleLang = 'ko', subLang = 'ko', comment = '' }) {
+  const wb = WRAP[lang === 'ja' ? 'ja' : titleLang] || WRAP.ko;
+  return `<tr><td style="padding:0 0 10px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${SURF};border:1px solid ${P.line};border-radius:12px;">
+    <tr><td style="padding:16px 18px;">
+      ${badge(badgeTxt)}
+      <p${lang ? ` lang="${lang}"` : ''} style="margin:10px 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};${wb}">${title}</p>
+      ${sub ? `<p style="margin:0 0 12px;font-family:${FONT};font-size:14px;line-height:21px;color:${MU};${WRAP[subLang] || WRAP.ko}">${sub}</p>` : nonEmpty(comment) ? '' : '<p style="margin:0 0 12px;font-size:0;line-height:0;">&nbsp;</p>'}
+      ${nonEmpty(comment) ? pickComment(comment) : ''}
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td>${addBtn(key)}</td>${extra ? `<td style="padding-left:14px;">${extra}</td>` : ''}</tr></table>
+    </td></tr>
+  </table></td></tr>`;
 }
 
-// ─── Builder's Log Section Renderer ─────────────
-function renderBuilderLogSection(latestBuilderLog) {
-  if (!latestBuilderLog) return '';
+function signalItem(a, i, last) {
+  const ko = nonEmpty(a.summaryKr) ? a.summaryKr : '';
+  const cat = CATEGORY_NAMES[a.category] || a.category || '';
+  const url = safeHttpUrl(a.url);
+  return `<tr><td style="padding:${i ? 16 : 0}px 0 16px;${last ? '' : `border-bottom:1px solid ${P.lineOut};`}">
+    ${badge('DM Pick' + (cat ? ' · ' + esc(cat) : ''), true)}${a.source ? `<span style="font-family:${FONT};font-size:12px;color:${MU};padding-left:8px;">${esc(a.source)}</span>` : ''}
+    <p style="margin:10px 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};${ko ? WRAP.ko : WRAP.en}">${esc(ko || a.title)}</p>
+    ${ko && a.title ? `<p style="margin:0 0 10px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};${WRAP.en}">${esc(a.title)}</p>` : ''}
+    ${nonEmpty(a.editorComment) ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px;"><tr><td style="border-left:2px solid ${P.g45};background:${P.g45bg};padding:10px 14px;">
+      <p style="margin:0 0 2px;font-family:${FONT};font-size:12px;font-weight:600;color:${GOLD};">에디터 코멘트</p>
+      <p style="margin:0;font-family:${FONT};font-size:14px;line-height:22px;color:${T2};word-break:keep-all;">${esc(a.editorComment)}</p></td></tr></table>` : ''}
+    ${url ? `<a href="${esc(url)}" target="_blank" style="font-family:${FONT};font-size:13px;color:${CYL};text-decoration:none;">원문 읽기 →</a>` : ''}
+  </td></tr>`;
+}
 
-  const titleText = typeof latestBuilderLog.title === 'object' ? (latestBuilderLog.title.ko || latestBuilderLog.title.en || '') : latestBuilderLog.title;
-  const subtitleText = typeof latestBuilderLog.subtitle === 'object' ? (latestBuilderLog.subtitle.ko || latestBuilderLog.subtitle.en || '') : latestBuilderLog.subtitle;
-  const descText = typeof latestBuilderLog.description === 'object' ? (latestBuilderLog.description.ko || latestBuilderLog.description.en || '') : latestBuilderLog.description;
+// ─── Today's Picks 카드 4장 ──────────────────────
 
-  // NEW 배지 연산 (KST 기준 7일 이내)
-  let isNew = false;
-  try {
-    const logDate = new Date(latestBuilderLog.date + 'T00:00:00+09:00');
-    const now = new Date();
-    const diffTime = Math.abs(now - logDate);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    isNew = diffDays <= 7;
-  } catch (e) {
-    // 날짜 파싱 실패 시 무시
+function buildPicks({ date, trackCard, sig1, study }) {
+  const picks = []; // { title(plain), html }
+
+  if (trackCard && nonEmpty(trackCard.title) && trackCard.id) {
+    const dom = DOMAIN_NAMES[trackCard.domain] || trackCard.domain || '';
+    picks.push({
+      title: trackCard.title,
+      html: pickCard({
+        badgeTxt: 'Tech Track' + (dom ? ' · ' + esc(dom) : ''),
+        title: esc(trackCard.title),
+        sub: esc(trackCard.summary || ''),
+        key: 'track:' + trackCard.id,
+        extra: `<a href="${esc(withUtm(`${TODAY_URL}?level=senior`, 'senior'))}" target="_blank" style="font-family:${FONT};font-size:13px;color:${MU};text-decoration:underline;">Senior–Lead 버전 보기</a>`,
+      }),
+    });
   }
 
-  const newBadgeHtml = isNew 
-    ? `<span style="display:inline-block; font-family:'Inter',-apple-system,sans-serif; font-size:11px; font-weight:700; color:#FFFFFF; background:linear-gradient(135deg,#EC4899,#F43F5E); border-radius:4px; padding:2px 8px; margin-left:8px; vertical-align:middle; letter-spacing:0.05em;">NEW</span>`
-    : '';
-
-  // 태그 렌더링
-  let tagsHtml = '';
-  if (latestBuilderLog.tags && latestBuilderLog.tags.length > 0) {
-    tagsHtml = `<div style="margin: 12px 0 16px;">` +
-      latestBuilderLog.tags.map(tag => `
-        <span style="display:inline-block; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:11px; color:#A1A1AA; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:4px; padding:2px 8px; margin-right:6px; margin-bottom:4px;">
-          #${escapeHtml(tag)}
-        </span>
-      `).join('') + `</div>`;
+  if (sig1) {
+    const cat = CATEGORY_NAMES[sig1.category] || sig1.category || '';
+    const head = signalHeadline(sig1);
+    // 한국어 요약이 제목 자리에 오면 원문 제목은 작게. 요약이 없으면 제목만 싣고 출처만 붙인다.
+    // 코멘트가 실리면 원문 제목 줄(부제)을 통째로 뺀다(높이 예산, PD 결정 b). 코멘트가 없으면 그대로.
+    const hasComment = nonEmpty(sig1.editorComment);
+    const subParts = hasComment ? [] : nonEmpty(sig1.summaryKr) && sig1.title ? [sig1.title, sig1.source] : [sig1.source];
+    picks.push({
+      title: head,
+      html: pickCard({
+        badgeTxt: 'IT Signal' + (cat ? ' · ' + esc(cat) : ''),
+        title: esc(head),
+        titleLang: nonEmpty(sig1.summaryKr) ? 'ko' : 'en',
+        sub: subParts.filter(Boolean).map(esc).join(' · '),
+        subLang: 'en',
+        key: 'signal',
+        comment: sig1.editorComment,
+      }),
+    });
   }
 
-  // 커밋 로그 터미널 모사
-  let commitListHtml = '';
-  if (latestBuilderLog.commits && latestBuilderLog.commits.length > 0) {
-    commitListHtml = `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-             style="margin:14px 0 16px; padding:12px; background-color:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.03); border-radius:8px;">
-        <tr>
-          <td>
-            <p style="margin:0 0 6px; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:11px; font-weight:600; color:#71717A; text-transform:uppercase; letter-spacing:0.05em;">
-              📦 Git Shipments
-            </p>` +
-            latestBuilderLog.commits.map(c => `
-              <div style="font-family:'JetBrains Mono','Courier New',monospace; font-size:12px; color:#A1A1AA; line-height:1.5; margin-bottom:4px; word-break:break-all;">
-                <span style="color:#A78BFA; font-weight:bold;">[${escapeHtml(c.type)}]</span>
-                <span style="color:#71717A;">${escapeHtml(c.hash)}</span> ${escapeHtml(c.msg)}
-              </div>
-            `).join('') + `
-          </td>
-        </tr>
-      </table>`;
+  const s = study || {};
+  const promptTitle = nonEmpty(s.prompt_title) ? s.prompt_title : s.explanation;
+  if (nonEmpty(promptTitle) || nonEmpty(s.prompt_snippet)) {
+    const snippet = clip(s.prompt_snippet, 52);
+    picks.push({
+      title: nonEmpty(promptTitle) ? promptTitle : snippet,
+      html: pickCard({
+        badgeTxt: 'AI Prompt',
+        title: esc(nonEmpty(promptTitle) ? promptTitle : snippet),
+        sub: nonEmpty(promptTitle) && snippet ? `<span style="font-family:${MONO};font-size:12px;line-height:19px;color:${MU};">${esc(snippet)}</span>` : '',
+        subLang: 'en',
+        key: 'prompt',
+      }),
+    });
   }
 
-  return `
-<!-- ═══ BUILDERS LOG SECTION ═══ -->
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-  <tr>
-    <td style="padding: 24px 32px 24px;">
-      <div style="height:1px; background: linear-gradient(90deg, transparent, rgba(236,72,153,0.25), transparent);"></div>
-    </td>
-  </tr>
-  <tr>
-    <td style="padding: 0 24px;">
-      <p style="margin:0 0 4px; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:17px; font-weight:700; color:#FBCFE8; line-height:1.3;">
-        🛠️ Builder's Log (최근 빌드 로그)
-      </p>
-      <p style="margin:0 0 16px; font-family:'Pretendard',-apple-system,sans-serif; font-size:13px; color:#A1A1AA; line-height:1.4;">
-        서비스 가치를 위해 메이커들이 매일 밤하늘에 수놓은 제품 개발 진척 상황
-      </p>
-      
-      <!-- Builder's Log Card -->
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-             style="background-color:#111111; border:1px solid rgba(255,255,255,0.05); border-top:1px solid rgba(255,255,255,0.1); border-radius:16px;">
-        <tr>
-          <td style="padding:22px 24px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              <tr>
-                <td style="padding-bottom:10px;">
-                  <span style="display:inline-block; font-family:'Inter',-apple-system,sans-serif; font-size:11px; font-weight:600; color:#A78BFA; background:rgba(167,139,250,0.1); border:1px solid rgba(167,139,250,0.2); border-radius:100px; padding:3px 12px; letter-spacing:0.02em; vertical-align:middle;">
-                    🚀 Ch. ${escapeHtml(latestBuilderLog.chapterNo)}
-                  </span>
-                  ${newBadgeHtml}
-                  <span style="font-family:'Inter',-apple-system,sans-serif; font-size:12px; color:#71717A; margin-left:8px; vertical-align:middle;">
-                    ${escapeHtml(latestBuilderLog.date)}
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <h3 style="margin:0 0 6px; font-family:'Pretendard',-apple-system,sans-serif; font-size:16px; font-weight:700; color:#FFFFFF; line-height:1.4;">
-                    ${escapeHtml(titleText)}
-                  </h3>
-                  <p style="margin:0 0 12px; font-family:'Pretendard',-apple-system,sans-serif; font-size:13px; color:#A1A1AA; line-height:1.5;">
-                    ${escapeHtml(subtitleText)}
-                  </p>
-                  <p style="margin:0; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; color:#E4E4E7; line-height:1.6;">
-                    ${escapeHtml(descText)}
-                  </p>
-                  
-                  ${tagsHtml}
-                  ${commitListHtml}
-                  
-                  <!-- Read Button -->
-                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top: 8px;">
-                    <tr>
-                      <td bgcolor="#7C3AED"
-                          style="background:linear-gradient(135deg,#7C3AED,#A855F7); border-radius:100px; padding:8px 22px;">
-                        <a href="https://www.prisincera.com/builderslog/${escapeHtml(latestBuilderLog.slug)}"
-                           style="font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#FFFFFF; text-decoration:none; display:inline-block;">
-                          → 제작기 읽기
-                        </a>
-                      </td>
-                    </tr>
-                  </table>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>`;
+  if (nonEmpty(s.sentence_jp)) {
+    const jp = plainJp(s.sentence_jp);
+    picks.push({
+      title: jp,
+      html: pickCard({ badgeTxt: 'Business Japanese', title: esc(jp), sub: esc(s.sentence_kr || ''), key: 'jp', lang: 'ja' }),
+    });
+  }
+
+  return picks;
 }
 
 // ─── Main Render ─────────────────────────────────
 
 /**
- * Daily Digest Daily 이메일 HTML을 렌더링합니다.
+ * 제목줄 · 미리보기 문구 · HTML 을 함께 만든다.
  *
  * @param {Object} params
- * @param {string} params.date - "2026-04-29" 형식
- * @param {Array}  params.articles - 전체 아티클 (isDmPick 플래그 포함)
- * @param {number} params.totalCount - 전체 아티클 수
- * @param {string} params.dailyPageUrl - 데일리 포털 URL
- * @param {string} params.unsubscribeUrl - 구독 해지 URL (개인화)
- * @param {Object} [params.studyData] - Daily Digest 오늘의 1문장 데이터
- * @param {Array}  [params.paceNotes] - 오늘의 Pace Note 추천 배열
- * @param {Object} [params.latestBuilderLog] - 최신 빌더스 로그 메타데이터 객체
- * @returns {string} 완전한 HTML 이메일 문자열
+ * @param {string} params.date - "2026-12-05"
+ * @param {Array}  params.articles - 시그널 아티클 (isDmPick · weightedScore · summaryKr · editorComment)
+ * @param {number} [params.totalCount] - 전체 아티클 수(없으면 articles.length)
+ * @param {string} params.unsubscribeUrl - 구독 해지 URL (구독자별)
+ * @param {Object} [params.studyData] - study_content 문서 (prompt_snippet · explanation · [prompt_title] · sentence_jp · sentence_kr)
+ * @param {Object} [params.trackCard] - Tech Track 주니어-미드 1위 카드 (id · title · summary · domain). 없으면 카드 생략
+ * @param {string} [params.dailyPageUrl] - 무시(주요 버튼은 /relearn/today 고정). 하위 호환용
+ * @param {Array}  [params.paceNotes] - 무시(M1)
+ * @param {Object} [params.latestBuilderLog] - 무시(M2)
+ * @returns {{subject: string, preheader: string, html: string}}
  */
-export function renderDailyEmail({ date, articles, totalCount, dailyPageUrl, unsubscribeUrl, studyData, paceNotes, latestBuilderLog }) {
-  const dateKR = formatDateKR(date);
-  const dmPicks = articles.filter(a => a.isDmPick);
-  const otherArticles = articles.filter(a => !a.isDmPick);
-  const categoryCount = new Set(articles.map(a => a.category)).size;
+export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeUrl, studyData, trackCard } = {}) {
+  const all = Array.isArray(articles) ? articles.filter(Boolean) : [];
+  const ranked = rankSignals(all);
+  const sig1 = ranked[0] || null;
+  const more = ranked.slice(1, 4); // DM Pick 2~4순위 (1순위는 Today's Picks 카드)
+  const total = Number.isFinite(totalCount) ? totalCount : all.length;
+  const rest = Math.max(0, total - more.length - (sig1 ? 1 : 0));
 
-  // DM Pick 카드
-  const dmPickCards = dmPicks.map((a, i) => renderDmPickCard(a, i)).join('');
+  const picks = buildPicks({ date, trackCard, sig1, study: studyData });
 
-  // More Signals
-  const moreSignalsHtml = renderMoreSignals(articles, dailyPageUrl);
+  const subject = `ReLearn Daily · ${formatDateShort(date)}` + (sig1 ? ` — ${oneLine(signalHeadline(sig1))}` : '');
+  const preheader = picks.length
+    ? `Today's Picks: ${oneLine(picks[0].title)}${picks.length > 1 ? ` 외 ${picks.length - 1}개` : ''}` + (more.length ? ` · DM Pick ${more.length}` : '')
+    : 'ReLearn Daily';
 
-  // Daily Digest Section
-  const studyHtml = renderStudySection(studyData, date);
+  const intro = picks.length
+    ? `오늘의 배움 ${picks.length}가지와 DM이 고른 시그널입니다. 하나만 골라 오늘 달려 보세요.`
+    : 'DM이 고른 오늘의 시그널입니다. 하나만 골라 오늘 달려 보세요.';
 
-  // Pace Note Section
-  const paceNotesHtml = renderPaceNoteSection(paceNotes);
+  const picksSection = picks.length
+    ? `<tr><td class="px" style="padding:28px 24px 0;">
+  <p style="margin:0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${T1};">Today's Picks</p>
+  <p style="margin:2px 0 14px;font-family:${FONT};font-size:13px;color:${MU};">Add to Run을 누르면 앱의 Today's Run에 바로 담깁니다</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${picks.map((p) => p.html).join('')}</table>
+</td></tr>`
+    : '';
 
-  // Builder's Log Section
-  const builderLogHtml = renderBuilderLogSection(latestBuilderLog);
+  const deepLabel = rest > 0 ? `나머지 ${rest}개는 Deep Dive에서 →` : 'Deep Dive에서 전체 보기 →';
+  const signalSection = more.length
+    ? `<tr><td class="px" style="padding:28px 24px 0;">
+  <p style="margin:0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${T1};">IT Signal</p>
+  <p style="margin:2px 0 16px;font-family:${FONT};font-size:13px;color:${MU};">DM이 고른 ${more.length}개 더 · 에디터 코멘트와 함께</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${more.map((a, i) => signalItem(a, i, i === more.length - 1)).join('')}</table>
+  <p style="margin:4px 0 0;"><a href="${esc(withUtm(`${TODAY_URL}#deep`, 'deepdive'))}" target="_blank" style="font-family:${FONT};font-size:14px;color:${CYL};text-decoration:none;">${deepLabel}</a></p>
+</td></tr>`
+    : '';
 
-  // Portal CTA
-  const portalCTA = renderPortalCTA(dailyPageUrl);
+  const year = parseDate(date).y || new Date().getFullYear();
 
-  return `<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <meta name="supported-color-schemes" content="light dark">
-  <!--
-    ═══════════════════════════════════════════════════════════
-    Daily Digest — Cloud Run 자체 발송 이메일 템플릿
-    ═══════════════════════════════════════════════════════════
-  -->
-  <style>
-    /* Reset */
-    body, table, td, p, a, li, blockquote {
-      -webkit-text-size-adjust: 100%;
-      -ms-text-size-adjust: 100%;
-    }
-    table, td {
-      mso-table-lspace: 0pt;
-      mso-table-rspace: 0pt;
-    }
-    img {
-      -ms-interpolation-mode: bicubic;
-      border: 0; outline: none; text-decoration: none;
-    }
-    body {
-      margin: 0; padding: 0;
-      width: 100% !important; height: 100% !important;
-    }
-    /* Dark Mode Override */
-    @media (prefers-color-scheme: light) {
-      .email-body-outer { background-color: #050505 !important; }
-      .email-container { background-color: transparent !important; }
-    }
-  </style>
-</head>
-<body style="margin:0; padding:0; background-color:#050505; font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+  const html = `<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(subject)}</title>
+<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}table,td{mso-table-lspace:0;mso-table-rspace:0}a{color:${CYL}}
+@media (max-width:480px){.px{padding-left:16px!important;padding-right:16px!important}.h1{font-size:24px!important}}</style></head>
+<body style="margin:0;padding:0;background:${VOID};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${VOID};">${esc(preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${VOID};"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
 
-  <!-- Wrapper -->
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-         class="email-body-outer"
-         style="background-color:#050505;">
-    <tr>
-      <td align="center" style="padding: 0;">
+<tr><td class="px" style="padding:32px 24px 4px;">
+  <p style="margin:0;font-family:${FONT};font-size:13px;color:${MU};">${esc(formatDateLong(date))}</p>
+  <p class="h1" style="margin:6px 0 0;font-family:${FONT};font-size:28px;line-height:36px;font-weight:700;color:${T1};letter-spacing:-0.01em;">ReLearn <span style="color:${CYL};">Daily</span></p>
+  <p style="margin:10px 0 0;font-family:${FONT};font-size:15px;line-height:24px;color:${T2};word-break:keep-all;">${intro}</p>
+</td></tr>
 
-        <!-- Container -->
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600"
-               class="email-container"
-               style="max-width:600px; width:100%;">
+${picksSection}
 
-          <!-- ═══ HEADER ═══ -->
-          <tr>
-            <td align="center" style="padding: 48px 24px 20px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td align="center" style="padding-bottom: 12px;">
-                    <span style="font-size:32px; line-height:1;">✨</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center">
-                    <h1 style="margin:0; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:28px; font-weight:700; color:#FFFFFF; letter-spacing:-0.02em;">
-                      Pri<span style="color:#C084FC;">Sincera</span>
-                    </h1>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding-top: 8px;">
-                    <p style="margin:0; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:13px; color:#71717A; line-height:1.5; letter-spacing:0.02em;">
-                      Daily Insights & Study
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+${signalSection}
 
-          <!-- Date + Stats -->
-          <tr>
-            <td align="center" style="padding: 0 24px 12px;">
-              <p style="margin:0 0 20px; font-family:'Pretendard',-apple-system,sans-serif; font-size:14px; color:#A1A1AA; text-align:center;">
-                ${dateKR}, 오늘 하루 성장을 위한 시그널과 배움을 전해드립니다.
-              </p>
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0"
-                     style="background-color:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-top:1px solid rgba(255,255,255,0.1); border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 20px; text-align:center;">
-                    <span style="font-family:'Inter',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#FAFAFA;">
-                      📊 전체 ${totalCount}건
-                    </span>
-                  </td>
-                  <td style="padding:14px 0; width:1px;">
-                    <div style="width:1px; height:16px; background:rgba(196,181,253,0.15);"></div>
-                  </td>
-                  <td style="padding:14px 20px; text-align:center;">
-                    <span style="font-family:'Inter',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#22D3EE;">
-                      ⭐ DM Pick ${dmPicks.length}
-                    </span>
-                  </td>
-                  <td style="padding:14px 0; width:1px;">
-                    <div style="width:1px; height:16px; background:rgba(196,181,253,0.15);"></div>
-                  </td>
-                  <td style="padding:14px 20px; text-align:center;">
-                    <span style="font-family:'Inter',-apple-system,sans-serif; font-size:13px; font-weight:600; color:#C084FC;">
-                      📂 카테고리 ${categoryCount}
-                    </span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+<tr><td class="px" style="padding:28px 24px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${P.lineOut};border-radius:12px;"><tr><td align="center" style="padding:24px 20px;">
+    <p style="margin:0 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};word-break:keep-all;">하나를 끝내면 ReLearn 한 줄이 열립니다</p>
+    <p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};word-break:keep-all;">그 한 줄이 내일 메일에 담길 배움을 바꿉니다</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${P.cy18o};border:1px solid ${P.cy45o};border-radius:6px;">
+      <a href="${esc(withUtm(TODAY_URL, 'open'))}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${T1};text-decoration:none;">Today's Run 열기</a>
+    </td></tr></table>
+  </td></tr></table>
+</td></tr>
 
-          <!-- Gradient divider -->
-          <tr>
-            <td style="padding: 8px 32px 24px;">
-              <div style="height:1px; background: linear-gradient(90deg, transparent, rgba(124,58,237,0.25), transparent);"></div>
-            </td>
-          </tr>
+<tr><td class="px" align="center" style="padding:24px 24px 32px;">
+  <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${MU};"><a href="${esc(withUtm(`${SITE}/relearn`, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">ReLearn</a> · <a href="${esc(withUtm(SITE, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">prisincera.com</a></p>
+  <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${FAINT};">매일 아침 발송됩니다 · <a href="${esc(unsubscribeUrl)}" target="_blank" style="color:${FAINT};text-decoration:underline;">구독 해지</a></p>
+  <p style="margin:0;font-family:${FONT};font-size:11px;line-height:16px;color:${FAINT};">© ${year} PriSincera</p>
+</td></tr>
 
-          <!-- ═══ DM PICK SECTION ═══ -->
-          <tr>
-            <td style="padding: 0 24px;">
-              <p style="margin:0 0 16px; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:17px; font-weight:700; color:#22D3EE; line-height:1.3;">
-                📰 IT Tech Signal
-              </p>
-              ${dmPickCards}
-            </td>
-          </tr>
+</table></td></tr></table></body></html>`;
 
-          <!-- Divider between DM picks and More Signals -->
-          <tr>
-            <td style="padding: 0 32px;">
-              <div style="height:1px; margin:8px 0 24px; background:linear-gradient(90deg, transparent, rgba(196,181,253,0.15), transparent);"></div>
-            </td>
-          </tr>
-
-          <!-- ═══ MORE SIGNALS ═══ -->
-          <tr>
-            <td style="padding: 0 24px;">
-              ${moreSignalsHtml}
-            </td>
-          </tr>
-
-          <tr>
-            <td style="padding: 0;">
-              ${studyHtml}
-            </td>
-          </tr>
-
-          ${paceNotesHtml ? `
-          <tr>
-            <td style="padding: 0;">
-              ${paceNotesHtml}
-            </td>
-          </tr>` : ''}
-
-          ${builderLogHtml ? `
-          <tr>
-            <td style="padding: 0;">
-              ${builderLogHtml}
-            </td>
-          </tr>` : ''}
-
-          <!-- ═══ PORTAL CTA ═══ -->
-          <tr>
-            <td style="padding: 0 24px 12px;">
-              ${portalCTA}
-            </td>
-          </tr>
-
-          <!-- Gradient divider -->
-          <tr>
-            <td style="padding: 12px 32px 0;">
-              <div style="height:1px; background: linear-gradient(90deg, transparent, rgba(196,181,253,0.1), transparent);"></div>
-            </td>
-          </tr>
-
-          <!-- ═══ FOOTER ═══ -->
-          <tr>
-            <td style="padding: 32px 24px 16px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                <!-- Visit Site -->
-                <tr>
-                  <td align="center" style="padding-bottom: 12px;">
-                    <a href="https://www.prisincera.com"
-                       style="font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:13px; color:#A1A1AA; text-decoration:none;">
-                      ✦ prisincera.com
-                    </a>
-                  </td>
-                </tr>
-                <!-- Tagline -->
-                <tr>
-                  <td align="center" style="padding-bottom: 16px;">
-                    <p style="margin:0; font-size:12px; color:#71717A; line-height:1.6;">
-                      20년차 PO의 기준으로 설계된 AI 큐레이션 뉴스레터
-                    </p>
-                  </td>
-                </tr>
-                <!-- Unsubscribe -->
-                <tr>
-                  <td align="center">
-                    <p style="margin:0; font-size:11px; color:#4A3D6E;">
-                      더 이상 받고 싶지 않으시면
-                      <a href="${escapeHtml(unsubscribeUrl)}"
-                         style="color:#71717A; text-decoration:underline;">구독을 해지</a>할 수 있습니다.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- ═══ Brand Footer ═══ -->
-          <tr>
-            <td align="center" style="padding: 8px 24px 40px;">
-              <p style="margin:0; font-family:'Inter','Pretendard',-apple-system,sans-serif; font-size:11px; color:#4A3D6E; letter-spacing:0.05em;">
-                © 2026 PriSincera · Sincerity, Prioritized.
-              </p>
-            </td>
-          </tr>
-
-        </table>
-        <!-- /Container -->
-
-      </td>
-    </tr>
-  </table>
-  <!-- /Wrapper -->
-
-</body>
-</html>`;
+  return { subject, preheader, html };
 }
 
-export { CATEGORY_ICONS, CATEGORY_NAMES, CATEGORY_COLORS, escapeHtml, formatDateKR };
+/**
+ * 현행 MailService 호환 진입점 — HTML 문자열만 반환한다.
+ * 인자는 renderDailyEmailParts 와 같다.
+ * @returns {string}
+ */
+export function renderDailyEmail(params) {
+  return renderDailyEmailParts(params).html;
+}
+
+export {
+  CATEGORY_NAMES,
+  DOMAIN_NAMES,
+  PALETTE,
+  escapeHtml,
+  formatDateKR,
+  formatDateShort,
+  addToRunUrl,
+};
