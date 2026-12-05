@@ -91,7 +91,8 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 | 6-5 | 파이프라인 죽은 설정 정리 — `pipeline/config/sources.json` 의 `settings.minPerCategory`·`maxPerCategory`·`minWeightedScore` 는 코드가 읽지 않는다. 실제 값은 `ScoringService.mjs` 상수(v1: 2·8·14, v2: `CURATION_V2_RULES`) | 설정을 읽게 할지, 키를 지울지 (2026-12-05 ReLearn 개편 2단계에서 발견) |
 | 6-6 | `daily_signal_candidates` Firestore TTL 정책 활성화 — 문서마다 `expireAt`(저장 시각 + 90일, Timestamp)이 들어가지만 TTL 정책을 켜기 전에는 지워지지 않는다. 콘솔(Firestore → TTL)에서 컬렉션 그룹 `daily_signal_candidates`, 필드 `expireAt`으로 등록. 파기 잡은 만들지 않는다 | 콘솔 작업만 필요 (2026-12-05 ReLearn 개편 2단계, 보존 90일은 PD 결정) |
 | 6-7 | `--glass-border` 계열 토큰의 보라 기운 재검토(전 지면 영향) — `--glass-border-hover` 가 indigo 20% 라 ReLearn 앱 크롬(어휘 카드 hover 등)의 표준 테두리에 보라가 남는다. 토큰 값을 바꾸면 전 지면이 바뀌므로 ReLearn 개편 범위에서 제외 | 토큰 재정의 여부 결정 (2026-12-05 ReLearn 개편 5단계에서 발견) |
-| 6-8 | 메일 v1 폴백 제거 — `pipeline/src/lib/email-template-v1.mjs` 와 `lib/daily-email.mjs` 의 v1 폴백 경로(`prepareDailyEmail` 2단계, `fallbackSubject`, `DEGRADED_V2_FALLBACK`) 및 관련 테스트 삭제. 그 사이 job_runs 에 `mail_v2_render_fallback` 이 한 번도 없었는지 먼저 확인 | **v2 배포일 + 28일** (배포일 미정 — 배포 후 날짜로 고쳐 적는다. 2026-12-05 ReLearn 개편 6단계) |
+| 6-8 | 메일 v1 폴백 제거 — `pipeline/src/lib/email-template-v1.mjs` 와 `lib/daily-email.mjs` 의 v1 폴백 경로(`prepareDailyEmail` 2단계, `fallbackSubject`, `DEGRADED_V2_FALLBACK`) 및 관련 테스트 삭제. 그 사이 job_runs 에 `mail_v2_render_fallback` 이 한 번도 없었는지 먼저 확인 | **2027-01-02 이후** (v2 구독자 발송 켬 2026-12-05 + 28일. 2026-12-05 ReLearn 개편 6단계) |
+| 6-9 | 회고 → 추천 반영 — 현재 미구현이고, 화면·메일 문구만 회고가 추천을 바꾼다고 말하고 있었다(2026-12-05 문구 정정). 실제 추천 개인화는 `profile.domainAffinity`(담은·완료한 할 일의 카테고리, `pacenote-composer.mjs`)뿐이고 `profile.reflections` 는 보관·표시만 한다 | 제품 결정 필요 — 만들지, 만들면 회고를 AI에 보낼지(개인정보 처리방침 1조 "회고는 AI 모델에 보내지 않습니다"와 함께 바꿔야 함) |
 
 ## 7. Admin 콘솔 리런 정합화 (2026-07-22 신설)
 
