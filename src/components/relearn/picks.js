@@ -28,8 +28,11 @@ export const clipTitle = (s) => {
   return `${out}…`;
 };
 
-/** 일본어 문장의 읽기 괄호 "今期(こんき)" → "今期" */
+/** 일본어 문장의 읽기 괄호 "今期(こんき)" → "今期" (반각·전각 괄호 모두) */
 export const plainJp = (s) => String(s || '').replace(/[(（][^)）]*[)）]/g, '');
+
+/** 음성 합성용 일본어 — 읽기 괄호를 걷고 공백을 정리한다. 한자와 괄호 읽기를 둘 다 읽어 두 번 들리던 문제(2026-12-05 오너 피드백) */
+export const speakableJp = (s) => plainJp(s).replace(/\s+/g, ' ').trim();
 
 /** 시그널 정렬 — 결정적 순서(PD 결정 2026-12-05: 메일 1위와 웹 1위가 같아야 한다).
  *  ⓪ DM Pick 우선(픽 = DM 1순위, 계획서 §앱 화면 B) ① weightedScore 내림차순

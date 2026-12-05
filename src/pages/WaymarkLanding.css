@@ -15,7 +15,7 @@
 }
 .wm-page::before { /* 상단 은은한 indigo 글로우 (형제 톤) */
   content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-  width: 900px; max-width: 120%; height: 540px; pointer-events: none; z-index: 0;
+  width: 900px; max-width: 100%; height: 540px; pointer-events: none; z-index: 0; /* 120%는 좁은 화면에서 좌우로 10%씩 삐져 나가 375에서 가로 스크롤 38px을 만들었다(개편 5단계) */
   background: radial-gradient(600px 360px at 50% 0%, color-mix(in srgb, var(--color-indigo) 10%, transparent), transparent 72%);
 }
 .wm-page > * { position: relative; z-index: 1; }

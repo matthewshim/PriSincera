@@ -15,6 +15,7 @@
     "start": "node server.mjs",
     "test:secrets": "node --test ci/secretPatterns.test.mjs",
     "test:docs": "node --test ci/docStaleness.test.mjs",
+    "test:relearn": "node --test ci/relearnPicks.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
     "postbuild": "node ci/prerender-fallback.mjs"
