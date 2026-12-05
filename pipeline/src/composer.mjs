@@ -23,6 +23,7 @@ import { persistCandidatePool } from './services/CandidatePoolService.mjs';
 import { dispatchDailyEmail, isEmailAlreadySent } from './services/MailService.mjs';
 import { getActiveSubscribers } from './lib/subscribers.mjs';
 import { withJobRun, reportDegraded } from './lib/job-run.mjs';
+import { exitAfter } from './lib/exit-after.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -214,8 +215,5 @@ async function saveAndExit(todayStr, articles, dmPicks) {
 
 
 
-withJobRun('composer', main).catch(err => {
-  console.error('❌ Composer 실패:', err.message);
-  console.error(err.stack);
-  process.exit(1);
-});
+// 메일 발송·이력 저장까지 전부 await 된 뒤에만 종료한다(lib/exit-after.mjs)
+exitAfter(() => withJobRun('composer', main), { label: 'Composer' });
