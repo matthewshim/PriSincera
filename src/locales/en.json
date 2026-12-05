@@ -122,7 +122,7 @@
     "connectTitle": "Let's ",
     "connectTitleAccent": "talk.",
     "connectSubtitle": "Whether it's business, career, or about attitude —\nfeel free to connect.",
-    "serviceReLearnOne": "Learn, run, reflect — today reshapes tomorrow’s picks.",
+    "serviceReLearnOne": "Learn, run, reflect — what you add and finish reshapes tomorrow’s picks.",
     "serviceReLearnTags": [
       "Daily Curation",
       "AI Reflection"
@@ -294,7 +294,7 @@
       "summaryGuest": "Sign in to keep a record"
     },
     "reflect": {
-      "placeholder": "One line about today's run — it shapes tomorrow's learning and picks.",
+      "placeholder": "One line about today's run — note what you learned again.",
       "saving": "● Saving…",
       "saved": "● Auto-saved",
       "error": "● Save failed — will retry shortly",
@@ -410,11 +410,11 @@
           },
           {
             "t": "Add to Run",
-            "d": "Add the one you like to Today's Run. A track card brings its three practice steps along."
+            "d": "Add the one you like to Today's Run. A track card brings its three practice steps along. What you add and finish shapes tomorrow's picks."
           },
           {
             "t": "ReLearn",
-            "d": "Once done, one line on what you learned again. That line changes tomorrow's picks and focus domains."
+            "d": "Once done, one line on what you learned again. Line by line, it builds your Run Log."
           }
         ]
       },
@@ -548,7 +548,7 @@
         "lockHint": "Finish one task to open ReLearn",
         "nudge": "You just finished “{task}”. What did you learn?",
         "placeholder": "What did you learn? One line is enough",
-        "reflectFoot": "This shapes tomorrow's suggestions",
+        "reflectFoot": "Each line builds your Run Log",
         "reflectAria": "One-line reflection",
         "firstLog": "Your first record will appear here. Finish one task and today gets a dot.",
         "recent": "{n} of the last 7 days",
