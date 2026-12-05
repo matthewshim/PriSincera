@@ -150,8 +150,10 @@ const nonEmpty = (s) => typeof s === 'string' && s.trim() !== '';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 /** publishedAt 은 RSS 문자열("Fri, 04 Dec 2026 18:00:00 +0000" · "Fri, 04 Dec 2026") 또는 ISO. 못 읽으면 가장 오래된 것으로. */
+// 시각 없는 날짜는 Date.parse 가 실행 환경의 로컬 자정으로 읽는다 — 웹(picks.js)과 같이 UTC 자정으로 고정
 function publishedMs(a) {
-  const t = Date.parse(a && a.publishedAt);
+  const raw = String((a && a.publishedAt) || '').trim();
+  const t = Date.parse(raw && !raw.includes(':') ? `${raw} 00:00:00 GMT` : raw);
   return Number.isFinite(t) ? t : -Infinity;
 }
 
