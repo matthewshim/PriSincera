@@ -12,7 +12,7 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| v3.5 | 2026-12-05 | **6-5·6-6·6-7 신설** — 파이프라인 `config/sources.json` 의 카테고리 하한·상한·최소 가중점수 설정이 어디서도 읽히지 않음(ReLearn 개편 2단계에서 발견), 후보 풀 TTL 콘솔 활성화 | task_backlog §6 |
+| v3.5 | 2026-12-05 | **6-5~6-8 신설** — 파이프라인 `config/sources.json` 의 카테고리 하한·상한·최소 가중점수 설정이 어디서도 읽히지 않음(ReLearn 개편 2단계에서 발견), 후보 풀 TTL 콘솔 활성화 | task_backlog §6 |
 | v3.4 | 2026-11-27 | **12-1 폐기** — '어드민 발행 UI 미지원'은 확장 대상 자체를 없애 해소했다(어드민 아티클 퍼블리싱 제거). 발행은 손커밋 단일 경로로 확정 | task_backlog §12 |
 | v3.3 | 2026-11-04 | **§16 메인 개선 완결(6/6)** — 계획서 §11 전 항목 종료. 별자리 수치·바이어 데이터화 + 게이트, 즉시 교정 8건, 경험 5단·통계 교체, Starfield 품질·재배치, 홈 사전 렌더링. 남은 메인 관련은 §3-7(GNB 보정 통일)·§12-5(Proof of Work 카피)와 육안 QA뿐 | task_backlog §16 |
 | v1.0 | 2026-07-20 | 리런 통폐합(Phase 1~3) 완료 시점의 잔여 작업 정본 목록 최초 작성 | 전 도메인 |
@@ -91,6 +91,7 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 | 6-5 | 파이프라인 죽은 설정 정리 — `pipeline/config/sources.json` 의 `settings.minPerCategory`·`maxPerCategory`·`minWeightedScore` 는 코드가 읽지 않는다. 실제 값은 `ScoringService.mjs` 상수(v1: 2·8·14, v2: `CURATION_V2_RULES`) | 설정을 읽게 할지, 키를 지울지 (2026-12-05 ReLearn 개편 2단계에서 발견) |
 | 6-6 | `daily_signal_candidates` Firestore TTL 정책 활성화 — 문서마다 `expireAt`(저장 시각 + 90일, Timestamp)이 들어가지만 TTL 정책을 켜기 전에는 지워지지 않는다. 콘솔(Firestore → TTL)에서 컬렉션 그룹 `daily_signal_candidates`, 필드 `expireAt`으로 등록. 파기 잡은 만들지 않는다 | 콘솔 작업만 필요 (2026-12-05 ReLearn 개편 2단계, 보존 90일은 PD 결정) |
 | 6-7 | `--glass-border` 계열 토큰의 보라 기운 재검토(전 지면 영향) — `--glass-border-hover` 가 indigo 20% 라 ReLearn 앱 크롬(어휘 카드 hover 등)의 표준 테두리에 보라가 남는다. 토큰 값을 바꾸면 전 지면이 바뀌므로 ReLearn 개편 범위에서 제외 | 토큰 재정의 여부 결정 (2026-12-05 ReLearn 개편 5단계에서 발견) |
+| 6-8 | 메일 v1 폴백 제거 — `pipeline/src/lib/email-template-v1.mjs` 와 `lib/daily-email.mjs` 의 v1 폴백 경로(`prepareDailyEmail` 2단계, `fallbackSubject`, `DEGRADED_V2_FALLBACK`) 및 관련 테스트 삭제. 그 사이 job_runs 에 `mail_v2_render_fallback` 이 한 번도 없었는지 먼저 확인 | **v2 배포일 + 28일** (배포일 미정 — 배포 후 날짜로 고쳐 적는다. 2026-12-05 ReLearn 개편 6단계) |
 
 ## 7. Admin 콘솔 리런 정합화 (2026-07-22 신설)
 

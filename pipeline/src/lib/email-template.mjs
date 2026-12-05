@@ -135,8 +135,11 @@ function safeHttpUrl(url) {
   return /^https?:\/\//i.test(s) ? s : '';
 }
 
-/** 후리가나 괄호 표기 제거: 日本語(にほんご) → 日本語 */
-const plainJp = (s) => String(s || '').replace(/[(（][ぁ-ゖァ-ヺー]+[)）]/g, '');
+/**
+ * 후리가나 괄호 표기 제거(표시 전용, 데이터는 그대로): 日本語(にほんご) → 日本語, 革新（かくしん）的 → 革新的.
+ * 반각·전각 괄호와 그 안의 읽기를 통째로 뺀다 — 웹 picks.js 의 plainJp 와 같은 정규식(웹 코드는 import 할 수 없어 복제).
+ */
+const plainJp = (s) => String(s || '').replace(/[(（][^)）]*[)）]/g, '');
 
 const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 function clip(s, n) {
@@ -382,7 +385,7 @@ ${signalSection}
 </td></tr>
 
 <tr><td class="px" align="center" style="padding:24px 24px 32px;">
-  <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${MU};"><a href="${esc(withUtm(`${SITE}/relearn`, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">ReLearn</a> · <a href="${esc(withUtm(SITE, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">prisincera.com</a></p>
+  <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${MU};"><a href="${esc(withUtm(TODAY_URL, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">ReLearn</a> · <a href="${esc(withUtm(SITE, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">prisincera.com</a></p>
   <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${FAINT};">매일 아침 발송됩니다 · <a href="${esc(unsubscribeUrl)}" target="_blank" style="color:${FAINT};text-decoration:underline;">구독 해지</a></p>
   <p style="margin:0;font-family:${FONT};font-size:11px;line-height:16px;color:${FAINT};">© ${year} PriSincera</p>
 </td></tr>

@@ -149,6 +149,14 @@ assert(html.includes('실무 PM 프롬프트 한 줄 설명'), 'AI Prompt 제목
 assert(html.includes('Act as a senior product manager. Review the followin…'), '프롬프트 머리 52자 + 말줄임');
 assert(html.includes('lang="ja"') && html.includes('お世話になっております。'), '일본어 문장(후리가나 제거, lang=ja)');
 assert(html.includes('신세를 지고 있습니다.'), '일본어 해석');
+{
+  // 후리가나 괄호 제거(표시 전용): 반각 ( ) · 전각 （ ） 둘 다, 읽기에 한자·기호가 섞여도 괄호째 뺀다
+  const jpStudy = { sentence_jp: '今期(こんき)の事業計画（じぎょうけいかく）を達成(たっせい)する革新(かくしん)的(てき)な案（あん・An）です。', sentence_kr: '해석' };
+  const jpHtml = renderDailyEmail({ date: '2026-04-29', articles: [], unsubscribeUrl: unsub, studyData: jpStudy });
+  assert(jpHtml.includes('>今期の事業計画を達成する革新的な案です。<') && !/[(（]/.test(jpHtml.split('lang="ja"')[1].split('</p>')[0]),
+    '후리가나 괄호 제거: 반각·전각 모두 (표시 문장에 괄호 0)');
+  assert(jpStudy.sentence_jp.includes('(こんき)') && jpStudy.sentence_jp.includes('（じぎょうけいかく）'), '후리가나 제거는 표시만 — 입력 데이터는 그대로');
+}
 
 // IT Signal DM Pick 2~4순위
 assert(html.includes('DM이 고른 3개 더'), 'DM Pick 2~4순위 3개');
