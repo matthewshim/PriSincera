@@ -203,16 +203,16 @@
       "tagline": "그날의 교재와 일기장 — 배움은 본문에서, 실행·복기는 일기장에서"
     },
     "channels": {
-      "track": "테크 트랙",
-      "signal": "IT 시그널",
-      "prompt": "AI 프롬프트",
-      "jp": "일본어",
+      "track": "Tech Track",
+      "signal": "IT Signal",
+      "prompt": "AI Prompt",
+      "jp": "Business Japanese",
       "ariaBookmarks": "배움 채널 책갈피"
     },
     "channelOrbits": {
-      "signal": "오늘의 시그널 아티클 정독하고 메모 남기기",
-      "prompt": "오늘의 AI 프롬프트 직접 실행해보기",
-      "jp": "오늘의 비즈니스 일본어 문장 소리 내어 3번 읽기"
+      "signal": "오늘의 IT Signal 아티클 정독하고 메모 남기기",
+      "prompt": "오늘의 AI Prompt 직접 실행해보기",
+      "jp": "오늘의 Business Japanese 문장 소리 내어 3번 읽기"
     },
     "orbitBtn": {
       "add": "일기장 궤도에 추가",
@@ -363,21 +363,21 @@
     "prompt": {
       "expand": "프롬프트 전체 보기 ▾",
       "paramsFold": "{label} 보기",
-      "aiPromptOnePick": "AI 프롬프트 1-Pick",
+      "aiPromptOnePick": "AI Prompt 1-Pick",
       "copied": "복사완료",
       "copy": "복사하기",
       "paramDescCol": "DESCRIPTION",
       "paramNameCol": "NAME",
-      "practicalTip": "실무 활용 팁",
+      "practicalTip": "Practical Tip",
       "promptParams": "PROMPT PARAMETERS"
     },
     "jpChannel": {
       "moreVocab": "어휘 {n}개 더 보기 ▾",
-      "businessJpOnePick": "비즈니스 일본어 1-Pick",
+      "businessJpOnePick": "Business Japanese 1-Pick",
       "playFullAudio": "전체 발음 듣기",
       "koreanPronunciation": "한글 발음",
-      "businessContextTip": "비즈니스 상황 팁",
-      "keyVocab": "핵심 단어장",
+      "businessContextTip": "Business Context",
+      "keyVocab": "Key Vocabulary",
       "listenPron": "발음 듣기"
     },
     "signalCard": {

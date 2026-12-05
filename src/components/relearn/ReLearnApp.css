@@ -335,6 +335,9 @@
   .rl-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rl-feat { grid-template-columns: minmax(0, 1fr); }
   .rl-app { padding-bottom: 96px; } /* 하단 바에 본문이 가리지 않게 */
+  /* 하단 바(실측 51px = 상하 패딩 12×2 + 한 줄 + 상단 테두리)가 페이지 맨 끝 푸터 저작권 줄을 덮었다.
+     푸터 하단에 바 높이 이상(바로 위 단계 --space-2xl 64px)을 더한다(개편 5단계) */
+  main:has(.rl-split-side) ~ .footer { padding-bottom: calc(var(--space-lg) + var(--space-2xl)); }
   .rl-split-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; }
   .rl-loop { border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0; background: var(--bg-surface); }
   .rl-loop .rl-lh, .rl-loop .rl-lb { display: none; }
@@ -353,7 +356,9 @@
   .rl-picks { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .rl-picks::-webkit-scrollbar { display: none; }
   .rl-pk { flex: 0 0 82%; scroll-snap-align: start; }
-  .rl-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xs); }
+  /* 칸 하한 = 내용 폭(min-content). 375+에선 네 칸이 모두 들어가 1fr 균등 그대로이고,
+     320에선 가장 긴 "Japanese"만 내용 폭을 확보하고 나머지 세 칸이 여유분을 나눠 줄어든다(새 분기점 없이 해소, 개편 5단계) */
+  .rl-tabs { display: grid; grid-template-columns: repeat(4, minmax(min-content, 1fr)); gap: var(--space-xs); }
   /* 아이콘과 짧은 이름 사이·탭 사이 간격(375 ja 에서 "Prompt"와 다음 탭 아이콘이 붙던 문제) */
   .rl-tab { display: flex; align-items: center; justify-content: center; gap: var(--space-xs); min-width: 0; padding: var(--space-12) 0; font-size: var(--fs-xs); }
   .rl-tab-long, .rl-tab-n { display: none; }
