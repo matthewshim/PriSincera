@@ -1040,11 +1040,11 @@
           },
           {
             "h": "5. Processing entrustment and overseas transfer",
-            "body": "· Google Cloud / Firebase — authentication, storage, hosting (United States, etc.)\n· Groq, Inc. — trial AI responses; your entered decision content is transferred (United States)\n· Google (Gmail SMTP) — invitation and notification email (United States)\n· Browser push services — web-push delivery\n· Google LLC (Google Analytics 4) — visit analytics; a cookie identifier and the other information in section 6 (United States)\nWith BYOK, decision content is sent directly from your browser to the external AI provider you choose and does not pass through the operator’s server. You may decline overseas transfer, but the related AI features may then be unavailable."
+            "body": "· Google Cloud / Firebase — data storage, server operation (Seoul region, Republic of Korea)\n· Google Firebase Authentication — sign-in authentication (Google global infrastructure)\n· Google Cloud Logging — server logs (global region, kept 30 days)\n· Groq, Inc. — trial AI responses; your entered decision content is transferred (United States)\n· Google (Gmail SMTP) — invitation and notification email (United States)\n· Browser push services — web-push delivery\n· Google LLC (Google Analytics 4) — visit analytics; a cookie identifier and the other information in section 6 (United States)\nWith BYOK, decision content is sent directly from your browser to the external AI provider you choose and does not pass through the operator’s server. You may decline overseas transfer, but the related AI features may then be unavailable."
           },
           {
             "h": "6. Visit analytics (automatic collection)",
-            "body": "The PriSincera website (including Waymark) uses Google Analytics 4 (Google LLC, United States) for visit statistics that help us improve the service.\n· What is collected: a cookie identifier, pages visited and navigation between screens, device and browser information, approximate location (country/city level)\n· Purpose: statistics on which screens are used and where people stop, so we can improve the service. Your decision records and conversations are never sent.\n· Retention: deleted automatically under the Google Analytics data retention setting (up to 14 months).\n· How to opt out: block cookies in your browser settings or install the Google Analytics Opt-out Browser Add-on (tools.google.com/dlpage/gaoptout). Opting out does not limit your use of the service."
+            "body": "The PriSincera website (including Waymark) uses Google Analytics 4 (Google LLC, United States) for visit statistics that help us improve the service.\n· What is collected: a cookie identifier, pages visited and navigation between screens, device and browser information, approximate location (country/city level)\n· Purpose: statistics on which screens are used and where people stop, so we can improve the service. Your decision records and conversations are never sent.\n· Retention: deleted automatically under the Google Analytics data retention setting (14 months).\n· How to opt out: block cookies in your browser settings or install the Google Analytics Opt-out Browser Add-on (tools.google.com/dlpage/gaoptout). Opting out does not limit your use of the service."
           },
           {
             "h": "7. Your rights",
@@ -1309,7 +1309,7 @@
       },
       {
         "h": "2. Retention and deletion",
-        "body": "· Sign-in account and ReLearn records: until you ask us to delete them\n· Active subscription email: until you unsubscribe\n· Unsubscribed email: 30 days after unsubscribing\n· Recipient addresses in send logs, failed-send records: 90 days\n· Server logs: 30 days (default retention setting)\n· Visit analytics: up to 14 months (section 6)\nWhen a retention period ends or we receive a deletion request, we delete the data without delay. Electronic files are deleted in a way that cannot be recovered."
+        "body": "· Sign-in account and ReLearn records: until you ask us to delete them\n· Active subscription email: until you unsubscribe\n· Unsubscribed email: 30 days after unsubscribing\n· Recipient addresses in send logs, failed-send records: 90 days\n· Server logs: 30 days\n· Visit analytics: 14 months (section 6)\nWhen a retention period ends or we receive a deletion request, we delete the data without delay. Electronic files are deleted in a way that cannot be recovered."
       },
       {
         "h": "3. Disclosure to third parties",
@@ -1317,7 +1317,7 @@
       },
       {
         "h": "4. Processing entrustment and overseas transfer",
-        "body": "· Google Cloud / Firebase — sign-in authentication, data storage, server operation, logs (United States, etc.)\n· Google (Gmail SMTP) — sending the daily email; recipient address and email body (United States)\n· Google LLC (Google Analytics 4) — visit analytics; the information in section 6 (United States)\nData is transferred over the network when you use the service. If you do not want overseas transfer, you can choose not to sign in or subscribe, or opt out of analytics as described in section 6; ReLearn record keeping and the daily email are then unavailable. No personal data is sent to the AI used for content generation (Google Gemini)."
+        "body": "· Google Cloud / Firebase — data storage, server operation (Seoul region, Republic of Korea)\n· Google Firebase Authentication — sign-in authentication (Google global infrastructure)\n· Google Cloud Logging — server logs (global region, kept 30 days)\n· Google (Gmail SMTP) — sending the daily email; recipient address and email body (United States)\n· Google LLC (Google Analytics 4) — visit analytics; the information in section 6 (United States)\nData is transferred over the network when you use the service. If you do not want overseas transfer, you can choose not to sign in or subscribe, or opt out of analytics as described in section 6; ReLearn record keeping and the daily email are then unavailable. No personal data is sent to the AI used for content generation (Google Gemini)."
       },
       {
         "h": "5. Your rights and how to exercise them",
@@ -1325,7 +1325,7 @@
       },
       {
         "h": "6. Visit analytics (automatic collection)",
-        "body": "The PriSincera website uses Google Analytics 4 (Google LLC, United States) for visit statistics that help us improve the service.\n· What is collected: a cookie identifier, pages visited and navigation between screens, device and browser information, approximate location (country/city level). In ReLearn we also count screen events such as which channels you open and add.\n· Purpose: statistics on which screens are used and where people stop, so we can improve the service. The content of your reflections and the tasks you write is never sent.\n· Retention: deleted automatically under the Google Analytics data retention setting (up to 14 months).\n· How to opt out: block cookies in your browser settings or install the Google Analytics Opt-out Browser Add-on (tools.google.com/dlpage/gaoptout). Opting out does not limit your use of the service."
+        "body": "The PriSincera website uses Google Analytics 4 (Google LLC, United States) for visit statistics that help us improve the service.\n· What is collected: a cookie identifier, pages visited and navigation between screens, device and browser information, approximate location (country/city level). In ReLearn we also count screen events such as which channels you open and add.\n· Purpose: statistics on which screens are used and where people stop, so we can improve the service. The content of your reflections and the tasks you write is never sent.\n· Retention: deleted automatically under the Google Analytics data retention setting (14 months).\n· How to opt out: block cookies in your browser settings or install the Google Analytics Opt-out Browser Add-on (tools.google.com/dlpage/gaoptout). Opting out does not limit your use of the service."
       },
       {
         "h": "7. Safeguards",
