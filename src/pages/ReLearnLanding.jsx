@@ -99,6 +99,7 @@ export default function ReLearnLanding() {
   const openPick = (ch) => {
     writePref(PREF_CHANNEL, ch); // 앱은 기억한 채널로 열린다(1단계 prefs) — 주소를 늘리지 않는다
     trackRelearn('relearn_channel_select', { channel: ch, source: 'landing_preview' });
+    trackRelearn('relearn_landing_cta', { cta: 'preview', channel: ch }); // 개편 4단계 — 비히어로 CTA 계측
   };
 
   // ── 섹션 6: 메일 구독 — 비로그인은 로그인 후 구독, 로그인은 즉시 구독 ──
@@ -133,6 +134,7 @@ export default function ReLearnLanding() {
   };
   const onMail = async () => {
     if (subState === 'loading') return;
+    trackRelearn('relearn_landing_cta', { cta: 'mail', logged_in: !!user });
     if (user) { subscribe(user); return; }
     trackRelearn('relearn_login_cta', { source: 'landing_mail' });
     try {
@@ -313,7 +315,7 @@ export default function ReLearnLanding() {
       <section className="rl-lp-close">
         <h2>{t('relearn.landing.closing.title')}</h2>
         <p>{t('relearn.landing.closing.desc')}</p>
-        <Link className="rl-lp-btn is-cyan is-lg haptic-trigger" to={APP_PATH}>
+        <Link className="rl-lp-btn is-cyan is-lg haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'closing' })}>
           {t('relearn.landing.closing.cta')} <Icon name="arrowRight" />
         </Link>
       </section>

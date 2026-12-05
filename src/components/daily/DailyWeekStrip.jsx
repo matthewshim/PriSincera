@@ -25,7 +25,8 @@ const addDays = (dt, n) => {
 /** 해당 날짜가 속한 주의 월요일 */
 const mondayOf = (dt) => addDays(dt, -((dt.getDay() + 6) % 7));
 
-export default function DailyWeekStrip({ date, dates }) {
+// doneDates(옵션, 개편 4단계): 할 일을 끝낸 날 Set — 앱 헤더 달력 팝오버에서 green 점으로 표시(§9-18 green = 완료)
+export default function DailyWeekStrip({ date, dates, doneDates = null }) {
   const { t } = useTranslation();
   const DOW_LABELS = t('relearn.week.dow');   // 로케일별 7요소 배열 (월요일 시작)
   const MONTHS = t('relearn.week.months');
@@ -78,6 +79,7 @@ export default function DailyWeekStrip({ date, dates }) {
                 <span key={d.iso} className="rl-week-day on" aria-current="date">
                   <span className="rl-week-dow">{d.dow}</span>
                   <span className="rl-week-num">{d.num}</span>
+                  {doneDates && <span className={`rl-week-dot${doneDates.has(d.iso) ? ' on' : ''}`} aria-hidden="true" />}
                 </span>
               );
             }
@@ -91,6 +93,7 @@ export default function DailyWeekStrip({ date, dates }) {
                 >
                   <span className="rl-week-dow">{d.dow}</span>
                   <span className="rl-week-num">{d.num}</span>
+                  {doneDates && <span className={`rl-week-dot${doneDates.has(d.iso) ? ' on' : ''}`} aria-hidden="true" />}
                 </Link>
               );
             }
@@ -98,6 +101,7 @@ export default function DailyWeekStrip({ date, dates }) {
               <span key={d.iso} className="rl-week-day off" aria-disabled="true">
                 <span className="rl-week-dow">{d.dow}</span>
                 <span className="rl-week-num">{d.num}</span>
+                  {doneDates && <span className={`rl-week-dot${doneDates.has(d.iso) ? ' on' : ''}`} aria-hidden="true" />}
               </span>
             );
           })}

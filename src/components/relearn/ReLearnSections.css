@@ -1,145 +1,73 @@
-/* ReLearn Stage 섹션 스킨 — 시안 v4 기준, 디자인 시스템 토큰만 사용 (신규 컬러 0) */
+/* ReLearn Today's Run 단계 본문 — ① Run 체크리스트 · ② ReLearn 한 줄 회고 (개편 4단계)
+   색(design_system §9-18): 진행 = cyan, 완료 체크 = green, 분류 라벨 = 무채색, 보라 미사용. 토큰만 사용. */
 
-.rl-card {
-  background: rgba(255, 255, 255, 0.015);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
+/* ── ① Run: 진행 막대 + 체크리스트 ── */
+.rl-pbar { height: 4px; margin-bottom: var(--space-sm); border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.rl-pbar i { display: block; height: 100%; background: var(--accent-relearn); transition: width var(--duration-normal) var(--ease-out); }
+.rl-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rl-ti { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-sm); padding: var(--space-xs); border-radius: var(--radius-sm); }
+.rl-ti:hover { background: rgba(255, 255, 255, 0.025); }
+.rl-ck {
+  width: 20px; height: 20px; padding: 0; margin-top: 1px; border-radius: var(--radius-xs);
+  border: 1.5px solid var(--text-muted); background: transparent; color: var(--bg-deep);
+  display: inline-grid; place-items: center;
+  transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
+.rl-ck.on { background: var(--color-success); border-color: var(--color-success); }
+button.rl-ck:disabled { cursor: default; }
+.rl-tt { font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.rl-ti.done .rl-tt { color: var(--text-muted); text-decoration: line-through; }
+.rl-tc { display: block; margin-top: 2px; font-size: var(--fs-micro); color: var(--text-muted); text-decoration: none; }
+.rl-del {
+  width: 26px; height: 26px; padding: 0; border: 0; background: none; color: var(--text-muted);
+  opacity: 0; transition: opacity var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.rl-ti:hover .rl-del, .rl-del:focus-visible { opacity: 1; }
+.rl-del:hover { color: var(--color-danger); }
+@media (hover: none) { .rl-del { opacity: 1; } }
+.rl-empty { margin: 0; padding: var(--space-xs); font-size: var(--fs-sm); color: var(--text-muted); line-height: var(--leading-relaxed); }
 
-/* ── Stage ② 실행: 진행바 + 궤도 리스트 ── */
-.rl-progress-row { display: flex; align-items: center; gap: var(--space-12); margin-bottom: var(--space-md); }
-.rl-progress-track {
-  flex: 1; height: 6px; border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.06); overflow: hidden;
+/* 직접 추가 */
+.rl-addr { display: flex; gap: var(--space-xs); margin-top: var(--space-sm); }
+.rl-addr-in {
+  flex: 1; min-width: 0; min-height: 36px; padding: 0 var(--space-12); border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border-hover); background: rgba(0, 0, 0, 0.3);
+  color: var(--text-primary); font-family: inherit; font-size: var(--fs-sm); outline: none;
 }
-.rl-progress-fill {
-  height: 100%; border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--color-indigo), var(--color-cyan));
-  transition: width 0.3s ease;
-}
-.rl-progress-num {
-  font-size: var(--fs-xs); color: var(--text-muted);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.rl-orbit-list { display: grid; gap: var(--space-sm); }
-.rl-orbit-item {
-  display: flex; align-items: center; gap: var(--space-12);
-  padding: var(--space-12) var(--space-md); border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--glass-border);
-  transition: border-color 0.15s;
-}
-.rl-orbit-item:hover { border-color: var(--glass-border-hover); }
-.rl-orbit-check {
-  width: 20px; height: 20px; border-radius: var(--radius-sm); flex-shrink: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.25); background: transparent;
-  display: grid; place-items: center; font-size: var(--fs-xs); color: transparent;
-  cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s, opacity 0.15s;
-}
-.rl-orbit-check:disabled { opacity: 0.5; cursor: default; }
-.rl-orbit-item.done .rl-orbit-check { background: var(--color-indigo); border-color: var(--color-indigo); color: var(--bg-deep); }
-.rl-orbit-item.done .rl-orbit-t { color: var(--text-muted); text-decoration: line-through; }
-.rl-orbit-t { flex: 1; font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--leading-normal); }
-.rl-orbit-cat {
-  font-size: var(--fs-micro); font-weight: 600; padding: 2px var(--space-sm);
-  border-radius: var(--radius-pill); white-space: nowrap;
-  /* 정적 배경은 클래스가 가진다 — 구 코드는 JSX 두 곳에서 인라인으로 같은 값을
-     반복했다(색만 인스턴스별 데이터라 인라인이 정당하고, 배경은 아니었다). */
-  background: var(--glass-border);
-}
-.rl-empty { color: var(--text-muted); font-size: var(--fs-sm); font-style: italic; padding: var(--space-12) var(--space-xs); }
+.rl-addr-in:focus { border-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
+.rl-addr-in::placeholder { color: var(--text-muted); }
 
-/* ── 커스텀 궤도 자유 입력 (패리티 P1) ── */
-.rl-add-row { display: flex; gap: var(--space-sm); margin-top: var(--space-12); }
-.rl-add-input {
-  flex: 1; min-width: 0; padding: var(--space-12) var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.02);
-  color: var(--text-secondary); font-family: var(--font-body); font-size: var(--fs-sm);
-  outline: none;
-}
-.rl-add-input:focus { border-color: color-mix(in srgb, var(--color-indigo) 40%, transparent); }
-.rl-add-input::placeholder { color: var(--text-muted); }
-.rl-add-btn {
-  padding: var(--btn-pad-sm);
-  min-height: var(--btn-h-sm);
-  border: 1px solid color-mix(in srgb, var(--color-indigo) 16%, transparent); background: color-mix(in srgb, var(--color-indigo) 6%, transparent);
-  color: var(--color-indigo); font-size: var(--fs-xs); font-weight: 600;
-white-space: nowrap; transition: background 0.15s;
-}
-.rl-add-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-indigo) 16%, transparent); }
-.rl-add-btn:disabled { opacity: 0.5; cursor: default; }
+/* Suggested (AI 추천) — 접힘 기본, 펼치면 2개 + 더 보기 */
+.rl-recs { margin-top: var(--space-xs); }
+.rl-recs > .rl-fold-summary { padding: var(--space-xs) 0; font-size: var(--fs-xs); font-weight: 500; }
+.rl-rec { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs); font-size: var(--fs-sm); }
+.rl-rec-t { flex: 1; min-width: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.rl-rec-why { padding: 0 var(--space-xs); border-radius: var(--radius-xs); border: 1px solid var(--glass-border-hover); font-size: var(--fs-micro); color: var(--text-muted); white-space: nowrap; }
 
-/* ── Stage ② 추천 ── */
-.rl-recs { margin-top: var(--space-md); }
-.rl-recs-head {
-  font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted);
-  margin-bottom: var(--space-sm); letter-spacing: var(--tracking-wider);
-}
-.rl-rec-item {
-  display: flex; align-items: center; gap: var(--space-12);
-  padding: var(--space-12) var(--space-md); border-radius: var(--radius-md);
-  border: 1px dashed rgba(255, 255, 255, 0.1); margin-bottom: var(--space-sm);
-}
-.rl-rec-star { flex-shrink: 0; }
-.rl-rec-t { flex: 1; font-size: var(--fs-sm); color: var(--text-secondary); }
-.rl-rec-reason {
-  font-size: var(--fs-micro); font-weight: 600; padding: 2px var(--space-sm);
-  border-radius: var(--radius-pill); white-space: nowrap;
-}
-.rl-rec-reason.strong { background: color-mix(in srgb, var(--color-indigo) 6%, transparent); color: var(--color-indigo); border: 1px solid color-mix(in srgb, var(--color-indigo) 16%, transparent); }
-.rl-rec-reason.stretch { background: color-mix(in srgb, var(--color-gold) 6%, transparent); color: var(--color-gold); border: 1px solid color-mix(in srgb, var(--color-gold) 16%, transparent); }
-.rl-rec-add {
-  font-size: var(--fs-xs); font-weight: 600; color: var(--color-indigo);
-  background: none; border: none; padding: var(--space-xs) var(--space-sm); cursor: pointer;
-}
-.rl-rec-add:disabled { opacity: 0.5; cursor: default; }
+/* 뺀 항목 (복원 가능 — 데이터 보존) */
+.rl-excluded-fold > .rl-fold-summary { padding: var(--space-xs) 0; font-size: var(--fs-xs); font-weight: 500; }
+.rl-excluded-list { display: grid; gap: var(--space-xs); }
+.rl-excluded-item { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs); }
+.rl-excluded-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-muted); text-decoration: line-through; }
 
-/* ── Stage ③ 복기 ── */
+/* ── ② ReLearn: 한 줄 회고 (디바운스 자동 저장) ── */
 .rl-reflect-area {
-  width: 100%; min-height: 110px; resize: vertical;
-  padding: var(--space-md) var(--space-md); border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--color-gold) 16%, transparent);
-  background: color-mix(in srgb, var(--color-gold) 4.5%, transparent);
-  color: var(--text-secondary);
-  font-family: var(--font-body); font-size: var(--fs-sm); line-height: var(--leading-loose);
-  outline: none; box-sizing: border-box;
+  width: 100%; min-height: 76px; resize: vertical; box-sizing: border-box;
+  padding: var(--space-sm) var(--space-12); border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border-hover); background: rgba(0, 0, 0, 0.3);
+  color: var(--text-primary); font-family: inherit; font-size: var(--fs-sm); line-height: var(--leading-relaxed); outline: none;
 }
-.rl-reflect-area:focus { border-color: color-mix(in srgb, var(--color-gold) 45%, transparent); }
+.rl-reflect-area:focus { border-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
 .rl-reflect-area::placeholder { color: var(--text-muted); }
-.rl-reflect-foot { display: flex; align-items: center; gap: var(--space-12); margin-top: var(--space-12); }
-.rl-reflect-save { font-size: var(--fs-xs); color: var(--text-muted); }
+.rl-reflect-area:disabled { cursor: not-allowed; }
+.rl-stp.lock .rl-reflect-area { background: transparent; border-style: dashed; }
+.rl-reflect-foot { display: flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-xs); font-size: var(--fs-xs); color: var(--text-muted); }
+.rl-reflect-save { color: var(--text-muted); }
 .rl-reflect-save.saved, .rl-reflect-save.idle { color: var(--color-success); }
-.rl-reflect-save.saving { color: var(--color-gold); }
 .rl-reflect-save.error { color: var(--color-danger); }
-.rl-reflect-count {
-  margin-left: auto; font-size: var(--fs-micro); color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
+.rl-reflect-count { margin-left: auto; font-variant-numeric: tabular-nums; }
 
-/* ── 궤도 제외(실수 정정) 버튼 — 미완료 항목 hover 노출 ── */
-.rl-orbit-del {
-  margin-left: auto; width: 22px; height: 22px; border-radius: 50%;
-  border: 1px solid transparent; background: transparent;
-  color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--leading-none);
-  cursor: pointer; opacity: 0; transition: opacity 0.15s, color 0.15s, border-color 0.15s;
-  flex-shrink: 0;
-}
-.rl-orbit-item:hover .rl-orbit-del { opacity: 1; }
-.rl-orbit-del:hover { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 35%, transparent); }
-
-/* ── 궤도 검색 모달 (PaceNote 옴니 검색 승계) ── */
-.rl-osearch-btn {
-  padding: var(--btn-pad-sm);
-  min-height: var(--btn-h-sm);
-  border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.02);
-  color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 500;
-white-space: nowrap;
-  transition: border-color 0.15s, color 0.15s;
-}
-.rl-osearch-btn:hover { border-color: var(--glass-border-hover); color: var(--text-primary); }
+/* ── 추천 검색 모달 (PaceNote 옴니 검색 승계) ── */
 .rl-osearch-backdrop {
   position: fixed; inset: 0; z-index: 120;
   background: color-mix(in srgb, var(--bg-void) 72%, transparent);
@@ -153,48 +81,18 @@ white-space: nowrap;
   border-radius: var(--radius-md); overflow: hidden;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
 }
-.rl-osearch-inputrow {
-  display: flex; align-items: center; gap: var(--space-12);
-  padding: var(--space-md) var(--space-md); border-bottom: 1px solid var(--glass-border);
-}
-.rl-osearch-input {
-  flex: 1; background: transparent; border: none; outline: none;
-  color: var(--text-primary); font-size: var(--fs-base); font-family: inherit;
-}
+.rl-osearch-inputrow { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-md); border-bottom: 1px solid var(--glass-border); }
+.rl-osearch-ic { color: var(--text-muted); }
+.rl-osearch-input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); font-size: var(--fs-base); font-family: inherit; }
 .rl-osearch-list { max-height: 320px; overflow-y: auto; padding: var(--space-sm); }
 .rl-osearch-item {
   display: flex; align-items: center; gap: var(--space-12); width: 100%;
-  padding: var(--space-12) var(--space-12); border-radius: var(--radius-md); border: 1px solid transparent;
+  padding: var(--space-12); border-radius: var(--radius-sm); border: 1px solid transparent;
   background: transparent; color: var(--text-secondary);
   font-size: var(--fs-sm); font-family: inherit; text-align: left; cursor: pointer;
 }
 .rl-osearch-item.focus { background: rgba(255, 255, 255, 0.05); border-color: var(--glass-border); color: var(--text-primary); }
-.rl-osearch-tag {
-  flex-shrink: 0; font-size: var(--fs-micro); font-weight: 600;
-  padding: 3px var(--space-sm); border-radius: var(--radius-pill);
-  border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.03);
-}
-.rl-osearch-tag.custom { color: var(--color-gold); border-color: color-mix(in srgb, var(--color-gold) 35%, transparent); }
+.rl-osearch-tag { flex-shrink: 0; padding: 2px var(--space-sm); border-radius: var(--radius-xs); border: 1px solid var(--glass-border); font-size: var(--fs-micro); font-weight: 600; color: var(--text-muted); }
+.rl-osearch-tag.custom { color: var(--orbit-cyan-light); border-color: color-mix(in srgb, var(--accent-relearn) 16%, transparent); }
 .rl-osearch-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rl-osearch-empty { padding: var(--space-md) var(--space-12); font-size: var(--fs-xs); color: var(--text-muted); font-style: italic; }
-
-/* ── 제외된 궤도 접기 목록 (복원 가능) ── */
-.rl-excluded-fold { margin-top: var(--space-12); }
-.rl-excluded-list { display: grid; gap: var(--space-sm); padding: var(--space-xs) 0 2px; }
-.rl-excluded-item {
-  display: flex; align-items: center; gap: var(--space-12);
-  padding: var(--space-sm) var(--space-12); border-radius: var(--radius-md);
-  border: 1px dashed var(--glass-border); background: rgba(255, 255, 255, 0.015);
-}
-.rl-excluded-t {
-  flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text-muted);
-  text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.25);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.rl-excluded-restore {
-  flex-shrink: 0; padding: var(--space-xs) var(--space-12); /* §4-4 v6.2 — 클릭 버튼은 사각 단일(2026-11-01 알약 일괄 교체) */ border-radius: var(--radius-sm);
-  border: 1px solid var(--glass-border); background: transparent;
-  color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 600;
-  cursor: pointer; font-family: inherit; transition: border-color 0.15s, color 0.15s;
-}
-.rl-excluded-restore:hover { border-color: var(--glass-border-hover); color: var(--text-primary); }
+.rl-osearch-empty { padding: var(--space-md) var(--space-12); font-size: var(--fs-xs); color: var(--text-muted); }
