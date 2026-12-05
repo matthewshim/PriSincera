@@ -520,6 +520,7 @@ app.get('/sitemap.xml', async (req, res) => {
     const baseUrl = 'https://www.prisincera.com';
     const staticPages = [
       { url: '/', changefreq: 'weekly', priority: 1.0 },
+      // ReLearn 소개 랜딩 — 오늘의 미리보기로 매일 갱신. 앱 /relearn/today 는 noindex 라 싣지 않는다(개편 3단계)
       { url: '/relearn', changefreq: 'daily', priority: 0.9 },
       { url: '/planners-view', changefreq: 'weekly', priority: 0.8,
         lastmod: plannersView.reduce((a, n) => { const d = n.updated || n.date; return d > a ? d : a; }, '') || undefined },
@@ -907,6 +908,9 @@ app.use(async (req, res) => {
      중복으로 간주해 영문·일문이 색인되지 않았다. 기본 로케일은 쿼리 없는 URL 을
      유지해 x-default 와 일치시킨다. hreflangLinks 에는 쿼리 없는 URL 을 넘긴다. */
   const cleanCanonical = meta.canonical;
+  /* noindex 지면(/relearn/today — 매일 바뀌는 앱 지면, 개편 3단계)은 robots 태그를 내보내고
+     hreflang 은 생략한다 — 색인하지 않는 문서끼리 언어 대체 관계를 선언할 이유가 없다.
+     canonical 은 자기참조 그대로 둔다(noindex 와 다른 URL 을 가리키는 canonical 을 섞으면 신호가 충돌한다). */
   const canonicalUrl = req.locale === 'ko' ? cleanCanonical : `${cleanCanonical}?lang=${req.locale}`;
 
   const metaTags = `
@@ -914,7 +918,7 @@ app.use(async (req, res) => {
     <meta name="description" content="${safeDesc}">
     <meta name="keywords" content="${safeKeywords}">
     <link rel="canonical" href="${canonicalUrl}">
-    ${hreflangLinks(cleanCanonical)}
+    ${meta.noindex ? '<meta name="robots" content="noindex, follow">' : hreflangLinks(cleanCanonical)}
     ${ogLocaleTags(req.locale)}
     <meta property="og:title" content="${title}">
     <meta property="og:description" content="${safeDesc}">

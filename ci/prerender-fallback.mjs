@@ -31,13 +31,15 @@ const ko = JSON.parse(readFileSync('src/locales/ko.json', 'utf-8')).home;
 const { PAGE_META } = await import('../src/data/seoMeta.mjs');
 
 /* 서비스 5종 — 경로는 PAGE_META, 이름은 로케일에서 온다. 둘 다 정본이라 따로 적지 않는다. */
+/* ReLearn 은 소개 랜딩(/relearn, 정본 주소)을 가리킨다. 앱 /relearn/today 는 noindex 라
+   크롤러용 폴백 링크에 싣지 않는다(개편 3단계 — PAGE_META 의 noindex 항목은 자동 제외). */
 const SERVICES = [
   ['/planners-view', "Planner's View"],
   ['/builders-log', "Builder's Log"],
   ['/relearn', 'ReLearn'],
   ['/waymark', 'Waymark'],
   ['/sylphio', 'Sylphio'],
-].filter(([p]) => PAGE_META[p]);
+].filter(([p]) => PAGE_META[p] && !PAGE_META[p].noindex);
 
 const esc = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

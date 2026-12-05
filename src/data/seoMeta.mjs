@@ -20,11 +20,21 @@ export const PAGE_META = {
     description: "20년 가까이 웹서비스를 만들어 온 Matthew Shim이 AI와 함께 직접 설계하고 만드는 기록. Planner's View · Builder's Log · ReLearn · Waymark · Sylphio.",
     keywords: "PriSincera, 프리싱케라, Matthew Shim, 서비스 기획, 프로덕트 리더, 바이브 코딩, AI 서비스, Planner's View, Builder's Log, ReLearn, Waymark, Sylphio",
   },
+  /* ReLearn — 개편 3단계(추진계획서 v1.7.1): /relearn 은 소개 랜딩(정본 주소·사이트맵 0.9 유지),
+     /relearn/today 는 오늘의 세션 앱(noindex — 매일 바뀌는 중복 지면). 날짜 아카이브
+     /relearn/daily/:date 는 server.mjs 가 날짜 메타를 따로 만든다(키워드만 '/relearn' 것을 쓴다). */
   '/relearn': {
     ogImage: `${BASE_URL}/og-relearn.png`,
-    pageTitle: 'ReLearn — 배움·실행·복기 통합 성장 루프',
-    description: '매일 제로에서, 다시 배우고 다시 달린다. Daily Digest의 배움과 Pace Note의 실행·복기를 하나의 여정으로 잇는 통합 성장 루프 서비스입니다.',
-    keywords: 'PriSincera, ReLearn, 리런, 성장 루프, 데일리 다이제스트, 페이스 노트, 배움, 실행, 회고',
+    pageTitle: 'ReLearn — 매일 다시 배우는 성장 루프',
+    description: "매일 아침 발행되는 Tech Track·IT Signal·AI Prompt·Business Japanese 가운데 하나를 골라 Today's Run에 더하고, 끝낸 뒤 한 줄로 다시 배웁니다. 그 한 줄이 내일의 추천을 바꾸는 성장 루프 서비스입니다.",
+    keywords: "PriSincera, ReLearn, 리런, 성장 루프, Today's Run, 데일리 다이제스트, 테크 트랙, IT 시그널, AI 프롬프트, 비즈니스 일본어, 배움, 실행, 회고",
+  },
+  '/relearn/today': {
+    ogImage: `${BASE_URL}/og-relearn.png`,
+    pageTitle: 'ReLearn — 오늘의 세션',
+    description: "오늘 발행된 Tech Track·IT Signal·AI Prompt·Business Japanese와 Today's Run. 로그인하면 고른 배움이 할 일과 한 줄 회고로 이어집니다.",
+    keywords: "PriSincera, ReLearn, 리런, Today's Run, 오늘의 배움",
+    noindex: true,
   },
   '/planners-view': {
     ogImage: `${BASE_URL}/og-plannersview.png`,
@@ -107,7 +117,7 @@ export function matchStaticPath(pathname) {
  * @param {object} [opts]
  * @param {object} [opts.override] 동적 페이지(글 상세/날짜)용 { pageTitle, description, keywords?, ogImage? }
  * @param {string} [opts.canonical] 명시 canonical(없으면 경로 기반 자기참조, 쿼리 제거)
- * @returns {{title,description,keywords,ogImage,canonical}}
+ * @returns {{title,description,keywords,ogImage,canonical,noindex}}
  */
 export function resolveMeta(pathname, opts = {}) {
   const cleanPath = (pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
@@ -118,6 +128,8 @@ export function resolveMeta(pathname, opts = {}) {
     keywords: base.keywords || DEFAULT_KEYWORDS,
     ogImage: base.ogImage || DEFAULT_OG_IMAGE,
     canonical: opts.canonical || `${BASE_URL}${cleanPath === '/' ? '/' : cleanPath}`,
+    // 색인 제외 지면(예: /relearn/today). 동적 override 는 정적 항목의 noindex 를 물려받지 않는다.
+    noindex: !opts.override && !!PAGE_META[matchStaticPath(pathname)]?.noindex,
   };
 }
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from '../../contexts/LanguageContext';
+import { useAuth } from '../../contexts/AuthContext';
 import './Header.css';
 /* 벤토 내비 제품 목업의 **기본 기하** — 구 WorkSection.css에서 이전(2026-11-02).
    홈 Proof of Work가 압축 카드로 재편되며 목업의 유일한 소비처가 여기가 됐다. */
@@ -9,6 +10,9 @@ import Icon from '../common/Icon';
 
 function Header() {
   const { locale, setLocale, t, SUPPORTED_LANGUAGES } = useTranslation();
+  const { user } = useAuth();
+  // ReLearn 진입 분기(개편 3단계): 비로그인 = 소개 랜딩, 로그인 = 오늘의 앱. 활성 표시는 두 주소 모두(/relearn 접두)
+  const relearnHref = user ? '/relearn/today' : '/relearn';
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -213,7 +217,7 @@ function Header() {
           <Link to="/planners-view" className={`nav-link${location.pathname.startsWith('/planners-view') ? ' active' : ''}`} id="navPlannersView">{t('header.plannersView')}</Link>
           <Link to="/builders-log" className={`nav-link${location.pathname.startsWith('/builders-log') ? ' active' : ''}`} id="navBuildersLog">{t('header.buildersLog')}</Link>
           {/* ReLearn — 승계 위상 반영: 루프 서비스군 선두(공존형 A안). 전 언어 공통 영문 표기 */}
-          <Link to="/relearn" className={`nav-link${location.pathname.startsWith('/relearn') ? ' active' : ''}`} id="navReLearn">
+          <Link to={relearnHref} className={`nav-link${location.pathname.startsWith('/relearn') ? ' active' : ''}`} id="navReLearn">
             ReLearn
           </Link>
           {/* Waymark — ReLearn 다음 위상(의사결정 동반). 브랜드 리터럴(전 언어 공통) */}
@@ -387,7 +391,7 @@ function Header() {
 
           {/* 4. ReLearn (Unified Growth Loop) — 승계 위상: 루프 서비스군 선두(공존형 A안) */}
           <Link
-            to="/relearn"
+            to={relearnHref}
             className={`mobile-bento-nav-item relearn-loop-theme${location.pathname.startsWith('/relearn') ? ' active' : ''}`}
             onClick={() => setIsMobileMenuOpen(false)}
           >
