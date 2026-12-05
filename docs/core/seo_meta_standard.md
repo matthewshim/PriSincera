@@ -1,13 +1,14 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-09-22
-version: v1.8
+last_updated: 2026-12-05
+version: v1.9
 target_files:
   - src/data/seoMeta.mjs
   - server.mjs
   - src/hooks/useSEO.js
   - index.html
+  - ci/prerender-fallback.mjs
 ---
 
 # SEO 메타·페이지 타이틀 표준 (SEO Meta Standard)
@@ -24,6 +25,7 @@ target_files:
 | v1.5 | 2026-07-21 | 카테고리별 OG 3종(ReLearn·Builder's Log·Sylphio) 생성·PAGE_META 매핑, 제너레이터 ci/ 등재(재현성) | ci/gen_og_images.py, seoMeta.mjs |
 | v1.8 | 2026-09-22 | **§10 개정 — canonical 예외 철회** — Planner's View가 루트=목록 IA로 전환(publishing_guide v2.0)되면서 루트→퍼머링크 canonical 오버라이드와 사이트맵 루트 제외 규칙이 불필요해졌다. 자기참조 canonical로 단순화하고 루트를 사이트맵에 복귀. 아티클 신호(`og:type=article`·발행일·JSON-LD)는 그대로 유효 | §5, §10, server.mjs |
 | v1.7 | 2026-08-31 | **§10 신설 — 뷰 중심 섹션의 canonical·구조화 데이터** — Planner's View(루트=최신 글) 도입에 따라 canonical 오버라이드·사이트맵 등재 정책·`og:type=article`·`article:published_time`·Article JSON-LD(레포 최초) 규정. 정적 `og:type` 미제거로 아티클 경로에서 태그가 2개 방출되던 결함 수정 기록 | §5, §10, server.mjs, seoMeta.mjs |
+| v1.9 | 2026-12-05 | **§11 신설 — 색인 제외(noindex) 지면.** ReLearn 개편 3단계로 `/relearn`(소개 랜딩, canonical 정본)과 `/relearn/today`(앱, noindex)가 분리됐다. `PAGE_META.noindex` → SSR은 hreflang 대신 `robots` 태그, `useSEO`는 `noindex` 옵션(언마운트 시 제거), 사이트맵·prerender 폴백 링크에서 제외. §5 라우트 표에 `/relearn/today` 추가, `/relearn` 타이틀 현행화 | §5, §11, seoMeta.mjs, server.mjs, useSEO.js, prerender-fallback.mjs |
 | v1.6 | 2026-07-22 | **리런 통합 라우트 정합** — §1.3·§5 표의 `/daily`·`/pacenote`는 감사·이행 당시 기록임을 명시하고 현행 라우트 매핑(`/relearn`·`/relearn/daily/:date`) 추가. 아카이브된 OG 전략 문서 링크 경로 갱신 | §1, §5 |
 
 ---
@@ -147,7 +149,8 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 >
 > | 현행 라우트 | 표준 타이틀 |
 > | :--- | :--- |
-> | `/relearn` | `ReLearn — 배움·실행·복기 통합 성장 루프 \| PriSincera` (og: `og-relearn.png`) |
+> | `/relearn` | `ReLearn — 매일 다시 배우는 성장 루프 \| PriSincera` (og: `og-relearn.png`) — 소개 랜딩, canonical 정본·사이트맵 0.9 (2026-12-05 타이틀 변경) |
+> | `/relearn/today` | `ReLearn — 오늘의 세션 \| PriSincera` — 앱, **noindex**(§11) |
 > | `/relearn/daily/:date` | `{date} Daily Digest — ReLearn \| PriSincera` (아카이브 상세, 대표글 변형 포함) |
 > | `/planners-view` | `Planner's View — 기획자의 시선 \| PriSincera` (목록 — v1.8 IA 전환) |
 > | `/planners-view/:slug` | `{글 제목} — Planner's View \| PriSincera` (og: `og-plannersview.png`) |
@@ -209,6 +212,22 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 - [ ] 사이트맵에 목록 + 전 퍼머링크 등재
 - [ ] SSR 프록시 분기에서 글 경로에 og:type·발행일·JSON-LD 방출
 - [ ] CSR(`useSEO`)이 SSR과 동일한 canonical을 쓰는지 확인
+
+---
+
+## 11. 색인 제외(noindex) 지면 (v1.9, 2026-12-05) — 규범
+
+매일 내용이 바뀌는 앱 지면은 색인하지 않는다. 현재 대상은 `/relearn/today` 하나다(색인은 소개 랜딩 `/relearn`과 날짜 아카이브 `/relearn/daily/:date`가 맡는다).
+
+| 층 | 동작 | 위치 |
+| :--- | :--- | :--- |
+| 선언 | `PAGE_META['/relearn/today'].noindex = true`. `resolveMeta`가 `noindex`를 돌려준다. 동적 override(날짜 아카이브 등)는 정적 항목의 `noindex`를 물려받지 않는다 | `src/data/seoMeta.mjs` |
+| SSR | `noindex`면 hreflang 대체 링크 **대신** `<meta name="robots" content="noindex, follow">`를 낸다. canonical은 자기참조 그대로(다른 URL을 가리키면 noindex와 신호가 충돌) | `server.mjs` 메타 주입 |
+| CSR | `useSEO({ noindex: true })`가 같은 robots 태그를 넣고, 다른 지면으로 SPA 이동하거나 언마운트되면 지운다 | `src/hooks/useSEO.js`, `DailyView.jsx` |
+| 사이트맵 | `/relearn`만 싣는다(`/relearn/today` 제외) | `server.mjs` sitemap |
+| prerender 폴백 | 크롤러용 폴백 링크 목록에서 `noindex` 항목을 자동 제외 | `ci/prerender-fallback.mjs` |
+
+새 noindex 지면은 `PAGE_META`에 `noindex: true`를 넣으면 SSR robots와 prerender 폴백 제외가 따라온다. 사이트맵은 정적 목록이라 그 지면을 싣지 않으면 된다. 페이지 컴포넌트의 `useSEO`에도 `noindex: true`를 넘겨야 SPA 이동 시에도 일치한다.
 
 ---
 

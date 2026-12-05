@@ -7,16 +7,16 @@ PriSincera 프로젝트의 모든 기획, 디자인, 엔지니어링 문서는 �
 
 ## core/ (글로벌 공통 규격 & 가이드라인)
 전체 플랫폼에 글로벌하게 적용되는 핵심 기획, 공통 디자인 토큰, 인프라 및 보안 아키텍처에 관한 표준 명세서입니다.
-*   **[서비스 개요 (Service Overview)](core/service_overview.md)** (`service_overview.md`): "PriSincera가 무엇인가"를 5분에 파악하는 최상위 진입 문서 — 제품 포트폴리오(Daily Digest·테크 트랙·PaceNote·Builder's Log·Sylphio)와 배움–실행–복기 성장 플라이휠. **신규자 1순위 필독.**
+*   **[서비스 개요 (Service Overview)](core/service_overview.md)** (`service_overview.md`): "PriSincera가 무엇인가"를 5분에 파악하는 최상위 진입 문서 — 제품 포트폴리오(ReLearn·Planner's View·Builder's Log·Sylphio·Waymark)와 배움–실행–복기 성장 플라이휠. **신규자 1순위 필독.** 2026-12-05 갱신 — ReLearn 랜딩/앱 분리·E1 용어·메일 v2.
 *   **[메서드 전서 (Methods Compendium)](core/methods_compendium.md)** (`methods_compendium.md`): PriSincera가 "무엇을 어떻게 하는가"를 3층위로 집약한 단일 레퍼런스 — ① 제품·운영 방법론(성장 플라이휠·가변비 0 운영) · ② 엔지니어링 기법(Git-less 커밋·동적 사이트맵·SSR 메타 SSOT 등) · ③ API 메서드(HTTP 엔드포인트 일람). 각 항목은 정본 문서·소스로 연결되는 **집약 뷰**.
-*   **[전체 아키텍처 개요 (Architecture Overview)](core/architecture_overview.md)** (`architecture_overview.md`): 웹·서버·API·Firestore·GCS·파이프라인(Cloud Run Jobs)·Gemini·배포를 한 장으로 조망하는 시스템 구조도 및 데이터 흐름 맵.
-*   **[데이터 모델 ERD (Data Model ERD)](core/data_model_erd.md)** (`data_model_erd.md`): Firestore 컬렉션과 관계를 코드에서 복원한 ERD — 운영 서비스 12개 컬렉션 일람, 클라이언트 접근 규칙, 미구현 Waymark 설계, 알려진 불일치. 운영 DB 대조 전 기준. **active.**
-*   **[개인정보·데이터 수명주기 정책 (Privacy & Data Lifecycle)](core/privacy_data_lifecycle.md)** (`privacy_data_lifecycle.md`): 웹 서비스의 개인정보 보유 현황·외부 처리자·운영자 접근 범위를 코드 기준으로 정리하고, 공백 10건(2건 해결)과 보존 기간·삭제 절차 제안을 담은 문서. **draft(오너 결정·법률 검토 대기).**
+*   **[전체 아키텍처 개요 (Architecture Overview)](core/architecture_overview.md)** (`architecture_overview.md`): 웹·서버·API·Firestore·GCS·파이프라인(Cloud Run Jobs)·Gemini·배포를 한 장으로 조망하는 시스템 구조도 및 데이터 흐름 맵. 2026-12-05 갱신 — composer 선정·메일 경로(§3-1: `CURATION_V2` off, `MAIL_V2_ENABLED` true).
+*   **[데이터 모델 ERD (Data Model ERD)](core/data_model_erd.md)** (`data_model_erd.md`): Firestore 컬렉션과 관계를 코드에서 복원한 ERD — 운영 서비스 13개 컬렉션 일람(2026-12-05 `daily_signal_candidates` 추가, `scores.R`·`rImputed`·`prompt_title` 필드), 클라이언트 접근 규칙, 미구현 Waymark 설계, 알려진 불일치. 운영 DB 대조 전 기준. **active.**
+*   **[개인정보·데이터 수명주기 정책 (Privacy & Data Lifecycle)](core/privacy_data_lifecycle.md)** (`privacy_data_lifecycle.md`): 웹 서비스의 개인정보 보유 현황·외부 처리자·운영자 접근 범위를 코드 기준으로 정리하고, 공백 10건(2건 해결)과 보존 기간·삭제 절차 제안을 담은 문서. 2026-12-05 갱신 — GA4 수집 시작, 후보 풀 90일, `/privacy`·파기 잡은 예정. **draft(오너 결정·법률 검토 대기).**
 *   **[인프라 현황 (Infrastructure SSOT)](core/infrastructure_2026-09.md)** (`infrastructure_2026-09.md`): 웹 서빙 아키텍처 정본 — 2026-09 **LB 방식 → Firebase Hosting rewrite** 전환(비용 97%↓), 삭제 리소스(고정 IP 136.110.131.58·LB·SSL 인증서) **재참조 금지** 목록, 새 DNS/도메인/SSL 구성. **인프라 작업 시 필독.**
 *   **[온보딩 가이드 (Onboarding)](core/onboarding_guide.md)** (`onboarding_guide.md`): 기획·디자인·개발 **역할별 필독 경로** + 신규 개발자 환경 셋업 체크리스트 + 문서 작성 거버넌스.
 *   **[개발·운영 가이드 (Development Guide)](core/development_guide.md)** (`development_guide.md`): 로컬 환경 구축, 깃 브랜치 전략, **Node(Express) `server.mjs` 컨테이너** 기반 GCP Cloud Run 배포 및 긴급 대응 장애 극복 시나리오.
-*   **[운영 런북 (Operations Runbook)](core/operations_runbook.md)** (`operations_runbook.md`): 배치 파이프라인·GCS·Firestore·Gemini **데이터 플레인 장애 대응** — 잡 수동 재실행, 당일 피드 누락 복구, Gemini 할당량 소진, Admin "지금 생성" 진단, 백업 수칙. **운영자 필독.**
-*   **[환경변수·시크릿 레퍼런스 (Environment Reference)](core/environment_reference.md)** (`environment_reference.md`): 웹/파이프라인/로컬이 사용하는 **전체 env·시크릿과 저장 위치**(Secret Manager 매핑·로테이션 포함) 단일 레퍼런스.
+*   **[운영 런북 (Operations Runbook)](core/operations_runbook.md)** (`operations_runbook.md`): 배치 파이프라인·GCS·Firestore·Gemini **데이터 플레인 장애 대응** — 잡 수동 재실행, 당일 피드 누락 복구, Gemini 할당량 소진, Admin "지금 생성" 진단, 백업 수칙, ReLearn 개편 플래그·롤백·배포 금지 시간대(§3-1, 2026-12-05). **운영자 필독.**
+*   **[환경변수·시크릿 레퍼런스 (Environment Reference)](core/environment_reference.md)** (`environment_reference.md`): 웹/파이프라인/로컬이 사용하는 **전체 env·시크릿과 저장 위치**(Secret Manager 매핑·로테이션 포함) 단일 레퍼런스. 2026-12-05 갱신 — `CURATION_V2`, 웹 CSP 허용 도메인(§1-1).
 *   **[프런트엔드 안정성 체크리스트 (FE Stability)](core/front_end_stability_checklist.md)** (`front_end_stability_checklist.md`): 배포 전후 프런트엔드 장애를 예방하기 위한 렌더링·번들·런타임 진단 점검표.
 *   **[데이터 계약 v2 — 웹↔macOS (Data Contract)](data_contract_v2.md)** (`data_contract_v2.md`, *루트*): PaceNote 웹 REST와 데스크톱 IPC가 공유하는 데이터 형상 계약 — 가산적(additive) 설계 원칙.
 *   **[디자인 시스템 (Design System)](core/design_system.md)** (`design_system.md`): 8pt 그리드·OLED 흑백 컬러 토큰·**역할 기반 타입 스케일 11단**(구 0.05rem 균일 격자 35단에서 압축)·자간/행간/라운드/버튼 기하 토큰·컴포넌트 규범(§9)과 prebuild 자동 집행 게이트(`design-check` 12차원 + `pattern-budget` 28지표 래칫)를 아우르는 표준 가이드라인 (v7.3).
@@ -27,14 +27,14 @@ PriSincera 프로젝트의 모든 기획, 디자인, 엔지니어링 문서는 �
 *   **[스크롤 인터랙션 강화 제안서](core/scroll_interaction_proposal.md)** (`scroll_interaction_proposal.md`): 별똥별(Shooting Star) 모티브 기반 메인 페이지 카드 및 오브젝트 스크롤/호버 인터랙션 강화 계획서.
 *   **[보안 취약점 점검 보고서 (Security Audit)](core/security_audit.md)** (`security_audit.md`): XSS 방어, CORS 정책, Rate Limiter 적용 등 실질적 라이브 보안 조치 이력 및 권장 수칙.
 *   **[저장소 보안 규범 (Security Spec)](core/security_spec.md)** (`security_spec.md`): public 저장소 전제의 절대 금지 규칙(N-1~N-6)·적용 완료 하드닝(.claude gitignore·**에이전트 git 경로는 열고 훅이 전수 검사**(v2.1 정정 — 구 "push 권한 회수"는 실재한 적 없는 통제였다)·trust proxy·시크릿 스캐너 3중 훅·훅 이동성 fail-closed)·퍼블릭 시크릿 커밋 사고 대응·기존 방어 현행 유지. **active.** (2026-10 Candela→core 일반화 이관)
-*   **[SEO 메타·페이지 타이틀 표준 (SEO Meta Standard)](core/seo_meta_standard.md)** (`seo_meta_standard.md`): 전 카테고리 페이지 타이틀/메타를 일관 표준으로 통일하되 카테고리별 SEO를 유지하는 규격 — SSR(`server.mjs`)·CSR(`useSEO.js`) 이중 소스 정합(SSOT) 공유 모듈 `src/data/seoMeta.mjs`. **active(구현 완료).**
+*   **[SEO 메타·페이지 타이틀 표준 (SEO Meta Standard)](core/seo_meta_standard.md)** (`seo_meta_standard.md`): 전 카테고리 페이지 타이틀/메타를 일관 표준으로 통일하되 카테고리별 SEO를 유지하는 규격 — SSR(`server.mjs`)·CSR(`useSEO.js`) 이중 소스 정합(SSOT) 공유 모듈 `src/data/seoMeta.mjs`. 2026-12-05 §11 noindex 지면(`/relearn/today`) 신설. **active(구현 완료).**
 *   **[잔여 작업 백로그 (Task Backlog)](core/task_backlog.md)** (`task_backlog.md`): 리런 통폐합 완료 시점 기준 잔여 작업의 **단일 정본** — 검증·리팩터·디자인/SEO 백로그·결정 대기 항목. 착수·완료 시 본 문서를 갱신.
 *   **[BI 중심 프리미엄 UX 가이드](core/bi_centered_ux_guide.md)** (`bi_centered_ux_guide.md`): 네온 컬러를 절제하고 명독성과 심미성을 극한으로 끌어올린 하이엔드 다크 테마 디자인 수칙.
 *   **[브랜드 아이덴티티 가이드 (Branding)](core/branding.md)** (`branding.md`): Star Prism Identity의 기하학적 철학과 슬로건, 핵심 심볼 활용 규격서.
 *   **[비즈니스 모델 기획서 (Business Model)](core/business_model.md)** (`business_model.md`): 퍼스널 브랜드·컨설팅 확장 4모델 + 디지털 제품 3종(ReLearn·Builder's Log·Sylphio)의 수익 구조와 무료 티어 비용 철학(§6) 정의서.
 *   **[API 사용량·과금 분석 (API Usage & Cost)](core/api_usage_analysis.md)** (`api_usage_analysis.md`): AI 커밋 매칭 API 호출에 따른 토큰 한도 분석 및 과금 안정성 분석 리포트.
 *   **[인증·권한 아키텍처 (Authentication)](core/authentication_architecture.md)** (`authentication_architecture.md`): Google OAuth 단일 인증 + Firebase ID 토큰 Bearer 검증 + Firestore `admin_config` 화이트리스트/역할(super_admin·admin) 인가, admin 전용 `adminApp` 세션 격리 아키텍처.
-*   **[Admin 콘솔 메뉴·기능 명세서 (Admin Console Spec)](core/admin_console_specification.md)** (`admin_console_specification.md`): 리런 통합 반영 Admin 사이드바 재편(그룹 4→3·탭 10→8) 정본 — Common·Builder's Log·ReLearn 그룹 구조, 탭별 기능·API 매핑, 파이프라인 탭 흡수·학습자 현황 통합 및 부채 정리 내역. **active(구현 완료).**
+*   **[Admin 콘솔 메뉴·기능 명세서 (Admin Console Spec)](core/admin_console_specification.md)** (`admin_console_specification.md`): 리런 통합 반영 Admin 사이드바 재편(그룹 4→3·탭 10→8) 정본 — Common·Builder's Log·ReLearn 그룹 구조, 탭별 기능·API 매핑, 파이프라인 탭 흡수·학습자 현황 통합 및 부채 정리 내역. 2026-12-05 §9 테스트 발송(항상 v2·`[TEST]`·수신 1명) 신설. **active(구현 완료).**
 *   **[다국어 지원(i18n) 확장 계획서](core/internationalization_plan.md)** (`internationalization_plan.md`): 프론트엔드 다국어 바인딩, Firestore 스키마 다국어화, 글로벌 SEO 전략 및 점진적 3단계 로드맵 계획서.
 *   **[언어별 SSR 확장 계획서 (i18n SSR Plan)](core/i18n_ssr_plan.md)** (`i18n_ssr_plan.md`): 백로그 4-2 상세 계획 — URL 전략(경로 프리픽스 권장)·5단계 로드맵(메타 로케일화→로케일 경로→셸 정합→프리렌더→번역 파이프라인)·리스크·결정 요청. **draft(승인 대기).**
 *   **[메인 정체성 리뉴얼 설계안 (Home Identity Renewal)](core/home_identity_renewal_plan.md)** (`home_identity_renewal_plan.md`): 메인 페이지가 퍼스널 브랜딩→제품군 확장으로 모호해진 정체성을 진단하고, 'PriSincera = Matthew Shim의 퍼스널 브랜드'로 주어를 통일 — 서비스 3종을 태도가 낳은 산출물로 종속·Base 강등·히어로 개인 정체성 명시. **draft(카피 확인 2건 후 구현).**
@@ -45,9 +45,9 @@ PriSincera 프로젝트의 모든 기획, 디자인, 엔지니어링 문서는 �
 
 ## relearn/ (리런 — 통합 서비스 도메인)
 **Daily Digest(배움)** 와 **Pace Note(실행·복기)** 를 하나의 여정으로 묶는 신규 통합 서비스 **리런(ReLearn)** 관련 명세서입니다.
-*   **[리런 통합 서비스 추진 계획서 (Product Strategy)](relearn/product_strategy.md)** (`product_strategy.md`): "제로부터 다시 배우는 러너" — 명칭 확정(리런=Re-Learn+Re-run) + 배움·실행·복기 3-stage 통합 UX + 전환기 무파괴 이행 후 **기존 두 서비스 승계(일몰 게이트 §5-1)** 로드맵. 성장 루프([growth_loop_plan](pacenote/growth_loop_plan.md)) 백엔드 연결의 표면화.
+*   **[리런 통합 서비스 추진 계획서 (Product Strategy)](relearn/product_strategy.md)** (`product_strategy.md`): "제로부터 다시 배우는 러너" — 명칭 확정(리런=Re-Learn+Re-run) + 배움·실행·복기 3-stage 통합 UX + 전환기 무파괴 이행 후 **기존 두 서비스 승계(일몰 게이트 §5-1)** 로드맵. 성장 루프([growth_loop_plan](pacenote/growth_loop_plan.md)) 백엔드 연결의 표면화. 2026-12-05 용어를 E1(Add to Run · Today's Run · Run → ReLearn → Run Log)로 현행화.
 *   **[배움 스테이지 리디자인 제안서 (Learn Stage Redesign)](relearn/learn_stage_redesign_proposal.md)** (`learn_stage_redesign_proposal.md`): STAGE 01 배움 4채널의 지면 효율·채널 존(Zoning) 구획·정보 생략을 전방위 진단한 리디자인 제안 — Compact-first + Progressive Disclosure. **active(구현 완료).**
-*   **[ReLearn UI 구현 명세서 (UI Specification)](relearn/ui_specification.md)** (`ui_specification.md`): `/relearn` 출하 기준 화면 명세 — 3-stage 루프·오늘|기록 뷰·좌측 레일 2뎁스 채널 앵커·배움 4채널·상태 매트릭스·GA4 퍼널·반응형. §8 아카이브 상세(`/relearn/daily/:date`) UI 재편 — 훑어보기 기본·브리핑 히어로·스티키 채널 내비.
+*   **[ReLearn UI 구현 명세서 (UI Specification)](relearn/ui_specification.md)** (`ui_specification.md`): ReLearn 출하 기준 화면 명세(v2.0, 2026-12-05) — `/relearn` 소개 랜딩과 `/relearn/today` 앱(noindex) 분리, 앱 헤더·Today's Picks·Deep Dive 채널 탭·Today's Run 패널, 딥링크(`?add=`·`?level=senior`·`#deep`), E1 용어, 색 §9-18, GA4 퍼널·반응형, 지난 날짜 뷰.
 *   **[리런 일자축 통일 추진 계획 (Daily-Axis Unification)](relearn/daily_axis_unification_plan.md)** (`daily_axis_unification_plan.md`): "이게 진짜 통합인가" 오너 리뷰 환류 — 배움(일)/활동(주) **리듬 불일치**를 진단하고, 주 단위 활동(실행·복기·기록)을 **일 단위로 통일** + `/relearn`·`/relearn/daily/:date`를 **하나의 날짜 뷰로 통합**하는 추진 계획. `completedAt` 가산·streak 순화(꾸준함)·이원 스키마·무손실 5단계 로드맵. **draft(승인 대기).**
 
 ---
@@ -76,7 +76,7 @@ PriSincera 프로젝트의 모든 기획, 디자인, 엔지니어링 문서는 �
 ## daily-digest/ (Daily Digest 도메인 — 웹 UI는 ReLearn으로 통합)
 일일 콘텐츠 파이프라인·소싱 정책 명세입니다. **독립 웹 UI(/daily)는 2026-07-20 ReLearn으로 통합·비공개**되었으며(아카이브 상세는 /relearn/daily/:date), 파이프라인·정책은 현행 유지됩니다.
 *   **[Daily Digest UI 명세서 (Chrono-Calendar)](daily-digest/ui_specification.md)** (`ui_specification.md`): *(archived — ReLearn 통합)* 구 /daily 페이지의 Bento Chrono-Calendar·Quick Peek UX 사양.
-*   **[콘텐츠 출처·프로비넌스 정책 (Sourcing Policy)](daily-digest/content_sourcing_policy.md)** (`content_sourcing_policy.md`): 콘텐츠 유형별 출처/원문 URL 부여 기준 — IT Tech Signal(실제 RSS 수집·원문 링크) vs Tech Track·어학(AI 생성·출처 없음) 구분, 사실성 고지 의무 및 향후 수집 연동(하이브리드) 거버넌스 결정 정책서.
+*   **[콘텐츠 출처·프로비넌스 정책 (Sourcing Policy)](daily-digest/content_sourcing_policy.md)** (`content_sourcing_policy.md`): 콘텐츠 유형별 출처/원문 URL 부여 기준 — IT Tech Signal(실제 RSS 수집·원문 링크) vs Tech Track·어학(AI 생성·출처 없음) 구분, 사실성 고지 의무 및 향후 수집 연동(하이브리드) 거버넌스 결정 정책서. 2026-12-05 IT Signal 채점 R(독자 적합)·선정 규칙 v1/v2(`CURATION_V2`, 현재 off) 추가.
 
 ---
 

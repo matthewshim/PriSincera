@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-04
-version: v1.0
+last_updated: 2026-12-05
+version: v1.1
 target_files:
   - pipeline/src/lib/firestore.mjs
   - firestore.rules
@@ -12,6 +12,10 @@ target_files:
   - server.mjs
   - pipeline/src/lib/subscribers.mjs
   - pipeline/src/services/MailService.mjs
+  - pipeline/src/services/CandidatePoolService.mjs
+  - pipeline/src/repositories/DailyRepository.mjs
+  - pipeline/src/lib/gemini.mjs
+  - pipeline/src/study-composer.mjs
   - src/data/waymarkModel.mjs
 ---
 
@@ -24,6 +28,7 @@ target_files:
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
 | v1.0 | 2026-11-04 | 저장소에 ERD가 없어 코드·문서에서 최초 복원 | 전체 컬렉션 |
+| v1.1 | 2026-12-05 | **ReLearn 개편 2·6단계 반영** — `daily_signal_candidates/{date}`(채점 후보 풀, `expireAt` 90일) 추가, `daily_signals.articles[]`의 `scores.R`·`rImputed`, `study_content.prompt_title` 필드 추가(§2-4). TTL 정책 미활성은 §4에 부채로 등재 | daily_signal_candidates, daily_signals, study_content |
 
 ---
 
@@ -44,6 +49,7 @@ erDiagram
     pacenotes ||--o{ weeks : "서브컬렉션(레거시)"
     config_pacenote_daily_pool ||..o{ days : "추천 항목 복사"
     daily_signals ||..o| study_content : "같은 날짜 ID"
+    daily_signals ||..o| daily_signal_candidates : "같은 날짜 ID"
     daily_signals ||..o| email_logs : "date"
     email_logs ||..o{ failed_emails : "date"
     subscribers ||..o{ failed_emails : "email = to"
@@ -96,12 +102,25 @@ erDiagram
     daily_signals {
         string date PK
         string status
-        array articles
+        array articles "scores.S~L·R, rImputed"
         array dm_picks
         string updatedAt
     }
+    daily_signal_candidates {
+        string date PK
+        bool curationV2
+        bool gateFellBack
+        int total
+        int selectedCount
+        int gateDroppedCount
+        array dm_picks
+        array articles "gatePassed, selected, isDmPick"
+        string savedAt
+        timestamp expireAt "저장 + 90일"
+    }
     study_content {
         string date PK
+        string prompt_title "없으면 null"
         string updatedAt
     }
     email_logs {
@@ -148,6 +167,7 @@ erDiagram
 | `study_progress` | `uid` | 학습 완료일·스트릭 | `study-api.mjs` | 본인만 읽기·쓰기 |
 | `study_content` | `YYYY-MM-DD` | 일자별 학습 콘텐츠 | 파이프라인, `admin-api.mjs` | 공개 읽기, 쓰기 차단 |
 | `daily_signals` | `YYYY-MM-DD` | 일자별 시그널 | 파이프라인, `admin-api.mjs` | 차단 |
+| `daily_signal_candidates` | `YYYY-MM-DD` | 그날 채점된 후보 전체(선정 탈락분 포함) — 선정 규칙 비교·dry-run용. 개인정보 없음 | 파이프라인(`CandidatePoolService` → `DailyRepository.saveDailySignalCandidates`) | 차단(기본 규칙) |
 | `subscribers` | 이메일 해시 | 뉴스레터 구독자 | `pipeline/src/lib/subscribers.mjs` | 차단 |
 | `email_logs` | `daily-YYYY-MM-DD` | 발송 이력·중복 발송 방지 락 | `MailService.mjs` | 차단 |
 | `failed_emails` | 자동 생성 | 발송 실패 내역 | `MailService.mjs` | 차단(기본 규칙) |
@@ -164,6 +184,19 @@ erDiagram
 
 - **사용자 계정**: Firebase Auth가 보관한다. `uid`는 Auth에서 발급된다.
 - **일일 피드**: GCS `daily/{date}.json`에도 저장된다. 피드 형상은 [데이터 계약 v2 §1](../data_contract_v2.md)을 따른다.
+
+### 2-4. 시그널·학습 콘텐츠 필드 (2026-12-05 추가)
+
+| 위치 | 필드 | 내용 | 근거 코드 |
+| :--- | :--- | :--- | :--- |
+| `daily_signals.articles[]` (후보 풀 `articles[]`도 같음) | `scores.R` | 독자 적합 1~5. Gemini 응답이 없거나 1~5 정수가 아니면 3으로 채운다. `totalScore`(6항목 합)에는 더하지 않는다 | `lib/gemini.mjs` `withReaderFit`, `lib/scoring.mjs` |
+| 〃 | `rImputed` | `true`면 R을 모델이 주지 않아 3으로 채운 것(스코어링 실패 폴백분 포함). 있을 때만 기록 | 〃 |
+| `daily_signal_candidates.articles[]` | `weightedScore` · `gatePassed` · `selected` · `isDmPick` | 가중 점수(관문 탈락분은 `null`) · R 관문 통과 · 최종 선정 · DM 픽 여부 | `CandidatePoolService.buildCandidatePoolDoc` |
+| `daily_signal_candidates` | `curationV2` · `gateFellBack` | 그날 v2 규칙으로 골랐는지 · 관문 통과 0개로 v1로 되돌렸는지 | 〃 |
+| `daily_signal_candidates` | `expireAt` | 저장 시각 + 90일(Timestamp). Firestore TTL 정책이 켜져야 실제로 지워진다(§4) | 〃 |
+| `study_content` | `prompt_title` | AI Prompt 카드 제목(목표 24자, 최대 32자에서 말줄임). 못 쓰는 값이면 `null` — 메일·웹은 `explanation`으로 대신한다 | `study-composer.mjs`, `lib/prompt-title.mjs` |
+
+R·`prompt_title`은 2026-12-05 배포 이후 생성분부터 들어간다. 그 이전 문서에는 없다(읽는 쪽은 R 없음 = 3, `prompt_title` 없음 = `explanation`으로 처리).
 
 ## 3. Waymark ERD (설계, 미구현)
 
@@ -192,6 +225,7 @@ erDiagram
 | :--- | :--- | :--- |
 | Waymark 설계 불일치 | [system_architecture §3·§8](../waymark/system_architecture.md)은 `decisions`, `decisionEvents` 이름과 클라이언트 접근을 전제한다. 모델 파일과 rules는 `waymark_*` 이름과 서버 경유만 허용한다. | 구현 전에 정본을 정해야 한다. |
 | `failed_emails` 재시도 미구현 | 코드 주석은 "재시도 큐"라고 하지만, 기록만 하고 읽는 코드가 없다. | 실패 메일이 자동으로 재발송되지 않는다. |
+| `daily_signal_candidates` TTL 미활성 | 문서마다 `expireAt`이 들어가지만 Firestore TTL 정책(콘솔 작업)을 켜기 전에는 지워지지 않는다 — [task_backlog 6-6](task_backlog.md) | 90일 보존이 실제로 집행되지 않는다. 별도 파기 잡은 만들지 않는다 |
 | 컬렉션 이름 분산 | `pacenotes`, `config`, `builderslog_stats`는 `COLLECTIONS` 상수에 없고 문자열로 직접 쓰인다. | 이름 변경이나 전수 조사 시 누락될 수 있다. |
 
 ## 5. 갱신 규칙

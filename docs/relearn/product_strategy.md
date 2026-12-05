@@ -1,14 +1,13 @@
 ---
 status: draft
 domain: ReLearn
-last_updated: 2026-07-22
-version: v1.9
+last_updated: 2026-12-05
+version: v1.10
 target_files:
-  - src/pages/ReLearn.jsx
-  - src/pages/ReLearnDaily.jsx
-  - src/components/relearn/LearnStage.jsx
+  - src/pages/ReLearnLanding.jsx
+  - src/pages/DailyView.jsx
+  - src/components/relearn/TodayLoop.jsx
   - src/components/daily/TrackSignalFeed.jsx
-  - src/components/pacenote/LoopReport.jsx
   - src/hooks/usePaceNoteData.js
   - src/data/seoMeta.mjs
   - src/components/layout/Header.jsx
@@ -17,6 +16,17 @@ target_files:
 # 리런 (ReLearn) — 통합 서비스 리뉴얼 추진 계획
 
 > **부분 승계 (2026-08-02)**: 본 문서의 `오늘 | 기록` 뷰·3-stage 흐름(§3, v1.2 결정)은 이후 **교재/일기장 분리 재편**(2026-07-27, 오너 환류)으로 승계됐다. 현행 UI·구조의 정본은 [ui_specification](ui_specification.md)·[daily_axis_unification_plan](daily_axis_unification_plan.md). 이 문서는 통합 전략의 결정 기록으로 보존한다.
+>
+> **용어 현행화 (2026-12-05)**: UX 개편(추진계획서 [ux_overhaul_plan](ux_overhaul_plan.html) v1.7.1) 2~6단계 배포로 화면 용어가 E1안으로 바뀌었다. 아래 본문의 '궤도'·'궤도로'·'일기장'·'교재'·'루프 리포트'는 당시 기록이며, 현행 대응은 다음과 같다. 화면 구조의 정본은 [ui_specification](ui_specification.md) v2.0.
+>
+> | 당시 용어 | 현행(E1) |
+> | :--- | :--- |
+> | 궤도(Orbit) · 오늘 할 일 | **Today's Run** (할 일 하나하나는 Run 항목) |
+> | '궤도로' · '실행의 궤도에 추가' · '＋일기장 궤도에 추가' | **Add to Run** (트랙은 **Add all N**) |
+> | 배움 → 실행 → 복기 | 고르기(Today's Picks · Deep Dive) → **Run → ReLearn → Run Log** |
+> | 일기장(DiaryDock) · 루프 리포트(LoopReport) | **Today's Run 패널**(`TodayLoop`) — LoopReport는 삭제 |
+> | 교재 · 책갈피 탭 | **Today's Picks** + **Deep Dive** 채널 탭 |
+> | 테크 트랙 · 시그널 · AI 프롬프트 · 어학 | **Tech Track · IT Signal · AI Prompt · Business Japanese** (3개 언어 공통 영어) |
 
 > **한 줄 요지**: 분리된 **Daily Digest(배움)** 와 **Pace Note(실행·복기)** 를 *하나의 여정*으로 묶는 신규 통합 서비스. 명칭 **리런(ReLearn)** 은 "**다시 배우다(Re-Learn) + 다시 달리다(Re-run·러너)**"의 이중 의미로, **"제로부터 다시 배우는 러너"** 뉘앙스를 이름 한 단어로 전달한다.
 >
@@ -36,6 +46,7 @@ target_files:
 | v1.7 | 2026-07-15 | **패리티 P2~P5 해소** — P2 구독 해지 자체화·P3 경량 아카이브 구현, P4(캘린더)·P5(옴니/포트폴리오) 폐기·이관 판단 확정 → **일몰 게이트의 기능 항목 전부 해소, 잔여 = P6 + 지표 게이트** | §5-1 |
 | v1.8 | 2026-07-15 | **공존형 GNB 재배치(A안)** — ReLearn을 루프 서비스군 **선두**로 승격(Builder's Log · **ReLearn** · Daily Digest · Pace Note · Sylphio, 데스크톱·모바일 동일). v1.5의 "Sylphio 좌측" 배치 결정을 대체. 일몰 시 뒤의 두 메뉴만 제거하면 완료되는 구조 | §4-3, GNB |
 | v1.9 | 2026-07-22 | frontmatter `target_files` 현행화 — Phase 3에서 삭제된 구 페이지(DailyDigest.jsx·PaceNoteDashboard.jsx)를 리런 실파일(ReLearn.jsx 등)로 교체. **본문 정합**: §3 아카이브 방침을 P3 대체(자체 아카이브 상세)로, §4-3 GNB 배치를 v1.8 결정으로 현행화. Admin 콘솔 재편은 [admin_console_specification](../core/admin_console_specification.md) 참조 | frontmatter, §3, §4-3 |
+| v1.10 | 2026-12-05 | **용어·루프 정의만 E1로 현행화** — 머리말에 당시 용어 ↔ 현행 대응표 추가, §3에 현행 루프 정의(Add to Run → Run → ReLearn → Run Log) 추가, 당시 도식은 기록으로 표시. target_files를 현존 파일로 교체(ReLearn.jsx·ReLearnDaily.jsx·LearnStage.jsx·LoopReport.jsx 삭제됨). 전략 본문은 그대로 | 머리말, §3, frontmatter |
 
 ---
 
@@ -54,7 +65,7 @@ target_files:
 | 베이스캠프 (Base Camp) | 여정·재정비 — 배움/러너 직접성 약함 | 후보 |
 
 ## 3. 통합 서비스 컨셉 (하나의 여정)
-분리된 2탭 → **단일 "리런" 진입점**에서 하루의 루프를 3-stage 흐름으로:
+분리된 2탭 → **단일 "리런" 진입점**에서 하루의 루프를 3-stage 흐름으로(아래 도식은 v1.2 당시 기록):
 ```
 ┌─ 리런 (오늘) ──────────────────────────────────────┐
 │  ─ 성장 루프 리포트 (완료율·연속·집중 도메인) ─          │
@@ -64,6 +75,8 @@ target_files:
 │  ③ 복기   완료 체크 + 한 줄 회고                        │
 └────────────────────────────────────────────────────┘
 ```
+
+> **현행 루프 정의 (E1, 2026-12-05)**: 배움 4채널(Tech Track · IT Signal · AI Prompt · Business Japanese)에서 고른 것을 **Add to Run**으로 **Today's Run**에 담고, **Run**(실행·완료 체크) → **ReLearn**(한 줄 회고) → **Run Log**(이번 달 실천일·최근 7일·회고 수)로 닫는다. 다음 날 추천을 바꾸는 것은 담고 끝낸 할 일의 분야(`profile.domainAffinity`)이고, 한 줄 회고는 보관·표시만 한다(Run Log). 회고를 추천에 반영하는 기능은 미구현([task_backlog 6-9](../core/task_backlog.md)). 화면은 소개 랜딩 `/relearn`과 앱 `/relearn/today`로 나뉜다.
 
 **배움 채널 대통합 매핑 (v1.3 — Daily Digest 4채널 전부 포함, 시안 누락 보완):**
 

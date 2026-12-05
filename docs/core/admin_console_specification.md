@@ -1,13 +1,14 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-04
-version: v1.9
+last_updated: 2026-12-05
+version: v1.10
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
   - admin-api.mjs
   - server.mjs
+  - pipeline/src/lib/daily-email.mjs
 ---
 
 # Admin 콘솔 메뉴·기능 명세서 (Admin Console Spec)
@@ -16,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.10** | 2026-12-05 | **§9 테스트 발송 신설 · §8-6 저하 사유 코드 3종 추가** — `POST /email/send-test`는 메일 v2를 항상 렌더하고(구독자 발송 플래그 `MAIL_V2_ENABLED`와 무관) 제목에 `[TEST] `를 붙인다. 수신 주소는 정확히 1개만 받고 구독자 목록을 읽지 않는다. 사유 코드 `curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort` | admin-api.mjs, daily-email.mjs |
 | **v1.9** | 2026-12-04 | **잡 상태에 `degraded` 신설 — Q1 이 거짓말을 하고 있었다** | job-run.mjs, gemini.mjs, admin-api.mjs, AdminDashboard |
 | **v1.8** | 2026-12-01 | **외부 도구 3종을 본문 → LNB 하단으로 이동 · Q5 전폭화 · 「마지막 실패」에 시각 부여** — ① 외부 링크(GA4·Search Console·Firestore 콘솔)는 **지표가 아니라 링크**인데 Q5 옆 미터 자리에 서 있어 수치로 오독됐다. LNB 하단 블록(`.admin-sidebar-foot`)으로 옮기고 `menuGroups` 에는 **섞지 않았다** — 그쪽 항목은 전부 `setActiveTab` 을 부르는 `<button>` 이라 새 창으로 열리지 않는다. ② 2단 그리드(`.adm-ov-grid`·`.is-side`, 쓰임이 이 한 곳뿐)를 걷어 Q5 를 다른 섹션과 같은 전폭으로. ③ **「마지막 실패」가 시각 없이 사유만 떠서 고쳐진 뒤에도 묵은 503 이 현재형으로 읽혔다**(오너 지적). `ai-usage` 는 `lastFailAt` 을 처음부터 적고 있었고 `admin-api` 한 줄에서만 버려지고 있었다 — 노출 + `오늘 08:11` 형태로 표시. ④ `실패 N` 이 오늘이 아니라 **14일 합계**인데 창이 안 적혀 "오늘 38회 중 38회 실패"로 읽혔다 → `14일 실패 N` | AdminDashboard.jsx, AdminDashboard.css, admin-api.mjs |
 | **v1.7** | 2026-11-30 | **`GET /metrics/series` 신설** — Cloud Monitoring 의 30일 일별 시계열(웹 요청수·Firestore 읽기). 우리 수집이 아니라 **GCP 가 줄곧 모아온 것**을 읽는다. 라우트 35 → 36 | admin-api.mjs, gcp-metrics.mjs |
@@ -218,3 +220,25 @@ design_system §10-2 가 상태색을 **선언된 3종**(green·orange·red)으�
 네 번째 색을 만들 수 없다. 그래서 **주황을 `degraded` 에 넘기고 `running` 은
 색을 쓰지 않는다**(무채 + 아웃라인) — `running` 은 종결 상태가 아니라 일시
 상태이고, 경보색을 쓸 이유가 없다. 범례와 행 끝 문구가 색 단독 판독을 막는다.
+
+### 6) 저하 사유 코드 (2026-12-05 추가)
+ReLearn 개편 2·6단계가 `reportDegraded`에 넘기는 이름이다. Q1에 `what`으로 그대로 뜬다. 대응은 [operations_runbook §3-1](operations_runbook.md).
+
+| `what` | 보고 위치 | 뜻 |
+| :--- | :--- | :--- |
+| `curation_v2_gate_empty` | `ScoringService.prepareCurationPool` | `CURATION_V2` 켜진 날 R 관문 통과 0개 → 그날만 v1 선정. 건수 = 탈락 수 |
+| `mail_v2_render_fallback` | `daily-email.prepareDailyEmail` | 메일 v2 렌더 실패 → v1 템플릿으로 발송 |
+| `mail_render_abort` | 〃 | v2·v1 모두 렌더 실패 → 그날 발송 중단(Pending 락 전) |
+
+## 9. 테스트 발송 — `POST /email/send-test` (v1.10, 2026-12-05)
+
+**UI 위치**: ReLearn → 구독·발송(`subscribers` 탭) → **수동 이메일 발송 (테스트)**.
+
+| 항목 | 동작 |
+| :--- | :--- |
+| 수신자 | 요청 본문 `to` **정확히 1개**. 쉼표·세미콜론·공백·꺾쇠가 섞이면 400("주소 1개만") — nodemailer가 여러 주소에 모두 보내는 것을 막는다 |
+| 구독자 목록 | **읽지 않는다.** 이 경로는 `subscribers`를 조회하지 않는다 |
+| 템플릿 | **항상 메일 v2**(`renderDailyEmailForTest`). 구독자 발송 플래그 `MAIL_V2_ENABLED`와 무관하고, 실패해도 v1로 폴백하지 않고 500으로 오류를 드러낸다 |
+| 제목 | v2 제목 앞에 `[TEST] ` |
+| 데이터 | 오늘(KST) `daily_signals`·`study_content` + GCS `daily/junior_{오늘}.json`의 첫 카드(실패하면 트랙 카드만 생략) — 정기 발송과 같은 인자 조립(`buildDailyEmailParams`) |
+| 기록 | `email_logs`에 쓰지 않는다(정기 발송의 중복 방지 락과 무관) |

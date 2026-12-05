@@ -196,12 +196,13 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
 .mgrid a span{color:var(--mute);font-size:12.5px}
 .mgrid a:hover{border-color:rgba(34,211,238,.5)}
 @media(max-width:600px){table{font-size:13.5px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12.5px}}
+.callout{border:1px solid var(--line2);border-left:3px solid #22D3EE;border-radius:8px;padding:14px 16px;margin:0 0 20px}
 </style>
 </head>
 <body>
 
 <header class="top"><div class="wrap">
-  <div class="meta"><span class="status">승인 · 2026-12-05</span><span>추진계획서 v1.7.1 (데일리 메일 시안 · 영어 레이블 · 메인 컬러 틴트)</span><span class="num">2026-12-05</span><span>대상: ReLearn 전 지면 + 시그널 큐레이션 파이프라인</span></div>
+  <div class="meta"><span class="status">승인 · 실행 중 (5/6 라이브)</span><span>추진계획서 v1.7.1 (데일리 메일 시안 · 영어 레이블 · 메인 컬러 틴트)</span><span class="num">2026-12-05</span><span>대상: ReLearn 전 지면 + 시그널 큐레이션 파이프라인</span></div>
   <h1>ReLearn 개편 추진계획서: 신문형 페이지를 매일 쓰는 학습 도구로</h1>
   <p class="lede">결론부터 말씀드리면, ReLearn을 <b>소개 랜딩(<code>/relearn</code>)</b>과 <b>오늘의 세션 앱(<code>/relearn/today</code>)</b>으로 나눕니다. 앱의 첫 화면은 <b>“오늘 할 한 가지”를 고르는 띠</b>와 <b>Run(할 일) → ReLearn(한 줄 회고) → Run Log가 한 패널에 보이는 Today's Run</b>로 다시 짭니다. 동시에 시그널 큐레이션의 원인 결함 다섯 가지를 고쳐, 배움 화면에 걸맞지 않은 기사가 올라오지 않게 합니다. 일정은 <b>6단계, 약 11 작업일</b>이고 단계마다 배포·검증 관문을 둡니다. 오너께서 내리신 결정 네 가지는 전부 반영했으며, 마지막 절에 승인 항목 8개를 정리했습니다.</p>
   <div class="kpis">
@@ -810,6 +811,16 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
 
 <section id="s-plan"><div class="wrap">
   <h2>실행 계획: 6단계, 약 11 작업일, 단계마다 배포하고 확인합니다</h2>
+  <div class="callout" id="s-progress"><b>진행 현황 (2026-12-05 17:30 KST 기준)</b>
+  <div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>상태</th><th>커밋(main 머지)</th><th>남은 것</th></tr></thead><tbody>
+  <tr><td data-l="단계">1 기반 교정</td><td data-l="상태"><b>라이브</b> · PD 라이브 실측 완료</td><td data-l="커밋">528c41a</td><td data-l="남은 것">GA4 기준선은 CSP 핫픽스(55fb461, 12/5 15:03) 이후 수집분으로 측정</td></tr>
+  <tr><td data-l="단계">2 큐레이션 v2</td><td data-l="상태"><b>배포(플래그 off)</b> · R 채점·후보 풀 보존 가동</td><td data-l="커밋">1ddd3d9</td><td data-l="남은 것">3~5일 실측 R로 (c)/(d) 비교 → 오너 표본 50건 판정 → CURATION_V2 on. C4는 보류 중</td></tr>
+  <tr><td data-l="단계">3 라우팅·랜딩</td><td data-l="상태"><b>라이브</b> · 히어로 픽셀 차이 0</td><td data-l="커밋">57351fc</td><td data-l="남은 것">—</td></tr>
+  <tr><td data-l="단계">4 앱 재설계</td><td data-l="상태"><b>라이브</b> · 게스트 실측 완료</td><td data-l="커밋">031b234</td><td data-l="남은 것">로그인 상태 오너 육안 확인</td></tr>
+  <tr><td data-l="단계">5 모바일·용어·QA</td><td data-l="상태"><b>라이브</b> · 63조합 실측 완료</td><td data-l="커밋">c2dddae</td><td data-l="남은 것">미사용 키 37개·보라 잔여 규칙 정리 커밋</td></tr>
+  <tr><td data-l="단계">6 데일리 메일 v2</td><td data-l="상태"><b>켜짐</b> · 오너 [TEST] 수신 확인 후 MAIL_V2_ENABLED=true</td><td data-l="커밋">ffa4672 · 5e775ed</td><td data-l="남은 것">12/6 08:00 첫 정기 발송 확인</td></tr>
+  </tbody></table></div>
+  <p class="sub">범위 밖에서 함께 처리한 것: CSP가 GA4·Pretendard를 막던 문제(55fb461), Waymark 처리방침 GA4 고지(5496874). 진행 중: 사이트 공통 처리방침(/privacy)과 파기(purge) 단계, 문서 최신화. 결정 기록: 수준 토글·필터 영어화, 히어로 CTA 유지, 동작 버튼은 한국어(영어 레이블은 명칭·소제목·Add to Run 계열에 한정), 메일 DM 1위 코멘트 노출, 동점 정렬 규칙(점수 → 발행시각 → 제목).</p></div>
   <p class="sub">큐레이션(1·2단계)은 화면 작업과 독립적이라 병행할 수 있습니다. 각 단계는 따로 배포할 수 있고, 다음 단계는 앞 단계의 완료 기준(DoD)을 통과한 뒤에 시작합니다.</p>
   <div class="gscale"><span></span><div class="gticks num"><span>1일</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span></div></div>
   <div class="gantt" role="img" aria-label="일정: 1단계 1일차, 2단계 1.5~3일차, 3단계 2~4일차, 4단계 4~7일차, 5단계 7.5~9일차, 6단계 9~11일차">
