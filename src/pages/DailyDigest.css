@@ -325,7 +325,9 @@
   padding: var(--space-md);
   border-radius: var(--radius-md);
   color: var(--prism-rose);
-  word-break: break-all;
+  /* 줄바꿈 교정(2026-12-05): break-all은 단어 중간을 끊었다. 낱말 경계 우선, 긴 토큰만 어디서든 끊는다 */
+  word-break: normal;
+  overflow-wrap: anywhere;
   border: 1px solid rgba(255, 255, 255, 0.03);
   margin: 0;
   white-space: pre-wrap;

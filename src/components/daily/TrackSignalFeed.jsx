@@ -11,6 +11,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { trackRelearn } from '../relearn/funnel';
+import { readPref, writePref, PREF_TRACK } from '../relearn/prefs';
+import LoginHint from '../relearn/LoginHint';
 import './TrackSignalFeed.css';
 import Icon from '../common/Icon';
 
@@ -31,9 +33,11 @@ const DOMAIN_LABEL = Object.fromEntries(DOMAINS.map(d => [d.key, d.label]));
 // affinity(옵션): 셸(ReLearn)이 1회 페치한 domainAffinity 주입용 — 제공 시 자체 profile 페치 생략
 // onOrbitAdded(옵션): 궤도 추가 성공 시 콜백 — ReLearn 퍼널 계측용(/daily에선 미전달)
 export default function TrackSignalFeed({ date, affinity: externalAffinity, onOrbitAdded, compact }) {
-  const { user, token } = useAuth();
+  const { user, token, loginWithGoogle } = useAuth();
   const { t } = useTranslation();
-  const [track, setTrack] = useState('junior');
+  const [track, setTrackState] = useState(() => readPref(PREF_TRACK, TRACKS.map(tk => tk.key), 'junior')); // 수준 선택 기억
+  const setTrack = (k) => { setTrackState(k); writePref(PREF_TRACK, k); };
+  const [hintCardId, setHintCardId] = useState(null); // 비로그인 담기 시도 → 카드 안 인라인 안내
   const [feed, setFeed] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -95,7 +99,7 @@ export default function TrackSignalFeed({ date, affinity: externalAffinity, onOr
 
   const addOrbit = useCallback(async (card) => {
     if (!user) {
-      alert(t('relearn.orbitBtn.loginRequired'));
+      setHintCardId(h => (h === card.id ? null : card.id)); // 다시 누르면 닫힘
       return;
     }
     const baseId = card.action_challenge?.id ? `orbit-${card.action_challenge.id}` : null;
@@ -157,6 +161,8 @@ export default function TrackSignalFeed({ date, affinity: externalAffinity, onOr
           {TRACKS.map(tk => (
             <button
               key={tk.key}
+              type="button"
+              aria-pressed={track === tk.key}
               className={`track-toggle-btn haptic-trigger ${track === tk.key ? 'active' : ''}`}
               onClick={() => setTrack(tk.key)}
             >
@@ -285,6 +291,9 @@ export default function TrackSignalFeed({ date, affinity: externalAffinity, onOr
               >
                 <Icon name={st === 'added' ? 'check' : 'plus'} /> {st === 'added' ? t('relearn.orbitBtn.added') : st === 'adding' ? t('relearn.orbitBtn.adding') : st === 'error' ? t('relearn.orbitBtn.error') : t('relearn.orbitBtn.add')}
               </button>
+            )}
+            {!user && hintCardId === card.id && (
+              <LoginHint onLogin={() => { trackRelearn('relearn_login_cta', { source: 'track_hint' }); loginWithGoogle(); }} />
             )}
           </div>
         );

@@ -229,14 +229,15 @@
       "ariaAccount": "Account & subscription"
     },
     "sub": {
-      "confirmUnsub": "Unsubscribe from the daily email?",
+      "confirmUnsub": "You’ll stop getting the email from tomorrow.",
       "checking": "Checking subscription…",
       "processing": "Processing…",
       "subscribe": "Subscribe to daily email",
       "subscribed": "Subscribed",
       "unsubscribe": "Unsubscribe",
       "retry": "Subscribe failed — retry",
-      "logout": "Sign out"
+      "logout": "Sign out",
+      "cancel": "Cancel"
     },
     "orbit": {
       "progress": "{done}/{total} done · {pct}%",
@@ -244,7 +245,7 @@
       "ariaUndone": "Undo done",
       "excludeTitle": "Remove from list (data is kept — restore below under 'Excluded orbits')",
       "excludeAria": "Remove from list",
-      "empty": "No orbits this week yet — one tap on “to orbit” above gets you started.",
+      "empty": "Nothing on today’s list yet. Pick one from a learning channel to add.",
       "addPlaceholder": "Add your own orbit (e.g., 30 minutes on a side project)",
       "addBtn": "Add",
       "adding": "Adding…",
@@ -289,7 +290,8 @@
       "exportDoneCount": "{n} completed orbits",
       "exportNoTasks": "(no completed orbits)",
       "exportReflect": "Reflection",
-      "exportNoReflect": "(no reflection)"
+      "exportNoReflect": "(no reflection)",
+      "summaryGuest": "Sign in to keep a record"
     },
     "reflect": {
       "placeholder": "One line about today's run — it shapes tomorrow's learning and picks.",
@@ -379,7 +381,12 @@
       "listenPron": "Listen Pronunciation"
     },
     "signalCard": {
-      "readSource": "Read source"
+      "readSource": "Read source",
+      "showMore": "Show {n} more"
+    },
+    "loginHint": {
+      "text": "Sign in and it goes on today’s list.",
+      "cta": "Continue with Google"
     }
   },
   "errorBoundary": {

@@ -10,8 +10,24 @@ import { getCategoryStyles } from './categoryStyles';
 import '../../pages/DailyDigest.css';
 import Icon from '../common/Icon';
 
+// 필드 정합(C1, 2026-12-05): 파이프라인 정본 필드는 summaryKr·editorComment·ogImage
+// (pipeline/src/lib/gemini.mjs·ScoringService.mjs·rss.mjs). 예전 이름(insight·og_image)은 폴백으로만 남긴다.
+// 요약: 한국어 AI 요약 우선. 채점 실패 폴백은 summaryKr에 제목을 넣으므로 제목과 같으면 숨긴다.
+// compact(ReLearn)에서는 RSS 영어 원문 발췌를 싣지 않는다 — 짧은 한국어 요약만.
+// 문자열이 아닌 값(객체·숫자·null)이 하나만 와도 카드가 죽지 않게 — 렌더 전에 문자열만 통과시킨다.
+const str = (v) => (typeof v === 'string' && v.trim() ? v : null);
+const pickFields = (article, compact) => {
+  const image = str(article.ogImage) || str(article.og_image);
+  const comment = str(article.editorComment) || str(article.insight);
+  const kr = str(article.summaryKr);
+  const title = str(article.title) || '';
+  const summary = (kr && kr.trim() !== title.trim() ? kr : null) || (compact ? null : str(article.summary));
+  return { image, comment, summary };
+};
+
 const SignalArticleCard = ({ article, compact }) => {
   const { t } = useTranslation();
+  const { image, comment, summary } = pickFields(article, compact);
   const cardRef = React.useRef(null);
   const [tiltStyle, setTiltStyle] = React.useState({});
 
@@ -58,9 +74,9 @@ const SignalArticleCard = ({ article, compact }) => {
       style={compact ? undefined : tiltStyle}
       data-hover-text="VIEW"
     >
-      {!compact && article.og_image && (
+      {!compact && image && (
         <div className="signal-article-image">
-          <img src={article.og_image} alt={article.title} loading="lazy" />
+          <img src={image} alt={article.title} loading="lazy" />
         </div>
       )}
       <div className="signal-article-body">
@@ -83,8 +99,8 @@ const SignalArticleCard = ({ article, compact }) => {
           </div>
         </div>
         <h3>{article.title}</h3>
-        {article.insight && <div className="signal-insight"><Icon name="insight" /> {article.insight}</div>}
-        {!compact && <p>{article.summary}</p>}
+        {summary && <p className="signal-article-summary">{summary}</p>}
+        {comment && <div className="signal-insight"><Icon name="insight" /> {comment}</div>}
         <span className="signal-link">{t('relearn.signalCard.readSource')} <Icon name="arrowRight" /></span>
       </div>
     </a>

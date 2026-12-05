@@ -53,7 +53,7 @@ transition: background 0.15s, box-shadow 0.15s;
 .rl-ch-sec .daily-section-header { padding-bottom: var(--space-12); margin-bottom: var(--space-md); border-bottom: 1px solid transparent; flex-wrap: wrap; }
 /* 궤도·오디오 액션은 헤더 우측에 고정 — 타이틀은 좌측 불변(버튼 유무로 인한 정보 위치 변동 제거) */
 .rl-ch-sec .daily-section-header .daily-section-title { margin-right: auto; }
-.rl-ch-sec .daily-section-header .daily-section-action { flex-shrink: 0; }
+.rl-ch-sec .daily-section-header .daily-section-action { flex-shrink: 0; min-width: 0; max-width: 100%; } /* max-width: 로그인 안내가 헤더 폭을 넘지 않게 */
 .rl-ch-sec .daily-section-header .daily-section-action .rl-mini-orbit { margin-top: 0; }
 
 /* ── 시그널 콤팩트(이미지 제거·2열 그리드 — 가로 폭 활용) ── */
@@ -345,3 +345,41 @@ transition: background 0.15s;
 .rl-af-btn.sub { color: var(--color-cyan); font-weight: 600; }
 .rl-af-btn.sub:hover { filter: brightness(1.25); }
 .rl-af-btn.err { color: var(--color-danger); }
+
+/* ── 개편 1단계(2026-12-05): alert/confirm 대체 인라인 안내 · 시그널 요약 ── */
+/* 비로그인 담기 시도 → 버튼 아래 안내. 로그인 관련은 gold(§9-10 · 계획서 색 배정) */
+.rl-login-hint {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm);
+  margin-top: var(--space-sm); padding: var(--space-sm) var(--space-md);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
+  background: color-mix(in srgb, var(--color-gold) 6%, var(--bg-surface));
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--leading-relaxed);
+}
+/* 모바일·태블릿: 헤더가 줄바꿈되어 버튼이 왼쪽에 오므로 안내는 버튼 아래 흐름 안에 둔다.
+   데스크톱(2분할 시작점 1024): 버튼이 헤더 오른쪽 끝이라 아래로 띄워 레이아웃 밀림을 막는다. */
+.rl-mini-orbit-wrap { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+@media (min-width: 1024px) {
+  .rl-mini-orbit-wrap { align-items: flex-end; }
+  .rl-login-hint.floating {
+    position: absolute; top: 100%; right: 0; z-index: 5;
+    width: max-content; max-width: 320px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+}
+.rl-login-hint-btn {
+  padding: var(--btn-pad-xs); min-height: var(--btn-h-xs);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 50%, transparent);
+  background: color-mix(in srgb, var(--color-gold) 10%, transparent);
+  color: var(--color-gold); font-size: var(--fs-xs); font-weight: 600;
+  transition: background 0.15s; /* 골격(라운드 포함)(커서·폰트·정렬)은 index.css 버튼 공통 그룹 */
+}
+.rl-login-hint-btn:hover { background: color-mix(in srgb, var(--color-gold) 18%, transparent); }
+/* 구독 해지 확인 바 — 계정 줄 안에서 같은 크기로 */
+.rl-confirm-bar { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-12); }
+.rl-confirm-t { font-size: var(--fs-xs); color: var(--text-secondary); }
+/* 시그널 카드 한국어 AI 요약 — compact에서도 한 줄 요약은 노출 */
+.rl-ch-sec .signal-article-card.compact .signal-article-summary { font-size: var(--fs-sm); margin: 0 0 var(--space-sm); }
+.rl-ch-sec .signal-article-card.compact .signal-insight { margin: 0 0 var(--space-sm); }
+/* 탭 키보드 포커스 표시 */
+.rl-bm-tab:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
