@@ -229,14 +229,15 @@
       "ariaAccount": "アカウントと購読の管理"
     },
     "sub": {
-      "confirmUnsub": "デイリーメールの購読を解除しますか？",
+      "confirmUnsub": "解除すると明日からメールが届かなくなります。",
       "checking": "購読状態を確認中…",
       "processing": "処理中…",
       "subscribe": "デイリーメールを購読",
       "subscribed": "購読中",
       "unsubscribe": "解除",
       "retry": "購読失敗 — 再試行",
-      "logout": "ログアウト"
+      "logout": "ログアウト",
+      "cancel": "キャンセル"
     },
     "orbit": {
       "progress": "{done}/{total} 完了 · {pct}%",
@@ -244,7 +245,7 @@
       "ariaUndone": "完了を解除",
       "excludeTitle": "リストから除外（データは保存され、下の「除外した軌道」から復元できます）",
       "excludeAria": "リストから除外",
-      "empty": "今週の軌道はまだありません — 上の学びから「軌道へ」を押せば始まります。",
+      "empty": "今日のやることはまだありません。学びのチャンネルから一つ選んで追加してみましょう。",
       "addPlaceholder": "自分の軌道を直接追加（例：サイドプロジェクトを30分進める）",
       "addBtn": "追加",
       "adding": "追加中…",
@@ -289,7 +290,8 @@
       "exportDoneCount": "完了した軌道 {n}件",
       "exportNoTasks": "（完了した軌道なし）",
       "exportReflect": "振り返り",
-      "exportNoReflect": "（振り返りなし）"
+      "exportNoReflect": "（振り返りなし）",
+      "summaryGuest": "ログインすると記録されます"
     },
     "reflect": {
       "placeholder": "今日の実行を一行で — この記録が明日の学びとおすすめを変えます。",
@@ -379,7 +381,12 @@
       "listenPron": "発音を聞く"
     },
     "signalCard": {
-      "readSource": "原文を読む"
+      "readSource": "原文を読む",
+      "showMore": "残り{n}件を見る"
+    },
+    "loginHint": {
+      "text": "ログインすると今日のやることに追加されます。",
+      "cta": "Googleで続ける"
     }
   },
   "errorBoundary": {

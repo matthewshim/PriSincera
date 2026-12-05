@@ -229,14 +229,15 @@
       "ariaAccount": "계정 및 구독 관리"
     },
     "sub": {
-      "confirmUnsub": "데일리 메일 구독을 해지할까요?",
+      "confirmUnsub": "해지하면 내일부터 메일이 오지 않아요.",
       "checking": "구독 상태 확인 중…",
       "processing": "구독 처리 중…",
       "subscribe": "데일리 메일 구독",
       "subscribed": "구독 중",
       "unsubscribe": "해지",
       "retry": "구독 실패 — 재시도",
-      "logout": "로그아웃"
+      "logout": "로그아웃",
+      "cancel": "취소"
     },
     "orbit": {
       "progress": "{done}/{total} 완료 · {pct}%",
@@ -244,7 +245,7 @@
       "ariaUndone": "완료 해제",
       "excludeTitle": "목록에서 제외 (데이터는 보존되며 아래 '제외된 궤도'에서 복원 가능)",
       "excludeAria": "목록에서 제외",
-      "empty": "아직 이번 주 궤도가 없어요 — 위 배움에서 “궤도로” 한 번이면 시작됩니다.",
+      "empty": "오늘 할 일이 아직 없어요. 배움 채널에서 하나 골라 더해 보세요.",
       "addPlaceholder": "나만의 궤도 직접 추가 (예: 사이드 프로젝트 30분 진행하기)",
       "addBtn": "추가",
       "adding": "추가 중…",
@@ -289,7 +290,8 @@
       "exportDoneCount": "완료한 궤도 {n}개",
       "exportNoTasks": "(완료된 궤도 없음)",
       "exportReflect": "복기",
-      "exportNoReflect": "(회고 없음)"
+      "exportNoReflect": "(회고 없음)",
+      "summaryGuest": "로그인하면 기록돼요"
     },
     "reflect": {
       "placeholder": "오늘의 실행을 한 줄로 — 이 기록이 내일의 배움과 추천을 바꿉니다.",
@@ -379,7 +381,12 @@
       "listenPron": "발음 듣기"
     },
     "signalCard": {
-      "readSource": "원문 읽기"
+      "readSource": "원문 읽기",
+      "showMore": "나머지 {n}개 더 보기"
+    },
+    "loginHint": {
+      "text": "로그인하면 오늘 할 일에 더해져요.",
+      "cta": "Google로 계속"
     }
   },
   "errorBoundary": {

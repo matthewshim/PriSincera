@@ -16,6 +16,8 @@ import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import usePaceNoteData from '../hooks/usePaceNoteData';
 import { trackRelearn } from '../components/relearn/funnel';
+import { readPref, writePref, PREF_CHANNEL } from '../components/relearn/prefs';
+import LoginHint from '../components/relearn/LoginHint';
 import DiaryDock from '../components/relearn/DiaryDock';
 import DailyWeekStrip from '../components/daily/DailyWeekStrip';
 import SignalSection from '../components/daily/SignalSection';
@@ -34,6 +36,10 @@ const CHANNEL_KEYS = ['signal', 'prompt', 'jp'];
 
 /* jp 북마크 탭 — 국기 이모지(🇯🇵) 대신 globe 아이콘 (2026-11-01 오너 결정: 리런 글리프 이모지 제거, 예외 없음) */
 const ZONE_ICONS = { track: 'satellite', signal: 'news', prompt: 'prompt', jp: 'globe' };
+const ZONE_ORDER = ['track', 'signal', 'prompt', 'jp'];
+
+// 시그널 채널 첫 노출 상한 — 개편 계획서 v1.7.1 §앱 화면(SignalSection limit=10). 나머지는 "더 보기"
+const SIGNAL_LIMIT = 10;
 
 export default function DailyView() {
   const { date: dateParam } = useParams();
@@ -65,12 +71,14 @@ export default function DailyView() {
   const [daily, setDaily] = useState(null);
   const [dailyError, setDailyError] = useState(null);
   const [dates, setDates] = useState(null);           // 아카이브 전체 날짜(최신순) — 시간 네비 공용
-  const [activeCh, setActiveCh] = useState('track');  // 책갈피 탭 — 카테고리별 전부 펼침
+  const [activeCh, setActiveCh] = useState(() => readPref(PREF_CHANNEL, ZONE_ORDER, 'track')); // 책갈피 탭 — 선택 기억(날짜 이동에도 유지)
 
   // ── 오늘 전용 ──
   const [profile, setProfile] = useState(null);       // 셸 1회 페치 → DiaryDock·TrackSignalFeed 주입
   const [subState, setSubState] = useState('unknown');
   const [addedCh, setAddedCh] = useState({});
+  const [hintCh, setHintCh] = useState(null);         // 비로그인 담기 시도 → 해당 버튼 아래 인라인 안내
+  const [confirmUnsub, setConfirmUnsub] = useState(false); // 구독 해지 인라인 확인 바
 
   // 헤더(GNB) 노출을 위한 hero-ready 클래스 제어 — 타 페이지와 동일 패턴
   useEffect(() => {
@@ -82,7 +90,7 @@ export default function DailyView() {
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    setDaily(null); setDailyError(null); setActiveCh('track');
+    setDaily(null); setDailyError(null);
     fetch(`/api/daily/${date}`)
       .then(r => r.ok ? r.json() : Promise.reject(new Error(
         r.status === 404
@@ -136,7 +144,7 @@ export default function DailyView() {
 
   const handleUnsubscribe = async () => {
     if (!user?.email || subState === 'loading') return;
-    if (!window.confirm(t('relearn.sub.confirmUnsub'))) return;
+    setConfirmUnsub(false);
     setSubState('loading');
     try {
       const idToken = await user.getIdToken();
@@ -174,7 +182,7 @@ export default function DailyView() {
   );
   const chState = (key) => (addedCh[key] || paceTitles.has(channelOrbits[key]) ? 'added' : addedCh[key] === 'adding' ? 'adding' : 'idle');
   const addChannelOrbit = async (key) => {
-    if (!user) { alert(t('relearn.orbitBtn.loginRequired')); return; }
+    if (!user) { setHintCh(h => (h === key ? null : key)); return; } // 다시 누르면 닫힘
     if (chState(key) !== 'idle') return;
     setAddedCh(s => ({ ...s, [key]: 'adding' }));
     try {
@@ -187,9 +195,18 @@ export default function DailyView() {
     }
   };
 
+  // 떠 있는 로그인 안내는 Esc로 닫는다
+  useEffect(() => {
+    if (!hintCh) return;
+    const onKey = (e) => { if (e.key === 'Escape') setHintCh(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hintCh]);
+
   const ChannelOrbitBtn = ({ ch }) => {
     const st = chState(ch);
     return (
+      <span className="rl-mini-orbit-wrap">
       <button
         className={`rl-mini-orbit haptic-trigger ${st === 'added' ? 'added' : ''}`}
         onClick={() => addChannelOrbit(ch)}
@@ -198,6 +215,8 @@ export default function DailyView() {
       >
         {st === 'added' ? t('relearn.orbitBtn.added') : st === 'adding' ? t('relearn.orbitBtn.adding') : t('relearn.orbitBtn.add')}
       </button>
+      {!user && hintCh === ch && <LoginHint floating onLogin={() => { trackRelearn('relearn_login_cta', { source: 'orbit_hint' }); loginWithGoogle(); }} />}
+      </span>
     );
   };
 
@@ -214,8 +233,21 @@ export default function DailyView() {
 
   const selectCh = useCallback((k) => {
     setActiveCh(k);
+    writePref(PREF_CHANNEL, k);
     trackRelearn('relearn_channel_select', { channel: k });
   }, []);
+
+  // WAI-ARIA 탭 패턴: ←/→ 순환, Home/End 끝으로 — 포커스 이동과 동시에 선택(자동 활성화)
+  const onTabKey = (e) => {
+    const i = zoneKeys.indexOf(curCh);
+    const n = zoneKeys.length;
+    const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined || n === 0) return;
+    e.preventDefault();
+    const k = zoneKeys[next];
+    selectCh(k);
+    document.getElementById(`rl-tab-${k}`)?.focus();
+  };
 
   // ── GA4 퍼널: learn_view → orbit_add → complete_toggle → reflect_save ──
   useEffect(() => { if (isToday) trackRelearn('relearn_learn_view'); }, [isToday]);
@@ -297,23 +329,28 @@ export default function DailyView() {
         <>
           {/* 책갈피 탭 — 카테고리별 구분, 전부 펼침 */}
           <div className="rl-learn">
-            <nav className="rl-bm-tabs" aria-label={t('relearn.channels.ariaBookmarks')}>
+            <div className="rl-bm-tabs" role="tablist" aria-label={t('relearn.channels.ariaBookmarks')} onKeyDown={onTabKey}>
               {zoneKeys.map(z => (
                 <button
                   key={z}
+                  type="button"
+                  id={`rl-tab-${z}`}
+                  role="tab"
+                  aria-selected={curCh === z}
+                  aria-controls="rl-ch-panel"
+                  tabIndex={curCh === z ? 0 : -1}
                   className={`rl-bm-tab ch-${z}${curCh === z ? ' on' : ''} haptic-trigger`}
                   onClick={() => selectCh(z)}
-                  aria-current={curCh === z}
                 >
                   <span className="rl-bm-ic"><IconOrGlyph value={ZONE_ICONS[z]} /></span>
                   <span className="rl-bm-label">{t(`relearn.channels.${z}`)}</span>
                 </button>
               ))}
-            </nav>
-            <div className="rl-bm-panel rl-ch-sec">
+            </div>
+            <div className="rl-bm-panel rl-ch-sec" id="rl-ch-panel" role="tabpanel" aria-labelledby={`rl-tab-${curCh}`}>
               {/* 궤도 버튼은 각 섹션 헤더 우측에 고정(타이틀 행) — 별도 행이 유발하던 타이틀 위치 변동 제거 */}
               {curCh === 'track' && <TrackSignalFeed date={date} compact={false} affinity={affinity} onOrbitAdded={reloadPace} />}
-              {curCh === 'signal' && daily.signal && <SignalSection signal={daily.signal} compact headerAction={isToday ? <ChannelOrbitBtn ch="signal" /> : null} />}
+              {curCh === 'signal' && daily.signal && <SignalSection key={date} signal={daily.signal} limit={SIGNAL_LIMIT} compact headerAction={isToday ? <ChannelOrbitBtn ch="signal" /> : null} />}
               {curCh === 'prompt' && study?.prompt_snippet && <PromptSection study={study} compact={false} headerAction={isToday ? <ChannelOrbitBtn ch="prompt" /> : null} />}
               {curCh === 'jp' && study?.sentence_jp && <JapaneseSection study={study} compact={false} headerAction={isToday ? <ChannelOrbitBtn ch="jp" /> : null} />}
             </div>
@@ -351,11 +388,19 @@ export default function DailyView() {
                 {subState === 'unsubscribed' && (
                   <button className="rl-af-btn sub haptic-trigger" onClick={handleSubscribe} aria-label={t('relearn.sub.subscribe')}><Icon name="mail" /> {t('relearn.sub.subscribe')}</button>
                 )}
-                {(subState === 'subscribed' || subState === 'done') && (
+                {(subState === 'subscribed' || subState === 'done') && !confirmUnsub && (
                   <>
                     <span className="rl-account-sub ok"><Icon name="mail" /> {t('relearn.sub.subscribed')}</span>
-                    <button className="rl-af-btn haptic-trigger" onClick={handleUnsubscribe}>{t('relearn.sub.unsubscribe')}</button>
+                    <button className="rl-af-btn haptic-trigger" onClick={() => setConfirmUnsub(true)}>{t('relearn.sub.unsubscribe')}</button>
                   </>
+                )}
+                {/* 해지 확인 — confirm() 대체 인라인 확인 바 */}
+                {(subState === 'subscribed' || subState === 'done') && confirmUnsub && (
+                  <span className="rl-confirm-bar" role="group" aria-label={t('relearn.sub.unsubscribe')}>
+                    <span className="rl-confirm-t">{t('relearn.sub.confirmUnsub')}</span>
+                    <button className="rl-af-btn err haptic-trigger" onClick={handleUnsubscribe}>{t('relearn.sub.unsubscribe')}</button>
+                    <button className="rl-af-btn haptic-trigger" onClick={() => setConfirmUnsub(false)} autoFocus>{t('relearn.sub.cancel')}</button>
+                  </span>
                 )}
                 {subState === 'error' && (
                   <button className="rl-af-btn err haptic-trigger" onClick={handleSubscribe}>{t('relearn.sub.retry')}</button>

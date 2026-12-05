@@ -63,7 +63,10 @@ export default function DiaryDock({
   const totalCount = (current?.currentPace || []).filter(t => !t.excluded).length;
   const hasReflect = !!(current?.statement || '').trim();
 
-  const summary = isToday
+  // 비로그인은 기록 자체가 없다 — "실행 0/0"·"기록 없음"은 사실과 다른 요약이라 로그인 안내로 대체
+  const summary = !user
+    ? t('relearn.diary.summaryGuest')
+    : isToday
     ? t('relearn.diary.summaryToday', { done: doneCount, total: totalCount, mark: hasReflect ? '✓' : '—' })
     : dayEntry
       ? t('relearn.diary.summaryDay', { n: dayEntry.tasks.length, mark: (dayEntry.statement || '').trim() ? '✓' : '—' })
