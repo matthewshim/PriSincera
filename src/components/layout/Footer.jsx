@@ -76,6 +76,7 @@ function Footer() {
 
         <div className="footer-bottom">
           <p className="footer-copy">&copy; {year} PriSincera. All rights reserved.</p>
+          <Link to="/privacy" className="footer-copy">{t('footer.privacy')}</Link>
         </div>
       </div>
     </footer>

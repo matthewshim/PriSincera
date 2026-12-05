@@ -529,6 +529,7 @@ app.get('/sitemap.xml', async (req, res) => {
       { url: '/sylphio', changefreq: 'weekly', priority: 0.9 },
       { url: '/sylphio/guide', changefreq: 'weekly', priority: 0.8 },
       { url: '/sylphio/privacy', changefreq: 'monthly', priority: 0.5 },
+      { url: '/privacy', changefreq: 'monthly', priority: 0.5 },
       { url: '/connect', changefreq: 'monthly', priority: 0.5 }
     ];
 

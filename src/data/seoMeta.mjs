@@ -60,6 +60,11 @@ export const PAGE_META = {
     description: '개인용 AI API Key(Google Gemini·OpenAI)를 Sylphio에 연동해 월 구독료 없이 AI 회의록 요약과 정밀 회의록 기능을 누리는 방법을 안내합니다.',
     keywords: 'Sylphio API Key, Gemini API, OpenAI API, BYOK, 실피오 연동 가이드',
   },
+  '/privacy': {
+    pageTitle: '개인정보 처리방침',
+    description: 'PriSincera 사이트(ReLearn·데일리 메일)가 처리하는 개인정보의 항목과 목적, 보유 기간과 파기, 처리위탁·국외 이전, 방문 통계, 이용자의 권리와 문의처를 안내합니다.',
+    keywords: 'PriSincera 개인정보 처리방침, ReLearn 개인정보, 데일리 메일, 프라이버시',
+  },
   '/sylphio/privacy': {
     ogImage: `${BASE_URL}/og-sylphio.png`,
     pageTitle: 'Sylphio 개인정보 처리방침',

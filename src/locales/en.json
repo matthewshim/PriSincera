@@ -11,7 +11,8 @@
     "tagline": "Sincerity, Prioritized.",
     "sloganKr": "발 아래 꽃, 먼 곳의 별",
     "sloganEn": "Flowers underfoot, stars in the distance.\nTo follow the distant stars, I hope you don't miss the beautiful flowers that bloomed under my feet now.",
-    "guide": "API Key Guide"
+    "guide": "API Key Guide",
+    "privacy": "Privacy Policy"
   },
   "buildersLog": {
     "detail": {
@@ -1295,5 +1296,50 @@
     "subtitle": "How to issue your own API key and connect it via BYOK — your key stays on your device.",
     "backSylphio": "Back to Sylphio",
     "backWaymark": "Open Waymark"
+  },
+  "sitePrivacy": {
+    "badge": "PriSincera",
+    "title": "Privacy Policy",
+    "updatedLabel": "Effective date: pending",
+    "intro": "PriSincera (https://www.prisincera.com, the \"site\") processes your personal data as described below. The operator is an individual, not a business, but fulfils the same obligations as a personal-data controller.\nWaymark and Sylphio have their own privacy policies, which govern personal data in those services.",
+    "sections": [
+      {
+        "h": "1. What we process and why",
+        "body": "· When you sign in with Google: Google account identifier, email address, name, profile photo — keeping you signed in and separating each user's records\n· When you use ReLearn: items you add to Today's Run and their completion, tasks you write yourself, reflections, interest weights (computed from which channels and topics you add and complete), last activity time — keeping your tasks and reflections, personalising the next day's picks\n· When you subscribe to the daily email: email address, subscription status, subscribe/unsubscribe times — sending the morning email\n· When we send email: recipient address, delivery result (success/failure and error text) — diagnosing delivery problems\n· When you visit the site: visit analytics (section 6) — improving the service\nReflections and tasks you write are never sent to an AI model. Your language setting is stored only in your browser and is not sent to the server."
+      },
+      {
+        "h": "2. Retention and deletion",
+        "body": "· Sign-in account and ReLearn records: until you ask us to delete them\n· Active subscription email: until you unsubscribe\n· Unsubscribed email: 30 days after unsubscribing\n· Recipient addresses in send logs, failed-send records: 90 days\n· Server logs: 30 days (default retention setting)\n· Visit analytics: up to 14 months (section 6)\nWhen a retention period ends or we receive a deletion request, we delete the data without delay. Electronic files are deleted in a way that cannot be recovered."
+      },
+      {
+        "h": "3. Disclosure to third parties",
+        "body": "We do not provide personal data to third parties, except where required by law or where you have consented."
+      },
+      {
+        "h": "4. Processing entrustment and overseas transfer",
+        "body": "· Google Cloud / Firebase — sign-in authentication, data storage, server operation, logs (United States, etc.)\n· Google (Gmail SMTP) — sending the daily email; recipient address and email body (United States)\n· Google LLC (Google Analytics 4) — visit analytics; the information in section 6 (United States)\nData is transferred over the network when you use the service. If you do not want overseas transfer, you can choose not to sign in or subscribe, or opt out of analytics as described in section 6; ReLearn record keeping and the daily email are then unavailable. No personal data is sent to the AI used for content generation (Google Gemini)."
+      },
+      {
+        "h": "5. Your rights and how to exercise them",
+        "body": "You may at any time request access to, correction of, deletion of, or suspension of processing of your personal data.\n· Unsubscribing from the daily email: use the \"Unsubscribe\" link at the bottom of every email, or the ReLearn account menu.\n· Deleting ReLearn records and your account: send a request to the contact below. After verifying your identity we delete your records (tasks, reflections, interests), subscription details and sign-in account, and reply with the result within 10 days.\nRecipient addresses remaining in send logs are erased when the period in section 2 ends; we mention this in our reply."
+      },
+      {
+        "h": "6. Visit analytics (automatic collection)",
+        "body": "The PriSincera website uses Google Analytics 4 (Google LLC, United States) for visit statistics that help us improve the service.\n· What is collected: a cookie identifier, pages visited and navigation between screens, device and browser information, approximate location (country/city level). In ReLearn we also count screen events such as which channels you open and add.\n· Purpose: statistics on which screens are used and where people stop, so we can improve the service. The content of your reflections and the tasks you write is never sent.\n· Retention: deleted automatically under the Google Analytics data retention setting (up to 14 months).\n· How to opt out: block cookies in your browser settings or install the Google Analytics Opt-out Browser Add-on (tools.google.com/dlpage/gaoptout). Opting out does not limit your use of the service."
+      },
+      {
+        "h": "7. Safeguards",
+        "body": "· Transport encryption (HTTPS)\n· The server verifies your sign-in token so that only you can access your own records and subscription details.\n· The original text of reflections cannot be viewed in the admin console."
+      },
+      {
+        "h": "8. Data protection officer and contact",
+        "body": "· Data protection officer: Matthew Shim (operator)\n· Contact: support@prisincera.com"
+      },
+      {
+        "h": "9. Changes to this policy",
+        "body": "We announce changes on this page 7 days before they take effect, or 30 days before for changes that are unfavourable to you."
+      }
+    ],
+    "otherPolicies": "Service privacy policies"
   }
 }

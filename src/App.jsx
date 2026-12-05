@@ -23,6 +23,7 @@ const SylphioPrivacy = lazy(() => import('./pages/SylphioPrivacy'));
 const WaymarkLanding = lazy(() => import('./pages/WaymarkLanding'));
 const WaymarkApp = lazy(() => import('./pages/waymark/WaymarkApp'));
 const WaymarkLegal = lazy(() => import('./pages/WaymarkLegal'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 
 /** Minimal loading fallback — invisible, prevents layout shift */
 const PageFallback = (
@@ -71,6 +72,7 @@ function App() {
             <Route path="sylphio" element={<SylphioLanding />} />
             <Route path="sylphio/guide" element={<Navigate to="/guide/api-key?for=sylphio" replace />} />
             <Route path="sylphio/privacy" element={<SylphioPrivacy />} />
+            <Route path="privacy" element={<PrivacyPolicy />} />
 
             {/* Waymark — 의사결정 동반 서비스 소개 랜딩 (Candela 슬롯 피벗) */}
             <Route path="waymark" element={<WaymarkLanding />} />
