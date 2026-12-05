@@ -377,7 +377,7 @@ ${signalSection}
 <tr><td class="px" style="padding:28px 24px 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${P.lineOut};border-radius:12px;"><tr><td align="center" style="padding:24px 20px;">
     <p style="margin:0 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};word-break:keep-all;">하나를 끝내면 ReLearn 한 줄이 열립니다</p>
-    <p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};word-break:keep-all;">그 한 줄이 내일 메일에 담길 배움을 바꿉니다</p>
+    <p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};word-break:keep-all;">오늘 다시 배운 것을 한 줄로 남겨 두세요</p>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${P.cy18o};border:1px solid ${P.cy45o};border-radius:6px;">
       <a href="${esc(withUtm(TODAY_URL, 'open'))}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${T1};text-decoration:none;">Today's Run 열기</a>
     </td></tr></table>

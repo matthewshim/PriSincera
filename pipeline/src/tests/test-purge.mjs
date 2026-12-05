@@ -2,7 +2,7 @@
  * purge 단위 테스트 — Firestore 없이 가짜 db 로 돈다.
  * 실행: node src/tests/test-purge.mjs
  */
-import { isPurgeDryRun, toMillis, planPurge, redactResults, redactEmails, runPurge, PURGE_CAP } from '../lib/purge.mjs';
+import { composeThenPurge, isPurgeDryRun, toMillis, planPurge, redactResults, redactEmails, runPurge, PURGE_CAP } from '../lib/purge.mjs';
 
 let pass = 0, fail = 0;
 function assert(cond, name) { if (cond) { pass++; console.log(`  PASS ${name}`); } else { fail++; console.log(`  FAIL ${name}`); } }
@@ -97,6 +97,26 @@ assert(dbReal.ops.at(-1)[0] === 'commit', '한 배치로 커밋');
 const dbEmpty = fakeDb({});
 const r3 = await runPurge(dbEmpty, C, { dryRun: false, now: NOW, log: () => {} });
 assert(r3.written === 0 && dbEmpty.ops.length === 0, '대상 없으면 커밋도 없음');
+
+console.log('\n[풀 갱신과 독립 실행]');
+{
+  const ev = [];
+  let thrown = null;
+  try {
+    await composeThenPurge(async () => { ev.push('compose'); throw new Error('Gemini 503'); }, async () => { ev.push('purge'); });
+  } catch (e) { thrown = e; }
+  assert(ev.join() === 'compose,purge' && thrown?.message === 'Gemini 503', 'Gemini 실패 경로에서도 purge 호출, 그 뒤 원래 오류를 다시 던짐');
+}
+{
+  const ev = []; const perr = [];
+  await composeThenPurge(async () => { ev.push('compose'); }, async () => { ev.push('purge'); throw new Error('db'); }, { onPurgeError: (e) => perr.push(e.message) });
+  assert(ev.join() === 'compose,purge' && perr.join() === 'db', 'purge 실패는 onPurgeError 로만 — 잡은 성공 유지');
+}
+{
+  const perr = []; let thrown = null;
+  try { await composeThenPurge(async () => { throw new Error('A'); }, async () => { throw new Error('B'); }, { onPurgeError: (e) => perr.push(e.message) }); } catch (e) { thrown = e; }
+  assert(thrown?.message === 'A' && perr.join() === 'B', '둘 다 실패하면 본 작업 오류를 던지고 purge 오류는 보고만');
+}
 
 console.log('\n---------------------------');
 console.log(`결과: ${pass} 통과 / ${fail} 실패`);

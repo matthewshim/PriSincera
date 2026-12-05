@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { callGemini } from './lib/gemini.mjs';
 import { saveStudyContent } from './repositories/StudyRepository.mjs';
 import { withJobRun } from './lib/job-run.mjs';
+import { exitAfter } from './lib/exit-after.mjs';
 import { normalizePromptTitle, PROMPT_TITLE_TARGET } from './lib/prompt-title.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -97,8 +98,8 @@ async function main() {
 
   } catch (error) {
     console.error('❌ [PriStudy Composer] 실패:', error.message);
-    process.exit(1);
+    throw error; // 즉시 exit 하면 job_runs 에 failed 가 안 남는다 — withJobRun 이 기록한 뒤 exitAfter 가 exit(1)
   }
 }
 
-withJobRun('study-composer', main);
+exitAfter(() => withJobRun('study-composer', main), { label: '[PriStudy Composer]' });

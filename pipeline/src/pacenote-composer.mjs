@@ -2,14 +2,16 @@ import { callGemini } from './lib/gemini.mjs';
 import { db, COLLECTIONS } from './lib/firestore.mjs';
 import { kstDateOf, computePractice } from './lib/practice-stats.mjs';
 import { withJobRun, reportDegraded } from './lib/job-run.mjs';
-import { runPurge } from './lib/purge.mjs';
+import { runPurge, composeThenPurge } from './lib/purge.mjs';
+import { exitAfter } from './lib/exit-after.mjs';
 
 // 카테고리/도메인 → affinity 키 ('AI/LLM'→'ai_llm') — pacenote-api와 동일 규칙
 function affinityKey(category) {
   return String(category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'general';
 }
 
-async function main() {
+/** 추천 풀 갱신 — Gemini 를 부른다(503 으로 실패하는 날이 있다) */
+async function composePool() {
   console.log('🚀 [PaceNote Composer] 매일 새로운 AI 추천 궤도 생성 시작 (Phase 3 적용)...');
 
   try {
@@ -219,14 +221,6 @@ async function main() {
 
     console.log(`🎉 [PaceNote Composer] 성공적으로 업데이트 완료. (현재 풀 크기: ${updatedPool.length})`);
 
-    // 6. 보존 기간 지난 개인정보 파기 (purge.mjs — 기본 dry-run, 실패해도 잡은 계속)
-    try {
-      await runPurge(db, COLLECTIONS);
-    } catch (err) {
-      console.error('⚠️ [purge] 실패 — 다음 실행에서 다시 시도:', err.message);
-      reportDegraded('purge_failed', 1);
-    }
-
   } catch (error) {
     console.error('❌ [PaceNote Composer] 실패:', error.message);
     try {
@@ -236,8 +230,18 @@ async function main() {
         lastRunLog: `❌ 에러 발생: ${error.message}`
       }, { merge: true });
     } catch (e) {}
-    process.exit(1);
+    throw error; // 즉시 exit 하지 않는다 — 파기 단계는 그래도 돌고, job_runs 에 failed 가 남는다
   }
 }
 
-withJobRun('pacenote-composer', main);
+/** 풀 갱신의 성패와 무관하게 파기 단계를 돌린다(Gemini 실패일에도 purge 가 빠지지 않게) */
+async function main() {
+  await composeThenPurge(composePool, () => runPurge(db, COLLECTIONS), {
+    onPurgeError: (err) => {
+      console.error('⚠️ [purge] 실패 — 다음 실행에서 다시 시도:', err.message);
+      reportDegraded('purge_failed', 1);
+    },
+  });
+}
+
+exitAfter(() => withJobRun('pacenote-composer', main), { label: '[PaceNote Composer]' });

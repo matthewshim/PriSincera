@@ -86,6 +86,17 @@ export function redactResults(results) {
   });
 }
 
+/**
+ * 본 작업(compose)의 성패와 무관하게 파기(purge)를 돌린다. 파기 실패는 onPurgeError 로만 알리고
+ * 삼킨다. 본 작업이 실패했으면 파기를 마친 뒤 그 오류를 다시 던진다(잡은 failed 로 기록된다).
+ */
+export async function composeThenPurge(compose, purge, { onPurgeError = () => {} } = {}) {
+  let composeErr = null;
+  try { await compose(); } catch (err) { composeErr = err; }
+  try { await purge(); } catch (err) { onPurgeError(err); }
+  if (composeErr) throw composeErr;
+}
+
 const snapToDocs = (snap) => snap.docs.map(d => ({ id: d.id, data: d.data(), ref: d.ref }));
 
 /**

@@ -23,6 +23,7 @@ import { callGemini } from './lib/gemini.mjs';
 import { fetchFeed } from './lib/rss.mjs';
 import { readJSON, writeJSON, getTodayKST } from './lib/storage.mjs';
 import { withJobRun } from './lib/job-run.mjs';
+import { exitAfter } from './lib/exit-after.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -240,8 +241,6 @@ async function main() {
 
 // 직접 실행 시에만 파이프라인 구동 (import 테스트 시 자동 실행 방지)
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  withJobRun('tech-composer', main).catch(err => {
-    console.error('❌ [Tech Composer] 치명적 오류:', err);
-    process.exit(1);
-  });
+  // 부분 성공(process.exitCode=1)은 그 코드 그대로 종료한다(lib/exit-after.mjs)
+  exitAfter(() => withJobRun('tech-composer', main), { label: '[Tech Composer]' });
 }

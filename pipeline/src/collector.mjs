@@ -15,6 +15,7 @@ import { fetchAllFeeds, deduplicateArticles } from './lib/rss.mjs';
 import { getTodayKST } from './lib/storage.mjs';
 import { getDailySignal, saveDailySignal } from './repositories/DailyRepository.mjs';
 import { withJobRun } from './lib/job-run.mjs';
+import { exitAfter } from './lib/exit-after.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -81,8 +82,5 @@ async function main() {
   console.log('═══════════════════════════════════════');
 }
 
-withJobRun('collector', main).catch(err => {
-  console.error('❌ Collector 실패:', err.message);
-  console.error(err.stack);
-  process.exit(1);
-});
+// 끝난 뒤 명시 종료 — 열린 핸들 때문에 스스로 끝나지 않아 타임아웃·재시도되던 문제(lib/exit-after.mjs)
+exitAfter(() => withJobRun('collector', main), { label: 'Collector' });
