@@ -8,6 +8,7 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 const Home = lazy(() => import('./pages/Home'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const DailyView = lazy(() => import('./pages/DailyView'));
+const ReLearnLanding = lazy(() => import('./pages/ReLearnLanding'));
 const PlannersView = lazy(() => import('./pages/PlannersView'));
 const PlannersViewDetail = lazy(() => import('./pages/PlannersViewDetail'));
 const BuildersLog = lazy(() => import('./pages/BuildersLog'));
@@ -60,8 +61,10 @@ function App() {
             <Route path="builders-log/:slug" element={<BuildersLogDetail />} />
 
             {/* Daily Digest·Pace Note는 ReLearn으로 통합 — 서버 301이 선행 처리 */}
-            {/* ReLearn — 하나의 날짜 뷰(DailyView): date 없으면 오늘, 있으면 그 날짜 (일자축 Phase 2) */}
-            <Route path="relearn" element={<DailyView />} />
+            {/* ReLearn — 소개 랜딩(/relearn) + 앱(/relearn/today, noindex) 분리 (개편 3단계).
+                날짜 뷰(DailyView): date 없으면 오늘, 있으면 그 날짜 (일자축 Phase 2) */}
+            <Route path="relearn" element={<ReLearnLanding />} />
+            <Route path="relearn/today" element={<DailyView />} />
             <Route path="relearn/daily/:date" element={<DailyView />} />
             
             {/* Sylphio Routes */}

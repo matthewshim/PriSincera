@@ -6,7 +6,9 @@
  * · 교재는 책갈피 탭(카테고리별 구분, 전부 펼침 — 훑어보기/정독 모드 폐지)
  * · 일기장(DiaryDock)도 책갈피 탭: 실행 | 복기 | (오늘) 리포트
  * · 날짜 탐색은 상단 시간 네비(DailyWeekStrip) 하나로 일원화
- * · date param 없음 = 오늘(KST). 오늘 날짜의 /relearn/daily/:date 는 /relearn 으로 수렴
+ * · date param 없음 = 오늘(KST). 오늘 날짜의 /relearn/daily/:date 는 /relearn/today 로 수렴
+ * 개편 3단계(추진계획서 v1.7.1 §구조·라우팅): 오늘 뷰는 /relearn/today(noindex)에서 연다.
+ *   브랜드 히어로는 소개 랜딩(/relearn, ReLearnLanding)으로 옮겼고, 앱 헤더는 4단계 소관이다.
  */
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
@@ -46,7 +48,7 @@ export default function DailyView() {
   const todayStr = todayKST();
   const isToday = !dateParam;
   const validParam = isToday || /^\d{4}-\d{2}-\d{2}$/.test(dateParam);
-  const redirectToday = !isToday && dateParam === todayStr; // 오늘은 /relearn 단일 URL로 수렴
+  const redirectToday = !isToday && dateParam === todayStr; // 오늘은 /relearn/today 단일 URL로 수렴
   const date = isToday ? todayStr : dateParam;
   const active = validParam && !redirectToday;
 
@@ -56,10 +58,12 @@ export default function DailyView() {
   const { data, loading: paceLoading, reload: reloadPace, toggleTask, acceptTask, saveDiary, addTask, excludeTask, restoreTask } = usePaceNoteData();
 
   useSEO(isToday ? {
-    title: PAGE_META['/relearn'].pageTitle,
-    description: PAGE_META['/relearn'].description,
-    keywords: PAGE_META['/relearn'].keywords,
-    ogUrl: 'https://www.prisincera.com/relearn',
+    title: PAGE_META['/relearn/today'].pageTitle,
+    description: PAGE_META['/relearn/today'].description,
+    keywords: PAGE_META['/relearn/today'].keywords,
+    ogImage: PAGE_META['/relearn/today'].ogImage,
+    ogUrl: 'https://www.prisincera.com/relearn/today',
+    noindex: true, // 매일 바뀌는 중복 지면 — 색인은 랜딩(/relearn)과 날짜 아카이브가 맡는다
   } : {
     title: `${date} Daily Digest — ReLearn`,
     description: `${date} 데일리 다이제스트 아카이브 — IT 시그널·테크 트랙·AI 프롬프트·비즈니스 일본어 전체 기록.`, // i18n-ok — SSR 메타 로케일화는 i18n SSR 계획 Phase A 소관
@@ -282,12 +286,12 @@ export default function DailyView() {
     return r;
   };
 
-  // 무효 date param·오늘 날짜 아카이브 URL은 /relearn 으로 수렴 (active 단일 소스와 일치)
-  if (!active) return <Navigate to="/relearn" replace />;
+  // 무효 date param·오늘 날짜 아카이브 URL은 오늘 앱(/relearn/today)으로 수렴 (active 단일 소스와 일치)
+  if (!active) return <Navigate to="/relearn/today" replace />;
 
   return (
     <div className={`rl-page rl-daily-page rl-with-dock${isToday ? '' : ' rl-past'}`}>
-      {/* ── 헤더: 오늘=브랜드 히어로 / 과거=날짜 히어로 (+브레드크럼) ── */}
+      {/* ── 헤더: 오늘=제목(스크린리더 전용 — 히어로는 랜딩으로 이동) / 과거=날짜 히어로 (+브레드크럼) ── */}
       <header className="rl-daily-head">
         {!isToday && (
           <nav className="rl-daily-crumb" aria-label={t('relearn.crumb.ariaPath')}>
@@ -297,18 +301,7 @@ export default function DailyView() {
           </nav>
         )}
         {isToday ? (
-          <div className="rl-hero">
-            <h1 className="rl-hero-title">ReLearn</h1>
-            {/* 형제 히어로(Builder's Log·Planner's View·Waymark)와 동일 패턴 —
-                영문 2행도 언어팩에 담고 `white-space: pre-line`으로 받는다.
-                구 구조는 JSX에 영문을 하드코딩했다(i18n 게이트는 한국어만 검출한다). */}
-            <p className="rl-hero-tagline">{t('relearn.hero.tagline')}</p>
-            {!user && (
-              <button className="rl-hero-cta haptic-trigger" onClick={() => { trackRelearn('relearn_login_cta'); loginWithGoogle(); }}>
-                {t('relearn.hero.loginCta')}
-              </button>
-            )}
-          </div>
+          <h1 className="u-sr-only">{t('relearn.today.title')}</h1>
         ) : (
           <div className="rl-hero rl-daily-hero">
             <h1 className="rl-hero-title rl-daily-htitle">{date} Daily Digest</h1>

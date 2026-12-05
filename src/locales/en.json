@@ -387,6 +387,106 @@
     "loginHint": {
       "text": "Sign in and it goes on today’s list.",
       "cta": "Continue with Google"
+    },
+    "landing": {
+      "empathy": {
+        "title": "You read every day. So why does so little stick?",
+        "p1": "Newsletters and feeds pile up daily, but unless you put what you read into practice once, you won't recall even the headline next week.",
+        "p2": "ReLearn has you pick one of the day's lessons, add it to Today's Run, and close it with a one-line ReLearn once it's done. Just as the name says: learn, run, and learn again."
+      },
+      "loop": {
+        "eyebrow": "How it works",
+        "title": "Learn, Run, ReLearn",
+        "flow": [
+          "Learn",
+          "Run",
+          "ReLearn"
+        ],
+        "desc": "Four channels are published every morning. Picking just one a day keeps the loop going.",
+        "steps": [
+          {
+            "t": "Learn",
+            "d": "Tech Track, IT Signal, AI Prompt, Business Japanese. A day of learning, chosen by the standards of working leaders."
+          },
+          {
+            "t": "Add to Run",
+            "d": "Add the one you like to Today's Run. A track card brings its three practice steps along."
+          },
+          {
+            "t": "ReLearn",
+            "d": "Once done, one line on what you learned again. That line changes tomorrow's picks and focus domains."
+          }
+        ]
+      },
+      "preview": {
+        "title": "Today's Picks",
+        "sub": "{date} · Freshly published every morning",
+        "open": "Open in app",
+        "loading": "Loading today's picks…",
+        "empty": "Today's picks are being prepared. Please check back shortly.",
+        "promptTitle": "Today's AI Prompt",
+        "ch": {
+          "track": "Tech Track",
+          "signal": "IT Signal",
+          "prompt": "AI Prompt",
+          "jp": "Business Japanese"
+        }
+      },
+      "demo": {
+        "eyebrow": "Today's Run",
+        "title": "This is how a day adds up",
+        "desc": "Today's Run shows your tasks, a one-line reflection and this month's record together. Finish one and ReLearn opens; days you complete get a dot.",
+        "points": [
+          {
+            "t": "Run starts from learning",
+            "d": "One Add to Run on a card makes it part of your day."
+          },
+          {
+            "t": "One line is enough for ReLearn",
+            "d": "Think back on what you finished and leave a single line."
+          },
+          {
+            "t": "A break is not a reset",
+            "d": "Instead of a streak, we count days this month and days out of the last seven."
+          }
+        ],
+        "ariaPanel": "Today's Run example",
+        "panel": "Today's Run",
+        "sample": "Example",
+        "s1": "Run",
+        "s1d": "what to run today",
+        "s2": "ReLearn",
+        "s2d": "one-line reflection",
+        "s3": "Run Log",
+        "progress": "{done}/{total} done",
+        "task1": "Set up token count logging",
+        "task1Cat": "AI/LLM",
+        "task2": "Read: UX Research Cheat Sheet",
+        "task2Cat": "Signal",
+        "reflect": "Adding logging showed recursive calls happen more often than I thought. Next time I set a cap first.",
+        "saved": "Saved automatically",
+        "month": "{n} days this month",
+        "recent": "{n} of the last 7 days"
+      },
+      "mail": {
+        "title": "Today's Picks in your inbox every morning",
+        "desc": "Get the DM picks and editor comments in your inbox first. You can unsubscribe at any time.",
+        "guestBtn": "Sign in with Google to subscribe",
+        "subBtn": "Subscribe by email",
+        "subscribed": "Subscribed",
+        "done": "You're subscribed. It arrives from tomorrow morning.",
+        "checking": "Checking subscription…",
+        "processing": "Processing…",
+        "error": "Couldn't subscribe. Please try again."
+      },
+      "closing": {
+        "title": "Pick one thing to learn today",
+        "desc": "All of today's content is open without signing in.",
+        "cta": "Open today's session"
+      }
+    },
+    "today": {
+      "title": "ReLearn — Today's session"
     }
   },
   "errorBoundary": {

@@ -387,6 +387,106 @@
     "loginHint": {
       "text": "로그인하면 오늘 할 일에 더해져요.",
       "cta": "Google로 계속"
+    },
+    "landing": {
+      "empathy": {
+        "title": "매일 읽는데, 왜 남는 게 없을까.",
+        "p1": "뉴스레터와 피드는 매일 쌓이지만, 읽은 것을 손으로 한 번 옮겨 보지 않으면 다음 주엔 제목조차 떠오르지 않습니다.",
+        "p2": "ReLearn은 하루치 배움 가운데 하나를 골라 Today's Run에 더하고, 끝낸 뒤 ReLearn 한 줄로 닫게 합니다. 이름 그대로 배우고, 달리고, 다시 배우는 하루입니다."
+      },
+      "loop": {
+        "eyebrow": "How it works",
+        "title": "Learn, Run, ReLearn",
+        "flow": [
+          "Learn",
+          "Run",
+          "ReLearn"
+        ],
+        "desc": "매일 아침 네 채널이 발행됩니다. 하루에 하나만 골라도 루프는 돌아갑니다.",
+        "steps": [
+          {
+            "t": "Learn",
+            "d": "Tech Track, IT Signal, AI Prompt, Business Japanese. 현업 리더의 기준으로 고른 하루치 배움입니다."
+          },
+          {
+            "t": "Add to Run",
+            "d": "마음에 드는 하나를 Today's Run에 더합니다. 트랙 카드는 실습 3단계가 그대로 들어갑니다."
+          },
+          {
+            "t": "ReLearn",
+            "d": "끝낸 뒤 무엇을 다시 배웠는지 한 줄. 이 한 줄이 내일의 추천과 강조 도메인을 바꿉니다."
+          }
+        ]
+      },
+      "preview": {
+        "title": "Today's Picks",
+        "sub": "{date} · 매일 아침 새로 발행됩니다",
+        "open": "앱에서 열기",
+        "loading": "오늘의 픽을 불러오는 중…",
+        "empty": "오늘의 픽을 준비하고 있어요. 잠시 뒤 다시 들러 주세요.",
+        "promptTitle": "오늘의 AI Prompt",
+        "ch": {
+          "track": "Tech Track",
+          "signal": "IT Signal",
+          "prompt": "AI Prompt",
+          "jp": "Business Japanese"
+        }
+      },
+      "demo": {
+        "eyebrow": "Today's Run",
+        "title": "하루가 이렇게 쌓입니다",
+        "desc": "Today's Run 하나에 할 일, 한 줄 회고, 이번 달 기록이 함께 보입니다. 하나를 끝내면 ReLearn이 열리고, 완주한 날에는 점이 찍힙니다.",
+        "points": [
+          {
+            "t": "Run은 배움에서 바로",
+            "d": "카드의 Add to Run 한 번으로 오늘의 일이 됩니다."
+          },
+          {
+            "t": "ReLearn은 한 줄이면 충분",
+            "d": "끝낸 일을 떠올리며 한 줄만 남기면 됩니다."
+          },
+          {
+            "t": "끊겨도 0이 아닙니다",
+            "d": "연속 일수 대신 이번 달 며칠, 최근 7일 중 며칠로 셉니다."
+          }
+        ],
+        "ariaPanel": "Today's Run 예시",
+        "panel": "Today's Run",
+        "sample": "예시",
+        "s1": "Run",
+        "s1d": "오늘 달릴 것",
+        "s2": "ReLearn",
+        "s2d": "한 줄 회고",
+        "s3": "Run Log",
+        "progress": "{done}/{total} done",
+        "task1": "토큰 수 로깅 설정하기",
+        "task1Cat": "AI/LLM",
+        "task2": "읽기: UX Research Cheat Sheet",
+        "task2Cat": "Signal",
+        "reflect": "로깅을 붙여 보니 재귀 호출이 생각보다 잦았다. 다음엔 상한부터 건다.",
+        "saved": "자동 저장됨",
+        "month": "이번 달 {n}일",
+        "recent": "최근 7일 중 {n}일"
+      },
+      "mail": {
+        "title": "매일 아침, Today's Picks를 메일로",
+        "desc": "DM 픽과 에디터 코멘트를 받은편지함에서 먼저 받아 보세요. 언제든 해지할 수 있습니다.",
+        "guestBtn": "Google로 로그인하고 구독",
+        "subBtn": "메일 구독하기",
+        "subscribed": "구독 중",
+        "done": "구독했어요. 내일 아침부터 도착합니다.",
+        "checking": "구독 상태 확인 중…",
+        "processing": "처리 중…",
+        "error": "구독하지 못했어요. 다시 시도해 주세요."
+      },
+      "closing": {
+        "title": "오늘의 배움 하나, 지금 고르세요",
+        "desc": "로그인 없이도 오늘의 콘텐츠는 모두 볼 수 있습니다.",
+        "cta": "오늘의 세션 열기"
+      }
+    },
+    "today": {
+      "title": "ReLearn — 오늘의 세션"
     }
   },
   "errorBoundary": {
