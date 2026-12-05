@@ -195,38 +195,8 @@
       "tagline": "今日の自分を、もう一度ビルドする場所。\nLearn from zero, run again.",
       "loginCta": "マイループを始める — Googleでログイン"
     },
-    "crumb": {
-      "archive": "アーカイブ",
-      "ariaPath": "パンくずリスト"
-    },
-    "pastHero": {
-      "tagline": "その日の教材と日記帳 — 学びは本文で、実行・振り返りは日記帳で"
-    },
-    "channels": {
-      "track": "Tech Track",
-      "signal": "IT Signal",
-      "prompt": "AI Prompt",
-      "jp": "Business Japanese",
-      "ariaBookmarks": "学習チャンネルのしおり"
-    },
-    "channelOrbits": {
-      "signal": "今日のIT Signalの記事を精読してメモを残す",
-      "prompt": "今日のAI Promptを実際に実行してみる",
-      "jp": "今日のBusiness Japaneseの文を声に出して3回読む"
-    },
     "orbitBtn": {
-      "add": "日記帳の軌道に追加",
-      "adding": "追加中…",
-      "added": "日記帳の軌道に追加済み",
-      "error": "失敗 — 再試行",
-      "loginRequired": "日記帳の軌道に追加するにはログインが必要です。"
-    },
-    "footer": {
-      "loopTitle": "学び → 実行 → 振り返り",
-      "loopSub": "明日の学びは、今日の実行を覚えています。",
-      "guestTitle": "毎日ゼロから再スタートするランナーのために",
-      "guestSub": "ログインすると学びが実行になり、実行がまた学びになります。",
-      "ariaAccount": "アカウントと購読の管理"
+      "error": "失敗 — 再試行"
     },
     "sub": {
       "confirmUnsub": "解除すると明日からメールが届かなくなります。",
@@ -240,56 +210,18 @@
       "cancel": "キャンセル"
     },
     "orbit": {
-      "progress": "{done}/{total} 完了 · {pct}%",
-      "ariaDone": "完了",
-      "ariaUndone": "完了を解除",
-      "excludeTitle": "リストから除外（データは保存され、下の「除外した軌道」から復元できます）",
-      "excludeAria": "リストから除外",
-      "empty": "今日のやることはまだありません。学びのチャンネルから一つ選んで追加してみましょう。",
-      "addPlaceholder": "自分の軌道を直接追加（例：サイドプロジェクトを30分進める）",
-      "addBtn": "追加",
-      "adding": "追加中…",
-      "searchTitle": "おすすめ軌道を検索",
-      "searchBtn": "検索",
-      "excludedFold": "除外した軌道 {n}件を見る",
       "restore": "復元",
-      "searchAria": "軌道検索",
-      "searchPlaceholder": "おすすめ軌道を検索、または新しい軌道を入力 — ↑↓ 移動 · Enter 追加 · Esc 閉じる",
-      "searchNewTag": "新しい軌道",
       "searchAddCustom": "「{title}」を直接追加",
       "searchRecTag": "おすすめ",
-      "searchEmpty": "検索結果はありません — 入力した文はEnterで新しい軌道になります。",
-      "recsHead": "AIのおすすめ — 次の軌道",
       "reasonStrong": "強みベース",
       "reasonStretch": "新しい挑戦"
     },
     "diary": {
-      "title": "今日の日記帳",
-      "titleDate": "{date}の日記帳",
-      "summaryToday": "実行 {done}/{total} · 振り返り {mark}",
-      "summaryDay": "完了 {n}件 · 振り返り {mark}",
-      "summaryWeek": "週単位の記録",
-      "summaryNone": "記録なし",
-      "aria": "日記帳 — 実行と振り返り",
-      "ariaTabs": "日記帳のしおり",
-      "tabRun": "実行",
-      "tabReflect": "振り返り",
-      "tabReport": "レポート",
-      "loginNote": "日記帳はログイン後、自分だけの記録として管理できます。",
-      "loginBtn": "マイループを始める",
       "loading": "記録を読み込み中…",
-      "emptyDay": "この日の実行・振り返りの記録はありません。",
       "weekLegacy": "この日付は週単位記録の時期です — {weekId} 週（{start} – {end}）の記録を表示します。",
-      "noDoneTasks": "完了した軌道はありません。",
-      "emptyReflectDay": "この日は振り返りが残っていません。",
-      "emptyReflectWeek": "この週は振り返りが残っていません。",
-      "export": "記録をエクスポート (.md)",
       "exportHeader": "ReLearn 航海記録 (Voyage Log)",
       "exportDate": "エクスポート日: {date}",
       "exportInProgress": "{date} · 進行中",
-      "exportDoneCount": "完了した軌道 {n}件",
-      "exportNoTasks": "（完了した軌道なし）",
-      "exportReflect": "振り返り",
       "exportNoReflect": "（振り返りなし）",
       "summaryGuest": "ログインすると記録されます"
     },
@@ -301,34 +233,10 @@
       "idle": "● 保存済み"
     },
     "track": {
-      "junior": "ジュニア〜ミッド",
-      "senior": "シニア〜リーダー",
-      "domainAll": "すべて",
-      "noFeed": "まだ生成されたトラックフィードはありません。",
       "loading": "トラックフィードを読み込み中…",
-      "loopBannerText": "あなたの軌道につながる今日の学び",
-      "loopBannerCta": "すぐ見る",
-      "mine": "マイ軌道",
-      "learningFold": "学習ポイントを見る",
-      "learningLabel": "学習",
-      "tasksFold": "タスク {n}件を見る",
       "sourceRead": "{name} を読む",
       "sourceDefault": "原文",
-      "emptyDomain": "このドメインのカードはありません。",
-      "viewAll": "トラックシグナルをすべて見る"
-    },
-    "loop": {
-      "title": "成長ループ",
-      "sub": "学び → 実行 → 振り返り",
-      "rateLabel": "実行完了率",
-      "rateSub": "{done}/{picked} 完了",
-      "monthLabel": "今月の実践",
-      "monthUnit": "日",
-      "monthSub": "直近7日中 {n}日",
-      "reflectLabel": "振り返り",
-      "reflectSub": "振り返りの記録",
-      "domainLabel": "集中ドメイン",
-      "domainSub": "明日の学びで強調"
+      "emptyDomain": "このドメインのカードはありません。"
     },
     "week": {
       "aria": "週間アーカイブカレンダー",
@@ -381,7 +289,6 @@
       "listenPron": "発音を聞く"
     },
     "signalCard": {
-      "readSource": "原文を読む",
       "showMore": "残り{n}件を見る"
     },
     "loginHint": {
