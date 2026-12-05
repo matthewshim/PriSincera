@@ -1,12 +1,15 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-30
-version: v1.3
+last_updated: 2026-12-05
+version: v1.4
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
   - pipeline/src/composer.mjs
+  - pipeline/src/services/ScoringService.mjs
+  - pipeline/src/services/MailService.mjs
+  - pipeline/src/lib/daily-email.mjs
   - pipeline/src/tech-composer.mjs
   - pipeline/src/lib/gemini.mjs
   - admin-api.mjs
@@ -20,6 +23,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.4** | 2026-12-05 | **§3-1 ReLearn 개편 플래그·롤백 신설** — `CURATION_V2`(잡 env, 현재 off) 켜기·끄기, `MAIL_V2_ENABLED`(코드 상수, 현재 true) 롤백, 저하 사유 코드 3종(`curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort`) 대응, 4·5단계 코드 되돌리기 명령, 배포 금지 시간대. 개인정보 파기 잡은 예정으로만 표기 | Operations, ReLearn |
 | **v1.3** | 2026-11-30 | **"주간 monitor 경보" 절차 폐지** — `prisignal-monitor` 은퇴. 경보가 **한 번도 울린 적이 없으므로** 이 절차는 존재한 적이 없는 절차였다(G2 `job_runs` 실측: 7개월 100% 실패). 발송·파이프라인 이상은 어드민 대시보드 Q1(잡 6종 × 14일 격자)이 더 넓게 보여준다 | monitor 은퇴 |
 | v1.0 | 2026-06-29 | 파이프라인 잡 운영·시나리오별 복구 절차 최초 정의 | Operations |
 | v1.1 | 2026-08-02 | **§4-b 비용 통제·결제 안전장치 신설**(min-instances 0·예산 가드레일·킬스위치·조직 정책 주의) + 중복 스케줄러 `prisignal-compose-weekly` 제거 반영 | Operations, Billing |
@@ -117,6 +121,7 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
 ### 이메일이 발송되지 않음
 - `composer` 로그에서 SMTP 오류 확인 → `SMTP_*` 시크릿 점검([environment_reference](environment_reference.md) §2).
 - 발송 락(Firestore)으로 인해 "이미 발송됨" 처리됐는데 실제 미발송이면, 원인 해결 후 `FORCE_DISPATCH=true`로 1회 재실행(중복 발송 위험 — 락 상태 먼저 확인).
+- 로그에 `메일 렌더 실패(v2·v1)`가 있고 Q1에 `mail_render_abort`가 떴으면 락 없이 중단된 것이다 — §3-1 참조.
 
 ### Admin "지금 생성"이 "실행 중…"에서 멈춤
 - Admin은 Job을 트리거하고 폴링합니다. **하이브리드 생성은 수십 초~수 분** 걸릴 수 있어 폴링이 먼저 끝난 것처럼 보일 수 있음.
@@ -142,6 +147,45 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
     --role="roles/firebaseauth.admin"
   ```
 - 코드는 이 오류를 감지해 명확한 안내로 치환한다(`admin-api.mjs` `authPermissionHint`). 인프라 설정 근거는 [development_guide](development_guide.md) §7-7.
+
+## 3-1. ReLearn 개편 플래그·롤백 (2026-12-05)
+
+### 플래그
+
+| 플래그 | 종류 | 현재 | 켜기 / 되돌리기 |
+| :--- | :--- | :--- | :--- |
+| `CURATION_V2` | `prisignal-composer` 잡 env (`'true'`일 때만 켜짐, `ScoringService.isCurationV2`) | **꺼짐**(미설정) | 켜기: `gcloud run jobs update prisignal-composer --region asia-northeast3 --update-env-vars CURATION_V2=true` · 끄기: `... --remove-env-vars CURATION_V2`. 다음 실행부터 적용되고 과거 발행분은 재채점하지 않는다. `cloudbuild.yaml`의 잡 갱신은 이미지·인자만 바꾸므로 배포해도 이 env는 유지된다 |
+| `MAIL_V2_ENABLED` | **코드 상수**(`pipeline/src/lib/daily-email.mjs`, env 아님) | **true** (커밋 `355b45c`) | 되돌리기: 이 줄을 `false`로 바꾸는 한 줄 커밋 → main 푸시 → Cloud Build가 파이프라인 이미지를 갱신(빌드가 실제로 발화했는지 확인). `false`면 구독자 메일은 v1 템플릿 + 기존 제목 형식으로 나간다. 어드민 테스트 발송은 이 값과 무관하게 항상 v2 |
+
+### 저하(degraded) 사유 코드
+
+어드민 대시보드 Q1(`job_runs.degraded[].what`)에 뜬다. 잡 자체는 성공으로 끝난다.
+
+| 코드 | 뜻 | 대응 |
+| :--- | :--- | :--- |
+| `curation_v2_gate_empty` | `CURATION_V2` 켜진 날 R 관문(R ≤ 2 탈락) 통과가 0개 → 그날만 v1 규칙으로 선정 | 그날 메일은 정상 발송됨. 반복되면 R 채점(스코어링 실패로 전부 기본값이 아닌지) 확인, 필요하면 `CURATION_V2` 끄기 |
+| `mail_v2_render_fallback` | 메일 v2 렌더 실패(예외·빈 값) → v1 템플릿으로 발송 | 발송은 됨(제목은 이모지 없는 폴백 형식). composer 로그의 `[daily-email]` 오류로 원인 수정. 반복되면 `MAIL_V2_ENABLED=false` 커밋 |
+| `mail_render_abort` | v2·v1 모두 렌더 실패 → **그날 발송 중단** | 중단은 Pending 락 생성 전에 일어나 락이 남지 않는다. 원인 수정·배포 후 `prisignal-composer`를 다시 실행하면 발송된다(KST 07:50 이전이면 `isTooEarly`로 막힘). `FORCE_DISPATCH`는 필요 없다 |
+
+### 코드 되돌리기
+
+| 대상 | 명령 |
+| :--- | :--- |
+| 4단계 — 오늘의 앱 재설계(앱 헤더·Today's Picks·TodayLoop·Deep Dive) | `git revert -m 1 031b234` |
+| 5단계 — 용어·채널 영어화·보라 제거·모바일 교정 | `git revert -m 1 c2dddae` |
+
+5단계는 4단계가 만든 파일(`ReLearnApp.css` 등)을 고쳤으므로, 4단계를 되돌릴 때는 5단계를 먼저 되돌린다. 2단계(큐레이션)·6단계(메일)는 위 플래그로 끈다.
+
+### 배포 금지 시간대 (KST)
+
+- **06:00–08:30**: collect 06:00 → tech 06:45 → study 07:30 → compose 08:00(메일 발송)이 이어진다. 배포가 잡 이미지를 바꾸면 체인 중간에 버전이 섞인다.
+- **00:00 전후**: `pacenote-composer`(추천 풀 갱신) 실행.
+
+### 개인정보 파기 단계 — dry-run 가동, 실제 파기는 예정
+
+`pacenote-composer` 잡이 추천 풀 갱신의 성패와 무관하게 마지막에 파기 단계를 돈다([purge.mjs](../../pipeline/src/lib/purge.mjs) `composeThenPurge`·`runPurge`, 2026-12-05 배포). 대상: 해지 후 30일 지난 구독자 문서 삭제, 90일 지난 `email_logs`의 수신 주소(`results[].to`와 `error` 안의 주소) 제거, 90일 지난 `failed_emails` 삭제. 1회 쓰기 상한 500건, 시각 없는 문서는 건너뜀, 로그에는 건수만.
+- 확인: 잡 로그의 `[purge][DRY-RUN] 대상 — 해지 구독자 N · 발송 이력 주소 N · 실패 기록 N` 줄. 실패하면 job_runs `degraded`에 `purge_failed`.
+- 실제 파기 켜기(**예정 — 오너 확인 후**): `gcloud run jobs update pacenote-composer --region asia-northeast3 --update-env-vars PURGE_DRY_RUN=false`. 되돌리기는 `--remove-env-vars PURGE_DRY_RUN`(기본 dry-run으로 복귀). 보존 기간 근거는 [privacy_data_lifecycle §6](privacy_data_lifecycle.md). `daily_signal_candidates`는 파기 잡이 아니라 Firestore TTL(`expireAt`)로 지운다 — TTL 정책 활성화는 [task_backlog 6-6](task_backlog.md)(미완료).
 
 ## 4. 데이터 보호 주의사항
 - **Firestore 자동 백업이 구성돼 있지 않다면** 중요 컬렉션(`pacenotes`, `subscribers`)은 주기적 수동 export 권장:
