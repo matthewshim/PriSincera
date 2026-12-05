@@ -93,6 +93,7 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 | 6-7 | `--glass-border` 계열 토큰의 보라 기운 재검토(전 지면 영향) — `--glass-border-hover` 가 indigo 20% 라 ReLearn 앱 크롬(어휘 카드 hover 등)의 표준 테두리에 보라가 남는다. 토큰 값을 바꾸면 전 지면이 바뀌므로 ReLearn 개편 범위에서 제외 | 토큰 재정의 여부 결정 (2026-12-05 ReLearn 개편 5단계에서 발견) |
 | 6-8 | 메일 v1 폴백 제거 — `pipeline/src/lib/email-template-v1.mjs` 와 `lib/daily-email.mjs` 의 v1 폴백 경로(`prepareDailyEmail` 2단계, `fallbackSubject`, `DEGRADED_V2_FALLBACK`) 및 관련 테스트 삭제. 그 사이 job_runs 에 `mail_v2_render_fallback` 이 한 번도 없었는지 먼저 확인 | **2027-01-02 이후** (v2 구독자 발송 켬 2026-12-05 + 28일. 2026-12-05 ReLearn 개편 6단계) |
 | 6-9 | 회고 → 추천 반영 — 현재 미구현이고, 화면·메일 문구만 회고가 추천을 바꾼다고 말하고 있었다(2026-12-05 문구 정정). 실제 추천 개인화는 `profile.domainAffinity`(담은·완료한 할 일의 카테고리, `pacenote-composer.mjs`)뿐이고 `profile.reflections` 는 보관·표시만 한다 | 제품 결정 필요 — 만들지, 만들면 회고를 AI에 보낼지(개인정보 처리방침 1조 "회고는 AI 모델에 보내지 않습니다"와 함께 바꿔야 함) |
+| 6-10 | 죽은 RSS 소스 정리 — 매일 실패하는 활성 소스(2026-12-05 직접 요청 기준 9개): Harvard Business Review·Anthropic Blog(tier 1), First Round Review·Gallup Workplace·TLDR AI·Mind the Product(tier 2, 404), Reforge(tier 2, 500), eo planet·Superhuman AI(tier 3, 404). 운영 로그 기준으로는 405·파싱 오류를 포함해 11개 — 나머지 2개는 `[RSS] 실패 소스:` 로그(2026-12-05 카운터 수정 이후)로 확정 | 소스 등급(C4) 검토 때 함께 — URL 교체 또는 `active:false` |
 
 ## 7. Admin 콘솔 리런 정합화 (2026-07-22 신설)
 

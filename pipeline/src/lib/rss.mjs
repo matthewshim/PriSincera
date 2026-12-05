@@ -2,6 +2,7 @@
  * RSS Feed Parser — 다중 소스 RSS 피드를 병렬로 가져와 파싱합니다.
  */
 import Parser from 'rss-parser';
+import { tallyFeedResults } from './rss-tally.mjs';
 
 const parser = new Parser({
   timeout: 15000,
@@ -55,6 +56,16 @@ export async function fetchOgImage(url) {
  * @returns {Promise<Array>} 정규화된 아티클 배열 (ogImage 포함)
  */
 export async function fetchFeed(source, maxPerSource = 5, maxAgeDays = 1, withOgImage = true) {
+  const r = await fetchFeedResult(source, maxPerSource, maxAgeDays, withOgImage);
+  return r.articles;
+}
+
+/**
+ * fetchFeed 와 같지만 성공 여부를 함께 돌려준다 — fetchAllFeeds 의 실패 카운터용.
+ * (fetchFeed 는 실패를 삼키고 [] 를 돌려주므로 allSettled 로는 실패를 셀 수 없었다: 2026-12-05 발견)
+ * @returns {Promise<{ ok: boolean, articles: Array, error?: string }>}
+ */
+export async function fetchFeedResult(source, maxPerSource = 5, maxAgeDays = 1, withOgImage = true) {
   try {
     const feed = await parser.parseURL(source.rss);
     const now = new Date();
@@ -97,10 +108,10 @@ export async function fetchFeed(source, maxPerSource = 5, maxAgeDays = 1, withOg
       }
     }
 
-    return articles;
+    return { ok: true, articles };
   } catch (err) {
     console.warn(`[RSS] ⚠ ${source.name} 수집 실패: ${err.message}`);
-    return [];
+    return { ok: false, articles: [], error: err.message };
   }
 }
 
@@ -114,26 +125,17 @@ export async function fetchAllFeeds(sources) {
   console.log(`[RSS] ${activeSources.length}개 소스에서 수집 시작...`);
 
   const results = await Promise.allSettled(
-    activeSources.map(source => fetchFeed(source))
+    activeSources.map(source => fetchFeedResult(source))
   );
-
-  const articles = [];
-  let successCount = 0;
-  let failCount = 0;
-
-  for (const result of results) {
-    if (result.status === 'fulfilled') {
-      articles.push(...result.value);
-      successCount++;
-    } else {
-      failCount++;
-    }
-  }
+  const { articles, successCount, failed } = tallyFeedResults(activeSources, results);
 
   const totalOg = articles.filter(a => a.ogImage).length;
-  console.log(`[RSS] 수집 완료: 성공 ${successCount}, 실패 ${failCount}, 아티클 ${articles.length}개, OG 이미지 ${totalOg}개`);
+  console.log(`[RSS] 수집 완료: 성공 ${successCount}, 실패 ${failed.length}, 아티클 ${articles.length}개, OG 이미지 ${totalOg}개`);
+  if (failed.length) console.warn(`[RSS] 실패 소스: ${failed.join(', ')}`);
   return articles;
 }
+
+
 
 /**
  * 기존 후보 풀과 비교하여 중복을 제거합니다.
