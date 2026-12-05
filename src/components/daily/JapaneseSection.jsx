@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { trackRelearn } from '../relearn/funnel';
 import Icon from '../common/Icon';
+import { speakableJp, plainJp } from '../relearn/picks';
 import '../../pages/DailyDigest.css';
 
 export default function JapaneseSection({ study, compact, headerAction }) {
@@ -18,10 +19,11 @@ export default function JapaneseSection({ study, compact, headerAction }) {
   if (!study?.sentence_jp) return null;
 
   const playAudio = (text) => {
-    if (!text || !window.speechSynthesis) return;
+    if (!speakableJp(text) || !window.speechSynthesis) return;
     const synth = window.speechSynthesis;
     synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    // 후리가나 괄호(今期(こんき))까지 읽으면 같은 말을 두 번 한다 — 재생에만 읽기 괄호를 걷는다(화면 표시는 원문)
+    const utterance = new SpeechSynthesisUtterance(speakableJp(text));
     utterance.lang = 'ja-JP';
     utterance.rate = 0.85;
     synth.speak(utterance);
@@ -43,7 +45,7 @@ export default function JapaneseSection({ study, compact, headerAction }) {
       <div className="japanese-study-card">
         <div className="japanese-hero-block">
           <div className="japanese-sentence-box">
-            <div className="study-jp">{study.sentence_jp}</div>
+            <div className="study-jp">{plainJp(study.sentence_jp)}</div>{/* 읽기는 위 후리가나 줄이 맡는다 — 본문의 괄호 읽기는 중복이라 뺀다(데이터는 그대로) */}
             <div className="study-furigana">{study.sentence_furigana}</div>
           </div>
           {study.sentence_pronunciation_kr && (

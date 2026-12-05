@@ -61,8 +61,8 @@ transition: background 0.15s, box-shadow 0.15s;
 .rl-ch-sec .study-vocab-card:hover { transform: translateY(var(--lift-hover)); border-color: var(--glass-border-hover); }
 /* 컨테이너형 — 어학 카드 실효 패딩 24px */
 .rl-ch-sec .japanese-study-card { padding: var(--space-lg); }
-/* §9-18 보라 미사용 — 실무 팁·비즈니스 팁의 보라 좌측선을 무채색으로(앱 스코프 한정, /daily 원본 스킨은 그대로) */
-.rl-ch-sec .signal-insight { border-left-color: var(--glass-border-hover); background: rgba(255, 255, 255, 0.02); }
+/* §9-18 보라 미사용 — 실무 팁·비즈니스 팁의 좌측선은 무채색. --glass-border-hover는 indigo 20%라 쓰지 않는다(개편 5단계) */
+.rl-ch-sec .signal-insight { border-left-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.02); }
 
 /* ── 접기(Progressive Disclosure) 공통 ── */
 .rl-fold-summary {
