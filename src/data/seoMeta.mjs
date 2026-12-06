@@ -37,13 +37,13 @@ export const PAGE_META = {
     noindex: true,
   },
   '/planners-view': {
-    ogImage: `${BASE_URL}/og-plannersview.png`,
+    ogImage: `${BASE_URL}/og-plannersview-v2.png`, // -v2: 골드판(색 = 종류, 2026-12-06) — 파일명을 바꿔 CDN·SNS 캐시 키를 새로
     pageTitle: "Planner's View — 기획자의 시선",
     description: 'AI가 실행의 비용을 무너뜨려 만드는 일이 쉬워진 시대에, 무엇이 어려워졌는가. 무엇을·누구를 위해·왜 지금 만들 것인가, 그리고 출시 이후 무엇을 볼 것인가. 서비스를 만들고 운영하며 얻은 판단의 기준을 기획자의 시선으로 기록합니다.',
     keywords: '기획자, 프로덕트 기획, 기술 리더십, CPO, 라이브 서비스, 프로덕트 운영, 조직문화, PriSincera',
   },
   '/builders-log': {
-    ogImage: `${BASE_URL}/og-builderslog.png`,
+    ogImage: `${BASE_URL}/og-builderslog-v2.png`,
     pageTitle: "Builder's Log — 서비스 구축의 기록",
     description: 'PriSincera 프로덕트가 만들어지는 과정과 디자인, 기술적 의사결정을 날것 그대로 기록하는 빌더스 로그입니다.',
     keywords: 'PriSincera, 빌더스 로그, 개발 일지, 프로덕트, 기술 블로그, 아키텍처',
@@ -69,7 +69,7 @@ export const PAGE_META = {
   '/waymark': {
     ogImage: `${BASE_URL}/og-waymark.png`,
     pageTitle: 'Waymark — 결정의 갈림길에서 곁을 지키는 AI 동반자',
-    description: '큰 결정일수록 답을 말해줄 사람보다 곁에 있어 줄 사람이 필요합니다. Waymark은 당신의 결정을 기억하고, 흔들리는 순간 먼저 찾아오는 AI 동반자입니다. 곧 찾아갑니다.',
+    description: '큰 결정일수록 답을 말해줄 사람보다 곁에 있어 줄 사람이 필요합니다. Waymark은 당신의 결정을 기억하고, 흔들리는 순간 먼저 찾아오는 AI 동반자입니다.',
     keywords: 'Waymark, 웨이마크, 의사결정, 결정 저널, AI 동반자, 리더, 기획자, PriSincera',
   },
   '/waymark/guide': {

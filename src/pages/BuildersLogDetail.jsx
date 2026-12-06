@@ -52,6 +52,7 @@ export default function BuildersLogDetail() {
     title: `${localizedTitle} — Builder's Log`,
     description: localizedDescription,
     keywords: articleMeta && articleMeta.tags ? articleMeta.tags.join(', ') : PAGE_META['/builders-log'].keywords,
+    ogImage: PAGE_META['/builders-log'].ogImage, // 글 상세도 섹션 OG — 빠져 있어 사이트 기본 이미지로 떨어지던 것(2026-12-06)
     ogUrl: `https://www.prisincera.com/builders-log/${slug}`
   });
 

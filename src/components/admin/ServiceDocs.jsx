@@ -33,8 +33,10 @@ const FOLDER_ORDER = ['core', 'daily-digest', 'pacenote', 'builders-log', 'plann
    제거했으므로(publishing_guide §6 — docs 예외 철회) 이제 전 항목이 이 아이콘을 쓴다.
    `ownGlyph` 분기는 콘텐츠에 글리프가 재유입될 때 아이콘과 겹치지 않게 하는 안전망으로 남긴다. */
 const FOLDER_ICON = {
-  core: 'book', 'daily-digest': 'news', pacenote: 'trail',
-  'builders-log': 'document', 'planners-view': 'compass', sylphio: 'mic', archive: 'folder', _root: 'document',
+  /* 제품 폴더는 사이트와 같은 1제품 1아이콘(design_system §1-3-1, 2026-12-06): Planner book · Log trail ·
+     Sylphio wind. pacenote(ReLearn 전신)는 loop, core(플랫폼 문서)는 Base와 같은 layers — book이 Planner와 겹쳐서 */
+  core: 'layers', 'daily-digest': 'news', pacenote: 'loop',
+  'builders-log': 'trail', 'planners-view': 'book', sylphio: 'wind', archive: 'folder', _root: 'document',
 };
 const LEADING_EMOJI_RE = /^\p{Extended_Pictographic}/u;
 // 역할 탭 아이콘 (키는 순수 텍스트 — 이모지를 키에 섞으면 상태·렌더가 함께 묶인다)

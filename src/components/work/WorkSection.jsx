@@ -23,11 +23,11 @@ import Icon from '../common/Icon';
 /* 제품 5종 — 추가 시 이 배열에 1항목만 넣는다(아이콘 1개 + 요약 1행 + 태그 2개).
    `icon`은 `components/common/Icon` 세트의 이름이고, `accent`는 제품 액센트 토큰이다. */
 const PRODUCTS = [
-  { key: 'Planner',  name: "Planner's View", to: '/planners-view', icon: 'compass',  accent: 'var(--accent-planner)' },
-  { key: 'Builders', name: "Builder's Log",  to: '/builders-log',  icon: 'document', accent: 'var(--accent-log)' },
-  { key: 'ReLearn',  name: 'ReLearn',        to: '/relearn',       icon: 'cycle',    accent: 'var(--accent-relearn)' },
-  { key: 'Waymark',  name: 'Waymark',        to: '/waymark',       icon: 'trail',    accent: 'var(--accent-waymark)' },
-  { key: 'Sylphio',  name: 'Sylphio',        to: '/sylphio',       icon: 'mic',      accent: 'var(--accent-sylphio)' },
+  { key: 'Planner',  name: "Planner's View", to: '/planners-view', icon: 'book',     accent: 'var(--accent-planner)' },
+  { key: 'Builders', name: "Builder's Log",  to: '/builders-log',  icon: 'trail',    accent: 'var(--accent-log)' },
+  { key: 'ReLearn',  name: 'ReLearn',        to: '/relearn',       icon: 'loop',     accent: 'var(--accent-relearn)' },
+  { key: 'Waymark',  name: 'Waymark',        to: '/waymark',       icon: 'compass',  accent: 'var(--accent-waymark)' },
+  { key: 'Sylphio',  name: 'Sylphio',        to: '/sylphio',       icon: 'wind',     accent: 'var(--accent-sylphio)' },
 ];
 
 /**

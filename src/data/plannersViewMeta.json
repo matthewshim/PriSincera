@@ -40,7 +40,7 @@
       "AI",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-12-03",
     "readMinutes": 6
   },
@@ -85,7 +85,7 @@
       "Prioritization",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-11-26",
     "readMinutes": 7
   },
@@ -130,7 +130,7 @@
       "Communication",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-11-12",
     "updated": "2026-11-26",
     "readMinutes": 8
@@ -176,7 +176,7 @@
       "Reversibility",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-11-03",
     "updated": "2026-11-26",
     "readMinutes": 9
@@ -222,7 +222,7 @@
       "AI",
       "Product Planning"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-10-29",
     "updated": "2026-11-26",
     "readMinutes": 10
@@ -268,7 +268,7 @@
       "AI",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-10-21",
     "readMinutes": 6
   },
@@ -313,7 +313,7 @@
       "Hypothesis",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-10-17",
     "readMinutes": 5
   },
@@ -358,7 +358,7 @@
       "Learning Agility",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-10-01",
     "readMinutes": 5
   },
@@ -403,7 +403,7 @@
       "Learning Agility",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-09-24",
     "readMinutes": 7
   },
@@ -448,7 +448,7 @@
       "Failure Management",
       "Organization"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-09-22",
     "readMinutes": 6
   },
@@ -493,7 +493,7 @@
       "Organization",
       "Game Industry"
     ],
-    "accent": "#C7D2FE",
+    "accent": "var(--color-gold)",
     "date": "2026-08-31",
     "readMinutes": 6
   }

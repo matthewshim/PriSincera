@@ -828,6 +828,7 @@ app.use(async (req, res) => {
             pageTitle: `${logTitle} — Builder's Log`,
             description: getLocaleVal(article.description).substring(0, 150) + '...',
             keywords: PAGE_META['/builders-log'].keywords,
+            ogImage: PAGE_META['/builders-log'].ogImage, // 섹션 OG — 누락돼 사이트 기본 og-image.png로 나가고 있었다(JSON-LD image와 불일치, 2026-12-06)
           };
 
           /* 아티클 지면인데 아티클 신호가 없었다 — 메타 태그만 override 하고
