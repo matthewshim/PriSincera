@@ -71,6 +71,9 @@ function render() {
   document.querySelectorAll('iframe').forEach(f => {
     f.addEventListener('load', () => {
       const doc = f.contentDocument;
+      /* 어드민 「서비스 문서」는 이 파일을 샌드박스(불투명 출처)로 연다 — 안쪽 메일 문서를 읽을 수 없으므로
+         기록된 640 높이(stats.h)로 맞추고, 모자라면 프레임 안에서 스크롤된다. 링크 토스트는 생략. */
+      if (!doc) { f.style.height = Math.round(MAIL[f.dataset.k].stats.h * (S.d === 'm' ? 1.35 : 1)) + 'px'; kpis(); return; }
       const fit = () => { f.style.height = doc.documentElement.scrollHeight + 'px'; };
       fit(); setTimeout(fit, 300);
       heights[f.dataset.k + S.d] = doc.documentElement.scrollHeight;

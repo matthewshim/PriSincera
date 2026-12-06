@@ -180,6 +180,34 @@ const localizeObject = (obj, locale) => {
 
 
 
+// --- docs HTML 계획서 (어드민 「서비스 문서」 iframe 열람용) ---
+/* docs/ 의 HTML 계획서·목업은 자체 인라인 스크립트로 화면을 그린다. 사이트 CSP는 인라인 스크립트를
+   막으므로 이 경로만 **샌드박스 CSP**로 덮어쓴다 — sandbox(allow-same-origin 없음)라 문서는 불투명 출처가
+   되어 사이트의 쿠키·localStorage·IndexedDB(로그인 토큰)에 접근할 수 없고, 서버 요청(connect-src)도 막힌다.
+   frame-ancestors 'self' 로 우리 사이트 안에서만 끼울 수 있다. 원문은 공개 저장소에도 있으나 검색 색인은 막는다.
+   파일은 빌드 때 ci/docs-html.mjs 가 dist/docs-html/ 로 복사한다. */
+const DOCS_HTML_CSP = [
+  "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox",
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+  "font-src https://cdn.jsdelivr.net https://fonts.gstatic.com data:",
+  "img-src data: https:",
+  "frame-ancestors 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+app.use('/docs-html', (req, res) => {
+  const m = req.path.match(/^\/([a-z0-9_-]+)\/([a-z0-9_.-]+\.html)$/);
+  const filePath = m ? join(DIST_DIR, 'docs-html', m[1], m[2]) : null;
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end();
+  if (!filePath || m[2].includes('..') || !existsSync(filePath)) return res.status(404).type('text/plain').send('Not found');
+  res.setHeader('Content-Security-Policy', DOCS_HTML_CSP);
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('html').send(readFileSync(filePath));
+});
+
 // --- Static files with caching ---
 app.use(express.static(DIST_DIR, {
   /* 홈(`/`)의 자동 index 제공을 끈다 — 켜져 있으면 `/`가 여기서 바로 응답되어

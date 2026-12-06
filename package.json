@@ -18,7 +18,7 @@
     "test:relearn": "node --test ci/relearnPicks.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
-    "postbuild": "node ci/prerender-fallback.mjs"
+    "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.14.0",
