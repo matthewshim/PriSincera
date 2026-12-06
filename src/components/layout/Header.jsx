@@ -3,9 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import './Header.css';
-/* 벤토 내비 제품 목업의 **기본 기하** — 구 WorkSection.css에서 이전(2026-11-02).
-   홈 Proof of Work가 압축 카드로 재편되며 목업의 유일한 소비처가 여기가 됐다. */
-import './BentoMockups.css';
 import Icon from '../common/Icon';
 
 function Header() {
@@ -297,36 +294,9 @@ function Header() {
             <div className="bento-card-content">
               <div className="bento-card-label">Platform Foundation</div>
               <p className="bento-card-title">PriSincera Base</p>
-              <div className="bento-card-arrow"><Icon name="orbit" /> Explore GitHub <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">Explore GitHub <Icon name="arrowRight" /></div>
             </div>
-            <div className="bento-card-visual">
-              <div className="dynamic-mockup base-mockup">
-                <div className="base-engine-container">
-                  <div className="prism-core">
-                    <div className="prism-face front"></div>
-                    <div className="prism-face back"></div>
-                    <div className="prism-face left"></div>
-                    <div className="prism-face right"></div>
-                    <div className="prism-face top"></div>
-                    <div className="prism-face bottom"></div>
-                  </div>
-                  <div className="engine-ring ring-x"></div>
-                  <div className="engine-ring ring-y"></div>
-                  <div className="engine-ring ring-z"></div>
-                </div>
-                <div className="base-terminal">
-                  <div className="terminal-header">
-                    <span className="terminal-title">core-engine.log</span>
-                    <span className="terminal-status active">RUNNING</span>
-                  </div>
-                  <div className="terminal-lines">
-                    <div className="terminal-line">&gt; Client: React 18 + Vite Success</div>
-                    <div className="terminal-line">&gt; Cloud Run: Active</div>
-                  </div>
-                </div>
-              </div>
-              <div className="visual-blur-orb"></div>
-            </div>
+            <div className="bento-glyph"><Icon name="layers" /></div>
           </a>
 
           {/* 2. Planner's View (기획자의 시선) — GNB 1순위와 동일 위상 */}
@@ -338,20 +308,9 @@ function Header() {
             <div className="bento-card-content">
               <div className="bento-card-label">Product Planning</div>
               <p className="bento-card-title">Planner&apos;s View</p>
-              <div className="bento-card-arrow"><Icon name="book" /> Read the View <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">Read the View <Icon name="arrowRight" /></div>
             </div>
-            <div className="bento-card-visual">
-              <div className="dynamic-mockup planner-mockup">
-                <div className="plnm-stack">
-                  <span className="plnm-sheet s3"></span>
-                  <span className="plnm-sheet s2"></span>
-                  <span className="plnm-sheet s1">
-                    <i className="plnm-line l1"></i><i className="plnm-line l2"></i><i className="plnm-line l3"></i>
-                  </span>
-                </div>
-              </div>
-              <div className="visual-blur-orb"></div>
-            </div>
+            <div className="bento-glyph"><Icon name="book" /></div>
           </Link>
 
           {/* 3. Builder's Log (Growth Blog) */}
@@ -363,30 +322,9 @@ function Header() {
             <div className="bento-card-content">
               <div className="bento-card-label">Engineering & Growth</div>
               <p className="bento-card-title">Builder's Log</p>
-              <div className="bento-card-arrow"><Icon name="tools" /> Read Logs <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">Read Logs <Icon name="arrowRight" /></div>
             </div>
-            <div className="bento-card-visual">
-              <div className="dynamic-mockup builderslog-mockup">
-                <div className="mockup-timeline">
-                  <div className="timeline-line"></div>
-                  <div className="timeline-node active">
-                    <div className="node-dot"></div>
-                    <div className="node-info">
-                      <div className="node-title">Admin Integration</div>
-                      <div className="node-meta">Chapter 3 · May 20</div>
-                    </div>
-                  </div>
-                  <div className="timeline-node">
-                    <div className="node-dot"></div>
-                    <div className="node-info">
-                      <div className="node-title">Auth Isolation</div>
-                      <div className="node-meta">Chapter 2 · May 18</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="visual-blur-orb"></div>
-            </div>
+            <div className="bento-glyph"><Icon name="trail" /></div>
           </Link>
 
           {/* 4. ReLearn (Unified Growth Loop) — 승계 위상: 루프 서비스군 선두(공존형 A안) */}
@@ -398,18 +336,9 @@ function Header() {
             <div className="bento-card-content">
               <div className="bento-card-label">Unified Growth Loop</div>
               <p className="bento-card-title">ReLearn</p>
-              <div className="bento-card-arrow"><Icon name="loop" /> Learn · Run · Reflect <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">Learn · Run · Reflect <Icon name="arrowRight" /></div>
             </div>
-            <div className="bento-card-visual">
-              <div className="dynamic-mockup relearn-mockup">
-                <div className="relearn-loop-track">
-                  <span className="relearn-loop-dot d1"></span>
-                  <span className="relearn-loop-dot d2"></span>
-                  <span className="relearn-loop-dot d3"></span>
-                </div>
-              </div>
-              <div className="visual-blur-orb"></div>
-            </div>
+            <div className="bento-glyph"><Icon name="loop" /></div>
           </Link>
 
           {/* 5. Waymark (Decision Companion) — ReLearn 다음 위상 (Candela 슬롯 피벗) */}
@@ -421,20 +350,9 @@ function Header() {
             <div className="bento-card-content">
               <div className="bento-card-label">Decision Companion</div>
               <p className="bento-card-title">Waymark</p>
-              <div className="bento-card-arrow"><Icon name="compass" /> Coming soon <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">Open Waymark <Icon name="arrowRight" /></div>
             </div>
-            <div className="bento-card-visual">
-              <div className="dynamic-mockup waymark-mockup-m">
-                <div className="wkmm-dial">
-                  <span className="wkmm-tick wkmm-tick-n"></span>
-                  <span className="wkmm-tick wkmm-tick-e"></span>
-                  <span className="wkmm-tick wkmm-tick-s"></span>
-                  <span className="wkmm-tick wkmm-tick-w"></span>
-                  <span className="wkmm-needle"></span>
-                </div>
-              </div>
-              <div className="visual-blur-orb"></div>
-            </div>
+            <div className="bento-glyph"><Icon name="compass" /></div>
           </Link>
 
           {/* 6. Sylphio (AI Translation) */}
@@ -446,17 +364,9 @@ function Header() {
             <div className="bento-card-content">
               <div className="bento-card-label">On-Device AI Translation</div>
               <p className="bento-card-title">Sylphio</p>
-              <div className="bento-card-arrow"><Icon name="mic" /> Meet the Spirit <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">Meet the Spirit <Icon name="arrowRight" /></div>
             </div>
-            <div className="bento-card-visual">
-              <div className="dynamic-mockup sylphio-mockup">
-                <div className="sylphio-bento-core">
-                  <img src="/sylphio-icon.png?v=3" alt="Sylphio App Icon" className="sylphio-bento-icon-img" />
-                  <div className="sylphio-bento-pulse"></div>
-                </div>
-              </div>
-              <div className="visual-blur-orb"></div>
-            </div>
+            <div className="bento-glyph"><Icon name="wind" /></div>
           </Link>
 
           {/* 모바일 하단 Thumb Zone 언어 토글 (3단 가로 그리드) */}

@@ -136,6 +136,10 @@ const PATHS = {
   insight: <><circle cx="12" cy="12" r="3.2" /><path d="M12 3v2.6" /><path d="M12 18.4V21" /><path d="M3 12h2.6" /><path d="M18.4 12H21" /><path d="M6 6l1.9 1.9" /><path d="M16.1 16.1L18 18" /><path d="M18 6l-1.9 1.9" /><path d="M7.9 16.1L6 18" /></>,
   /* 과녁 — 실행 과제(🎯) */
   target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>,
+  // 쌓인 층 — 플랫폼 기반(PriSincera Base). 모바일 메뉴 아이콘 통일(2026-12-06)
+  layers: <><path d="M12 3.5l8.5 4.5L12 12.5 3.5 8 12 3.5z" /><path d="M3.5 12l8.5 4.5 8.5-4.5" /><path d="M3.5 16l8.5 4.5 8.5-4.5" /></>,
+  // 바람 선 — Sylphio(바람의 정령). 모바일 메뉴 아이콘 통일(2026-12-06)
+  wind: <><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5" /><path d="M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5" /><path d="M3 16.5h7" /></>,
 };
 
 export default function Icon({ name, size, label, className = '', strokeWidth = 1.5 }) {

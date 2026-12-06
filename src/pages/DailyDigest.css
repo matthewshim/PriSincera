@@ -200,6 +200,7 @@
   background: rgba(10, 10, 10, 0.95);
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   padding: var(--space-12) var(--space-lg);
+  margin-bottom: var(--space-sm); /* 지금까지 BentoMockups.css의 전역 .terminal-header가 새어 들어와 주던 값 — 그 파일을 지우며(2026-12-06) 여기서 명시해 모양을 그대로 둔다 */
   display: flex;
   align-items: center;
   justify-content: space-between;
