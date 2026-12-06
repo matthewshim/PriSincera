@@ -446,10 +446,6 @@
   padding-bottom: var(--space-sm);
 }
 
-.shipments-icon {
-  color: var(--orbit-cyan);
-}
-
 .shipments-list {
   display: flex;
   flex-direction: column;
@@ -474,8 +470,11 @@
   letter-spacing: var(--tracking-wide);
   flex-shrink: 0;
   display: inline-block;
+  min-width: 5.75em;   /* 가장 긴 REFACTOR(8자) 폭에 맞춰 옆 메시지 시작선을 줄마다 고정 */
+  text-align: center;
   margin-top: 1px;
-}.shipment-msg {
+}
+.shipment-msg {
   color: var(--text-secondary);
   font-size: var(--fs-sm);
   flex: 1;
@@ -536,8 +535,8 @@
 .pulse-dot {
   width: 8px; height: 8px;
   border-radius: 50%;
-  background: var(--orbit-cyan);
-  box-shadow: 0 0 10px var(--orbit-cyan);
+  background: var(--color-gold);  /* 글 = 골드 (design_system §1-3-1) */
+  box-shadow: 0 0 10px var(--color-gold);
   animation: pulse 2s infinite;
 }
 

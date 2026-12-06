@@ -44,15 +44,17 @@
   margin-bottom: 1.5rem;
 }
 
+/* --md-accent: 링크·인용선 색. 기본은 cyan(어드민 문서 뷰어),
+   공개 글 상세(Planner's View·Builder's Log)는 컨테이너에서 골드로 지정 — design_system §1-3-1 */
 .markdown-body a {
-  color: var(--orbit-cyan);
+  color: var(--md-accent, var(--orbit-cyan));
   text-decoration: none;
   border-bottom: 1px solid transparent;
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .markdown-body a:hover {
-  border-color: var(--orbit-cyan);
+  border-color: var(--md-accent, var(--orbit-cyan));
 }
 
 .markdown-body ul, 
@@ -66,7 +68,7 @@
 }
 
 .markdown-body blockquote {
-  border-left: 4px solid var(--orbit-cyan);
+  border-left: 4px solid var(--md-accent, var(--orbit-cyan));
   margin: 0 0 var(--space-lg) 0;
   padding: var(--space-sm) 0 var(--space-sm) var(--space-md);
   background: rgba(255, 255, 255, 0.03);
