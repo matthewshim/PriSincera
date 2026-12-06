@@ -42,9 +42,17 @@
            보는 색이 가장 강한 신호이므로, 홈 카드·GNB를 그쪽에 맞춘다.
        [주의] 아래 토큰이 각 제품 액센트의 **유일한 선언 지점**이다. 카드는 `--card-accent`에
            이 토큰을 꽂고, 라벨·글로우·보더·CTA는 전부 `--card-accent`에서 color-mix로 파생한다.
-           제품 색을 바꿀 일이 생기면 **이 블록 한 줄만** 고친다. */
+           제품 색을 바꿀 일이 생기면 **이 블록 한 줄만** 고친다.
+       [개정 2026-12-06 — '색 = 종류, 아이콘 = 제품'] (오너 결정, design_system §1-3-1)
+           제품마다 색을 하나씩 주면 5색이 되어 '색이 무엇을 뜻하는가'가 사라졌다.
+           이제 색은 **종류**를 뜻하고, 같은 종류 안의 제품은 **아이콘**으로 구분한다.
+             플랫폼(Base)                  = 브랜드 그라디언트(아이콘 선·그릇 테두리·라벨 — Header.css)
+             글(Planner's View·Builder's Log) = --color-gold 하나 (book / trail)
+             서비스(ReLearn·Waymark·Sylphio)  = cyan / indigo / sapphire (loop / compass / wind)
+           제품당 아이콘은 1개 — 홈 Work·모바일 메뉴·어드민이 같은 이름을 쓴다.
+           --accent-base(실버)는 Base 카드의 테두리 틴트용으로 남는다. */
     --accent-base:    var(--prism-rose);      /* PriSincera Base — 플랫폼 셸은 중립 실버(구 amber #F59E0B: 브랜드 4색 밖) */
-    --accent-planner: var(--prism-lavender);  /* Planner's View — 현상 유지 */
+    --accent-planner: var(--color-gold);      /* Planner's View — 글 종류(D-6 개정 '색 = 종류', 2026-12-06). Builder's Log와 같은 골드, 아이콘으로 구분 */
     --accent-log:     var(--color-gold);      /* Builder's Log — 자체 지면 스코프 CTA 테마가 이미 gold(§4-7). 홈 카드의 violet이 이탈이었다 */
     --accent-relearn: var(--color-cyan);      /* ReLearn — 홈 카드가 이미 cyan. GNB 벤토의 indigo를 정합 */
     --accent-waymark: var(--color-indigo);    /* Waymark — 현상 유지 */

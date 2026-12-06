@@ -276,6 +276,15 @@ function Header() {
 
       {/* Mobile Overlay Navigation (Bento Portal) */}
       <div className={`mobile-nav-overlay ${isMobileMenuOpen ? 'open' : ''}`}>
+        <svg className="bento-defs" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="bento-brand-stroke" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21">
+              <stop offset="0%" stopColor="var(--color-indigo)" />
+              <stop offset="50%" stopColor="var(--prism-lavender)" />
+              <stop offset="100%" stopColor="var(--color-gold)" />
+            </linearGradient>
+          </defs>
+        </svg>
         <div className="mobile-bento-menu-container">
           {/* Menu Title Header */}
           <div className="mobile-menu-header">

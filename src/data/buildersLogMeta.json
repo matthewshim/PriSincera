@@ -24,7 +24,7 @@
       "en": "The one rule written in ch.14 — never decide for the user — became the clause that cost the most code in the trial, because an LLM picks a side when asked. Three paths (five template tones, trial AI, BYOK) pass the same hard rules, and the tone rules now verify instead of cheer when a big decision feels good. We cut scope but not the AI, and wrote no code until the data policy was confirmed.",
       "ja": "ch.14で書いた「代わりに決めない」が、体験版でもっとも多くのコードを書かせた条項になりました。LLMは問われれば選ぶからです。テンプレート5つの結・体験AI・BYOKの三経路に同じハードルールをかけ、大きな決断で気分がいいときは応援ではなく点検へ向かうようトーン規則を変えました。範囲は削りましたがAIは削らず、データ方針を確認する前にコードは書きませんでした。"
     },
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "date": "2026-11-24",
     "commits": [
       {
@@ -163,7 +163,7 @@
       "en": "For people who make many decisions yet feel alone in the heavy moments — introducing Waymark, a companion that records, reaches out first, brings peer stories, and lets you revisit. On the principle of never deciding for you, and the meaning behind the name.",
       "ja": "決断は多いのに重い瞬間はひとり、という人のために — 記録し、自ら歩み寄り、経験談を届け、見つめ直させる伴走者Waymarkを始めるにあたり。『代わりに決めない』原則と名前に込めた意味。"
     },
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "date": "2026-10-24",
     "commits": [
       {
@@ -202,7 +202,7 @@
       "en": "PriSincera's growth philosophy (learn→act→reflect) was one, but Daily Digest and Pace Note were split into two menus, so users never felt the loop. This is the engineering record of succeeding both services into the unified service ReLearn, to surface on screen the growth flywheel that already existed in the backend. Zero new APIs, jobs, or color tokens; extraction of two monolithic pages into section components (debt repayment); old-path 301s with 100% SEO preservation; and the Today|Records dual view with the four learning-channel-to-orbit mapping — all built on the principle that 'unification is subtraction.'",
       "ja": "PriSinceraの成長哲学(学び→実行→振り返り)は一つでしたが、Daily DigestとPace Noteが二つのメニューに分離し、ユーザーがループを実感できませんでした。バックエンドにすでに存在していた成長フライホイールを画面へ表出させるため、二つのサービスを統合サービスReLearnへ継承したエンジニアリング記録です。新規API・新規ジョブ・新規カラートークン 0、モノリシックな2ページのセクションコンポーネント抽出(負債返済)、旧経路301・SEO資産100%保存、そして今日|記録の2ビューと学び4チャネル-軌道マッピングまで — 「統合は引き算」という原則で完成させた過程を収めました。"
     },
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "date": "2026-07-22",
     "commits": [
       {
@@ -314,7 +314,7 @@
       "Design System",
       "Refactoring"
     ],
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "refactor",
@@ -354,7 +354,7 @@
       "Automation",
       "Refactoring"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
@@ -389,7 +389,7 @@
       "Pace Note",
       "Automation"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
@@ -424,7 +424,7 @@
       "Performance Optimization",
       "Astrophotography"
     ],
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
@@ -459,7 +459,7 @@
       "Glassmorphism",
       "Frontend Development"
     ],
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "design",
@@ -570,7 +570,7 @@
       "Backend Dev",
       "PII Protection"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "fix",
@@ -625,7 +625,7 @@
       "AI Productivity",
       "Growth Tracking"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
@@ -735,7 +735,7 @@
       "Backend",
       "Firestore"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
@@ -774,7 +774,7 @@
       "Firebase Auth",
       "React"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",

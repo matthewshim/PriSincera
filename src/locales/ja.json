@@ -137,7 +137,6 @@
     "serviceReLearnCta": "成長ループを見る",
     "serviceWaymarkOne": "決断を記憶し、揺れる瞬間に先に訪れる同伴者。",
     "serviceWaymarkTags": [
-      "Coming Soon",
       "Decision Journal"
     ],
     "serviceWaymarkCta": "Waymarkに出会う",
@@ -549,7 +548,7 @@
   "waymark": {
     "seo": {
       "title": "Waymark — 決断の岐路で、そばに寄り添うAIの伴走者",
-      "description": "大きな決断ほど、答えを出す人よりそばにいる人が必要です。Waymarkはあなたの決断を覚え、揺れる瞬間に自ら歩み寄り、同じ道を歩んだ人の話を届けるAIの伴走者です。まもなく。"
+      "description": "大きな決断ほど、答えを出す人よりそばにいる人が必要です。Waymarkはあなたの決断を覚え、揺れる瞬間に自ら歩み寄り、同じ道を歩んだ人の話を届けるAIの伴走者です。"
     },
     "hero": {
       "sub": "大小さまざまな決断の前に立つあなたが、その瞬間ひとりにならないように。\nAt every fork, beside you.",

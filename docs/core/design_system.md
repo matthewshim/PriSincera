@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-05
-version: v7.19
+last_updated: 2026-12-06
+version: v7.20
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -21,6 +21,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.20** | 2026-12-06 | **§1-3-1 '색 = 종류, 아이콘 = 제품' 신설** (오너 결정) — 제품 5개가 저마다 다른 색이라 색이 뜻을 잃었다. 플랫폼=브랜드 그라디언트(모바일 메뉴 Base: 아이콘 선·그릇 테두리·라벨), 글=골드(Planner 라벤더→골드, Builder's Log 챕터 accent 16개 골드 통일), 서비스=시안·인디고·사파이어. 홈 Work·모바일 메뉴·어드민 문서 폴더 아이콘을 제품당 1개로 정합(compass가 Planner·Waymark 양쪽을 뜻하던 것 해소). Planner NEW 배지 중립화(흰 글자 + 중립 테두리 + 골드 점), OG 2장 골드 재생성(`-v2` 파일명). 그라디언트 텍스트 예산 22→23(Base 라벨) | §1-3-1, index.css D-6, Header, WorkSection, PlannersView*, buildersLogMeta, plannersViewMeta, ServiceDocs, public/og-*-v2 |
 | **v7.19** | 2026-12-05 | **§9-18 적용 완료 표시** — ReLearn 개편 4단계(앱·랜딩)와 5단계(Prompt·Japanese 패널 라벤더 제거)로 화면 적용을 마쳤다. '적용 시점' 항목을 적용 결과로 바꿨다 | §9-18, ReLearn |
 | **v7.18** | 2026-12-05 | **§9-18 ReLearn 지면 색 배정 신설** — 메인 컬러 cyan(`--accent-relearn`)이 자기 지면에서 가장 덜 쓰이는 색이었다(실사이트 CSS 참조 cyan 14 · indigo 36 · gold 33 · lavender 30). 색마다 뜻을 하나씩 정한다: **cyan = 나의 것**(Run·담기·진행, 면은 §9-4 틴트 사다리), **gold = DM이 고른 것과 로그인**(구별이 필요할 때만), **green = 완료**(§1-4), **보라 미사용**. 근거는 ReLearn 개편 추진계획서 v1.7.1 색 절. 화면 적용은 개편 4단계(에디터 코멘트의 gold 전환 포함) | §9-18, ReLearn |
 | **v7.17** | 2026-12-04 | **§10-3 격자 셀에 네 번째 상태 `degraded` — 색은 늘리지 않는다** — 잡이 "성공"으로 끝났지만 내용이 기본값으로 대체된 경우를 Q1 이 표현할 수 없었다(2026-12-01 실제 사고: 스코어링 73%가 기본점수인데 칸은 초록, 요약문은 "오늘 정상"). §10-2 가 상태색을 **선언된 3종뿐**으로 묶고 있으므로 네 번째 색을 만들지 않고, **주황을 `degraded` 로 넘기고 `is-running` 은 무채 + 아웃라인**으로 내렸다 — `running` 은 종결 상태가 아니라 **일시** 상태라 경보색을 쓸 이유가 없다(상태 4종 중 경보가 필요한 건 저하·실패 둘뿐이다). 색 단독 금지는 범례 4종 + 행 끝 문구(`성능 저하 — SIGNAL 스코어링 16건`)가 충족한다. 격자 셀 클래스와 `title` 이 **같은 분기를 두 번** 쓰고 있어 상태를 늘리려면 두 곳을 고쳐야 했던 것도 `CELL_STATE` 표로 합쳤다 | §10-2·§10-3, AdminDashboard(css·jsx) |
@@ -143,6 +144,20 @@ target_files:
 | `--prism-lavender`| `#C7D2FE` | 다크모드 가독성을 위해 명도가 보장된 연인디고 |
 | `--gradient-brand` | `linear-gradient(135deg, var(--color-indigo) 0%, var(--prism-lavender) 50%, var(--color-gold) 100%)` | Celestial Indigo to Gold 그라디언트 |
 | `--gradient-cta` | `linear-gradient(135deg, rgba(229, 178, 93, 0.08), rgba(255, 255, 255, 0.03))` | starlight gold 기반 반투명 브랜드 그라디언트 |
+
+### 1-3-1. 제품 색 = 종류, 아이콘 = 제품 — 규범(Normative) · 신설 v7.20
+
+| 종류 | 제품 | 색 | 아이콘 |
+| :--- | :--- | :--- | :--- |
+| 플랫폼 | PriSincera Base | `--gradient-brand` (아이콘은 SVG linearGradient stroke, 그릇 테두리는 이중 배경, 라벨은 그라디언트 텍스트) | `layers` |
+| 글 | Planner's View · Builder's Log | `--color-gold` (`--accent-planner`·`--accent-log`) | `book` · `trail` |
+| 서비스 | ReLearn · Waymark · Sylphio | `--color-cyan` · `--color-indigo` · `--accent-sylphio` | `loop` · `compass` · `wind` |
+
+- **색은 종류만 말한다.** 같은 종류의 두 제품을 색으로 가르지 않는다 — 아이콘이 가른다.
+- **제품당 아이콘은 1개.** 홈 Work 카드·모바일 메뉴·어드민 문서 폴더가 같은 이름을 쓴다. 한 아이콘이 두 제품을 뜻하면 안 된다(이전: `compass`가 홈에선 Planner, 메뉴에선 Waymark).
+- **글 하위 단위(시리즈·챕터)는 색을 따로 갖지 않는다** — 번호·제목으로 구분한다(`buildersLogMeta.json` 챕터 accent 16개 골드 통일, `plannersViewMeta.json` accent는 토큰 참조).
+- **상태 배지(NEW 등)는 종류색을 쓰지 않는다** — 흰 글자 + 중립 테두리 + 종류색 점. 종류색 배지는 같은 줄의 종류색 칩(편 번호)에 묻힌다.
+- 기능 아이콘(복사·학습 포인트 등)은 제품 표시가 아니므로 이 규칙 밖이다.
 
 **[v7.1 추가 — 색은 rgba 숫자로 베끼지 않는다]** 규범(Normative)
 

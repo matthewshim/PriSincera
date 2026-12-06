@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-05
-version: v1.9
+last_updated: 2026-12-06
+version: v1.10
 target_files:
   - src/data/seoMeta.mjs
   - server.mjs
@@ -26,6 +26,7 @@ target_files:
 | v1.8 | 2026-09-22 | **§10 개정 — canonical 예외 철회** — Planner's View가 루트=목록 IA로 전환(publishing_guide v2.0)되면서 루트→퍼머링크 canonical 오버라이드와 사이트맵 루트 제외 규칙이 불필요해졌다. 자기참조 canonical로 단순화하고 루트를 사이트맵에 복귀. 아티클 신호(`og:type=article`·발행일·JSON-LD)는 그대로 유효 | §5, §10, server.mjs |
 | v1.7 | 2026-08-31 | **§10 신설 — 뷰 중심 섹션의 canonical·구조화 데이터** — Planner's View(루트=최신 글) 도입에 따라 canonical 오버라이드·사이트맵 등재 정책·`og:type=article`·`article:published_time`·Article JSON-LD(레포 최초) 규정. 정적 `og:type` 미제거로 아티클 경로에서 태그가 2개 방출되던 결함 수정 기록 | §5, §10, server.mjs, seoMeta.mjs |
 | v1.9 | 2026-12-05 | **§11 신설 — 색인 제외(noindex) 지면.** ReLearn 개편 3단계로 `/relearn`(소개 랜딩, canonical 정본)과 `/relearn/today`(앱, noindex)가 분리됐다. `PAGE_META.noindex` → SSR은 hreflang 대신 `robots` 태그, `useSEO`는 `noindex` 옵션(언마운트 시 제거), 사이트맵·prerender 폴백 링크에서 제외. §5 라우트 표에 `/relearn/today` 추가, `/relearn` 타이틀 현행화 | §5, §11, seoMeta.mjs, server.mjs, useSEO.js, prerender-fallback.mjs |
+| v1.10 | 2026-12-06 | **섹션 OG 2종 골드판 `-v2` 교체 + Builder's Log 글 상세 og:image 정정** — '색 = 종류' 개편(design_system §1-3-1)으로 Planner's View·Builder's Log OG 강조색을 골드로 재생성하고 파일명을 `og-plannersview-v2.png`·`og-builderslog-v2.png`로 바꿨다(정적 이미지는 Hosting CDN max-age=86400이라 같은 이름이면 옛 이미지가 남는다 — 새 이름이 새 캐시 키). 옛 파일은 이미 공유된 링크를 위해 남긴다. Builder's Log 글 상세는 og:image가 빠져 사이트 기본 `og-image.png`로 나가고 있었다(JSON-LD image는 섹션 OG) — 서버 override·클라이언트 useSEO 둘 다 섹션 OG로. Waymark 설명의 "곧 찾아갑니다" 삭제 | src/data/seoMeta.mjs, server.mjs, src/pages/BuildersLogDetail.jsx, public/og-*-v2.png, ci/og-recolor-gold.mjs |
 | v1.6 | 2026-07-22 | **리런 통합 라우트 정합** — §1.3·§5 표의 `/daily`·`/pacenote`는 감사·이행 당시 기록임을 명시하고 현행 라우트 매핑(`/relearn`·`/relearn/daily/:date`) 추가. 아카이브된 OG 전략 문서 링크 경로 갱신 | §1, §5 |
 
 ---
@@ -153,8 +154,8 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 > | `/relearn/today` | `ReLearn — 오늘의 세션 \| PriSincera` — 앱, **noindex**(§11) |
 > | `/relearn/daily/:date` | `{date} Daily Digest — ReLearn \| PriSincera` (아카이브 상세, 대표글 변형 포함) |
 > | `/planners-view` | `Planner's View — 기획자의 시선 \| PriSincera` (목록 — v1.8 IA 전환) |
-> | `/planners-view/:slug` | `{글 제목} — Planner's View \| PriSincera` (og: `og-plannersview.png`) |
-> | `/builders-log`(및 상세)·`/sylphio` 3종·`/` | 위 표와 동일 |
+> | `/planners-view/:slug` | `{글 제목} — Planner's View \| PriSincera` (og: `og-plannersview-v2.png`) |
+> | `/builders-log`(및 상세)·`/sylphio` 3종·`/` | 위 표와 동일 — Builder's Log 목록·상세 og: `og-builderslog-v2.png`(2026-12-06부터 상세 포함) |
 
 ---
 

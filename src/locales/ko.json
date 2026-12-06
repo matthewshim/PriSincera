@@ -137,7 +137,6 @@
     "serviceReLearnCta": "성장 루프 살펴보기",
     "serviceWaymarkOne": "결정을 기억하고, 흔들리는 순간 먼저 찾아오는 동반자.",
     "serviceWaymarkTags": [
-      "Coming Soon",
       "Decision Journal"
     ],
     "serviceWaymarkCta": "Waymark 만나보기",
@@ -549,7 +548,7 @@
   "waymark": {
     "seo": {
       "title": "Waymark — 결정의 갈림길에서 곁을 지키는 AI 동반자",
-      "description": "큰 결정일수록 답을 말해줄 사람보다 곁에 있어 줄 사람이 필요합니다. Waymark은 당신의 결정을 기억하고, 흔들리는 순간 먼저 다가와, 같은 길을 지난 사람의 이야기를 건네는 AI 동반자입니다. 곧 찾아갑니다."
+      "description": "큰 결정일수록 답을 말해줄 사람보다 곁에 있어 줄 사람이 필요합니다. Waymark은 당신의 결정을 기억하고, 흔들리는 순간 먼저 다가와, 같은 길을 지난 사람의 이야기를 건네는 AI 동반자입니다."
     },
     "hero": {
       "sub": "크고 작은 결정 앞에 선 당신이, 그 순간 혼자가 아니도록.\nAt every fork, beside you.",

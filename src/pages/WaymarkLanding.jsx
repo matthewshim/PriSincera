@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useSEO from '../hooks/useSEO';
+import { PAGE_META } from '../data/seoMeta.mjs';
 import { useTranslation } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import './WaymarkLanding.css';
@@ -36,6 +37,7 @@ export default function WaymarkLanding() {
     title: t('waymark.seo.title'),
     description: t('waymark.seo.description'),
     ogUrl: 'https://www.prisincera.com/waymark',
+    ogImage: PAGE_META['/waymark'].ogImage, // 서버 메타와 같은 og-waymark.png — 빠져 있어 하이드레이션 뒤 기본 이미지로 바뀌었다(2026-12-06)
   });
 
   useEffect(() => {
