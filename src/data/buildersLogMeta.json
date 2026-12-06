@@ -1,5 +1,107 @@
 [
   {
+    "id": "color-by-kind",
+    "slug": "color-by-kind-icon-by-product",
+    "chapterNo": 17,
+    "title": {
+      "ko": "디자인 시스템에서 색은 종류, 아이콘은 제품입니다",
+      "en": "In a Design System, Color Means Kind and Icons Mean Product",
+      "ja": "デザインシステムでは、色は種類を、アイコンは製品を表します"
+    },
+    "subtitle": {
+      "ko": "제품 다섯 개의 색과 아이콘을 다시 배정하고, 한·일 굵게 미렌더를 콘텐츠가 아니라 렌더러에서 고친 이틀.",
+      "en": "Two days spent reassigning five products’ colors and icons, and fixing broken CJK bold in the renderer instead of the content.",
+      "ja": "製品五つの色とアイコンを割り当て直し、日本語・韓国語の太字の未レンダリングをコンテンツではなくレンダラーで直した二日間。"
+    },
+    "description": {
+      "ko": "제품이 다섯 개가 되자 색이 뜻을 잃었습니다. ReLearn 지면의 메인 컬러 cyan은 CSS 참조 14회로 indigo 36·gold 33보다 적었습니다. 색마다 뜻을 하나만 두고, 디자인 시스템에 \"색은 종류, 아이콘은 제품\" 규범을 세운 기록입니다.",
+      "en": "With five products, color stopped meaning anything. ReLearn’s primary, cyan, was referenced 14 times in CSS against indigo’s 36 and gold’s 33. How we gave each color one meaning and wrote a design system rule: color means kind, icons mean product.",
+      "ja": "製品が五つになると色は意味を失いました。ReLearnのメインカラーのシアンはCSS参照14回で、インディゴ36・ゴールド33より少ない。色ごとに意味をひとつだけ与え、デザインシステムに「色は種類、アイコンは製品」という規範を立てた記録です。"
+    },
+    "tags": [
+      "Design System",
+      "ReLearn",
+      "i18n",
+      "Refactoring"
+    ],
+    "accent": "var(--color-gold)",
+    "date": "2026-12-06",
+    "commits": [
+      {
+        "hash": "8af9a7a",
+        "type": "feat",
+        "msg": {
+          "ko": "색 = 종류, 아이콘 = 제품 — 제품 색·아이콘 재배정",
+          "en": "Color = kind, icon = product — reassigned product colors and icons",
+          "ja": "色＝種類、アイコン＝製品 — 製品の色とアイコンを再割り当て"
+        }
+      },
+      {
+        "hash": "031b234",
+        "type": "feat",
+        "msg": {
+          "ko": "ReLearn 오늘의 앱 재설계 — cyan 틴트 사다리·보라 제거",
+          "en": "Redesigned ReLearn’s daily app — cyan tint ladder, purples removed",
+          "ja": "ReLearnの当日アプリを再設計 — シアンのティント階段、紫を除去"
+        }
+      },
+      {
+        "hash": "57351fc",
+        "type": "feat",
+        "msg": {
+          "ko": "소개 랜딩과 앱 라우팅 분리 — /relearn · /relearn/today",
+          "en": "Split the landing from the app — /relearn and /relearn/today",
+          "ja": "紹介ランディングとアプリのルーティングを分離 — /relearn・/relearn/today"
+        }
+      },
+      {
+        "hash": "5e775ed",
+        "type": "feat",
+        "msg": {
+          "ko": "데일리 메일 v2 — 서비스 이름 1종·채운 버튼 1개로 정리",
+          "en": "Daily email v2 — one service name, one filled button",
+          "ja": "デイリーメールv2 — サービス名1種・塗りボタン1個に整理"
+        }
+      },
+      {
+        "hash": "dba82d2",
+        "type": "fix",
+        "msg": {
+          "ko": "모바일 메뉴 아이콘 통일 — 제품당 아이콘 하나",
+          "en": "Unified mobile menu icons — one icon per product",
+          "ja": "モバイルメニューのアイコンを統一 — 製品ごとにアイコン一つ"
+        }
+      },
+      {
+        "hash": "cd2ebb4",
+        "type": "fix",
+        "msg": {
+          "ko": "글 지면 청록 잔재 정리 — 본문 액센트 변수화",
+          "en": "Swept leftover cyan from the writing pages — body accent as a variable",
+          "ja": "読みもの画面の青緑の残りを整理 — 本文アクセントを変数化"
+        }
+      },
+      {
+        "hash": "fe91ffc",
+        "type": "fix",
+        "msg": {
+          "ko": "한·중·일 강조 미렌더 해소 — 렌더러 보정, 콘텐츠 무수정",
+          "en": "Fixed CJK emphasis not rendering — renderer correction, content untouched",
+          "ja": "CJKの強調の未レンダリングを解消 — レンダラー補正、コンテンツは無修正"
+        }
+      },
+      {
+        "hash": "2a04dde",
+        "type": "fix",
+        "msg": {
+          "ko": "의존성 보안 패치 적용",
+          "en": "Applied dependency security patches",
+          "ja": "依存関係のセキュリティパッチを適用"
+        }
+      }
+    ]
+  },
+  {
     "id": "ep16",
     "slug": "building-a-companion-that-wont-decide",
     "chapterNo": "16",
@@ -780,108 +882,6 @@
         "type": "feat",
         "hash": "84a6dee",
         "msg": "PriSincera Authentication Architecture 적용 및 세션 충돌 해결"
-      }
-    ]
-  },
-  {
-    "id": "color-by-kind",
-    "slug": "color-by-kind-icon-by-product",
-    "chapterNo": 17,
-    "title": {
-      "ko": "디자인 시스템에서 색은 종류, 아이콘은 제품입니다",
-      "en": "In a Design System, Color Means Kind and Icons Mean Product",
-      "ja": "デザインシステムでは、色は種類を、アイコンは製品を表します"
-    },
-    "subtitle": {
-      "ko": "제품 다섯 개의 색과 아이콘을 다시 배정하고, 한·일 굵게 미렌더를 콘텐츠가 아니라 렌더러에서 고친 이틀.",
-      "en": "Two days spent reassigning five products’ colors and icons, and fixing broken CJK bold in the renderer instead of the content.",
-      "ja": "製品五つの色とアイコンを割り当て直し、日本語・韓国語の太字の未レンダリングをコンテンツではなくレンダラーで直した二日間。"
-    },
-    "description": {
-      "ko": "제품이 다섯 개가 되자 색이 뜻을 잃었습니다. ReLearn 지면의 메인 컬러 cyan은 CSS 참조 14회로 indigo 36·gold 33보다 적었습니다. 색마다 뜻을 하나만 두고, 디자인 시스템에 \"색은 종류, 아이콘은 제품\" 규범을 세운 기록입니다.",
-      "en": "With five products, color stopped meaning anything. ReLearn’s primary, cyan, was referenced 14 times in CSS against indigo’s 36 and gold’s 33. How we gave each color one meaning and wrote a design system rule: color means kind, icons mean product.",
-      "ja": "製品が五つになると色は意味を失いました。ReLearnのメインカラーのシアンはCSS参照14回で、インディゴ36・ゴールド33より少ない。色ごとに意味をひとつだけ与え、デザインシステムに「色は種類、アイコンは製品」という規範を立てた記録です。"
-    },
-    "tags": [
-      "Design System",
-      "ReLearn",
-      "i18n",
-      "Refactoring"
-    ],
-    "accent": "var(--color-gold)",
-    "date": "2026-12-06",
-    "commits": [
-      {
-        "hash": "8af9a7a",
-        "type": "feat",
-        "msg": {
-          "ko": "색 = 종류, 아이콘 = 제품 — 제품 색·아이콘 재배정",
-          "en": "Color = kind, icon = product — reassigned product colors and icons",
-          "ja": "色＝種類、アイコン＝製品 — 製品の色とアイコンを再割り当て"
-        }
-      },
-      {
-        "hash": "031b234",
-        "type": "feat",
-        "msg": {
-          "ko": "ReLearn 오늘의 앱 재설계 — cyan 틴트 사다리·보라 제거",
-          "en": "Redesigned ReLearn’s daily app — cyan tint ladder, purples removed",
-          "ja": "ReLearnの当日アプリを再設計 — シアンのティント階段、紫を除去"
-        }
-      },
-      {
-        "hash": "57351fc",
-        "type": "feat",
-        "msg": {
-          "ko": "소개 랜딩과 앱 라우팅 분리 — /relearn · /relearn/today",
-          "en": "Split the landing from the app — /relearn and /relearn/today",
-          "ja": "紹介ランディングとアプリのルーティングを分離 — /relearn・/relearn/today"
-        }
-      },
-      {
-        "hash": "5e775ed",
-        "type": "feat",
-        "msg": {
-          "ko": "데일리 메일 v2 — 서비스 이름 1종·채운 버튼 1개로 정리",
-          "en": "Daily email v2 — one service name, one filled button",
-          "ja": "デイリーメールv2 — サービス名1種・塗りボタン1個に整理"
-        }
-      },
-      {
-        "hash": "dba82d2",
-        "type": "fix",
-        "msg": {
-          "ko": "모바일 메뉴 아이콘 통일 — 제품당 아이콘 하나",
-          "en": "Unified mobile menu icons — one icon per product",
-          "ja": "モバイルメニューのアイコンを統一 — 製品ごとにアイコン一つ"
-        }
-      },
-      {
-        "hash": "cd2ebb4",
-        "type": "fix",
-        "msg": {
-          "ko": "글 지면 청록 잔재 정리 — 본문 액센트 변수화",
-          "en": "Swept leftover cyan from the writing pages — body accent as a variable",
-          "ja": "読みもの画面の青緑の残りを整理 — 本文アクセントを変数化"
-        }
-      },
-      {
-        "hash": "fe91ffc",
-        "type": "fix",
-        "msg": {
-          "ko": "한·중·일 강조 미렌더 해소 — 렌더러 보정, 콘텐츠 무수정",
-          "en": "Fixed CJK emphasis not rendering — renderer correction, content untouched",
-          "ja": "CJKの強調の未レンダリングを解消 — レンダラー補正、コンテンツは無修正"
-        }
-      },
-      {
-        "hash": "2a04dde",
-        "type": "fix",
-        "msg": {
-          "ko": "의존성 보안 패치 적용",
-          "en": "Applied dependency security patches",
-          "ja": "依存関係のセキュリティパッチを適用"
-        }
       }
     ]
   }
