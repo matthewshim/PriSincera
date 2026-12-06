@@ -9,6 +9,7 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly'; // 한·중·일 문장 강조(**…**) 규칙 보정 — 닫는 ** 뒤 한글이 붙어도 굵게 (CommonMark 맹점)
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/atom-one-dark.css';
 import './ServiceDocs.css';
@@ -310,7 +311,7 @@ export default function ServiceDocs() {
             ) : (
               <article className="markdown-body svc-markdown">
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
+                  remarkPlugins={[remarkGfm, remarkCjkFriendly]}
                   rehypePlugins={[rehypeHighlight]}
                   components={{
                     a: ({ href, children }) => {

@@ -12,6 +12,7 @@ import Icon from '../components/common/Icon';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly'; // 한·중·일 문장 강조(**…**) 규칙 보정 — 닫는 ** 뒤 한글이 붙어도 굵게 (CommonMark 맹점)
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/atom-one-dark.css';
 import useSEO from '../hooks/useSEO';
@@ -251,7 +252,7 @@ export default function PlannersViewDetail() {
             ) : (
               <article className="markdown-body" ref={bodyRef}>
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm, remarkHighlight]}
+                  remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkHighlight]}
                   rehypePlugins={[rehypeHighlight]}
                   components={markdownComponents}
                 >
