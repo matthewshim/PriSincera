@@ -19,7 +19,7 @@ PriSincera 프로젝트의 모든 기획, 디자인, 엔지니어링 문서는 �
 *   **[환경변수·시크릿 레퍼런스 (Environment Reference)](core/environment_reference.md)** (`environment_reference.md`): 웹/파이프라인/로컬이 사용하는 **전체 env·시크릿과 저장 위치**(Secret Manager 매핑·로테이션 포함) 단일 레퍼런스. 2026-12-05 갱신 — `CURATION_V2`, 웹 CSP 허용 도메인(§1-1).
 *   **[프런트엔드 안정성 체크리스트 (FE Stability)](core/front_end_stability_checklist.md)** (`front_end_stability_checklist.md`): 배포 전후 프런트엔드 장애를 예방하기 위한 렌더링·번들·런타임 진단 점검표.
 *   **[데이터 계약 v2 — 웹↔macOS (Data Contract)](data_contract_v2.md)** (`data_contract_v2.md`, *루트*): PaceNote 웹 REST와 데스크톱 IPC가 공유하는 데이터 형상 계약 — 가산적(additive) 설계 원칙.
-*   **[디자인 시스템 (Design System)](core/design_system.md)** (`design_system.md`): 8pt 그리드·OLED 흑백 컬러 토큰·**역할 기반 타입 스케일 11단**(구 0.05rem 균일 격자 35단에서 압축)·자간/행간/라운드/버튼 기하 토큰·컴포넌트 규범(§9)과 prebuild 자동 집행 게이트(`design-check` 12차원 + `pattern-budget` 28지표 래칫)를 아우르는 표준 가이드라인 (v7.3).
+*   **[디자인 시스템 (Design System)](core/design_system.md)** (`design_system.md`): 8pt 그리드·OLED 흑백 컬러 토큰·**역할 기반 타입 스케일 11단**(구 0.05rem 균일 격자 35단에서 압축)·자간/행간/라운드/버튼 기하 토큰·컴포넌트 규범(§9)과 prebuild 자동 집행 게이트(`design-check` 12차원 + `pattern-budget` 28지표 래칫)를 아우르는 표준 가이드라인. **v7.21(2026-12-06)** — §1-3-1 **'색 = 종류, 아이콘 = 제품'**(플랫폼=브랜드 그라디언트, 글=골드, 서비스=시안·인디고·사파이어) 신설. **디자이너 1순위 필독.**
 *   **[AI 생성 디자인 패턴 감사 (AI Pattern Audit)](core/ai_pattern_audit.md)** (`ai_pattern_audit.md`): 바이브코딩이 수렴하는 디자인 패턴 **8계층(A~H) 분류 체계**와 전 CSS 31개·JSX 49개 **전수 실측 진단** 정본 — 재질·구성·타이포·모션·카피·구조 부채 + **버튼 기하(G)·텍스트 배치(H)**. 핵심 명제: *"v5.0은 AI 티를 색에서 지웠으나, 본체는 재질·구성 공식·장식 밀도·컨트롤 기하다."* 메타 진단: **디자인 12차원 중 CI 집행은 `font-size` 1개뿐.** **active(진단 정본).**
 *   **[AI 패턴 개선 계획서 (AI Pattern Remediation Plan)](core/ai_pattern_remediation_plan.md)** (`ai_pattern_remediation_plan.md`): 위 감사에 대응하는 **5단계(P0~P4) 실행 정본** — 투두 **58건 전건 완료(2026-11-01)** + 지표 진척 대시보드 + 재현용 측정 스크립트(`ci/pattern-metrics.mjs`) + 결정 D-1~D-10 전건 확정. 원칙: **조항 추가가 아니라 예산(budget) 집행**(장식 개수를 CI가 센다) · 토큰 **압축** · 전역 메트릭(G·H) **선행**. 착수·완료 시 본 문서를 갱신. **active.**
 *   **[통합 어드민 개편 추진 계획 (Admin Redesign)](core/admin_redesign_plan.md)** (`admin_redesign_plan.md`): 어드민 실측 진단(고유 font-size 32종·토큰 0%·인라인 63건=전체의 64%·`--admin-*` 평행 토큰계)과 4단계 로드맵(기획→규범→구현→집행). 완료 조건은 **`design-check`의 `EXCLUDE` 2파일을 비우는 것**. 결정 요청 5건 대기. **draft.**
@@ -88,7 +88,24 @@ Candela(자동매매) 슬롯을 **의사결정 동반 서비스 Waymark**로 전
 *   **[Waymark 제품 전략서 (Product Strategy)](waymark/product_strategy.md)** (`product_strategy.md`): **서비스(운영 제품) 빌드 전략 정본** — 문제·페르소나(결정 피로 실무 리더), 핵심 가치·ReLearn 경계, 핵심 루프, **MVP 범위(풀 루프·경험담 커뮤니티 소싱·시간 규칙 먼저찾아옴)**, 성공 지표(North Star·KPI), 로드맵(M0~M4 · GA '27.3), 리스크. **draft.**
 *   **[Waymark 기능 명세서 (Functional Spec)](waymark/functional_spec.md)** (`functional_spec.md`): 주니어 즉시 착수 수준 — 기능 F-1~F-10 수용 기준(AC), 화면 S-1~S-10, IA/내비, AI 4모드 톤·프롬프트 가이드·하드룰, 먼저찾아옴 스케줄 규칙(중요도·조용시간·감쇠), 경험담 매칭/검수 체크리스트, 분류셋, 카피·보이스, 비기능 요구. **draft.**
 *   **[Waymark 보안·프라이버시 규범 (Security & Privacy)](waymark/security_spec.md)** (`security_spec.md`): C1~C4 데이터 분류, 위협 모델(IDOR·LLM 유출·프롬프트 인젝션·내부자), 인증/인가/RLS 테넌트 격리, 암호화·시크릿, **AI 보안(최소 전송·무학습/무보존·레드액션·인젝션 방어·출력 가드레일)**, 경험담 3중 관문·익명성, 프라이버시/컴플라이언스(PIPA/GDPR·삭제/내보내기), 로깅·백업·사고 대응, **출시 전 보안 게이트**. **draft.**
-*   **[Waymark 시스템 아키텍처 (System Architecture)](waymark/system_architecture.md)** (`system_architecture.md`): 스택(Next.js PWA·Supabase·Claude·Web Push), **데이터 모델(테이블·컬럼·타입·RLS 정책)**, 먼저찾아옴 스케줄러(pg_cron·멱등), AI 통합·가드레일, 웹푸시, 경험담 파이프라인(pgvector 매칭), 인증·프라이버시·배포, 미결 결정(스택 확정 등). **draft.**
+*   **[Waymark 시스템 아키텍처 (System Architecture)](waymark/system_architecture.md)** (`system_architecture.md`): 기존 웹앱 `prisincera-web`(Express `server.mjs` + React SPA·PWA)에 **편입**하는 구조 — 클라이언트 → `/api/waymark/*`(`waymark-api.mjs`, Bearer 인증·승인 게이트) → firebase-admin **Firestore**(`waymark_*` 컬렉션, 클라이언트 직접 접근은 Rules로 차단), 먼저찾아옴 = Cloud Scheduler → Cloud Run Job `waymark-nudge`(이메일 + FCM 웹푸시), 체험 AI = 서버 Groq 프록시(캡·폴백), 심화 = BYOK(Anthropic·Gemini, `src/pages/waymark/byok.js`). v0.1의 Next.js·Supabase·pgvector 안은 폐기(개정 내역에만 남음). **draft.**
+*   **[Waymark MVP 재범위 결정 (MVP Rescope)](waymark/mvp_rescope_plan.md)** (`mvp_rescope_plan.md`): 풀 루프 MVP를 **얇은 루프(R1)** 로 줄인 방향 결정 — 왜 줄였는지, 무엇을 먼저 하는지. 구축 상세는 아래 mvp_build_plan. **draft.**
+*   **[Waymark MVP 상세 구축 계획 (MVP Build Plan)](waymark/mvp_build_plan.md)** (`mvp_build_plan.md`): 얇은 루프의 실제 구축 계획 — §1 아키텍처 결정(서버 REST + admin Firestore·공통 인증 재사용·먼저찾아옴 Job), 화면 S-1~S-9, 마일스톤. **draft.**
+*   **[Waymark 배포 런북 — M1 프로덕션 (Deploy Runbook)](waymark/deploy_runbook.md)** (`deploy_runbook.md`): M1을 프로덕션에서 동작시키는 1회성 GCP 설정 절차 — GROQ 시크릿, `waymark-nudge` Job, Cloud Scheduler, cloudbuild 자동 갱신. **현재 구성이 어떻게 만들어졌는지의 기록 겸 재구축 절차.**
+*   **[Waymark 초대제 베타 추진계획서 (Invite Beta Plan)](waymark/invite_beta_plan.md)** (`invite_beta_plan.md`): 전면 공개 대신 **초대제 베타**로 가는 이유와 흐름 — 승인 게이트(`accessStatus`)·승인 API·Admin 탭·랜딩 CTA와 동의. 게이트는 `waymark-api.mjs`에 구현됨.
+*   **[Waymark 약관·개인정보·위기대응 초안 (Legal Drafts)](waymark/legal_drafts.md)** (`legal_drafts.md`): 이용약관·개인정보 처리방침·위기 대응(자해·위기 신호 감지 시 안내) 문구 초안과 운영자 결정 사항. 최종 문구·법적 판단은 운영자. **draft.**
+
+---
+
+## planners-view/ (Planner's View — 기획자의 시선 글 지면)
+기획자의 판단 기준을 기록하는 글 지면 **Planner's View** 의 콘텐츠·발행 규범입니다. 제작 과정 기록인 Builder's Log와의 경계는 publishing_guide §1에 있습니다.
+*   **[Planner's View 콘텐츠 규격 (Content Guide)](planners-view/content_guide.md)** (`content_guide.md`): 글의 구조·톤·표기 규격(§2-6 이모지·글리프 금지 포함). 글을 쓰기 전에 필독. **active.**
+*   **[Planner's View 발행 가이드 (Publishing Guide)](planners-view/publishing_guide.md)** (`publishing_guide.md`): 섹션 정체성(Builder's Log와의 경계)·콘텐츠 저장 구조(`public/content/planners-view/`·`plannersViewMeta.json`·시리즈)·발행 절차. **active.**
+
+---
+
+## migration/ (인프라 이관 검토)
+*   **[Cloudflare·Supabase 이관 계획 (보류)](migration/cloudflare_supabase_migration_plan.md)** (`cloudflare_supabase_migration_plan.md`): GCP → Cloudflare·Supabase 이관 검토안. **deferred — 2026-08-02 이관 보류, GCP 유지 결정.** 현행 인프라는 [infrastructure_2026-09](core/infrastructure_2026-09.md)가 정본이며, 이 문서를 근거로 인프라를 바꾸지 마십시오.
 
 ---
 
@@ -100,6 +117,7 @@ Candela(자동매매) 슬롯을 **의사결정 동반 서비스 Waymark**로 전
 *   **[Sylphio 지면 디자인 시스템 정합 점검](sylphio/design_system_audit.md)** (`design_system_audit.md`): 4지면(서비스 소개·API Key 가이드·개인정보 처리방침·서브탭 내비) 전수 실측 — **게이트가 PASS인 상태에서 게이트가 보지 못하는 것만** 다룬다. 결함 10건 + **오탐 2건 판정 기록**(JSX 조건부 렌더는 CSS 셀렉터 기반 지표에 보이지 않는다 · 헤딩 순서는 파일 순서가 아니라 렌더 순서다). **2026-11-03 — 8건 완결**(`design_system.md` v7.0 §9-15 섹션 헤더 공식·§9-16 섹션 리듬 신설 후 적용), 잔여는 A(i18n 342키)와 전역으로 옮긴 H·G뿐이다. **§6-1에 이 보고서 자체의 오류 3건을 교정 기록**으로 남겼다 — 헤딩 교정 건수 6→7, 생hex 대상 8→13, 생px 간격은 Sylphio 항목이 아니라 전역 165건 중 38건. **active.**
 *   **[Sylphio 랜딩 검토 보고서](sylphio/landing_review.md)** (`landing_review.md`): macOS 앱 최신 정책 대비 웹 랜딩·API 키 가이드 문구/팩트 정합성 검토 및 수정 제안.
 *   **[Sylphio 랜딩 수정 계획서 (v2.1)](sylphio/landing_modification_plan.md)** (`landing_modification_plan.md`): 영어·한국어 무제한 무료 + Pro Lifetime(다국어·요약) 정책을 랜딩/시뮬레이터에 반영하는 수정 계획.
+*   **[Sylphio 가이드·개인정보 지면 디자인 개정 계획](sylphio/guide_design_revision_plan.md)** (`guide_design_revision_plan.md`): API Key 가이드·개인정보 처리방침 지면을 공통 문서 셸(`SylphioDocShell`)로 정리한 범위·결정(2026-11-15 오너 승인)·변경 내역. **active.**
 
 ---
 
