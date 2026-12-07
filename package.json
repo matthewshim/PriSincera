@@ -16,9 +16,10 @@
     "test:secrets": "node --test ci/secretPatterns.test.mjs",
     "test:docs": "node --test ci/docStaleness.test.mjs",
     "test:relearn": "node --test ci/relearnPicks.test.mjs",
+    "test:seo": "node --test ci/cutDescription.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
-    "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs"
+    "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.14.0",

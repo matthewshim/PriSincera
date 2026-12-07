@@ -19,7 +19,7 @@ import adminRouter from './admin-api.mjs';
 import studyRouter from './study-api.mjs';
 import pacenoteRouter from './pacenote-api.mjs';
 import waymarkRouter from './waymark-api.mjs';
-import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags } from './src/data/seoMeta.mjs';
+import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags, cutDescription } from './src/data/seoMeta.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -671,6 +671,15 @@ app.use(async (req, res) => {
      직접 읽어서, LD 를 @graph 로 감싸는 순간 article:published_time 이 조용히
      사라졌다(2026-11-26 실측). LD 구조가 바뀌어도 메타가 깨지지 않게 분리한다. */
   let articleDate = null;
+  /* 글 전문 Markdown 대체 링크(B2) — 글 상세에서만 채운다. 로케일 파일이 없으면 한국어 원문을 가리키고
+     hreflang 도 실제 언어(ko)로 적는다(지면도 같은 폴백을 한다). */
+  let mdAlt = null;
+  const mdAltFor = (dir, slug) => {
+    const suffix = req.locale === 'ko' ? '' : `_${req.locale}`;
+    const rel = `content/${dir}/${slug}${suffix}.md`;
+    if (suffix && !existsSync(join(DIST_DIR, rel))) return { href: `${baseUrl}/content/${dir}/${slug}.md`, lang: 'ko' };
+    return { href: `${baseUrl}/${rel}`, lang: req.locale };
+  };
 
   /* 목록(허브) 지면의 구조화 데이터 헬퍼 — 분기 전에 둔다.
      처음에 if(dailyMatch) 블록 안에 선언해 다른 분기에서 ReferenceError 가 났다. */
@@ -729,7 +738,7 @@ app.use(async (req, res) => {
           const topArticle = signalData.articles.sort((a,b) => (b.weightedScore||0) - (a.weightedScore||0))[0];
           override = {
             pageTitle: `${topArticle.title} — Daily Digest`,
-            description: topArticle.summary ? topArticle.summary.substring(0, 150) + '...' : override.description,
+            description: topArticle.summary ? cutDescription(topArticle.summary) : override.description,
             keywords: override.keywords,
             ogImage: topArticle.ogImage || undefined,
           };
@@ -758,11 +767,12 @@ app.use(async (req, res) => {
         const noteDesc = pick(note.description);
         override = {
           pageTitle: `${noteTitle} — Planner's View`,
-          description: noteDesc.length > 150 ? `${noteDesc.substring(0, 150)}...` : noteDesc,
+          description: cutDescription(noteDesc),
           keywords: (note.tags && note.tags.length ? note.tags.join(', ') : PAGE_META['/planners-view'].keywords),
           ogImage: PAGE_META['/planners-view'].ogImage,
         };
         ogType = 'article';
+        mdAlt = mdAltFor('planners-view', note.slug);
 
         /* 구조화 데이터 — 단일 Article 노드에서 @graph 로 바꾼다.
            ① author·publisher 를 홈의 Person(`#person`)에 @id 로 묶는다. 이전에는 이름만 든
@@ -854,7 +864,7 @@ app.use(async (req, res) => {
           const logTitle = getLocaleVal(article.title);
           override = {
             pageTitle: `${logTitle} — Builder's Log`,
-            description: getLocaleVal(article.description).substring(0, 150) + '...',
+            description: cutDescription(getLocaleVal(article.description)),
             keywords: PAGE_META['/builders-log'].keywords,
             ogImage: PAGE_META['/builders-log'].ogImage, // 섹션 OG — 누락돼 사이트 기본 og-image.png로 나가고 있었다(JSON-LD image와 불일치, 2026-12-06)
           };
@@ -868,6 +878,7 @@ app.use(async (req, res) => {
              author 필드는 메타에 없다 — 사이트 소유자 1인이므로 홈의 Person 을 쓴다. */
           ogType = 'article';
           articleDate = article.date;
+          mdAlt = mdAltFor('logs', article.slug);
           const logUrl = `${baseUrl}/builders-log/${article.slug}`;
           const logDesc = getLocaleVal(article.description);
 
@@ -954,11 +965,14 @@ app.use(async (req, res) => {
     <meta property="og:image" content="${image}">
     <meta property="og:url" content="${canonicalUrl}">
     <meta property="og:type" content="${ogType}">
+    <meta property="og:site_name" content="PriSincera">
     ${ogType === 'article' && articleDate ? `<meta property="article:published_time" content="${articleDate}">` : ''}
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="${canonicalUrl}">
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${safeDesc}">
     <meta name="twitter:image" content="${image}">
+    ${mdAlt ? `<link rel="alternate" type="text/markdown" hreflang="${mdAlt.lang}" href="${mdAlt.href}">` : ''}
   `;
 
   // Inject meta tags by replacing the static ones
@@ -969,8 +983,9 @@ app.use(async (req, res) => {
   html = html.replace(/<meta name="keywords"[^>]*>/is, '');
   // og:type 도 제거 대상 — 정적 index.html의 'website'가 남으면 아티클 경로에서 태그가 둘이 되고
   // 크롤러가 앞의 값을 취해 article 신호가 무력화된다.
-  html = html.replace(/<meta property="og:(title|description|image|url|type)"[^>]*>/gis, '');
-  html = html.replace(/<meta name="twitter:(title|description|image)"[^>]*>/gis, '');
+  html = html.replace(/<meta property="og:(title|description|image|url|type|site_name)"[^>]*>/gis, '');
+  // twitter:card·url 도 제거 대상 — 정적 card 가 남아 card 가 두 번 나갔고, 정적 url(홈)이 모든 경로에 실렸다(B3).
+  html = html.replace(/<meta name="twitter:(card|url|title|description|image)"[^>]*>/gis, '');
   /* 구조화 데이터 — '<'를 이스케이프해 스크립트 조기 종료를 차단한다.
      홈에는 Person + WebSite를, 아티클 지면에는 Article을 넣는다. 둘은 **배타적**이다 —
      `index.html`에 정적으로 박으면 아티클 경로에서 이중 주입된다(2026-11-04 신설).
