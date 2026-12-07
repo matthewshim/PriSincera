@@ -50,7 +50,7 @@ const FOLDER_ICON = {
 };
 const LEADING_EMOJI_RE = /^\p{Extended_Pictographic}/u;
 // 역할 탭 아이콘 (키는 순수 텍스트 — 이모지를 키에 섞으면 상태·렌더가 함께 묶인다)
-const ROLE_ICON = { '기획': 'compass', '디자인': 'palette', '개발': 'laptop', '운영': 'tools' };
+const ROLE_ICON = { '기획': 'compass', '디자인': 'palette', '개발': 'laptop', '운영': 'tools', '콘텐츠': 'pen' };
 
 // 역할별 필독 경로 (docs 상대 경로, 읽는 순서대로) — 2026-12-06 개정(www-76 안, PD 승인).
 // 공통 필독에 든 문서는 탭에서 빼 중복을 없앤다. onboarding_guide 는 낡아(2026-07 기준) 재작성 전까지 제외.
@@ -60,6 +60,7 @@ const ROLE_PATHS = {
   '디자인': ['core/design_system.md', 'core/branding.md', 'core/ai_pattern_audit.md', 'core/visual_qa_plan.md', 'relearn/ui_specification.md'],
   '개발': ['core/development_guide.md', 'core/environment_reference.md', 'core/data_model_erd.md', 'core/authentication_architecture.md', 'core/security_spec.md', 'core/seo_meta_standard.md'],
   '운영': ['core/operations_runbook.md', 'core/infrastructure_2026-09.md', 'core/environment_reference.md', 'core/privacy_data_lifecycle.md', 'waymark/deploy_runbook.md'],
+  '콘텐츠': ['planners-view/content_guide.md', 'planners-view/publishing_guide.md', 'builders-log/publishing_guide.md'],
 };
 
 function parseDoc(raw) {
