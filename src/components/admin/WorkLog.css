@@ -1,0 +1,155 @@
+/* 작업 일지 — 시안 v2(월간 캘린더 + 일자 패널). 어드민 토큰만 쓴다(--admin-* · --afs-* · --space-* · --radius-*).
+   상태 색은 뜻 하나씩: 완료 green · QA 대기 orange · 이슈 red · 예정 = 색 없는 테두리. 선택·오늘 = 어드민 accent(cyan). */
+
+.wl { display: flex; flex-direction: column; gap: var(--space-md); }
+
+.wl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12) var(--space-md); }
+.wl-mnav { display: flex; align-items: center; gap: var(--space-sm); }
+.wl-month { margin: 0 var(--space-xs); font-size: var(--afs-lg); font-weight: 600; color: var(--admin-text); font-variant-numeric: tabular-nums; }
+.wl-ib, .wl-today {
+  min-width: 34px; min-height: 34px; padding: 0 var(--space-12);
+  border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  background: var(--admin-surface); color: var(--admin-text); font-size: var(--afs-sm);
+  transition: border-color 0.2s, color 0.2s;
+}
+.wl-ib:hover, .wl-today:hover { border-color: var(--admin-border-hover); color: var(--admin-accent); }
+
+.wl-filters { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.wl-f {
+  display: inline-flex; align-items: center; gap: var(--space-sm);
+  min-height: 30px; padding: 0 var(--space-12);
+  border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  background: transparent; color: var(--admin-text-dim); font-size: var(--afs-sm);
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+.wl-f.is-on { background: var(--admin-surface); color: var(--admin-text); border-color: var(--admin-border-hover); }
+.wl-f i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+/* 분류 점·배지 색 — 한 곳에서만 정한다 */
+.wl-f i.is-done, .wl-dots i.is-done, .wl-ti.is-done::before, .wl-st.is-done i { background: var(--admin-green); }
+.wl-f i.is-qa, .wl-dots i.is-qa, .wl-ti.is-qa::before, .wl-st.is-qa i { background: var(--admin-orange); }
+.wl-f i.is-bad, .wl-dots i.is-bad, .wl-ti.is-bad::before, .wl-st.is-bad i { background: var(--admin-red); }
+.wl-f i.is-plan, .wl-dots i.is-plan, .wl-ti.is-plan::before, .wl-st.is-plan i { background: transparent; box-shadow: inset 0 0 0 1px var(--admin-text-muted); }
+
+.wl-split { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: var(--space-md); align-items: start; }
+
+/* ── 캘린더 ── */
+.wl-cal {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--admin-border); border-radius: var(--radius-md); overflow: hidden;
+}
+.wl-dow { padding: var(--space-sm) var(--space-12); font-size: var(--afs-xs); color: var(--admin-text-muted); border-bottom: 1px solid var(--admin-border); }
+.wl-dow.is-sun { color: color-mix(in srgb, var(--admin-red) 70%, var(--admin-text)); }
+.wl-dow.is-sat { color: color-mix(in srgb, var(--admin-accent) 60%, var(--admin-text)); }
+.wl-cell {
+  min-height: 118px; padding: var(--space-sm);
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--space-xs);
+  border: 0; border-right: 1px solid var(--admin-border); border-bottom: 1px solid var(--admin-border);
+  border-radius: 0; background: transparent; color: var(--admin-text); text-align: left;
+  font-size: var(--afs-sm); transition: background-color 0.2s;
+}
+.wl-cal > .wl-cell:nth-child(7n) { border-right: 0; }
+.wl-cell:hover { background: var(--admin-surface-hover); }
+.wl-cell.is-out { opacity: 0.35; }
+.wl-cell.is-dim { opacity: 0.25; }
+.wl-cell.is-sel { background: color-mix(in srgb, var(--admin-accent) 6%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--admin-accent) 55%, transparent); }
+.wl-dn { font-size: var(--afs-sm); color: var(--admin-text-muted); }
+.wl-dn b { font-weight: 600; color: var(--admin-text); font-variant-numeric: tabular-nums; }
+.wl-cell.is-now .wl-dn b { padding: 0 var(--space-sm); border-radius: var(--radius-pill); background: var(--admin-accent); color: var(--admin-bg); }
+.wl-cnt { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.wl-badge {
+  padding: 0 var(--space-sm); border-radius: var(--radius-xs);
+  font-size: var(--afs-xs); line-height: var(--leading-relaxed); white-space: nowrap;
+}
+.wl-badge.is-done { color: var(--admin-green); background: color-mix(in srgb, var(--admin-green) 10%, transparent); }
+.wl-badge.is-plan { color: var(--admin-text); box-shadow: inset 0 0 0 1px var(--admin-border-hover); }
+.wl-badge.is-qa { color: var(--admin-orange); background: color-mix(in srgb, var(--admin-orange) 10%, transparent); }
+.wl-badge.is-bad { color: var(--admin-red); background: color-mix(in srgb, var(--admin-red) 12%, transparent); }
+.wl-ti { font-size: var(--afs-xs); color: var(--admin-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-ti::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; margin-right: var(--space-xs); vertical-align: 2px; }
+.wl-more { margin-top: auto; font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.wl-dots { display: none; }
+
+/* ── 일자 패널 ── */
+.wl-panel { padding: var(--space-md); border: 1px solid var(--admin-border); border-radius: var(--radius-md); background: var(--admin-surface); }
+.wl-ph { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
+.wl-ph h3 { margin: 0; font-size: var(--afs-md); font-weight: 600; color: var(--admin-text); }
+.wl-ph span { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.wl-sum { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-sm) 0 var(--space-12); }
+.wl-items { display: grid; gap: var(--space-sm); }
+.wl-empty { padding: var(--space-md) var(--space-xs); font-size: var(--afs-sm); color: var(--admin-text-muted); }
+
+.wl-item { border: 1px solid var(--admin-border); border-radius: var(--radius-md); background: var(--admin-bg); }
+.wl-item.is-open { border-color: color-mix(in srgb, var(--admin-accent) 40%, transparent); }
+.wl-item-head {
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--space-xs); width: 100%;
+  padding: var(--space-12); border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: inherit; text-align: left;
+}
+.wl-r1 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.wl-grade {
+  padding: 0 var(--space-sm); border-radius: var(--radius-xs); font-size: var(--afs-xs);
+  line-height: var(--leading-relaxed); box-shadow: inset 0 0 0 1px var(--admin-border-hover); color: var(--admin-text-muted);
+}
+.wl-grade.is-p0 { color: var(--admin-red); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--admin-red) 50%, transparent); }
+.wl-grade.is-p1 { color: var(--admin-orange); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--admin-orange) 50%, transparent); }
+.wl-grade.is-p2 { color: var(--admin-accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--admin-accent) 40%, transparent); }
+.wl-kind, .wl-prod { font-size: var(--afs-xs); color: var(--admin-text-dim); }
+.wl-kind.is-security, .wl-kind.is-bug { color: color-mix(in srgb, var(--admin-red) 75%, var(--admin-text)); }
+.wl-kind.is-ops { color: var(--admin-accent); }   /* 시안 v2 「운영」 색(cyan) */
+.wl-st { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--afs-xs); color: var(--admin-text-dim); white-space: nowrap; }
+.wl-st i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.wl-t { font-size: var(--afs-sm); line-height: var(--leading-snug); color: var(--admin-text); }
+.wl-s { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+
+.wl-det { padding: 0 var(--space-12) var(--space-12); border-top: 1px dashed var(--admin-border); }
+.wl-kv { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: var(--space-xs) var(--space-12); margin: var(--space-12) 0 0; font-size: var(--afs-sm); }
+.wl-kv dt { color: var(--admin-text-muted); }
+.wl-kv dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-sm); word-break: break-all; }
+.wl-link { color: var(--admin-accent); text-decoration: none; }
+.wl-link:hover { text-decoration: underline; }
+.wl-flow { list-style: none; margin: var(--space-12) 0 var(--space-xs); padding: 0 0 0 var(--space-md); border-left: 1px solid var(--admin-border-hover); }
+.wl-flow li { position: relative; padding: 2px 0; font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.wl-flow li::before {
+  content: ""; position: absolute; left: calc(-1 * var(--space-md) - 4.5px); top: 7px;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--admin-surface); box-shadow: inset 0 0 0 1px var(--admin-border-hover);
+}
+.wl-flow li.is-done { color: var(--admin-text); }
+.wl-flow li.is-done::before { background: var(--admin-green); box-shadow: none; }
+.wl-flow li.is-now { color: var(--admin-text); }
+.wl-flow li.is-now::before { background: var(--admin-orange); box-shadow: none; }
+.wl-flow li.is-bad { color: var(--admin-red); }
+.wl-flow li.is-bad::before { background: var(--admin-red); box-shadow: none; }
+
+.wl-qa { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-top: var(--space-12); }
+.wl-qa button {
+  min-height: 40px; border-radius: var(--radius-sm); background: transparent; font-size: var(--afs-sm);
+  transition: background-color 0.2s, opacity 0.2s;
+}
+.wl-qa-ok { border: 1px solid color-mix(in srgb, var(--admin-green) 50%, transparent); color: var(--admin-green); }
+.wl-qa-ok.is-on { background: color-mix(in srgb, var(--admin-green) 12%, transparent); }
+.wl-qa-ng { border: 1px solid color-mix(in srgb, var(--admin-red) 45%, transparent); color: var(--admin-red); }
+.wl-qa button:disabled { opacity: 0.35; cursor: not-allowed; }
+.wl-hint { margin: var(--space-sm) 0 0; font-size: var(--afs-xs); color: var(--admin-text-muted); }
+
+/* 커서 포인터는 AdminDashboard.css 의 어드민 클릭 요소 그룹 규칙이 준다(pattern-budget cursor-pointer). */
+
+/* ── 좁은 폭: 패널을 캘린더 아래로 ── */
+@media (max-width: 1024px) {
+  .wl-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── 모바일(시안 ②): 작은 달력 + 점 색, 날짜를 누르면 아래 목록 ── */
+@media (max-width: 768px) {
+  .wl-cal { border: 0; gap: var(--space-xs); }
+  .wl-dow { padding: 2px 0; text-align: center; border: 0; }
+  .wl-cell {
+    min-height: 44px; padding: var(--space-xs) 0; align-items: center; justify-content: center; gap: var(--space-xs);
+    border: 0; border-radius: var(--radius-sm);
+  }
+  .wl-cnt, .wl-ti, .wl-more { display: none; }
+  .wl-dots { display: flex; gap: var(--space-xs); height: 5px; }
+  .wl-dots i { width: 5px; height: 5px; border-radius: 50%; }
+  .wl-cell.is-dim { opacity: 0.35; }
+  .wl-panel { padding: var(--space-12); }
+}

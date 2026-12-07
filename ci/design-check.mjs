@@ -309,6 +309,8 @@ const I18N_EXCLUDE = [
   'src/components/daily/categoryStyles.js',// 데이터 카테고리 매칭 키워드(비 UI)
   'src/contexts/LanguageContext.jsx',      // 언어 셀렉터 네이티브 라벨
   'src/data/seoMeta.mjs',                  // SSR 메타 SSOT — i18n SSR 계획 Phase A 소관
+  'src/data/worklogModel.mjs',             // 작업 일지 — 어드민 전용 API·CLI 메시지(ko 단일 운영, 2026-08-04 결정 승계)
+  'src/data/worklogStore.mjs',             // 상동
 ];
 
 function* srcFiles(dir) {

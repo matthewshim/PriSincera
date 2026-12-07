@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+/**
+ * 작업 일지 CLI — PD·Service Operator(www-76)가 항목을 등록·갱신·조회한다.
+ * 인증: gcloud ADC(`gcloud auth application-default login`) — 어드민 토큰 불필요.
+ * 검증·전이 규칙은 어드민 화면·API 와 같다(src/data/worklogModel.mjs).
+ * 데이터는 Firestore(worklog_items)에만 남는다. 레포·로그 파일에 예정 내용을 쓰지 않는다.
+ *
+ * 사용법
+ *   node ci/worklog.mjs list [--month 2026-12] [--qa]
+ *   node ci/worklog.mjs add --date 2026-12-08 --title "…" --kind bug|feature|content|deps|security|ops \
+ *        --product relearn|waymark|sylphio|pv|bl|site|admin|pipeline --grade P0|P1|P2|P3 --owner www-14 \
+ *        [--slot 08:36|오전|오후|야간] [--branch feat/x] [--sha ab4235d] [--status planned|in_progress] \
+ *        [--screen "라벨|https://www.prisincera.com/경로"]...
+ *   node ci/worklog.mjs status <id> <다음상태|-> [--sha …] [--branch …] [--revision prisincera-web-00985-cf7] \
+ *        [--deployed-at 2026-12-08T09:12:00+09:00] [--note "…"] [--delete]
+ *      다음상태: planned in_progress deployed qc_passed on_hold rolled_back ('-' 는 상태 그대로 필드만)
+ *      owner_confirmed 는 오너가 어드민 화면에서만 누른다.
+ */
+import { createItem, patchItem, listMonth } from '../src/data/worklogStore.mjs';
+import { WorklogError, todayKST } from '../src/data/worklogModel.mjs';
+
+export function parseArgs(argv) {
+  const pos = []; const opt = {}; const multi = { screen: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const k = a.slice(2);
+      if (['qa', 'delete'].includes(k)) { opt[k] = true; continue; }
+      const v = argv[++i];
+      if (v == null) throw new WorklogError(`--${k} 값이 없습니다`);
+      if (k in multi) multi[k].push(v); else opt[k] = v;
+    } else pos.push(a);
+  }
+  return { pos, opt, screens: multi.screen };
+}
+
+const screenOf = (s) => { const i = s.indexOf('|'); if (i < 1) throw new WorklogError('--screen 은 "라벨|URL" 형식입니다'); return { label: s.slice(0, i), url: s.slice(i + 1) }; };
+const line = (x) => [
+  x.id, x.date, x.slot || '-', x.grade, x.kind, x.product, x.status,
+  `QA:${(x.ownerQa && x.ownerQa.state) || '-'}`, x.owner,
+  (x.links && (x.links.mergeSha || x.links.branch)) || '-', (x.links && x.links.revision) || '-', x.title,
+].join('\t');
+
+export async function runCli(argv, { db, out = console.log, by = 'cli' }) {
+  const { pos, opt, screens } = parseArgs(argv);
+  const cmd = pos[0];
+  if (cmd === 'list') {
+    const r = await listMonth(db, opt.month || todayKST().slice(0, 7));
+    const rows = opt.qa ? r.qaPending : r.items;
+    out(`# ${opt.qa ? '육안 QA 대기(오너 이슈 포함)' : `${r.month} 항목`} ${rows.length}건`);
+    rows.forEach((x) => out(line(x)));
+    const issues = r.qaPending.filter((x) => x.ownerQa && x.ownerQa.state === 'issue');
+    if (issues.length) out(`# 오너 이슈 ${issues.length}건 — PD 에 전달: ${issues.map((x) => x.id).join(', ')}`);
+    return r;
+  }
+  if (cmd === 'add') {
+    const it = await createItem(db, {
+      date: opt.date, slot: opt.slot, title: opt.title, kind: opt.kind, product: opt.product, grade: opt.grade,
+      owner: opt.owner, status: opt.status, branch: opt.branch, mergeSha: opt.sha, screens: screens.map(screenOf),
+    }, by);
+    out(`등록: ${it.id} (${it.date} ${it.title})`);
+    return it;
+  }
+  if (cmd === 'status') {
+    const [, id, to] = pos;
+    if (!id || !to) throw new WorklogError('status <id> <다음상태|-> 형식입니다');
+    const input = {};
+    if (to !== '-') input.status = to;
+    if (opt.sha) input.mergeSha = opt.sha;
+    if (opt.branch) input.branch = opt.branch;
+    if (opt.revision) input.revision = opt.revision;
+    if (opt['deployed-at']) input.deployedAt = opt['deployed-at'];
+    if (opt.note) input.note = opt.note;
+    if (opt.delete) input.deleted = true;
+    const r = await patchItem(db, id, input, by);
+    out(`갱신: ${r.id} → ${r.status} (${r.changed.join(', ')})`);
+    return r;
+  }
+  throw new WorklogError('명령: list | add | status (파일 머리말의 사용법 참조)');
+}
+
+// 직접 실행할 때만 Firestore 에 붙는다(테스트는 runCli 에 가짜 db 를 넘긴다)
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    const { db } = await import('../pipeline/src/lib/firestore.mjs');
+    const who = process.env.WORKLOG_BY || process.env.USER || 'cli';
+    await runCli(process.argv.slice(2), { db, by: `cli:${who}` });
+    process.exit(0);
+  } catch (e) {
+    console.error(e instanceof WorklogError ? `오류: ${e.message}` : `실패: ${e.message}`);
+    process.exit(1);
+  }
+}

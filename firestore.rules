@@ -58,5 +58,10 @@ service cloud.firestore {
     match /waymark_moderation/{id}     { allow read, write: if false; }
     match /waymark_ai_usage/{id}       { allow read, write: if false; }
     match /waymark_users/{id}          { allow read, write: if false; }
+
+    // 작업 일지 — 어드민 전용(admin-api 의 Admin SDK 경유만). 예정에 보안 패치가 들어가므로 클라이언트 직접 접근 금지.
+    match /worklog_items/{id}   { allow read, write: if false; }
+    match /worklog_deploys/{id} { allow read, write: if false; }
+    match /worklog_alerts/{id}  { allow read, write: if false; }
   }
 }

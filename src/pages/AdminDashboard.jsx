@@ -10,6 +10,8 @@ import plannersViewMeta from '../data/plannersViewMeta.json';
 
 // 서비스 문서 허브 — docs 전체를 번들하므로 별도 청크로 lazy 로드
 const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
+// 작업 일지 — 월간 캘린더(시안 v2). 데이터는 /admin/api/worklog
+const WorkLog = lazy(() => import('../components/admin/WorkLog'));
 
 const API_BASE = '/admin/api';
 
@@ -189,6 +191,8 @@ function useAdminApi(token) {
 function Dashboard({ token, adminEmail, onLogout }) {
   const fetchApi = useAdminApi(token);
   const [activeTab, setActiveTab] = useState('overview');
+  // 모바일(≤768px)에서 사이드바는 서랍이다 — 열고 닫는 상태(QC-1207-01)
+  const [navOpen, setNavOpen] = useState(false);
   const [waymarkUsers, setWaymarkUsers] = useState([]);
   const [stats, setStats] = useState(null);
   const [subscribers, setSubscribers] = useState([]);
@@ -888,6 +892,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
       label: 'Common',
       items: [
         { id: 'overview', label: '대시보드' },
+        { id: 'worklog', label: '작업 일지' },
         { id: 'docs', label: '서비스 문서' },
         ...(isSuperAdmin ? [{ id: 'admins', label: '관리자' }] : [])
       ]
@@ -919,6 +924,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
       <header className="admin-header">
         <div className="admin-header-inner">
           <div className="admin-header-left">
+            {/* 모바일 전용 메뉴 버튼 — 데스크톱에서는 CSS 로 숨긴다 */}
+            <button type="button" className="admin-nav-toggle btn-secondary"
+              aria-expanded={navOpen} aria-controls="admin-sidebar"
+              aria-label={navOpen ? '메뉴 닫기' : '메뉴 열기'}
+              onClick={() => setNavOpen(o => !o)}>
+              <Icon name={navOpen ? 'close' : 'more'} size={16} />
+            </button>
             <span className="admin-logo"><Icon name="shield" /></span>
             <h1>PriSincera Admin</h1>
           </div>
@@ -938,7 +950,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
       {/* Layout */}
       <div className="admin-layout">
         {/* Sidebar */}
-        <aside className="admin-sidebar">
+        {navOpen && <div className="admin-nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
+        <aside id="admin-sidebar" className={`admin-sidebar${navOpen ? ' is-open' : ''}`}>
           {menuGroups.map(group => (
             <div key={group.id} className="admin-sidebar-group">
               {/* 클릭 가능하면 시맨틱 button — div+onClick은 키보드로 도달·실행할 수 없다(P4-3) */}
@@ -958,7 +971,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   {group.items.map(item => (
                     <button key={item.id}
                       className={`admin-sidebar-item ${activeTab === item.id ? 'active' : ''}`}
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
                     >
                       {item.label}
                     </button>
@@ -985,6 +998,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
         {/* Content */}
         <main className="admin-content">
+        {activeTab === 'worklog' && (
+          <div>
+            <div className="admin-section-header"><h2>작업 일지</h2></div>
+            <Suspense fallback={<div className="admin-empty">작업 일지 불러오는 중…</div>}>
+              <WorkLog isSuperAdmin={isSuperAdmin} />
+            </Suspense>
+          </div>
+        )}
+
         {activeTab === 'docs' && (
           <div>
             <div className="admin-section-header"><h2>서비스 문서</h2></div>
