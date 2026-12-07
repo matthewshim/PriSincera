@@ -1,5 +1,50 @@
 [
   {
+    "id": "pv13",
+    "slug": "delegation-without-accountability",
+    "title": {
+      "ko": "위임을 다시 배웁니다",
+      "en": "Relearning How We Delegate",
+      "ja": "委任を学びなおします"
+    },
+    "subtitle": {
+      "ko": "사람에게 맡기면 일과 책임이 함께 건너갔지만, AI에게는 일만 건너간다 — 위임은 책임의 위치를 정하는 일이 된다",
+      "en": "Accountability travelled with the work when we delegated to people; with AI only the work travels — delegation becomes a question of where it sits",
+      "ja": "人に任せれば仕事と責任がともに渡ったが、AIには仕事だけが渡る — 委任は責任の位置を決める仕事になる"
+    },
+    "description": {
+      "ko": "사람에게 맡기면 일과 함께 책임이 나뉘어 건너갔지만, AI에게 맡기면 일만 건너가고 책임은 맡긴 사람에게 남습니다. 챗봇의 잘못된 안내를 회사가 배상한 결정이 그 구조를 보여줍니다. 위임은 일을 덜어내는 기술이 아니라 책임의 위치를 정하는 기술이 됩니다.",
+      "en": "Delegate to a person and accountability travels with the work. Delegate to an AI and only the work moves. Delegation sets where accountability sits.",
+      "ja": "人に任せれば仕事とともに責任も分かれて渡りましたが、AIに任せれば仕事だけが渡り、責任は任せた人に残ります。チャットボットの誤案内を会社が賠償した判断がその構造を示します。委任は責任の位置を決める技術になります。"
+    },
+    "pullQuote": {
+      "ko": "잘 맡긴다는 것은 많이 맡기는 것이 아니라 맡긴 뒤에도 설명할 수 있는 만큼만 맡기는 것입니다.",
+      "en": "Delegating well is not delegating a lot; it is delegating only as much as you can still explain afterwards.",
+      "ja": "うまく任せるとは、多く任せることではなく、任せたあとでも説明できる分だけ任せることです。"
+    },
+    "author": {
+      "name": "Matthew Shim",
+      "role": {
+        "ko": "웹서비스 총괄 · 프로덕트 리더",
+        "en": "Head of Web Services · Product Leader",
+        "ja": "ウェブサービス統括・プロダクトリーダー"
+      }
+    },
+    "series": {
+      "id": "learning-again",
+      "order": 2
+    },
+    "tags": [
+      "Product Planning",
+      "Delegation",
+      "AI",
+      "Organization"
+    ],
+    "accent": "var(--color-gold)",
+    "date": "2026-12-08",
+    "readMinutes": 6
+  },
+  {
     "id": "pv12",
     "slug": "review-without-an-author",
     "title": {
