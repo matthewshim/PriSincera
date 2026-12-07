@@ -261,9 +261,9 @@
       "의사결정"
     ],
     "description": {
-      "ko": "결정은 많이 내리지만 무거운 순간엔 혼자인 사람들을 위해 — 기록하고, 먼저 찾아오고, 경험담을 건네고, 다시 보게 하는 동반자 Waymark을 시작하며. '대신 결정하지 않는다'는 원칙과 이름(갈림길의 이정표)에 담은 뜻을 적었습니다.",
-      "en": "For people who make many decisions yet feel alone in the heavy moments — introducing Waymark, a companion that records, reaches out first, brings peer stories, and lets you revisit. On the principle of never deciding for you, and the meaning behind the name.",
-      "ja": "決断は多いのに重い瞬間はひとり、という人のために — 記録し、自ら歩み寄り、経験談を届け、見つめ直させる伴走者Waymarkを始めるにあたり。『代わりに決めない』原則と名前に込めた意味。"
+      "ko": "결정은 많이 내리지만 무거운 순간엔 혼자인 사람들을 위해 — 기록하고, 먼저 찾아오고, 경험담을 건네고, 다시 보게 하는 동반자 Waymark을 시작하며. 대신 결정하지 않는다는 원칙과 갈림길의 이정표라는 이름에 담은 뜻과 첫 설계를 함께 적었습니다.",
+      "en": "For people who make many decisions yet feel alone in the heavy moments: Waymark records, reaches out first, brings peer stories, and lets you revisit.",
+      "ja": "決断は多いのに、重い瞬間にはひとりになってしまう人のために — 記録し、自ら歩み寄り、経験談を届け、もう一度見つめ直させる伴走者Waymarkを始めます。決断を多く下す人のためのサービスです。『代わりに決めない』という原則と、岐路の道標という名前に込めた意味、そして最初の設計を書きました。"
     },
     "accent": "var(--color-gold)",
     "date": "2026-10-24",
@@ -445,9 +445,9 @@
       "ja": "16倍高価なProモデルの排除および12個の大型バッチ転換で実現した超低コストAPI稼働記"
     },
     "description": {
-      "ko": "매일 아침 수집되는 전 세계 테크/비즈니스 아티클의 AI 요약 및 스코어링 비용을 99% 절감한 여정. Pro 모델 자동 폴백(Fallback) 구조 제거, Multi-Model Spraying 중복 호출 해결, 12개 배치 사이즈 확대 및 15 RPM 무료 제한 우회 쿨타임(4초) 튜닝의 실제 소스코드와 비하인드 설계를 공유합니다.",
-      "en": "A journey to reduce the AI summarization and scoring costs of global tech/business articles by 99%. We share the actual source code and behind-the-scenes designs of removing Pro model automatic fallback, resolving Multi-Model Spraying duplicate calls, expanding batch size to 12, and tuning 4s cool time to bypass 15 RPM limits.",
-      "ja": "毎日朝収集される全世界のテック/ビジネス記事のAI要約およびスコアリングコストを99%削減した軌跡。Proモデルの自動フォールバック構造の排除、Multi-Model Spraying重複呼び出しの解決、12個のバッチサイズ拡大、および15 RPM無料制限回避クールタイム（4秒）チューニングの実際のソースコードとビハインド設計を共有します。"
+      "ko": "매일 아침 수집되는 전 세계 테크·비즈니스 아티클의 AI 요약·스코어링 비용을 99% 절감한 여정입니다. Pro 모델 자동 폴백 제거, 중복 호출 해결, 배치 12개 확대, 15 RPM 무료 제한을 피하는 4초 쿨타임 튜닝의 소스코드와 설계를 공유합니다.",
+      "en": "A journey that cut the summarization and scoring cost of daily tech articles by 99% — dropping Pro fallback, deduplicating calls, and batching 12.",
+      "ja": "毎朝収集される全世界のテック・ビジネス記事のAI要約とスコアリング費用を99%削減した軌跡です。Proモデルの自動フォールバック構造の排除、マルチモデル重複呼び出しの解決、バッチサイズ12個への拡大、15 RPM無料制限を避ける4秒クールタイムのソースコードと設計の背景を共有します。"
     },
     "date": "2026-06-02",
     "tags": [
@@ -550,9 +550,9 @@
       "ja": "世界最高水準のデザイン品質を実現するための標準ガイドライン"
     },
     "description": {
-      "ko": "PriSincera 웹사이트의 차세대 디자인 시스템 v4.0 표준 가이드라인을 소개합니다. Linear, Vercel, Apple HIG 등 글로벌 최고 수준의 시스템을 분석하여, Aura-Neutral 컬러, 의미론적 CTA 버튼, 8pt 그리드, 고도화된 글래스모피즘 3.0, 스프링 기반 인터랙션을 적용했습니다. Daily Digest 및 PaceNote 캘린더를 포함한 전반적인 UI/UX 품질 향상과 개발 효율성 극대화를 위한 상세 설계 철학을 담고 있습니다.",
-      "en": "Introducing the next-generation design system v4.0 standard guidelines for the PriSincera website. We have analyzed world-class systems like Linear, Vercel, and Apple HIG to incorporate Aura-Neutral colors, semantic CTA buttons, an 8pt grid, advanced Glassmorphism 3.0, and spring-based interactions. This document outlines the detailed design philosophy for overall UI/UX quality improvement and maximizing development efficiency, including the Daily Digest and PaceNote Calendar.",
-      "ja": "PriSinceraウェブサイトの次世代デザインシステムv4.0標準ガイドラインをご紹介します。Linear、Vercel、Apple HIGなど、世界最高水準のシステムを分析し、オーラニュートラルカラー、セマンティックCTAボタン、8ptグリッド、高度なグラスモーフィズム3.0、スプリングベースのインタラクションを適用しました。Daily DigestおよびPaceNoteカレンダーを含む全体的なUI/UX品質向上と開発効率の最大化のための詳細な設計哲学を網羅しています。"
+      "ko": "PriSincera 웹사이트의 차세대 디자인 시스템 v4.0 표준 가이드라인입니다. Linear·Vercel·Apple HIG를 분석해 Aura-Neutral 컬러, 의미론적 CTA 버튼, 8pt 그리드, 글래스모피즘 3.0, 스프링 인터랙션을 적용했습니다.",
+      "en": "The v4.0 guidelines for the PriSincera design system. Linear, Vercel, and Apple HIG were analyzed, then Aura-Neutral colors and an 8pt grid followed.",
+      "ja": "PriSinceraウェブサイトの次世代デザインシステムv4.0標準ガイドラインです。Linear・Vercel・Apple HIGを分析し、オーラニュートラルカラー、セマンティックCTAボタン、8ptグリッド、グラスモーフィズム3.0、スプリングベースのインタラクションを適用しました。"
     },
     "date": "2026-05-27",
     "tags": [
@@ -716,9 +716,9 @@
       "ja": "画一的な基準に流されることなく、自分だけのテンポと方向性を追求する人々のために、PriSinceraがAI基盤のパーソナルブランディングアクションプラットフォーム「Pace Note」をお披露目します。"
     },
     "description": {
-      "ko": "타인의 획일적인 기준에 휩쓸리지 않고, 오직 자신만의 템포와 고유한 브랜딩을 추구하는 메이커들을 위한 AI 기반 액션 플랫폼 Pace Note. 목표 도달률(Velocity)과 액션 데이터를 스스로 학습하여 진화하는 AI 피드백 루프 아키텍처를 도입하고, 실시간으로 최적의 성장을 안내하는 여정을 소개합니다.",
-      "en": "Pace Note is an AI-powered action platform for makers pursuing their own tempo and unique branding rather than peer pressure. We introduce our journey of implementing an AI feedback loop architecture that learns from completion rates (velocity) and action data to dynamically guide optimal growth.",
-      "ja": "他人の画一的な基準に流されず、自分だけのテンポと固有のブランディングを追求するメイカーのためのAI基盤アクションプラットフォーム「Pace Note」。目標達成率（Velocity）とアクションデータを自律的に学習して進化するAIフィードバックループアーキテクチャを導入し、リアルタイムで最適な成長を案内する旅路を紹介します。"
+      "ko": "타인의 획일적인 기준에 휩쓸리지 않고 자신만의 템포와 고유한 브랜딩을 추구하는 메이커를 위한 AI 기반 액션 플랫폼 Pace Note. 목표 도달률(Velocity)과 액션 데이터를 스스로 학습해 진화하는 AI 피드백 루프 아키텍처를 함께 소개합니다.",
+      "en": "Pace Note is an AI-powered action platform for makers who follow their own tempo rather than peer pressure. It learns from velocity and action data.",
+      "ja": "他人の画一的な基準に流されず、自分だけのテンポと固有のブランディングを追求するメイカーのためのAI基盤アクションプラットフォーム「Pace Note」。目標達成率とアクションデータを学習して進化するAIフィードバックループアーキテクチャと、リアルタイムで最適な成長を案内する旅路を紹介します。"
     },
     "date": "2026-05-20",
     "tags": [
