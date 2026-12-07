@@ -4,6 +4,7 @@ import {
 } from 'recharts';
 import './AdminDashboard.css';
 import Icon, { IconOrGlyph } from '../components/common/Icon';
+import { markInternal } from '../lib/internalTraffic';
 /* Planner's View 메타는 API가 아니라 번들 정본을 직접 읽는다 — 공개 지면과 같은 소스다. */
 import plannersViewMeta from '../data/plannersViewMeta.json';
 
@@ -2168,6 +2169,9 @@ function EmptyRow({ colSpan, ok, lead, why, children }) {
 export default function AdminDashboard() {
   const [token, setToken] = useState(() => sessionStorage.getItem('admin_token'));
   const [adminEmail, setAdminEmail] = useState(() => sessionStorage.getItem('admin_email'));
+
+  // 어드민 브라우저는 GA 내부 트래픽으로 표시한다(src/lib/internalTraffic.js) — 로그인 시와, 이미 로그인된 세션으로 들어올 때
+  useEffect(() => { if (token) markInternal(); }, [token]);
 
   const handleLogin = (idToken, email) => {
     setToken(idToken); setAdminEmail(email);
