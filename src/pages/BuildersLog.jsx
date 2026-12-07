@@ -18,7 +18,9 @@ const ChapterCard = ({ chapter, index }) => {
   // 한국어 정독 기준 (분당 150자 내외)으로 읽는 시간(Read Time) 산정
   // 영문은 단어 및 공백으로 인한 문자수 팽창을 고려하여 기준값(Divisor)을 240으로 보정
   const calculateReadTime = (desc, commitsList) => {
-    const textLength = (desc || '').length + commitsList.map(c => c.msg).join(' ').length;
+    // commit.msg 는 문자열(ch.01~12) 또는 로케일 객체(ch.13~)다 — 카드가 보여 주는 것과 같은 localize 값으로 센다.
+    // 이전엔 객체가 "[object Object]"(15자)로 합쳐져 ch.13~17 의 읽기 시간이 짧게 나왔다(2026-12-07).
+    const textLength = (desc || '').length + commitsList.map(c => localize(c.msg)).join(' ').length;
     const divisor = locale === 'en' ? 240 : 180;
     const minutes = Math.max(1, Math.round(textLength / divisor));
     return `${minutes} min read`;
