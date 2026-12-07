@@ -20,6 +20,7 @@ import studyRouter from './study-api.mjs';
 import pacenoteRouter from './pacenote-api.mjs';
 import waymarkRouter from './waymark-api.mjs';
 import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags, cutDescription } from './src/data/seoMeta.mjs';
+import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -609,6 +610,24 @@ app.get('/sitemap.xml', async (req, res) => {
 // --- SPA fallback & Dynamic SEO Proxy ---
 let cachedIndexHtml = null;
 let cachedHomeFallback = null;
+/* 글 지면 정적 조각(B1) — ci/prerender-articles.mjs 가 dist/prerender/ 에 만든다. 처음 쓸 때 읽어 메모리에 둔다(전체 수 MB 이하). */
+let prerenderManifest = null;
+const prerenderCache = new Map();
+function loadPrerenderManifest() {
+  if (prerenderManifest === null) {
+    const p = join(DIST_DIR, 'prerender', 'manifest.json');
+    try { prerenderManifest = existsSync(p) ? JSON.parse(readFileSync(p, 'utf-8')) : {}; }
+    catch (e) { console.error('[Prerender] manifest 읽기 실패 — 조각 없이 진행:', e.message); prerenderManifest = {}; }
+  }
+  return prerenderManifest;
+}
+function readPrerender(rel) {
+  if (!prerenderCache.has(rel)) {
+    const p = join(DIST_DIR, 'prerender', rel);
+    prerenderCache.set(rel, existsSync(p) ? readFileSync(p, 'utf-8') : '');
+  }
+  return prerenderCache.get(rel);
+}
 
 // ── ReLearn 통합: 구 독립 서비스 경로 301 (SEO 자산·과거 발송 메일 링크 보전) ──
 app.get(/^\/daily\/(\d{4}-\d{2}-\d{2})$/, (req, res) => res.redirect(301, `/relearn/daily/${req.params[0]}`));
@@ -1002,6 +1021,15 @@ app.use(async (req, res) => {
     }
     if (cachedHomeFallback) {
       html = html.replace('<div id="root"></div>', `<div id="root">${cachedHomeFallback}</div>`);
+    }
+  } else {
+    /* 글 상세·목록 정적 조각(B1) — manifest 의 **정확 일치** 경로에만, 조각의 data-prerender-route 를
+       요청 경로와 대조한 뒤 끼운다(src/data/prerenderInject.mjs). 어긋나면 끼우지 않는다(빈 #root). */
+    const fragFile = pickFragmentFile(loadPrerenderManifest(), req.originalUrl, req.locale);
+    if (fragFile) {
+      const next = injectFragment(html, readPrerender(fragFile), req.originalUrl);
+      if (next === html) console.warn('[Prerender] 조각 검증 실패 — 주입 생략:', req.originalUrl, fragFile);
+      html = next;
     }
   }
   const homeLd = isHome ? {
