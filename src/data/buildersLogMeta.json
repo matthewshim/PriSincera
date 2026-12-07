@@ -300,9 +300,9 @@
       "Refactoring"
     ],
     "description": {
-      "ko": "PriSincera의 성장 철학(배움→실행→복기)은 하나였지만 Daily Digest와 Pace Note가 두 개의 메뉴로 분리돼 사용자가 루프를 체감하지 못했습니다. 백엔드에 이미 존재하던 성장 플라이휠을 화면으로 표면화하기 위해, 두 서비스를 통합 서비스 ReLearn으로 승계한 엔지니어링 기록입니다. 신규 API·신규 잡·신규 컬러 토큰 0, 모놀리식 2페이지의 섹션 컴포넌트 추출(부채 상환), 구 경로 301·SEO 자산 100% 보존, 그리고 오늘|기록 2뷰와 배움 4채널-궤도 매핑까지 — '통합은 뺄셈'이라는 원칙으로 완성한 과정을 담았습니다.",
+      "ko": "성장 철학은 배움→실행→복기 하나였지만 Daily Digest와 Pace Note가 두 메뉴로 갈라져 사용자가 루프를 체감하지 못했습니다. 신규 API 0, 구 경로 301, SEO 자산 100% 보존으로 두 서비스를 ReLearn으로 승계한 기록입니다.",
       "en": "PriSincera's growth philosophy (learn→act→reflect) was one, but Daily Digest and Pace Note were split into two menus, so users never felt the loop. This is the engineering record of succeeding both services into the unified service ReLearn, to surface on screen the growth flywheel that already existed in the backend. Zero new APIs, jobs, or color tokens; extraction of two monolithic pages into section components (debt repayment); old-path 301s with 100% SEO preservation; and the Today|Records dual view with the four learning-channel-to-orbit mapping — all built on the principle that 'unification is subtraction.'",
-      "ja": "PriSinceraの成長哲学(学び→実行→振り返り)は一つでしたが、Daily DigestとPace Noteが二つのメニューに分離し、ユーザーがループを実感できませんでした。バックエンドにすでに存在していた成長フライホイールを画面へ表出させるため、二つのサービスを統合サービスReLearnへ継承したエンジニアリング記録です。新規API・新規ジョブ・新規カラートークン 0、モノリシックな2ページのセクションコンポーネント抽出(負債返済)、旧経路301・SEO資産100%保存、そして今日|記録の2ビューと学び4チャネル-軌道マッピングまで — 「統合は引き算」という原則で完成させた過程を収めました。"
+      "ja": "成長哲学は学び→実行→振り返りの一つでしたが、Daily DigestとPace Noteが二つのメニューに分かれ、ユーザーはループを実感できませんでした。新規API・新規ジョブ 0、旧経路301、SEO資産100%保存で二つのサービスをReLearnへ継承したエンジニアリング記録です。"
     },
     "accent": "var(--color-gold)",
     "date": "2026-07-22",
@@ -366,9 +366,9 @@
       "i18n"
     ],
     "description": {
-      "ko": "PriSincera SPA는 서버 SSR과 클라이언트 훅이 각자 페이지 메타를 만들어, 같은 페이지도 크롤러 뷰와 브라우저 탭 제목이 어긋나는 드리프트를 겪었습니다. 이를 route→meta 단일 소스(SSOT) 공유 모듈로 통일하고, 표준 타이틀 포맷·canonical·다국어 hreflang을 방출하며, 메인 히어로의 Star Prism 아이덴티티를 브랜드 OG 카드로 생성·적용한 엔지니어링 기록입니다.",
-      "en": "PriSincera's SPA had its server SSR and client hook each build page meta, causing drift where a crawler's title and the browser tab title diverged for the same page. This article details unifying them into a single route→meta source of truth (SSOT), standardizing the title format, emitting canonical and multilingual hreflang, and generating a brand OG card from the main hero's Star Prism identity.",
-      "ja": "PriSinceraのSPAは、サーバーSSRとクライアントフックがそれぞれページメタを生成し、同じページでもクローラーのタイトルとブラウザタブのタイトルが食い違うドリフトを抱えていました。これをroute→metaの単一の真実(SSOT)共有モジュールへ統一し、標準タイトルフォーマット・canonical・多言語hreflangを出力し、メインヒーローのStar PrismアイデンティティをブランドOGカードとして生成・適用したエンジニアリング記録です。"
+      "ko": "서버 SSR과 클라이언트 훅이 각자 페이지 메타를 만들어, 같은 페이지인데도 크롤러가 보는 제목과 브라우저 탭 제목이 어긋났습니다. route→meta 단일 소스로 일원화하고 표준 타이틀·canonical·hreflang을 방출하게 바꾼 엔지니어링 기록입니다.",
+      "en": "SSR and a client hook each built page meta, so the crawler’s title and the browser tab title diverged. One route-to-meta source of truth fixed it.",
+      "ja": "サーバーSSRとクライアントフックがそれぞれページメタを生成し、同じページでもクローラーのタイトルとブラウザタブのタイトルが食い違いました。route→metaの単一ソースへ一元化し、標準タイトル・canonical・hreflangを出力するよう変えたエンジニアリング記録です。"
     },
     "accent": "var(--color-gold)",
     "date": "2026-07-14",
@@ -605,9 +605,9 @@
       "ja": "PriSincera SPAの検索エンジンのクローリング盲点分析、およびサーバーレスNode.jsベースの動的サイトマップとメタプロキシ構築によるオーガニックトラフィック確保戦略"
     },
     "description": {
-      "ko": "PriSincera는 SPA의 고질적인 SEO 맹점(정적 사이트맵, Builders Log 인덱싱 누락, 획일적 OG 태그)으로 오가닉 트래픽 확보에 난항을 겪었습니다. 본 아티클은 이를 Node.js 기반 동적 사이트맵과 SEO 프록시로 해결하고, 자동 색인 및 CTR 극대화를 이룬 엔지니어링 과정을 상세히 다룹니다.",
-      "en": "PriSincera faced challenges in acquiring organic traffic due to chronic SEO blind spots inherent in SPAs (static sitemap, missing Builders Log indexing, uniform OG tags). This article details the engineering process that addressed these issues using a Node.js-based dynamic sitemap and an SEO proxy, achieving automatic indexing and maximizing CTR.",
-      "ja": "PriSinceraは、SPAに固有のSEO盲点（静的サイトマップ、Builders Logのインデックス漏れ、画一的なOGタグ）により、オーガニックトラフィックの確保に苦慮していました。本記事では、Node.jsベースの動的サイトマップとSEOプロキシでこれらの問題を解決し、自動インデックスとCTR最大化を実現したエンジニアリングプロセスを詳細に解説します。"
+      "ko": "PriSincera는 정적 사이트맵과 Builder’s Log 색인 누락, 획일적 OG 태그 때문에 SPA로는 오가닉 트래픽이 들어오지 않았습니다. Node.js 기반 동적 사이트맵과 SEO 프록시로 자동 색인과 CTR을 함께 끌어올린 엔지니어링 기록입니다.",
+      "en": "A static sitemap, missing Builder’s Log indexing, and uniform OG tags kept organic traffic away. A dynamic sitemap and SEO proxy on Node.js fixed it.",
+      "ja": "PriSinceraは静的サイトマップ、Builder’s Logのインデックス漏れ、画一的なOGタグのため、SPAではオーガニックトラフィックが入りませんでした。Node.jsベースの動的サイトマップとSEOプロキシで自動インデックスとCTRを引き上げたエンジニアリング記録です。"
     },
     "date": "2026-05-26",
     "tags": [
