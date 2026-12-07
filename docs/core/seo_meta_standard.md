@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-06
-version: v1.10
+last_updated: 2026-12-07
+version: v1.11
 target_files:
   - src/data/seoMeta.mjs
   - server.mjs
@@ -27,6 +27,7 @@ target_files:
 | v1.7 | 2026-08-31 | **§10 신설 — 뷰 중심 섹션의 canonical·구조화 데이터** — Planner's View(루트=최신 글) 도입에 따라 canonical 오버라이드·사이트맵 등재 정책·`og:type=article`·`article:published_time`·Article JSON-LD(레포 최초) 규정. 정적 `og:type` 미제거로 아티클 경로에서 태그가 2개 방출되던 결함 수정 기록 | §5, §10, server.mjs, seoMeta.mjs |
 | v1.9 | 2026-12-05 | **§11 신설 — 색인 제외(noindex) 지면.** ReLearn 개편 3단계로 `/relearn`(소개 랜딩, canonical 정본)과 `/relearn/today`(앱, noindex)가 분리됐다. `PAGE_META.noindex` → SSR은 hreflang 대신 `robots` 태그, `useSEO`는 `noindex` 옵션(언마운트 시 제거), 사이트맵·prerender 폴백 링크에서 제외. §5 라우트 표에 `/relearn/today` 추가, `/relearn` 타이틀 현행화 | §5, §11, seoMeta.mjs, server.mjs, useSEO.js, prerender-fallback.mjs |
 | v1.10 | 2026-12-06 | **섹션 OG 2종 골드판 `-v2` 교체 + Builder's Log 글 상세 og:image 정정** — '색 = 종류' 개편(design_system §1-3-1)으로 Planner's View·Builder's Log OG 강조색을 골드로 재생성하고 파일명을 `og-plannersview-v2.png`·`og-builderslog-v2.png`로 바꿨다(정적 이미지는 Hosting CDN max-age=86400이라 같은 이름이면 옛 이미지가 남는다 — 새 이름이 새 캐시 키). 옛 파일은 이미 공유된 링크를 위해 남긴다. Builder's Log 글 상세는 og:image가 빠져 사이트 기본 `og-image.png`로 나가고 있었다(JSON-LD image는 섹션 OG) — 서버 override·클라이언트 useSEO 둘 다 섹션 OG로. Waymark 설명의 "곧 찾아갑니다" 삭제 | src/data/seoMeta.mjs, server.mjs, src/pages/BuildersLogDetail.jsx, public/og-*-v2.png, ci/og-recolor-gold.mjs |
+| v1.11 | 2026-12-07 | **§3·§4.2 description·title 길이 현행화** (오너 승인) — ① `description` 120~155자는 **상한이 서버 컷(150자)보다 길어** 발행 섹션에서 지켜질 수 없었다. 실측에서 Planner's View 메타 33건 중 **31건이 잘리고** en 은 318~569자였다. **140~150자 + 150자 안에서 문장 종료**로 바꾸고 정적 라우트도 같은 수를 쓰게 했다, ② §3 의 타이틀 상한이 접미어를 `| PriSincera`(13자)로만 가정해, 접미어가 30자인 글 상세에서 **en 제목 10/11편이 상한 밖**이었다 — 접미어를 합산해서 센다고 명시. 기존 발행분은 §8 순위 변동 위험 때문에 소급 수정하지 않는다. [content_guide §4-2](../planners-view/content_guide.md) v2.2 와 동시 개정 | §3, §4.2 |
 | v1.6 | 2026-07-22 | **리런 통합 라우트 정합** — §1.3·§5 표의 `/daily`·`/pacenote`는 감사·이행 당시 기록임을 명시하고 현행 라우트 매핑(`/relearn`·`/relearn/daily/:date`) 추가. 아카이브된 OG 전략 문서 링크 경로 갱신 | §1, §5 |
 
 ---
@@ -87,9 +88,9 @@ target_files:
 ## 3. SEO 원칙 (표준의 근거)
 
 - **키워드 전면 배치**: 페이지 고유·핵심 키워드를 타이틀 앞쪽에, 브랜드는 뒤로.
-- **길이 ≤ 60자(≈600px)**: 검색 결과 잘림 방지. 한글은 폭이 넓으므로 **키워드부 ≤ 약 30~34자 + `| PriSincera`(13)** 를 상한으로.
+- **길이 ≤ 60자(≈600px)**: 검색 결과 잘림 방지. 한글은 폭이 넓으므로 **키워드부 ≤ 약 30~34자 + `| PriSincera`(13)** 를 상한으로. **접미어는 라우트마다 길이가 다르므로 합산해서 센다** — 예컨대 글 상세의 ` — Planner's View | PriSincera` 는 30자라 제목에 쓸 수 있는 것은 30자다(2026-12-07 실측에서 en 제목 10/11편이 54~90자로 상한 밖이었다. 색인된 제목은 §8 의 순위 변동 위험 때문에 소급 수정하지 않고 신규부터 적용한다).
 - **페이지별 고유성**: 모든 route의 title·description은 서로 달라야 함(중복 타이틀 SEO 감점).
-- **description 120~155자**: 핵심 가치·행동 유도, 앞부분에 주요 키워드.
+- **description 140~150자**: 핵심 가치·행동 유도, 앞부분에 주요 키워드. **150자 안에서 문장이 끝나게** 쓴다 — 글 상세 분기(`server.mjs`)가 150자에서 자르므로 그 뒤는 스니펫에도 공유 카드에도 나오지 않는다. 정적 라우트는 컷이 없지만 **같은 수를 쓴다**(수가 둘이면 어느 쪽도 지켜지지 않는다). 구 표기는 120~155자였고 상한이 컷보다 길어 발행 섹션에서 지켜질 수 없었다(2026-12-07 실측 — Planner's View 메타 33건 중 31건이 잘리고 있었다).
 - **canonical 자기참조 필수**: 쿼리(`?lang=`) 중복 색인 방지.
 - **1 페이지 = 1 메타(SSOT)**: 크롤러(SSR)와 사용자(CSR)가 동일 값을 봐야 신뢰·일관성 확보.
 
@@ -108,7 +109,7 @@ target_files:
 ### 4.2 메타 규격
 | 항목 | 규칙 |
 | :--- | :--- |
-| `description` | 120–155자, 페이지 고유, 키워드 전면 |
+| `description` | **140–150자**, 페이지 고유, 키워드 전면, 150자 안에서 문장 종료(§3) |
 | `og:title`/`twitter:title` | = `title` |
 | `og:description`/`twitter:description` | = `description` |
 | `og:image`/`twitter:image` | 카테고리 기본 이미지, 폴백 **단일화**(예: `og-image.png`). Daily 대표글은 글 OG 유지 |
