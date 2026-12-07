@@ -164,3 +164,28 @@ export function ogLocaleTags(current = DEFAULT_LOCALE) {
     .map(([, v]) => `<meta property="og:locale:alternate" content="${v}">`);
   return [`<meta property="og:locale" content="${main}">`, ...alts].join('\n    ');
 }
+
+/* meta description 컷 (B4, 2026-12-07) — 150자 하드 컷이 문장 중간을 끊고 "..."을 붙였다.
+   ① 150자 안의 **마지막 문장 경계**(. ! ? 。 ！ ？ 뒤)에서 자른다 — 말줄임표 없음.
+   ② 그 경계가 80자 미만이면(설명이 너무 짧아진다) 마지막 **단어 경계**(공백 또는 、 ，)에서 자르고 "…"를 붙인다.
+      일본어는 영문 단어 사이 공백보다 뒤에 있는 、가 더 자연스러운 경계라 둘 중 뒤의 것을 쓴다.
+   ③ 둘 다 없으면 150자에서 자르고 "…".
+   150자 이하는 그대로 둔다(이전엔 일부 경로가 짧아도 "..."를 붙였다).
+   JSON-LD description 은 이 함수를 거치지 않는다 — 전문 유지. */
+export function cutDescription(text, max = 150, min = 80) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, max);
+  /* 영문 . ! ? 는 뒤에 공백이 있어야 문장 끝이다("Node.js"·"v4.0"을 자르지 않는다). 전각 。！？는 그 자체로 끝.
+     판정은 원문 t 에서 한다 — head 끝에 걸린 "Node." 도 다음 글자를 보고 거른다. */
+  let end = -1;
+  const re = /([.!?]|[。！？])["'”’」』）)]*/g;
+  for (let m; (m = re.exec(head));) {
+    const after = m.index + m[0].length;
+    if (/[。！？]/.test(m[1]) || after >= t.length || /\s/.test(t[after])) end = after;
+  }
+  if (end >= min) return head.slice(0, end).trim();
+  const word = Math.max(head.lastIndexOf(' '), head.lastIndexOf('、') + 1, head.lastIndexOf('，') + 1);
+  if (word >= min) return head.slice(0, word).replace(/[\s,，、·:;–—-]+$/, '') + '…';
+  return head + '…';
+}
