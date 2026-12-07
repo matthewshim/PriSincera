@@ -2,8 +2,8 @@
 nav_title: SEO 크롤러 대응 개발기
 status: active
 domain: BuildersLog
-last_updated: 2026-05-26
-version: v1.0
+last_updated: 2026-12-07
+version: v1.1
 target_files:
   - server.mjs
   - src/components/daily/DailyCalendar.jsx
@@ -18,6 +18,7 @@ target_files:
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
 | v1.0 | 2026-05-26 | 최초 SEO 아키텍처 개선 및 빌더스 로그 게시 초안 정의 | server.mjs, DailyCalendar, BuildersLog.css, index.css |
+| v1.1 | 2026-12-07 | **§4-3 Accept-Language 주장 정정 · §3 코드 발췌의 유효 시점 명시** — §4-3 이 "Accept-Language 헤더를 인지해 크롤러별로 언어 메타를 제공한다"고 적고 있었으나 **구현은 `?lang=` 쿼리만 신뢰**하며, 그것이 의도된 선택이다(헤더로 기준 문서를 흔들지 않는다). 문서가 구현을 거꾸로 말하고 있었다. §3 의 코드 발췌도 2026-05 기록임을 밝히고 현행 정본을 seo_meta_standard 로 지목. Planner's View 가이드 점검(content_guide v2.1·publishing_guide v2.5)에서 발견 | §3, §4 |
 
 ---
 
@@ -59,6 +60,8 @@ PriSincera는 React/Vite 기반의 고성능 Single Page Application(SPA)으로 
 ---
 
 ## 3. 엔지니어링 솔루션: 장벽 허물기
+
+> **아래 코드 발췌는 2026-05 당시 기록입니다.** 이후 메타 생성은 `src/data/seoMeta.mjs` 의 공유 리졸버로 옮겨졌고 타이틀 포맷·og:image·canonical·JSON-LD 가 모두 바뀌었습니다. 현행 동작은 [seo_meta_standard](../core/seo_meta_standard.md) 를 보십시오.
 
 ### 1) 정적 인터셉터의 물리적 파괴
 가장 먼저 크롤링 로봇을 방해하던 `public/sitemap.xml` 파일을 **물리적으로 삭제**(`git rm`)했습니다. 
@@ -107,4 +110,6 @@ for (const chapter of buildersLog) {
 
 1. **자동 성장 동력 (SEO Flywheel)**: 앞으로 추가되는 모든 연재 글과 뉴스레터는 사람이 매번 등록하지 않아도 매일 실시간으로 자동 갱신되는 사이트맵을 통해 구글과 네이버 검색창에 **실시간 자동 색인**됩니다.
 2. **트래픽 유입률(CTR) 극대화**: 링크드인이나 트위터에 기술 글을 공유할 때, 아래 이미지와 같이 미려한 카드 스니펫과 **구체적인 취약점 해결 에피소드 제목**이 썸네일로 나타나 신규 오가닉 유입량이 획기적으로 증가할 것입니다.
-3. **글로벌 다국어 친화적 인덱싱**: 사용자의 디바이스 Accept-Language 헤더를 인지하여 영어권 크롤러에는 영문 메타 태그를, 아시아권에는 한글/일문 메타 태그를 제공해 글로벌 오가닉 스케일을 부드럽게 확보해 나갑니다.
+3. **다국어 인덱싱 — 로케일은 쿼리로만 갈립니다**: 글 메타의 언어는 `?lang=ko|en|ja` **쿼리로만** 결정됩니다([server.mjs](../../server.mjs) 의 `req.locale`). `Accept-Language` 로 같은 URL 의 내용을 바꾸면 **쿼리 없는 URL(= hreflang 의 `x-default`)이 요청자마다 달라져** 크롤러가 받는 기준 문서가 불안정해지므로, SSR 은 헤더를 보지 않습니다. 언어별 주소는 hreflang 이 `ko`·`en`·`ja`·`x-default` 로 키잉하고 canonical 은 로케일 자기참조입니다.
+
+> **[정정 — 2026-12-07]** 이 항목은 v1.0 에서 "Accept-Language 헤더를 인지하여 영어권 크롤러에는 영문 메타 태그를, 아시아권에는 한글/일문 메타 태그를 제공"한다고 적고 있었습니다. **구현은 그 반대**이고, 반대인 것이 의도입니다 — 헤더로 기준 문서를 흔들지 않는 쪽을 택했습니다. 2026-12-07 가이드 점검에서 발견해 바로잡았습니다. 현행 메타 규격의 정본은 [seo_meta_standard](../core/seo_meta_standard.md) 입니다.
