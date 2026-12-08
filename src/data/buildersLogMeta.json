@@ -376,17 +376,29 @@
       {
         "hash": "399bd8a",
         "type": "feat",
-        "msg": "unify page titles/meta via a shared SSOT module across all categories"
+        "msg": {
+          "ko": "페이지 타이틀·메타 SSOT — 카테고리 전체를 공유 모듈로 일원화",
+          "en": "Page titles and meta SSOT — unified across all categories in a shared module",
+          "ja": "ページタイトル・メタのSSOT — 全カテゴリを共有モジュールへ一元化"
+        }
       },
       {
         "hash": "9bf6111",
         "type": "feat",
-        "msg": "emit ko/en/ja + x-default hreflang and og:locale for i18n SEO"
+        "msg": {
+          "ko": "i18n SEO — ko·en·ja + x-default hreflang 과 og:locale 방출",
+          "en": "i18n SEO — emit ko/en/ja plus x-default hreflang and og:locale",
+          "ja": "i18n SEO — ko・en・ja と x-default hreflang、og:locale を出力"
+        }
       },
       {
         "hash": "4fc203b",
         "type": "feat",
-        "msg": "redesign the brand OG image around the hero Star Prism identity"
+        "msg": {
+          "ko": "브랜드 OG 이미지 — 히어로 Star Prism 아이덴티티로 재설계",
+          "en": "Brand OG image — redesigned around the hero Star Prism identity",
+          "ja": "ブランドOG画像 — ヒーローのStar Prismアイデンティティで再設計"
+        }
       }
     ]
   },
@@ -421,12 +433,20 @@
       {
         "type": "refactor",
         "hash": "07f4d0e",
-        "msg": "refactor: simplify flagship card active focus style and remove shimmer sweep"
+        "msg": {
+          "ko": "플래그십 카드 포커스 — 스타일 단순화·셔머 스윕 제거",
+          "en": "Flagship card focus — simplified the style and removed the shimmer sweep",
+          "ja": "フラッグシップカードのフォーカス — スタイルを簡素化・シマースイープを削除"
+        }
       },
       {
         "type": "feat",
         "hash": "e9d792b",
-        "msg": "feat(journey): implement real-time scroll progress timeline and milestone activations"
+        "msg": {
+          "ko": "Journey — 실시간 스크롤 진척 타임라인과 마일스톤 활성화",
+          "en": "Journey — real-time scroll progress timeline and milestone activations",
+          "ja": "Journey — リアルタイムのスクロール進捗タイムラインとマイルストーン有効化"
+        }
       }
     ]
   },
@@ -461,7 +481,11 @@
       {
         "type": "feat",
         "hash": "a1f9e2d",
-        "msg": "feat(gemini): optimize API cost with Pro model exclusion, 12-batch, and throttle"
+        "msg": {
+          "ko": "Gemini API 비용 — Pro 모델 배제·12개 배치·스로틀",
+          "en": "Gemini API cost — Pro model excluded, batches of 12, and throttling",
+          "ja": "Gemini APIコスト — Proモデルの排除・12個バッチ・スロットル"
+        }
       }
     ]
   },
@@ -496,7 +520,11 @@
       {
         "type": "feat",
         "hash": "3644807",
-        "msg": "feat(email): overhaul Daily Digest with design v4.0, Pace Notes, and Builder's Log"
+        "msg": {
+          "ko": "데일리 다이제스트 개편 — 디자인 v4.0·페이스노트·Builder's Log",
+          "en": "Daily Digest overhaul — design v4.0, Pace Notes, and Builder's Log",
+          "ja": "デイリーダイジェスト改編 — デザインv4.0・ペースノート・Builder's Log"
+        }
       }
     ]
   },
@@ -531,7 +559,11 @@
       {
         "type": "feat",
         "hash": "804bd86",
-        "msg": "feat: stage celestial-simulation-strategy builderslog article draft"
+        "msg": {
+          "ko": "천체 시뮬레이션 글 초안 — Builder's Log 에 스테이징",
+          "en": "Celestial simulation article draft — staged into Builder's Log",
+          "ja": "天体シミュレーション記事の下書き — Builder’s Logへステージング"
+        }
       }
     ]
   },
@@ -566,27 +598,47 @@
       {
         "type": "design",
         "hash": "60c437f",
-        "msg": "implement next-gen design system v4.0 and semantic CTA button standard"
+        "msg": {
+          "ko": "디자인 시스템 v4.0 — 차세대 체계와 의미론적 CTA 버튼 표준",
+          "en": "Design system v4.0 — next-generation system and a semantic CTA button standard",
+          "ja": "デザインシステムv4.0 — 次世代の体系とセマンティックCTAボタン標準"
+        }
       },
       {
         "type": "design",
         "hash": "cf84a2a",
-        "msg": "upgrade design system to v3.0, compact card spacing, desaturate backgrounds, and add language font stacks"
+        "msg": {
+          "ko": "디자인 시스템 v3.0 — 카드 간격 압축·배경 채도 감소·언어별 폰트 스택",
+          "en": "Design system v3.0 — compact card spacing, desaturated backgrounds, language font stacks",
+          "ja": "デザインシステムv3.0 — カード間隔の圧縮・背景の彩度を抑え・言語別フォントスタック"
+        }
       },
       {
         "type": "feat",
         "hash": "0168fb7",
-        "msg": "implement premium Chrono-Quarterly Bento Weekly Calendar UI"
+        "msg": {
+          "ko": "주간 캘린더 UI — Chrono-Quarterly 벤토 레이아웃",
+          "en": "Weekly calendar UI — the Chrono-Quarterly bento layout",
+          "ja": "週間カレンダーUI — Chrono-Quarterlyのベントーレイアウト"
+        }
       },
       {
         "type": "feat",
         "hash": "a573e81",
-        "msg": "페이스노트 상단 인라인 캘린더 UI 3차 프리미엄 개편 완료"
+        "msg": {
+          "ko": "페이스노트 인라인 캘린더 — 상단 UI 3차 개편",
+          "en": "Pace Note inline calendar — third revision of the top UI",
+          "ja": "ペースノートのインラインカレンダー — 上部UIの第3次改編"
+        }
       },
       {
         "type": "feat",
         "hash": "32cc488",
-        "msg": "페이스노트 모달-프리 인라인 분기 탭 크로노 리본 UI 개발 및 연동 완료"
+        "msg": {
+          "ko": "페이스노트 — 모달 없는 인라인 분기 탭과 크로노 리본 UI 연동",
+          "en": "Pace Note — modal-free inline branch tabs with the chrono ribbon UI",
+          "ja": "ペースノート — モーダルなしのインライン分岐タブとクロノリボンUIを連携"
+        }
       }
     ]
   },
