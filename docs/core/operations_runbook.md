@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-07
-version: v1.5
+last_updated: 2026-12-08
+version: v1.6
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -23,7 +23,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v1.5** | 2026-12-07 | **§3-1 배포 금지 시간대 정정·글 배포 창 추가** — 자정 금지 구간을 "00:00 전후"에서 23:30–00:30으로 명시(`pacenote-composer` UTC 15:00 = KST 00:00). 월요일 08:30 이후 글(Planner's View·Builder's Log) 배포 가능, main 푸시는 잡 6개 이미지 교체를 동반하므로 배포 뒤 이미지 태그 확인 | Operations, Publishing |
+| **v1.6** | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
+| v1.5 | 2026-12-07 | **§3-1 배포 금지 시간대 정정·글 배포 창 추가** — 자정 금지 구간을 "00:00 전후"에서 23:30–00:30으로 명시(`pacenote-composer` UTC 15:00 = KST 00:00). 월요일 08:30 이후 글(Planner's View·Builder's Log) 배포 가능, main 푸시는 잡 6개 이미지 교체를 동반하므로 배포 뒤 이미지 태그 확인 | Operations, Publishing |
 | v1.4 | 2026-12-05 | **§3-1 ReLearn 개편 플래그·롤백 신설** — `CURATION_V2`(잡 env, 현재 off) 켜기·끄기, `MAIL_V2_ENABLED`(코드 상수, 현재 true) 롤백, 저하 사유 코드 3종(`curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort`) 대응, 4·5단계 코드 되돌리기 명령, 배포 금지 시간대. 개인정보 파기 잡은 예정으로만 표기 | Operations, ReLearn |
 | **v1.3** | 2026-11-30 | **"주간 monitor 경보" 절차 폐지** — `prisignal-monitor` 은퇴. 경보가 **한 번도 울린 적이 없으므로** 이 절차는 존재한 적이 없는 절차였다(G2 `job_runs` 실측: 7개월 100% 실패). 발송·파이프라인 이상은 어드민 대시보드 Q1(잡 6종 × 14일 격자)이 더 넓게 보여준다 | monitor 은퇴 |
 | v1.0 | 2026-06-29 | 파이프라인 잡 운영·시나리오별 복구 절차 최초 정의 | Operations |
@@ -187,6 +188,12 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
 - **월요일 08:30 이후** Planner's View·Builder's Log 글 배포 가능(주간 발행: 월 07:00 PD 보고 → 오너 승인 → 08:30 이후 배포).
 - 글만 바꿔도 main 푸시는 `cloudbuild.yaml` 전체를 돌린다 — 웹(`prisincera-web`)과 함께 **잡 6개(파이프라인 5 + `waymark-nudge`) 이미지가 교체**된다. 배포 뒤 마지막에 끝난 빌드 기준으로 잡 이미지 태그가 모두 그 커밋인지 확인한다.
 - 문서·글 수정은 따로 푸시하지 말고 묶어서 한 번에 배포한다(배포 시점은 PD가 정한다).
+
+### 로컬 서버·프로세스 (세션 공통, 2026-12-08)
+
+- 로컬 프로세스 종료는 **자기가 띄운 PID 또는 자기 포트**로만 한다: `kill <PID>` 또는 `lsof -ti tcp:<내 포트> | xargs kill`.
+- **패턴 kill 금지** — `pkill -f "node server.mjs"`, `killall node` 등은 같은 기계에서 도는 다른 세션의 서버까지 죽인다.
+- 포트 대역: QC 47xx · 운영 49xx · 개발 55xx. 대역 밖 포트를 쓰거나 남의 대역 프로세스를 건드리지 않는다.
 
 ### 개인정보 파기 단계 — dry-run 가동, 실제 파기는 예정
 
