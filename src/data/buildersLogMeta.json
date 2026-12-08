@@ -258,7 +258,7 @@
     "tags": [
       "Waymark",
       "Product",
-      "의사결정"
+      "Decision Making"
     ],
     "description": {
       "ko": "결정은 많이 내리지만 무거운 순간엔 혼자인 사람들을 위해 — 기록하고, 먼저 찾아오고, 경험담을 건네고, 다시 보게 하는 동반자 Waymark을 시작하며. 대신 결정하지 않는다는 원칙과 갈림길의 이정표라는 이름에 담은 뜻과 첫 설계를 함께 적었습니다.",
@@ -666,7 +666,7 @@
       "SEO",
       "SPA",
       "Node.js",
-      "크롤링"
+      "Crawling"
     ],
     "accent": "var(--color-gold)",
     "commits": [
