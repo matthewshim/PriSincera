@@ -63,5 +63,11 @@ service cloud.firestore {
     match /worklog_items/{id}   { allow read, write: if false; }
     match /worklog_deploys/{id} { allow read, write: if false; }
     match /worklog_alerts/{id}  { allow read, write: if false; }
+
+    // 운영 체계 — 세션 ID·내부 운영 방식이 든 문서. admin-api(Admin SDK)로만 읽고 쓴다.
+    match /admin_pages/{page} {
+      allow read, write: if false;
+      match /history/{rev} { allow read, write: if false; }
+    }
   }
 }

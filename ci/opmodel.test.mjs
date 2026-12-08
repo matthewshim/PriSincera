@@ -1,0 +1,156 @@
+// 운영 체계 — 저장소·API(권한·크기·이력)·CLI·보안 규칙 정적 검사 (가짜 Firestore, 실제 express 라우터)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'fs';
+import express from 'express';
+import { validateHtml, putPage, getPage, listHistory, MAX_BYTES, PAGE } from '../opmodel-store.mjs';
+import { OPMODEL_VIEW_ROLES, canViewOpmodel } from '../src/data/opmodelAccess.mjs';
+import { createOpmodelRouter } from '../opmodel-api.mjs';
+import { runCli } from './opmodel.mjs';
+
+// ── 가짜 Firestore: 경로 문자열 → 문서 ──
+function fakeDb() {
+  const docs = new Map();
+  const docRef = (path) => ({
+    path,
+    get: async () => ({ id: path.split('/').at(-1), exists: docs.has(path), data: () => structuredClone(docs.get(path)) }),
+    collection: (c) => colRef(`${path}/${c}`),
+  });
+  const colRef = (path) => {
+    const q = (order, lim) => ({
+      orderBy: (f, dir) => q([f, dir], lim),
+      limit: (n) => q(order, n),
+      get: async () => {
+        let rows = [...docs.entries()].filter(([p]) => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes('/'))
+          .map(([p, d]) => ({ id: p.split('/').at(-1), data: () => structuredClone(d) }));
+        if (order) rows.sort((a, b) => (order[1] === 'desc' ? -1 : 1) * (a.data()[order[0]] - b.data()[order[0]]));
+        if (lim) rows = rows.slice(0, lim);
+        return { docs: rows };
+      },
+    });
+    return { doc: (id) => docRef(`${path}/${id}`), ...q() };
+  };
+  return {
+    _docs: docs,
+    collection: (c) => colRef(c),
+    runTransaction: async (fn) => {
+      const writes = [];
+      const r = await fn({ get: (ref) => ref.get(), set: (ref, d) => writes.push([ref.path, d]) });
+      for (const [p, d] of writes) docs.set(p, structuredClone(d));
+      return r;
+    },
+  };
+}
+const doc = (body = '<p>운영 체계</p>') => `<!DOCTYPE html><html lang="ko"><head><style>p{color:#fff}</style></head><body>${body}</body></html>`;
+
+test('열람 권한 상수 — 관리자 전체(오너 2026-12-07), 갱신은 별도로 super_admin', () => {
+  assert.deepEqual(OPMODEL_VIEW_ROLES, ['super_admin', 'admin']);
+  assert.ok(canViewOpmodel('admin') && canViewOpmodel('super_admin') && !canViewOpmodel(undefined));
+});
+
+test('본문 검증 — 빈 값·HTML 아님·script·크기 상한(1MiB 미만, Firestore 문서 한도 안)', () => {
+  assert.ok(MAX_BYTES < 1024 * 1024);
+  assert.equal(validateHtml(doc()), Buffer.byteLength(doc()));
+  assert.throws(() => validateHtml(''), /비어/);
+  assert.throws(() => validateHtml('<p>조각</p>'), /HTML 문서/);
+  assert.throws(() => validateHtml(doc('<script>alert(1)</script>')), /script/);
+  assert.throws(() => validateHtml(doc('x'.repeat(MAX_BYTES))), (e) => e.status === 413);
+});
+
+test('저장 — 첫 판 v1, 다음 판 v2 + 이전 판은 history/v1 로 그대로', async () => {
+  const db = fakeDb();
+  await assert.rejects(getPage(db), (e) => e.status === 404);
+  const a = await putPage(db, { html: doc('첫 판') }, 'cli:www-76', new Date('2026-12-08T03:00:00Z'));
+  assert.deepEqual(a, { version: 1, bytes: Buffer.byteLength(doc('첫 판')), previous: null });
+  const b = await putPage(db, { html: doc('둘째 판'), note: 'v0.2' }, 'owner@test');
+  assert.equal(b.version, 2); assert.equal(b.previous, 1);
+  const cur = await getPage(db);
+  assert.equal(cur.version, 2); assert.match(cur.html, /둘째 판/); assert.equal(cur.updatedBy, 'owner@test');
+  const h = await listHistory(db);
+  assert.equal(h.length, 1); assert.equal(h[0].id, 'v1'); assert.equal(h[0].updatedBy, 'cli:www-76'); assert.ok(h[0].archivedAt);
+  assert.match(db._docs.get(`${PAGE.COL}/${PAGE.ID}/history/v1`).html, /첫 판/);
+});
+
+// ── API: 실제 admin-api 앞단과 같은 express.json(1mb) 뒤에 마운트 ──
+async function withApi(role, fn, db = fakeDb()) {
+  const app = express();
+  app.use(express.json({ limit: '1mb' }));
+  app.use((req, _res, next) => { if (role) { req.adminUser = { email: `${role}@test` }; req.adminRole = role; } next(); });
+  app.use('/opmodel', createOpmodelRouter({ getDb: async () => db }));
+  const srv = app.listen(0); const port = srv.address().port;
+  const call = async (method, body, type = 'text/html; charset=utf-8') => {
+    const r = await fetch(`http://127.0.0.1:${port}/opmodel`, { method, headers: body != null ? { 'content-type': type } : {}, body });
+    return { status: r.status, body: await r.json(), cache: r.headers.get('cache-control') };
+  };
+  try { return await fn(call, db); } finally { srv.close(); }
+}
+
+test('API — 일반 관리자 GET 200·PUT 403, super_admin PUT 200 → 이력 이동', async () => {
+  const db = fakeDb();
+  await withApi('super_admin', async (call) => {
+    assert.equal((await call('GET')).status, 404);                 // 문서 없음
+    const r = await call('PUT', doc('첫 판'));
+    assert.equal(r.status, 200); assert.equal(r.body.version, 1);
+    assert.equal((await call('PUT', doc('둘째 판'))).body.version, 2);
+  }, db);
+  await withApi('admin', async (call) => {
+    const g = await call('GET');
+    assert.equal(g.status, 200); assert.match(g.body.html, /둘째 판/); assert.equal(g.body.version, 2);
+    assert.equal(g.cache, 'no-store');
+    const p = await call('PUT', doc('관리자가 바꿈'));
+    assert.equal(p.status, 403);
+  }, db);
+  assert.equal((await getPage(db)).version, 2);                    // 403 은 아무것도 쓰지 않았다
+  assert.equal((await listHistory(db)).length, 1);
+});
+
+test('API — 역할 없는 요청 403, 크기 초과 413(앞단 json 파서에 잘리지 않음), JSON 본문 415, script 400', async () => {
+  await withApi(null, async (call) => { assert.equal((await call('GET')).status, 403); });
+  await withApi('super_admin', async (call) => {
+    const near = doc('가'.repeat(300_000));                          // 약 900KB(1mb json 한도 근처) — 통과해야 한다
+    assert.ok(Buffer.byteLength(near) > 850_000);
+    assert.equal((await call('PUT', near)).status, 200);
+    assert.equal((await call('PUT', doc('x'.repeat(MAX_BYTES)))).status, 413);
+    assert.equal((await call('PUT', doc('x'.repeat(MAX_BYTES * 2)))).status, 413);
+    assert.equal((await call('PUT', JSON.stringify({ html: doc() }), 'application/json')).status, 415);
+    assert.equal((await call('PUT', doc('<script>x()</script>'))).status, 400);
+  });
+});
+
+test('API — 비로그인은 실제 admin-api 의 requireAdmin 이 401', async () => {
+  const { default: adminRouter } = await import('../admin-api.mjs');
+  const app = express();
+  app.use('/admin/api', express.json({ limit: '1mb' }), adminRouter);
+  const srv = app.listen(0); const port = srv.address().port;
+  try {
+    for (const method of ['GET', 'PUT']) {
+      const r = await fetch(`http://127.0.0.1:${port}/admin/api/opmodel`, { method, headers: { 'content-type': 'text/html' }, body: method === 'PUT' ? doc() : undefined });
+      assert.equal(r.status, 401, method);
+    }
+  } finally { srv.close(); }
+});
+
+test('CLI — put·get·history, 본문은 파일 인자로만', async () => {
+  const db = fakeDb(); const out = []; const files = { '/x/v1.html': doc('첫 판'), '/x/v2.html': doc('둘째 판') }; const written = {};
+  const io = { db, out: (s) => out.push(s), by: 'cli:test', readFile: (p) => files[p], writeFile: (p, s) => { written[p] = s; } };
+  assert.equal((await runCli(['put', '/x/v1.html'], io)).version, 1);
+  assert.equal((await runCli(['put', '/x/v2.html', '--note', 'v0.2'], io)).previous, 1);
+  await runCli(['get', '--out', '/x/back.html'], io);
+  assert.match(written['/x/back.html'], /둘째 판/);
+  assert.equal((await runCli(['history'], io)).length, 1);
+  assert.ok(out.some((l) => l.includes('이전 v1 는 history 로')));
+  await assert.rejects(runCli(['put'], io), /put <file.html>/);
+  await assert.rejects(runCli(['nope'], io), /명령/);
+});
+
+test('보안 규칙 — admin_pages·history 는 읽기·쓰기 모두 false, 전역 catch-all 도 false', () => {
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const block = rules.match(/match \/admin_pages\/\{page\} \{([\s\S]*?)\n    \}/);
+  assert.ok(block, 'admin_pages 블록');
+  assert.match(block[1], /allow read, write: if false;/);
+  assert.match(block[1], /match \/history\/\{rev\} \{ allow read, write: if false; \}/);
+  assert.doesNotMatch(block[1], /if (?!false)/);
+  assert.match(rules, /match \/\{document=\*\*\} \{\s*allow read, write: if false;/);
+  // admin_pages 경로를 여는 다른 규칙이 없어야 한다(규칙은 OR 로 합쳐진다)
+  assert.equal((rules.match(/admin_pages/g) || []).length, 1);
+});

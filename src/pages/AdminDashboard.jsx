@@ -7,11 +7,14 @@ import Icon, { IconOrGlyph } from '../components/common/Icon';
 import { markInternal } from '../lib/internalTraffic';
 /* Planner's View 메타는 API가 아니라 번들 정본을 직접 읽는다 — 공개 지면과 같은 소스다. */
 import plannersViewMeta from '../data/plannersViewMeta.json';
+import { canViewOpmodel } from '../data/opmodelAccess.mjs';
 
 // 서비스 문서 허브 — docs 전체를 번들하므로 별도 청크로 lazy 로드
 const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
 // 작업 일지 — 월간 캘린더(시안 v2). 데이터는 /admin/api/worklog
 const WorkLog = lazy(() => import('../components/admin/WorkLog'));
+// 운영 체계 — PD 문서(HTML)를 sandbox iframe 으로 열람. 본문은 Firestore 에만, 레포에는 없다
+const OpModel = lazy(() => import('../components/admin/OpModel'));
 
 const API_BASE = '/admin/api';
 
@@ -893,6 +896,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
       items: [
         { id: 'overview', label: '대시보드' },
         { id: 'worklog', label: '작업 일지' },
+        ...(canViewOpmodel(role) ? [{ id: 'opmodel', label: '운영 체계' }] : []),
         { id: 'docs', label: '서비스 문서' },
         ...(isSuperAdmin ? [{ id: 'admins', label: '관리자' }] : [])
       ]
@@ -998,6 +1002,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
         {/* Content */}
         <main className="admin-content">
+        {activeTab === 'opmodel' && canViewOpmodel(role) && (
+          <div>
+            <div className="admin-section-header"><h2>운영 체계</h2></div>
+            <Suspense fallback={<div className="admin-empty">운영 체계 불러오는 중…</div>}>
+              <OpModel />
+            </Suspense>
+          </div>
+        )}
+
         {activeTab === 'worklog' && (
           <div>
             <div className="admin-section-header"><h2>작업 일지</h2></div>

@@ -25,6 +25,7 @@
 import { Router } from 'express';
 import { SECRET_PATTERNS } from './src/data/secretPatterns.mjs';
 import { createWorklogRouter } from './worklog-api.mjs';
+import { createOpmodelRouter } from './opmodel-api.mjs';
 
 const router = Router();
 
@@ -138,6 +139,8 @@ router.use(requireAdmin);
 
 // ─── 작업 일지 (worklog-api.mjs — 어드민 전용 Firestore, 오너 QA 는 라우터 안에서 super_admin 검사) ───
 router.use('/worklog', createWorklogRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
+// ─── 운영 체계 (opmodel-api.mjs — admin_pages/operating_model, 열람은 OPMODEL_VIEW_ROLES, 갱신은 super_admin) ───
+router.use('/opmodel', createOpmodelRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 
 // ─── 인증 확인 (역할 포함) ────────────────────────
 
