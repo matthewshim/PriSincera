@@ -288,8 +288,8 @@ function Header() {
         <div className="mobile-bento-menu-container">
           {/* Menu Title Header */}
           <div className="mobile-menu-header">
-            <span className="mobile-menu-title">PriSincera Portal</span>
-            <span className="mobile-menu-subtitle">Explore Flagship Services & Growth Engine</span>
+            <span className="mobile-menu-title">{t('header.mobileMenu.title')}</span>
+            <span className="mobile-menu-subtitle">{t('header.mobileMenu.subtitle')}</span>
           </div>
 
           {/* 1. PriSincera Base (Platform Foundation) */}
@@ -301,9 +301,9 @@ function Header() {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div className="bento-card-content">
-              <div className="bento-card-label">Platform Foundation</div>
+              <div className="bento-card-label">{t('header.mobileMenu.cards.base.label')}</div>
               <p className="bento-card-title">PriSincera Base</p>
-              <div className="bento-card-arrow">Explore GitHub <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">{t('header.mobileMenu.cards.base.arrow')} <Icon name="arrowRight" /></div>
             </div>
             <div className="bento-glyph"><Icon name="layers" /></div>
           </a>
@@ -315,9 +315,9 @@ function Header() {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div className="bento-card-content">
-              <div className="bento-card-label">Product Planning</div>
+              <div className="bento-card-label">{t('header.mobileMenu.cards.plannersView.label')}</div>
               <p className="bento-card-title">Planner&apos;s View</p>
-              <div className="bento-card-arrow">Read the View <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">{t('header.mobileMenu.cards.plannersView.arrow')} <Icon name="arrowRight" /></div>
             </div>
             <div className="bento-glyph"><Icon name="book" /></div>
           </Link>
@@ -329,9 +329,9 @@ function Header() {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div className="bento-card-content">
-              <div className="bento-card-label">Engineering & Growth</div>
+              <div className="bento-card-label">{t('header.mobileMenu.cards.buildersLog.label')}</div>
               <p className="bento-card-title">Builder's Log</p>
-              <div className="bento-card-arrow">Read Logs <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">{t('header.mobileMenu.cards.buildersLog.arrow')} <Icon name="arrowRight" /></div>
             </div>
             <div className="bento-glyph"><Icon name="trail" /></div>
           </Link>
@@ -343,9 +343,9 @@ function Header() {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div className="bento-card-content">
-              <div className="bento-card-label">Unified Growth Loop</div>
+              <div className="bento-card-label">{t('header.mobileMenu.cards.relearn.label')}</div>
               <p className="bento-card-title">ReLearn</p>
-              <div className="bento-card-arrow">Learn · Run · Reflect <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">{t('header.mobileMenu.cards.relearn.arrow')} <Icon name="arrowRight" /></div>
             </div>
             <div className="bento-glyph"><Icon name="loop" /></div>
           </Link>
@@ -357,9 +357,9 @@ function Header() {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div className="bento-card-content">
-              <div className="bento-card-label">Decision Companion</div>
+              <div className="bento-card-label">{t('header.mobileMenu.cards.waymark.label')}</div>
               <p className="bento-card-title">Waymark</p>
-              <div className="bento-card-arrow">Open Waymark <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">{t('header.mobileMenu.cards.waymark.arrow')} <Icon name="arrowRight" /></div>
             </div>
             <div className="bento-glyph"><Icon name="compass" /></div>
           </Link>
@@ -371,9 +371,9 @@ function Header() {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div className="bento-card-content">
-              <div className="bento-card-label">On-Device AI Translation</div>
+              <div className="bento-card-label">{t('header.mobileMenu.cards.sylphio.label')}</div>
               <p className="bento-card-title">Sylphio</p>
-              <div className="bento-card-arrow">Meet the Spirit <Icon name="arrowRight" /></div>
+              <div className="bento-card-arrow">{t('header.mobileMenu.cards.sylphio.arrow')} <Icon name="arrowRight" /></div>
             </div>
             <div className="bento-glyph"><Icon name="wind" /></div>
           </Link>
