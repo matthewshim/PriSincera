@@ -14,6 +14,7 @@ import { slugify, nodeText, buildToc } from '../lib/toc';
 import { stripLeadingTitle } from '../lib/mdTitle'; // 본문 첫 `# 제목` 은 히어로와 중복 — 빌드 조각과 같은 규칙(QC-1207-04)
 import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
+import useScrollSpy from '../hooks/useScrollSpy';
 import '../styles/markdown-body.css';
 import './BuildersLogDetail.css';
 import { shouldRecordView } from '../lib/internalTraffic';
@@ -31,7 +32,6 @@ export default function BuildersLogDetail() {
   const { slug } = useParams();
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
-  const [activeId, setActiveId] = useState('');
   const bodyRef = useRef(null);
   const { t, locale, localize } = useTranslation();
 
@@ -119,23 +119,9 @@ export default function BuildersLogDetail() {
   // 하이라이트는 뷰포트 진입 시 좌→우로 그어진다 (본문 렌더 후 관찰)
   useMarkReveal(bodyRef, [content, loading]);
 
-  // TOC 스크롤스파이 — 현재 뷰포트 상단에 걸린 섹션을 활성 표시
-  useEffect(() => {
-    if (loading || toc.length === 0) return;
-    const els = toc.map(h => document.getElementById(h.id)).filter(Boolean);
-    if (els.length === 0) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter(e => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length > 0) setActiveId(visible[0].target.id);
-      },
-      { rootMargin: '-15% 0px -75% 0px', threshold: 0 }
-    );
-    els.forEach(el => observer.observe(el));
-    return () => observer.disconnect();
-  }, [loading, toc]);
+  // 목차 스크롤스파이 — 공통 훅(문서 끝이면 마지막 항목, 목차 클릭은 클릭한 항목 우선).
+  // 본문은 비동기로 받으므로 loading 중에는 빈 목록 → 로드 뒤 제목 요소가 생기면 다시 붙는다.
+  const activeId = useScrollSpy(loading ? [] : toc.map((h) => h.id), slug);
 
   if (!articleMeta) {
     return (
