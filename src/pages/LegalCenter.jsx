@@ -4,6 +4,7 @@ import { useTranslation } from '../contexts/LanguageContext';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META, BASE_URL } from '../data/seoMeta.mjs';
 import { LEGAL_EFFECTIVE } from '../data/legalDates.mjs';
+import useScrollSpy from '../hooks/useScrollSpy';
 import './LegalCenter.css';
 
 /**
@@ -11,7 +12,7 @@ import './LegalCenter.css';
  * 원문은 기존 i18n 키를 그대로 읽는다(문구는 여기서 만들지 않는다):
  *   sitePrivacy · waymark.legal.privacy · waymark.legal.terms · sylphio.privacy
  * 주소는 기존 것을 유지한다 — /privacy · /waymark/privacy · /waymark/terms 는 이 화면의 해당 탭,
- * /legal 은 /privacy 와 같은 화면, /legal/sylphio 는 Sylphio 탭(Sylphio 소개 화면 /sylphio/privacy 는 그대로).
+ * /legal 은 /privacy 와 같은 화면, /legal/sylphio 는 Sylphio 탭(정본 — 구 /sylphio/privacy 는 301·Navigate 로 이리 온다).
  * 문서가 없는 칸(PriSincera·Sylphio 의 이용약관)은 주소 없이 화면 안에서만 열고 사유를 적는다.
  */
 const SERVICES = [
@@ -22,7 +23,7 @@ const SERVICES = [
       terms: { path: '/waymark/terms', src: 'waymark.legal.terms' },
     },
   },
-  { key: 'sylphio', name: 'Sylphio', docs: { privacy: { path: '/legal/sylphio', fixed: '/sylphio/privacy', src: 'sylphio.privacy' } } },
+  { key: 'sylphio', name: 'Sylphio', docs: { privacy: { path: '/legal/sylphio', src: 'sylphio.privacy' } } },
 ];
 const DOC_KINDS = ['privacy', 'terms'];
 
@@ -37,7 +38,7 @@ function normalizeSections(sections) {
 }
 
 export default function LegalCenter({ svc = 'site', doc = 'privacy', metaKey = '/privacy' }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const navigate = useNavigate();
   const [localDoc, setLocalDoc] = useState(null); // 주소가 없는 빈 칸(이용약관 없음)만 화면 안에서 연다
 
@@ -64,6 +65,8 @@ export default function LegalCenter({ svc = 'site', doc = 'privacy', metaKey = '
   const source = entry ? t(entry.src) : null;
   const sections = normalizeSections(source?.sections);
   const docLabel = (k) => t(`legalCenter.docs.${k}`);
+  // 지금 읽는 조항 — 서비스·문서·언어가 바뀌면 다시 관찰하고 비운다(id 는 lc-s0… 로 문서마다 같으므로 resetKey 필요)
+  const activeId = useScrollSpy(entry ? sections.map((_, i) => `lc-s${i}`) : [], `${service.key}:${activeDoc}:${locale}`);
 
   const pickService = (s) => { if (s.key !== service.key) navigate(s.docs.privacy.path); };
   const pickDoc = (k) => {
@@ -73,7 +76,14 @@ export default function LegalCenter({ svc = 'site', doc = 'privacy', metaKey = '
   };
 
   const tocLinks = sections.map((s, i) => (
-    <a key={i} href={`#lc-s${i}`} className="lc-toc-link">{s.h}</a>
+    <a
+      key={i}
+      href={`#lc-s${i}`}
+      className={`lc-toc-link${activeId === `lc-s${i}` ? ' active' : ''}`}
+      aria-current={activeId === `lc-s${i}` ? 'location' : undefined}
+    >
+      {s.h}
+    </a>
   ));
 
   return (
@@ -125,7 +135,7 @@ export default function LegalCenter({ svc = 'site', doc = 'privacy', metaKey = '
         <>
           <p className="lc-meta">
             <span>{t('legalCenter.effective', { date: LEGAL_EFFECTIVE[service.key] })}</span>
-            <span className="lc-meta-url">prisincera.com{entry.fixed || entry.path}</span>
+            <span className="lc-meta-url">prisincera.com{entry.path}</span>
             <span>{t('legalCenter.scope', { name: service.name, scope: t(`legalCenter.services.${service.key}.scope`) })}</span>
           </p>
 

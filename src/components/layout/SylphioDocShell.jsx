@@ -8,30 +8,13 @@
  * 섹션 4~8개짜리 장문이라 본문 맨 앞에 접이식 목차를 둔다(§9-11 "사이드바가 유일한
  * 탐색 수단이면 하단/대체 내비를 상시 배치"의 문서 내 적용).
  */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import useScrollSpy from '../../hooks/useScrollSpy';
 import './SylphioDocShell.css';
 
 export default function SylphioDocShell({ items, tocLabel, children }) {
-  const [activeId, setActiveId] = useState('');
-  const ids = items.map((item) => item.id).join('|');
-
-  // 스크롤스파이 — 뷰포트 상단 15~25% 띠에 걸린 섹션을 활성 표시
-  useEffect(() => {
-    const els = items.map((item) => document.getElementById(item.id)).filter(Boolean);
-    if (els.length === 0) return undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length > 0) setActiveId(visible[0].target.id);
-      },
-      { rootMargin: '-15% 0px -75% 0px', threshold: 0 }
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]);
+  // 스크롤스파이 — 뷰포트 상단 15~25% 띠에 걸린 섹션을 활성 표시(공통 훅, 2026-12-08 약관 센터와 공유)
+  const activeId = useScrollSpy(items.map((item) => item.id));
 
   const list = (
     <ul>

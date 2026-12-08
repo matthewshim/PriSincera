@@ -536,8 +536,7 @@ button:active,
     --btn-primary-hover-bg: linear-gradient(135deg, color-mix(in srgb, var(--color-gold) 20%, transparent), rgba(226, 226, 231, 0.08));
 }/* 4. Sylphio (Deep Sapphire-Starlight Blue Theme) */
 .sylphio-landing,
-.sylphio-guide,
-.sylphio-privacy {
+.sylphio-guide {
     --btn-primary-bg: linear-gradient(135deg, rgba(30, 60, 114, 0.15), color-mix(in srgb, var(--accent-sylphio) 8%, transparent));
     --btn-primary-border: color-mix(in srgb, var(--accent-sylphio) 25%, transparent);
     --btn-primary-border-hover: color-mix(in srgb, var(--accent-sylphio) 45%, transparent);
