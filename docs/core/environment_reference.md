@@ -108,7 +108,7 @@ GA4 gtag(2026-05)와 Pretendard CDN은 2026-04 CSP보다 나중에 들어와 **2
 | :--- | :--- | :--- | :--- |
 | `CURATION_V2` | `prisignal-composer` (Job env) | **미설정(꺼짐)** | `'true'`(대소문자·앞뒤 공백 무시)일 때만 큐레이션 v2 — R 관문·카테고리 1~3·총 5~10. 호출 시점에 읽는다([ScoringService.mjs](../../pipeline/src/services/ScoringService.mjs) `isCurationV2`). 켜기·끄기는 [operations_runbook §3-1](operations_runbook.md) |
 | ~~`MAIL_V2_ENABLED`~~ | — | — | **env가 아니다.** [daily-email.mjs](../../pipeline/src/lib/daily-email.mjs)의 코드 상수(현재 `true`). gcloud 없이 커밋 한 줄로 켜고 되돌리기 위해서다. env로 넣어도 아무 효과가 없다 |
-| `PURGE_DRY_RUN` | `pacenote-composer` 잡 env ([purge.mjs](../../pipeline/src/lib/purge.mjs) `isPurgeDryRun`) | 미설정 = **dry-run**(대상 건수만 로그) | 정확히 `'false'`일 때만 실제 파기. 1회 상한 500건. 2026-12-05 dry-run 배포, 실제 파기 켜기는 오너 확인 후(**예정**) |
+| `PURGE_DRY_RUN` | `pacenote-composer` 잡 env ([purge.mjs](../../pipeline/src/lib/purge.mjs) `isPurgeDryRun`) | 미설정 = **dry-run**(대상 건수만 로그) | 정확히 `'false'`일 때만 실제 파기. 1회 상한 500건. 2026-12-05 dry-run 배포 → **2026-12-08 21:23 KST `false`로 켜짐**(오너 승인). 되돌리기는 `--remove-env-vars PURGE_DRY_RUN` |
 
 ## 3. 로컬 개발
 
