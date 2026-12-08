@@ -25,6 +25,7 @@ import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
 import '../styles/markdown-body.css';
 import './PlannersViewDetail.css';
+import { shouldRecordView } from '../lib/internalTraffic';
 
 const CONTENT_DIR = '/content/planners-view';
 
@@ -128,7 +129,10 @@ export default function PlannersViewDetail() {
     /* 조회수 기록 — Builder's Log와 같은 집계 경로(server.mjs VIEW_COLLECTIONS).
        이 호출이 없어서 Planner's View 30편이 어드민 대시보드에 한 번도 뜨지 않았다
        (admin_redesign_plan G1). 실패해도 본문에는 영향이 없다. */
-    fetch(`/api/plannersview/${currentSlug}/view`, { method: 'POST' }).catch(() => {});
+    /* 내부·자동화 브라우저는 기록하지 않는다(어드민 '콘텐츠가 읽히고 있나' 앰버 선 이후 = 외부 조회만) */
+    if (shouldRecordView(window.location.search)) {
+      fetch(`/api/plannersview/${currentSlug}/view`, { method: 'POST' }).catch(() => {});
+    }
 
     return () => { cancelled = true; };
   }, [currentSlug, locale, t]);

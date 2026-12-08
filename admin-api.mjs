@@ -1208,18 +1208,19 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
 async function readViewStats(collection, res, label) {
   try {
     const { db } = await import('./pipeline/src/lib/firestore.mjs');
+    const { kstDates, viewsOn, viewSeries } = await import('./src/data/viewSeries.mjs');
     const snapshot = await db.collection(collection).get();
     const stats = {};
-    const kstDate = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
+    /* 최근 30일(KST, 오늘 포함) — 화면이 14일/30일로 자른다. 날짜 값은 중첩 dailyViews 와
+       구 평면 필드 "dailyViews.<날짜>" 를 더한다(위 결함의 전환기 데이터). 오늘 값(daily)도 같은 규칙. */
+    const dates = kstDates(30);
+    const today = dates[dates.length - 1];
     snapshot.forEach(doc => {
       const data = doc.data();
-      /* 구 데이터는 "dailyViews.<날짜>" 라는 평면 필드로 쌓였다(위 결함).
-         전환기 동안 둘 다 읽어 오늘 숫자가 0 으로 보이는 회귀를 막는다. */
-      const nested = data.dailyViews && data.dailyViews[kstDate];
-      const flat = data['dailyViews.' + kstDate];
       stats[doc.id] = {
         total: data.totalViews || data.views || 0,
-        daily: nested || flat || 0
+        daily: viewsOn(data, today),
+        series: viewSeries(data, dates),
       };
     });
     res.json(stats);

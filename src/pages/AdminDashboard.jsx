@@ -8,6 +8,7 @@ import { markInternal } from '../lib/internalTraffic';
 /* Planner's View 메타는 API가 아니라 번들 정본을 직접 읽는다 — 공개 지면과 같은 소스다. */
 import plannersViewMeta from '../data/plannersViewMeta.json';
 import { canViewOpmodel } from '../data/opmodelAccess.mjs';
+import ViewsTrend from '../components/admin/ViewsTrend';
 
 // 서비스 문서 허브 — docs 전체를 번들하므로 별도 청크로 lazy 로드
 const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
@@ -789,14 +790,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
       console.error('[overview] 집계 실패:', err);
       return {
         jobs: [], jobsOk: 0, jobsDegraded: 0, jobsUnavailable: true, jobs7: 0,
-        queue: [], products: [], rows: [], quota: [],
+        queue: [], products: [], quota: [],
         aiUnavailable: true, aiMissing: true, trial: null, todayViews: 0,
         ovError: String((err && err.message) || err).slice(0, 200),
       };
     }
 
     function buildOverview() {
-    const titleOf = (a) => (a && typeof a.title === 'object' ? a.title.ko : a?.title) || a?.slug || '';
     const sumTotal = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.total || 0), 0);
     const sumDaily = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.daily || 0), 0);
 
@@ -855,13 +855,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         state: 'M1 운영 중', gap: false },
     ];
 
-    // Q4 — 두 섹션 합산. 한쪽만 보여주던 것이 G1 이전의 상태였다.
-    const rows = [
-      ...buildersLogMeta.map((a) => ({ sec: 'BL', title: titleOf(a), slug: a.slug, ...(buildersLogStats[a.slug] || {}) })),
-      ...plannersViewMeta.map((a) => ({ sec: 'PV', title: titleOf(a), slug: a.slug, ...(plannersViewStats[a.slug] || {}) })),
-    ].map((r) => ({ ...r, total: r.total || 0, daily: r.daily || 0 }))
-      .sort((a, b) => b.total - a.total || b.daily - a.daily)
-      .slice(0, 10);
+    // Q4 — 일자별 추이는 ViewsTrend 가 집계 응답(series)에서 직접 만든다(2026-12-08).
 
     // Q5 — 한도. 제공자 한도는 관측 불가라 **참고치**이고, 실제 신호는 추세와 범인(byCaller)이다.
     const quota = (aiUsage?.providers || []).map((pr) => {
@@ -878,7 +872,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
     return {
       jobs, jobsOk, jobsDegraded, jobsUnavailable: Boolean(jobRuns?.unavailable), jobs7: jobs.length,
-      queue, products, rows, quota,
+      queue, products, quota,
       aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
       trial: aiUsage?.trial || null,
       firestore: aiUsage?.firestore || null,
@@ -1143,40 +1137,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </div>
             </section>
 
-            {/* Q4 — 콘텐츠가 읽히고 있나 */}
-            <section className="adm-panel" aria-labelledby="ov-q4">
-              <div className="adm-panel-head">
-                <h3 id="ov-q4">콘텐츠가 읽히고 있나</h3>
-                <span className="adm-panel-aside">두 섹션 합산 · 누적순 상위 10</span>
-              </div>
-              <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr><th>섹션</th><th>아티클</th><th className="is-num">오늘</th><th className="is-num">누적</th></tr>
-                  </thead>
-                  <tbody>
-                    {ov.rows.map(r => (
-                      <tr key={r.sec + r.slug}>
-                        <td><span className="adm-sec-tag">{r.sec}</span></td>
-                        <td className="admin-subject-cell">
-                          {r.title}<div className="adm-sec-tag">{r.slug}</div>
-                        </td>
-                        <td className="is-num"><strong>{r.daily}</strong></td>
-                        <td className="is-num"><strong>{r.total}</strong></td>
-                      </tr>
-                    ))}
-                    {ov.rows.length === 0 && (
-                      <EmptyRow colSpan={4} ok lead="집계된 조회가 없습니다."
-                        why="아티클 상세 지면 진입이 행을 만듭니다. Planner's View 수집은 2026-11-27에 붙었으므로 그 전 조회는 집계에 없습니다." />
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <p className="adm-note">
-                Planner&apos;s View는 <strong>2026-11-27에 수집이 붙었습니다</strong> — 그 전 조회는 남아 있지 않으므로
-                한동안 0에서 시작합니다. 소급 복원은 불가능합니다.
-              </p>
-            </section>
+            {/* Q4 — 콘텐츠가 읽히고 있나: 일자별 추이(요약 4칸 + 누적 막대 + 글별 미니 추이). 2026-12-08 */}
+            <ViewsTrend blMeta={buildersLogMeta} pvMeta={plannersViewMeta} blStats={buildersLogStats} pvStats={plannersViewStats} />
 
             {/* Q5 — 한도가 새고 있나 */}
             <section className="adm-panel" aria-labelledby="ov-q5">

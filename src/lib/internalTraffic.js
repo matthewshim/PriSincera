@@ -38,3 +38,14 @@ export function syncInternalFromSearch(search) {
 export function isAutomated() {
   try { return typeof navigator !== 'undefined' && navigator.webdriver === true; } catch { return false; }
 }
+
+/**
+ * 조회수 기록(POST /api/<섹션>/<slug>/view)을 보낼지 — 내부·자동화 브라우저는 보내지 않는다(2026-12-08).
+ * GA4 내부 표시와 같은 기준이다. URL 의 ?internal= 을 **먼저** 반영한다 — 상세 지면의 effect 가
+ * GoogleAnalytics 의 effect 보다 먼저 돌 수 있어, 그대로 두면 ?internal=1 첫 진입이 한 번 기록된다.
+ */
+export function shouldRecordView(search) {
+  if (isAutomated()) return false;
+  if (search !== undefined) syncInternalFromSearch(search);
+  return !isInternal();
+}
