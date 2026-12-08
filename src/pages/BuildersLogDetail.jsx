@@ -16,6 +16,7 @@ import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
 import '../styles/markdown-body.css';
 import './BuildersLogDetail.css';
+import { shouldRecordView } from '../lib/internalTraffic';
 
 /* 히어로 마크 폐지(2026-11-01, design_system §9-1 v5.24) — 타이틀이 이미 섹션을 말하므로
    마크는 정보를 더하지 않는다. 제목 선두 이모지의 '아이콘 승격'(구 v5.21)도 함께 폐지했다.
@@ -103,8 +104,10 @@ export default function BuildersLogDetail() {
         setLoading(false);
       });
 
-    // Record view count
-    fetch(`/api/builderslog/${slug}/view`, { method: 'POST' }).catch(e => console.error(e));
+    // 조회수 기록 — 내부·자동화 브라우저는 보내지 않는다(어드민 '콘텐츠가 읽히고 있나' 앰버 선 이후 = 외부 조회만)
+    if (shouldRecordView(window.location.search)) {
+      fetch(`/api/builderslog/${slug}/view`, { method: 'POST' }).catch(e => console.error(e));
+    }
   }, [slug, articleMeta, locale, localize]);
 
   // 하이라이트는 뷰포트 진입 시 좌→우로 그어진다 (본문 렌더 후 관찰)
