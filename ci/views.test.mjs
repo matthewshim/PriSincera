@@ -70,3 +70,24 @@ test('상세 지면 두 곳의 view POST 가 shouldRecordView 뒤에 있다', ()
     assert.equal(src.split(api).length - 1, 1, `${f}: view POST 는 한 곳`);
   }
 });
+
+test('view POST 는 slug 하나에 묶인 별도 effect — 언어를 바꿔도 다시 보내지 않는다', () => {
+  for (const [f, api, dep] of [['src/pages/PlannersViewDetail.jsx', '/api/plannersview/', '[currentSlug]'], ['src/pages/BuildersLogDetail.jsx', '/api/builderslog/', '[slug]']]) {
+    const src = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    const i = src.indexOf(api);
+    const effStart = src.lastIndexOf('useEffect(', i);
+    const depsAt = src.indexOf('}, [', i);
+    const deps = src.slice(depsAt + 3, src.indexOf(']', depsAt) + 1);
+    assert.equal(deps, dep, `${f}: POST effect deps`);
+    assert.ok(!src.slice(effStart, depsAt).includes('.md'), `${f}: 본문(.md) 로딩과 분리된 effect`);
+    assert.ok(!/locale/.test(src.slice(effStart, depsAt + deps.length + 4)), `${f}: POST effect 에 locale 없음`);
+  }
+});
+
+test('대시보드 집계 호출은 서로 독립 — /pristudy/stats 실패가 조회수 호출을 막지 않는다', () => {
+  const src = fs.readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8');
+  const fn = src.slice(src.indexOf('async function loadPriStudyStats'), src.indexOf('async function loadDailyContent'));
+  assert.doesNotMatch(fn, /await fetchApi\('\/pristudy\/stats'\)/);
+  const settled = fn.slice(fn.indexOf('Promise.allSettled(['), fn.indexOf(']);'));
+  for (const p of ['/pristudy/stats', '/builderslog/stats', '/plannersview/stats']) assert.ok(settled.includes(`'${p}'`), p);
+});
