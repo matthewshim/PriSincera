@@ -1,0 +1,72 @@
+// main 머지 커밋 WL 태그 경고 — 순수 함수 + 임시 git 저장소에서 실제 pre-push 훅까지
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync, copyFileSync, mkdirSync, chmodSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WL_RE, mainPushes, missingWl, warnText } from './wl-tag-check.mjs';
+
+const Z = '0'.repeat(40); const A = 'a'.repeat(40); const B = 'b'.repeat(40);
+
+test('WL 정규식 — 20자 id 만, 앞뒤 경계', () => {
+  assert.ok(WL_RE.test('merge: x (feat/x)\n\nWL:h2J4OTWkdqPR2pVUCRJh'));
+  assert.ok(WL_RE.test('WL:h2J4OTWkdqPR2pVUCRJh · WL:UVx4ETfkBUIWrr3nCs3y'));
+  assert.ok(!WL_RE.test('WL:<id>'));
+  assert.ok(!WL_RE.test('WL:short'));
+  assert.ok(!WL_RE.test('WL:h2J4OTWkdqPR2pVUCRJhX')); // 21자
+  assert.ok(!WL_RE.test('XWL:h2J4OTWkdqPR2pVUCRJh'));
+});
+
+test('push 범위 — main 만, 삭제 push 제외, 새 원격은 base 없음', () => {
+  const s = [`refs/heads/main ${A} refs/heads/main ${B}`, `refs/heads/feat ${A} refs/heads/feat ${Z}`,
+    `(delete) ${Z} refs/heads/main ${B}`, `refs/heads/main ${A} refs/heads/main ${Z}`, ''].join('\n');
+  assert.deepEqual(mainPushes(s), [{ local: A, remote: B }, { local: A, remote: '' }]);
+  assert.deepEqual(mainPushes(''), []);
+});
+
+test('머지 커밋만 본다 — 일반 커밋은 WL 없어도 경고 없음', () => {
+  const c = [
+    { sha: A, parents: ['1', '2'], msg: 'merge: a (feat/a)\n\nWL:h2J4OTWkdqPR2pVUCRJh' },
+    { sha: B, parents: ['1', '2'], msg: 'merge: b (feat/b)' },
+    { sha: 'c'.repeat(40), parents: ['1'], msg: 'fix: 일반 커밋' },
+  ];
+  assert.deepEqual(missingWl(c).map((x) => x.sha), [B]);
+  assert.match(warnText(missingWl(c)), /머지 커밋 1건.*push 는 막지 않습니다[\s\S]*bbbbbbb {2}merge: b/);
+  assert.equal(warnText([]), '');
+});
+
+test('실제 pre-push 훅 — 경고는 stderr, 종료 코드 0, 태그 있으면 조용', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const dir = mkdtempSync(join(tmpdir(), 'wltag-'));
+  try {
+    const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).trim();
+    mkdirSync(join(dir, 'ci')); mkdirSync(join(dir, '.githooks')); mkdirSync(join(dir, 'src/data'), { recursive: true });
+    for (const f of ['ci/wl-tag-check.mjs', 'ci/secret-scan.mjs', 'src/data/secretPatterns.mjs', '.githooks/pre-push']) {
+      copyFileSync(join(root, f), join(dir, f));
+    }
+    chmodSync(join(dir, '.githooks/pre-push'), 0o755);
+    g('init', '-q', '-b', 'main');
+    writeFileSync(join(dir, 'a.txt'), '1'); g('add', 'a.txt'); g('commit', '-q', '-m', 'init');
+    const base = g('rev-parse', 'HEAD');
+    const merge = (br, msg) => {
+      g('switch', '-q', '-c', br); writeFileSync(join(dir, `${br}.txt`), br); g('add', `${br}.txt`); g('commit', '-q', '-m', br);
+      g('switch', '-q', 'main'); g('merge', '-q', '--no-ff', '-m', msg, br); return g('rev-parse', 'HEAD');
+    };
+    const run = (local, remote) => spawnSync(join(dir, '.githooks/pre-push'), ['origin', 'x'], {
+      cwd: dir, encoding: 'utf8', input: `refs/heads/main ${local} refs/heads/main ${remote}\n`,
+    });
+    const tagged = merge('ok', 'merge: ok (ok)\n\nWL:h2J4OTWkdqPR2pVUCRJh');
+    const r1 = run(tagged, base);
+    assert.equal(r1.status, 0); assert.doesNotMatch(r1.stderr, /wl-tag-check/);
+    const bare = merge('bare', 'merge: bare (bare)');
+    const r2 = run(bare, base);
+    assert.equal(r2.status, 0, r2.stderr);
+    assert.match(r2.stderr, /\[wl-tag-check\] 경고: main 머지 커밋 1건/);
+    assert.match(r2.stderr, /merge: bare \(bare\)/);
+    // main 이 아닌 브랜치 push 는 보지 않는다
+    const r3 = spawnSync(join(dir, '.githooks/pre-push'), ['origin', 'x'], { cwd: dir, encoding: 'utf8', input: `refs/heads/bare ${bare} refs/heads/bare ${base}\n` });
+    assert.equal(r3.status, 0); assert.doesNotMatch(r3.stderr, /wl-tag-check/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
