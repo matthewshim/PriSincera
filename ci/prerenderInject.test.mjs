@@ -2,6 +2,8 @@
 // 순수 함수 단위 테스트 + 빌드 산출물(dist/prerender)이 있으면 실제 조각으로 경로 검증.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { stripLeadingTitle } from '../src/lib/mdTitle.js';
+import { readdirSync, readFileSync as rf } from 'node:fs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizePath, pickFragmentFile, injectFragment } from '../src/data/prerenderInject.mjs';
@@ -83,4 +85,24 @@ test('경로별 — 글 h1 은 그 글 경로에만, 그 외 지면의 #root 는
   const titleA = /<h1 class="[^"]+">([^<]+)<\/h1>/.exec(readFileSync(join(DIST, 'prerender', manifest[a].ko), 'utf-8'))[1];
   assert.ok(render(a).includes(titleA));
   assert.ok(!render(b).includes(`>${titleA}</h1>`));
+});
+
+// ── QC-1207-04: BL 본문 첫 `# 제목` 생략 — 화면·조각 공용 규칙 ──
+test('stripLeadingTitle — 맨 앞 ATX h1 한 줄만, 원문의 나머지는 그대로', () => {
+  assert.equal(stripLeadingTitle('# 제목\n\n본문\n\n## 소제목\n'), '본문\n\n## 소제목\n');
+  assert.equal(stripLeadingTitle('\uFEFF\n\n# 제목\r\n\r\n본문'), '본문');
+  assert.equal(stripLeadingTitle('## 소제목\n본문'), '## 소제목\n본문');          // h2 는 그대로
+  assert.equal(stripLeadingTitle('본문\n\n# 중간 h1\n'), '본문\n\n# 중간 h1\n');   // 맨 앞이 아니면 그대로
+  assert.equal(stripLeadingTitle('#해시태그 아님'), '#해시태그 아님');                 // '# ' 가 아니면 그대로
+  assert.equal(stripLeadingTitle('# 제목만'), '');
+  assert.equal(stripLeadingTitle(undefined), '');
+});
+test('BL .md 전수 — 생략 뒤 본문 맨 앞에 h1 이 남지 않고, 본문이 비지 않는다', () => {
+  const dir = 'public/content/logs'; const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
+  assert.ok(files.length >= 45);
+  for (const f of files) {
+    const out = stripLeadingTitle(rf(`${dir}/${f}`, 'utf8'));
+    assert.ok(out.trim().length > 100, f);
+    assert.ok(!/^# /m.test(out.split('\n').find((l) => l.trim()) || ''), f);
+  }
 });

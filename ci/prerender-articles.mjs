@@ -26,6 +26,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import remarkHighlight from '../src/lib/remarkHighlight.js';
 import { slugify, nodeText } from '../src/lib/toc.js';
+import { stripLeadingTitle } from '../src/lib/mdTitle.js';
 
 const DIST = 'dist';
 const OUT = join(DIST, 'prerender');
@@ -129,7 +130,7 @@ for (const l of LOCALES) {
         h('h1', { className: 'detail-title' }, pick(a.title, l)),
         h('p', { className: 'detail-subtitle' }, pick(a.subtitle, l)))),
       h('div', { className: 'detail-layout' }, h('div', { className: 'detail-main' },
-        h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(md, headingIds) } }))),
+        h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(stripLeadingTitle(md), headingIds) } }))), // 첫 h1 생략 — 지면과 같은 함수(QC-1207-04)
     )));
     write('bl', a.slug, l, routeOf('bl', a.slug), l, inner);
   }
