@@ -23,7 +23,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v1.7** | 2026-12-08 | **매일 밤 실제 파기 켜짐**(21:23, 되돌리기 `--remove-env-vars PURGE_DRY_RUN`, 1회 실행 방법) · **오너 확인은 PD 경유**(원문 인용 = 승인) · 작업 일지 기록 규칙 · **§2-2 작업 일지·운영 체계 CLI 신설** — `ci/worklog.mjs`(등록·상태 전이·조회, 아침 점검 첫 항목 `list --qa`)와 `ci/opmodel.mjs`(운영 체계 문서 갱신·이력). 인증은 gcloud ADC | Operations, Admin |
+| **v1.7** | 2026-12-08 | **매일 밤 실제 파기 켜짐**(21:23, 되돌리기 `--remove-env-vars PURGE_DRY_RUN`, 1회 실행 방법) · **오너 확인은 PD 경유**(원문 인용 = 승인) · 작업 일지 기록 규칙(QC 대상 아닌 항목은 자체 검증 + PD 확인으로 `qc_passed`) · **§2-2 작업 일지·운영 체계 CLI 신설** — `ci/worklog.mjs`(등록·상태 전이·조회, 아침 점검 첫 항목 `list --qa`)와 `ci/opmodel.mjs`(운영 체계 문서 갱신·이력). 인증은 gcloud ADC | Operations, Admin |
 | v1.6 | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
 | v1.5 | 2026-12-07 | **§3-1 배포 금지 시간대 정정·글 배포 창 추가** — 자정 금지 구간을 "00:00 전후"에서 23:30–00:30으로 명시(`pacenote-composer` UTC 15:00 = KST 00:00). 월요일 08:30 이후 글(Planner's View·Builder's Log) 배포 가능, main 푸시는 잡 6개 이미지 교체를 동반하므로 배포 뒤 이미지 태그 확인 | Operations, Publishing |
 | v1.4 | 2026-12-05 | **§3-1 ReLearn 개편 플래그·롤백 신설** — `CURATION_V2`(잡 env, 현재 off) 켜기·끄기, `MAIL_V2_ENABLED`(코드 상수, 현재 true) 롤백, 저하 사유 코드 3종(`curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort`) 대응, 4·5단계 코드 되돌리기 명령, 배포 금지 시간대. 개인정보 파기 잡은 예정으로만 표기 | Operations, ReLearn |
@@ -128,6 +128,7 @@ node ci/worklog.mjs list [--month YYYY-MM]
   - 담당(owner) 칸은 세션 이름(`www-14`·`www-76` 등)으로 쓰고, www 번호가 없는 세션은 운영 체계 0장 표의 역할 이름을 그대로 쓴다(예: `Content Marketer`). 한 사람·세션은 한 표기만 — 칸에 `·`는 들어가지 않으니 공동 작성은 메모에.
 - **주간 개선 후보 등록 (운영 체계 7장, 오너 승인 2026-12-08)** — 매주 월요일 07:00 전, PD가 채택한 개선 후보(QC 일요일 밤 발굴 → PD 월 ~06:30 분류)만 작업 일지에 `planned`로 등록한다. 날짜·담당·등급은 PD가 정한 값, 메모에 출처(`QC 발굴 · 회차`)와 근거 링크를 적는다(**현재 CLI 한계**: 메모는 상태 전이 때만 history에 남는다 — `add`는 메모를 받지 않고, `status <id> planned --note`처럼 같은 상태로의 전이는 무시된다. `add --note` 지원 전까지의 처리는 PD 지시를 따른다). 보류·기각 후보는 등록하지 않는다. 첫 회차 2026-12-14(월).
 - **기록 규칙 (PD 지시 2026-12-08)** — ① PD가 지시하면 `planned`로 등록한다. ② 배포를 확인하면 `deployed`로 바꾸고 머지 SHA·리비전·배포 시각을 Cloud Build 기록의 실측값으로 넣는다(배포 시각은 빌드 finishTime, 리비전은 그 빌드 창 안에 생긴 `prisincera-web-*`). 묶음 배포로 리비전이 같으면 같은 값을 넣는다. ③ PD QA 통보를 받으면 `qc_passed`로 올린다. 그 뒤 `owner_confirmed`는 오너만 누른다.
+- **QC 대상 아닌 항목 (PD 판단 2026-12-09)** — 문서·운영(잡 env·데이터 처리 등) 항목은 담당 세션의 자체 검증 기록과 PD 확인이 둘 다 있을 때만 `qc_passed`로 올리고, 메모에 `QC 대상 아님 — 자체 검증 + PD 확인`과 근거를 적는다. 둘 중 하나라도 없으면 `deployed`로 둔다.
 - buildId는 CLI·API가 받지 않는다 — `deployed` 전이의 `--note "build <id>"`에 남긴다.
 - **한글 경로에서는 조용히 아무 일도 안 한다** — 직접 실행 판정(`import.meta.url === file://argv[1]`)이 퍼센트 인코딩 때문에 어긋나 출력 없이 exit 0. 결과 줄(`등록:`·`갱신:`·`# … N건`)이 안 보이면 ASCII 경로 worktree(node_modules 심볼릭 링크)에서 실행한다.
 - 예정 내용·이슈 메모는 Firestore에만 둔다 — 레포·로그 파일·커밋에 옮겨 적지 않는다.
