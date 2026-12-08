@@ -6,7 +6,7 @@ One of the most common pitfalls in product design and frontend engineering is th
 During our efforts to refine the user experience (UX) of PriSincera, we wanted to make our web interface feel alive. We sequentially integrated flashy 3D card tilts, diagonal shimmer sweeps, periodic text glints, and rapid mockup animations that accelerated when focused on scroll.
 
 However, the moment we previewed the result in the browser, we intuitively felt something was wrong:
-**"We worked so hard on it, but it somehow looks cluttered and 'cheap' (짜치네)."**
+**"We worked so hard on it, but it somehow looks cluttered and 'cheap' (`짜치네`)."**
 
 Because every component was screaming "Look at me!" by flashing and accelerating, the visual order collapsed entirely. Instead of the calm, weighty, and commanding presence found on premium tech/luxury landing pages (such as Apple or Stripe), the interface was filled with unrefined visual noise.
 

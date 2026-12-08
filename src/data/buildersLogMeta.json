@@ -402,7 +402,7 @@
     "subtitle": {
       "ko": "화려한 시각적 장치들을 덜어내고, 오직 스케일 대비와 가독성 디밍만으로 구현한 최상급 퍼스널 브랜딩 UX",
       "en": "Shedding Flashy Visual Effects to Achieve Elite Personal Branding UX with Only Scale Contrast and Readability Dimming",
-      "ja": "화려한 시각적 장치들을 덜어내고, 오직 스케일 대비와 가독성 디밍만으로 구현한 최상급 퍼스널 브랜딩 UX"
+      "ja": "華やかな視覚的仕掛けを削ぎ落とし、スケール対比と可読性ディミングだけで実現した最上級のパーソナルブランディングUX"
     },
     "description": {
       "ko": "요란하게 깜빡이는 카드 3D 효과와 광원 빔을 걷어내고, 화면 중앙의 포커스 카드만 1.025배 확대하고 주변 카드를 0.45배 톤다운하는 절제된 스크롤 연동 포커스 시스템 구축기. 스크롤에 따라 자라나는 Journey 타임라인의 SVG 드로잉 설계법까지 공개합니다.",
@@ -477,7 +477,7 @@
     "subtitle": {
       "ko": "디자인 시스템 v4.0 반영 및 페이스노트 & 빌더스 로그의 유기적 융합",
       "en": "Reflecting Design System v4.0 and Organic Integration of Pace Note & Builder's Log",
-      "ja": "デザインシステムv4.0の反映およびPace Note＆Builder's Log의有機적融合"
+      "ja": "デザインシステムv4.0の反映およびPace Note＆Builder's Logの有機的融合"
     },
     "description": {
       "ko": "칠흑의 우주를 수놓는 Aura-Neutral 테마를 이메일에 투사하기 위한 이중 테이블 마크업 설계, 무작위 페이스노트 3종 연동 필터링, 메이커의 제품 진척도를 전하는 Git Shipments 터미널 렌더러 내장까지 담은 v4.0 아키텍처 개편기입니다.",
