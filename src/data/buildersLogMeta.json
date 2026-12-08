@@ -16,7 +16,7 @@
     "description": {
       "ko": "제품이 다섯 개가 되자 색이 뜻을 잃었습니다. ReLearn 지면의 메인 컬러 cyan은 CSS 참조 14회로 indigo 36·gold 33보다 적었습니다. 색마다 뜻을 하나만 두고, 디자인 시스템에 \"색은 종류, 아이콘은 제품\" 규범을 세운 기록입니다.",
       "en": "With five products, color stopped meaning anything. ReLearn’s primary, cyan, was referenced 14 times in CSS against indigo’s 36 and gold’s 33. How we gave each color one meaning and wrote a design system rule: color means kind, icons mean product.",
-      "ja": "製品が五つになると色は意味を失いました。ReLearnのメインカラーのシアンはCSS参照14回で、インディゴ36・ゴールド33より少ない。色ごとに意味をひとつだけ与え、デザインシステムに「色は種類、アイコンは製品」という規範を立てた記録です。"
+      "ja": "製品が五つに増えると、色は意味を失いました。ReLearnのメインカラーのシアンはCSS参照14回で、インディゴ36・ゴールド33よりも少ないものでした。主役の色が端役よりも目立たない状態です。色ごとに意味をひとつだけ与え、「色は種類、アイコンは製品」という規範を立てた記録です。"
     },
     "tags": [
       "Design System",
@@ -122,8 +122,8 @@
       "Product"
     ],
     "description": {
-      "ko": "ch.14에서 적은 \"대신 결정하지 않는다\"가 체험판에서 가장 많은 코드를 쓰게 한 조항이 됐습니다. LLM은 물으면 고르기 때문입니다. 템플릿 다섯 결·체험 AI·BYOK 세 경로에 같은 하드룰을 걸고, 큰 결정에 기분이 좋으면 응원 대신 점검으로 가게 톤 규칙을 바꿨습니다. 범위는 줄였지만 AI는 줄이지 않았고, 데이터 방침을 확인하기 전에는 코드를 쓰지 않았습니다.",
-      "en": "The one rule written in ch.14 — never decide for the user — became the clause that cost the most code in the trial, because an LLM picks a side when asked. Three paths (five template tones, trial AI, BYOK) pass the same hard rules, and the tone rules now verify instead of cheer when a big decision feels good. We cut scope but not the AI, and wrote no code until the data policy was confirmed.",
+      "ko": "ch.14에서 적은 ‘대신 결정하지 않는다’가 체험판에서 가장 많은 코드를 쓰게 한 조항이 됐습니다. LLM은 물으면 고르기 때문입니다. 템플릿 다섯 결·체험 AI·BYOK 세 경로에 같은 하드룰을 걸었습니다. 범위는 줄였지만 AI는 줄이지 않았습니다.",
+      "en": "The rule from ch.14 — never decide for the user — cost the most code in the trial: an LLM picks a side when asked. Three paths share one hard rule.",
       "ja": "ch.14で書いた「代わりに決めない」が、体験版でもっとも多くのコードを書かせた条項になりました。LLMは問われれば選ぶからです。テンプレート5つの結・体験AI・BYOKの三経路に同じハードルールをかけ、大きな決断で気分がいいときは応援ではなく点検へ向かうようトーン規則を変えました。範囲は削りましたがAIは削らず、データ方針を確認する前にコードは書きませんでした。"
     },
     "accent": "var(--color-gold)",
@@ -196,9 +196,9 @@
       "Refactoring"
     ],
     "description": {
-      "ko": "조항을 늘리는 대신 세는 장치를 만들었습니다 — 집행 차원 1/12 → 12/12, 타입 스케일 35단 → 11단, 죽은 CSS 194규칙 → 0. 그런데 게이트를 전부 통과한 지면에서 눈이 더 많이 찾았습니다. 두 값의 합이 만든 96px 여백, 엉뚱한 폭을 물려받은 구분선, 순번으로 만든 가짜 수치. 게이트와 눈은 대체재가 아니라 순서입니다.",
+      "ko": "조항을 늘리는 대신 세는 장치를 만들었습니다 — 집행 차원 1/12 → 12/12, 타입 스케일 35단 → 11단, 죽은 CSS 194규칙 → 0. 그런데 게이트를 전부 통과한 지면에서 눈이 더 많이 찾았습니다. 게이트와 눈은 대체재가 아니라 순서입니다.",
       "en": "Instead of adding more clauses, we built something that counts — enforced dimensions 1/12 → 12/12, type scale 35 → 11 steps, dead CSS rules 194 → 0. Yet our eyes found more on pages that passed every gate: a 96px gap that was the sum of two correct tokens, a divider inheriting the wrong width, numbers that were sequence indexes posing as data. Gates and eyes are not substitutes — they are an order.",
-      "ja": "条項を増やす代わりに、数える仕組みを作りました — 執行次元 1/12 → 12/12、タイプスケール35段 → 11段、死んだCSS 194規則 → 0。それでも、すべてのゲートを通過した画面で目のほうが多く見つけました。二つの正しい値の和が生んだ96pxの余白、誤った幅を継いだ区切り線、連番がデータのふりをした数値。ゲートと目は代替ではなく、順序です。"
+      "ja": "条項を増やす代わりに、数える仕組みを作りました — 執行次元 1/12 → 12/12、タイプスケール35段 → 11段、死んだCSS 194規則 → 0。それでもゲートを通過した画面で目のほうが多く見つけました。二つの正しい値の和が生んだ96pxの余白。ゲートと目は代替ではなく、順序です。"
     },
     "accent": "var(--color-gold)",
     "date": "2026-11-12",
