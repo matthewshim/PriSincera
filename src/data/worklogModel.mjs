@@ -104,6 +104,16 @@ export function validateNew(input = {}) {
   };
 }
 
+/**
+ * 등록 메모(--note) 검증 → history 첫 줄에 실을 문자열. 없으면 ''.
+ * 출처·근거 링크용. 길이 1~200자(상태 전이 메모와 같은 상한), 토큰 모양은 지운다.
+ * 개인정보(이메일·이름 등)는 넣지 않는다 — 문서 원칙, 코드로 판별하지 않는다.
+ */
+export function validateNote(v) {
+  if (v == null || v === '') return '';
+  return scrub(str(v, 200, 'note'));
+}
+
 /** 수정 입력 검증 → { fields, to }. status 는 전이표로 따로 검사한다. */
 export function validatePatch(input = {}, current = {}) {
   const f = {};

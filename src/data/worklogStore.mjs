@@ -3,7 +3,7 @@
  * db 는 firebase-admin Firestore(또는 테스트용 가짜 db). 검증·전이는 worklogModel.mjs.
  */
 import {
-  COL, WorklogError, validateNew, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
+  COL, WorklogError, validateNew, validateNote, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
 } from './worklogModel.mjs';
 
 const nowIso = () => new Date().toISOString();
@@ -31,11 +31,12 @@ export async function listMonth(db, month, now = new Date()) {
 
 export async function createItem(db, input, by) {
   const v = validateNew(input);
+  const note = validateNote(input.note);
   const at = nowIso();
   const doc = {
     ...v,
     ownerQa: { state: 'pending', note: '', at: '' },
-    history: [{ from: '', to: v.status, at, by }],
+    history: [{ from: '', to: v.status, at, by, ...(note ? { note } : {}) }],
     createdAt: at, updatedAt: at, createdBy: by, deleted: false,
   };
   const ref = await db.collection(COL.ITEMS).add(doc);
