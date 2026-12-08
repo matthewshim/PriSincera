@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
@@ -196,6 +196,18 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [activeTab, setActiveTab] = useState('overview');
   // 모바일(≤768px)에서 사이드바는 서랍이다 — 열고 닫는 상태(QC-1207-01)
   const [navOpen, setNavOpen] = useState(false);
+  const navToggleRef = useRef(null);
+  // 열린 서랍은 Esc 로 닫고 포커스를 메뉴 버튼으로 돌려준다(QC-1208-03 — 키보드·보조기기 사용자)
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setNavOpen(false);
+      if (navToggleRef.current) navToggleRef.current.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen]);
   const [waymarkUsers, setWaymarkUsers] = useState([]);
   const [stats, setStats] = useState(null);
   const [subscribers, setSubscribers] = useState([]);
@@ -929,7 +941,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         <div className="admin-header-inner">
           <div className="admin-header-left">
             {/* 모바일 전용 메뉴 버튼 — 데스크톱에서는 CSS 로 숨긴다 */}
-            <button type="button" className="admin-nav-toggle btn-secondary"
+            <button type="button" ref={navToggleRef} className="admin-nav-toggle btn-secondary"
               aria-expanded={navOpen} aria-controls="admin-sidebar"
               aria-label={navOpen ? '메뉴 닫기' : '메뉴 열기'}
               onClick={() => setNavOpen(o => !o)}>

@@ -32,7 +32,8 @@
     "recentShipments": "最近のデプロイ",
     "keyShipments": "主要なデプロイ",
     "moreShipments": "+{count}個のデプロイをさらに表示",
-    "journeyContinues": "旅は続きます。"
+    "journeyContinues": "旅は続きます。",
+    "readTime": "{min}分で読めます"
   },
   "plannersView": {
     "badge": "視点",

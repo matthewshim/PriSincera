@@ -150,8 +150,11 @@
 
 /* Responsive — 모바일 본문/코드블록 오버플로 */
 @media (max-width: 768px) {
+  /* QC-1207-05: break-word 는 표 셀의 최소 폭을 글자 단위로 낮춰 첫 열이 Co/lor 처럼 낱말 중간에서 끊겼다.
+     낱말 경계 우선(normal) + 넘칠 때만 끊기(overflow-wrap) — 긴 URL 은 여전히 접힌다. */
   .markdown-body {
-    word-break: break-word;
+    word-break: normal;
+    overflow-wrap: break-word;
   }
   .markdown-body pre {
     max-width: 100%;
