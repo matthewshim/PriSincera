@@ -405,9 +405,9 @@
       "ja": "화려한 시각적 장치들을 덜어내고, 오직 스케일 대비와 가독성 디밍만으로 구현한 최상급 퍼스널 브랜딩 UX"
     },
     "description": {
-      "ko": "요란하게 깜빡이는 카드 3D 효과와 반짝이는 광원 빔을 과감히 제거하고, 화면 중앙의 포커스 카드만 1.025배 확대하고 주변 카드를 0.45배 톤다운하는 극도로 절제된 스크롤 연동 포커스 시스템 구축기. 스크롤 진척도에 따라 실시간으로 자라나는 Journey 타임라인의 SVG 드로잉 및 배경 캔버스의 별똥별 디퓨즈 굴절 렌더러 설계법까지 공개합니다.",
-      "en": "A journey to remove flashy card 3D tilt and text shimmer effects, replacing them with an ultra-minimal focus system that enlarges the center card by 1.025x and dims others to 0.45 opacity. Learn how we built the real-time SVG Journey timeline and the planisphere starfield shooting star refraction renderer.",
-      "ja": "派手に点滅するカード3D効果と輝く光のビームを大胆に取り除き、画面中央のフォーカスカードのみを1.025倍に拡大し、周囲のカードを0.45倍までトーンダウンする、極めて抑制されたスクロール連動フォーカスシステムの構築記。スクロール進捗に応じてリアルタイムで伸びるJourneyタイムラインのSVG描画、そして背景キャンバスの流れ星のディフューズ屈折レンダラーの設計法まで公開します。"
+      "ko": "요란하게 깜빡이는 카드 3D 효과와 광원 빔을 걷어내고, 화면 중앙의 포커스 카드만 1.025배 확대하고 주변 카드를 0.45배 톤다운하는 절제된 스크롤 연동 포커스 시스템 구축기. 스크롤에 따라 자라나는 Journey 타임라인의 SVG 드로잉 설계법까지 공개합니다.",
+      "en": "We removed the flashy 3D card tilt and text shimmer, then enlarged the center card by 1.025x and dimmed the rest to 0.45 opacity. Focus, not a show.",
+      "ja": "派手に点滅するカード3D効果と光のビームを取り除き、画面中央のフォーカスカードのみを1.025倍に拡大し、周囲のカードを0.45倍までトーンダウンする抑制されたフォーカスシステムの構築記です。スクロール進捗に応じて伸びるJourneyタイムラインのSVG描画の設計法まで公開します。"
     },
     "date": "2026-06-16",
     "tags": [
@@ -480,9 +480,9 @@
       "ja": "デザインシステムv4.0の反映およびPace Note＆Builder's Log의有機적融合"
     },
     "description": {
-      "ko": "칠흑의 우주를 수놓는 Aura-Neutral 테마를 이메일에 투사하기 위한 이중 테이블 마크업 설계, 무작위 페이스노트 3종 연동 필터링, 그리고 메이커의 투명성과 제품 진척도를 전하는 Git Shipments 터미널 렌더러 내장까지. 데일리 다이제스트 이메일 엔진의 대대적인 4.0 아키텍처 개편 스토리를 공유합니다.",
-      "en": "Shared the story of the major v4.0 architecture overhaul of the Daily Digest Email Engine, including a dual-table markup design to project the Aura-Neutral theme into emails, random Pace Note sampling, and a Git Shipments terminal renderer conveying maker transparency.",
-      "ja": "漆黒の宇宙を彩るAura-Neutralテーマをメールに投影するための二重テーブルマークアップ設計、ランダムなペースノート3件の連動フィルタリング、そして作り手の透明性と製品の進捗を伝えるGit Shipmentsターミナルレンダラーの内蔵まで。デイリーダイジェストのメールエンジンを大々的に v4.0 アーキテクチャへ改編した記録を共有します。"
+      "ko": "칠흑의 우주를 수놓는 Aura-Neutral 테마를 이메일에 투사하기 위한 이중 테이블 마크업 설계, 무작위 페이스노트 3종 연동 필터링, 메이커의 제품 진척도를 전하는 Git Shipments 터미널 렌더러 내장까지 담은 v4.0 아키텍처 개편기입니다.",
+      "en": "A dual-table markup projects the Aura-Neutral theme into email, random Pace Note sampling adds variety, and a Git Shipments renderer shows progress.",
+      "ja": "漆黒の宇宙を彩るAura-Neutralテーマをメールに投影する二重テーブルマークアップ設計、ランダムなペースノート3件の連動フィルタリング、作り手と製品の進捗を伝えるGit Shipmentsターミナルレンダラーの内蔵まで。メールエンジンをv4.0アーキテクチャへ改編した記録です。"
     },
     "date": "2026-05-29",
     "tags": [
@@ -515,9 +515,9 @@
       "ja": "天体物理学と高性能フロントエンドエンジニアリングの融合で構築された本物の夜空スターフィールドエンジン"
     },
     "description": {
-      "ko": "PriSincera 메인 히어로 영역의 '별 관측 망원경' 콘셉트를 완성하기 위해 단순 네온스타를 걷어내고, 흑체 복사(Blackbody) 색온도, 대기 불안정(Scintillation) 삼각함수 물리 모사, 1등성의 광학 회절 스파이크, 극세선 천문 성도(Planisphere) 디자인을 도입했습니다. Object Pooling, Active Freeze, Offscreen Canvas 등의 극단적 웹 최적화를 통한 프레임 방어 및 메모리 누수 방지 아키텍처도 상세히 다룹니다.",
-      "en": "To perfect the 'telescope star observation' concept of PriSincera's main hero section, we replaced simple neon stars with blackbody color temperatures, atmospheric scintillation physics modeling, primary star diffraction spikes, and planisphere celestial charts. This article also covers the web performance architectures like Object Pooling, Active Freeze, and Offscreen Canvas to achieve fluid 60FPS.",
-      "ja": "PriSinceraのメインヒーロー領域における「天体観測望遠鏡」のコンセプトを完成させるため、単純なネオンスターを廃し、黒体放射（Blackbody）色温度、大気揺らぎ（Scintillation）の三角関数による物理模擬、1等星の光学回折スパイク、極細線の天体星図（Planisphere）デザインを導入しました。Object Pooling、Active Freeze、Offscreen Canvasなどの極端なWeb最適化によるフレーム維持およびメモリリーク防止アーキテクチャも詳細に解説します。"
+      "ko": "메인 히어로의 별 관측 망원경 콘셉트를 위해 단순 네온스타를 걷어내고 흑체 복사 색온도, 대기 불안정 삼각함수 물리 모사, 1등성의 광학 회절 스파이크, 극세선 천문 성도를 도입했습니다. Object Pooling과 Offscreen Canvas 최적화도 다룹니다.",
+      "en": "Neon stars gave way to blackbody color temperatures, atmospheric scintillation physics, diffraction spikes on first-magnitude stars, a planisphere.",
+      "ja": "メインヒーローの「天体観測望遠鏡」のために、単純なネオンスターを廃し、黒体放射の色温度、大気揺らぎの三角関数による物理模擬、1等星の光学回折スパイク、極細線の天体星図を導入しました。Object PoolingとOffscreen Canvasによる極端なWeb最適化も扱います。"
     },
     "date": "2026-05-28",
     "tags": [
@@ -660,9 +660,9 @@
       "ja": "Expressマルチルーティングアーキテクチャ導入に伴う攻撃対象領域拡大への対応およびデータ完全性・PII保護強化エンジニアリング"
     },
     "description": {
-      "ko": "PriSincera가 Express 다중 라우터 및 Firestore 기반 상태 저장 아키텍처로 진화하며 확장된 보안 표면(Attack Surface)을 분석하고, 임시 디버그 API의 PII 누출 결함부터 Firestore 보안 규칙 오류, Pace Note 입력 필터링까지 발견된 5가지 핵심 취약점을 해결한 트러블슈팅 여정 공유.",
-      "en": "Sharing PriSincera's troubleshooting journey, which involved analyzing the expanded attack surface as it evolved into an Express multi-router and Firestore-based stateful architecture, and resolving five critical vulnerabilities found, ranging from PII leakage flaws in temporary debug APIs to Firestore security rule errors and Pace Note input filtering issues.",
-      "ja": "PriSinceraがExpressマルチルーターおよびFirestoreベースのステートフルアーキテクチャへと進化する中で拡大した攻撃対象領域を分析し、一時的なデバッグAPIからのPII漏洩欠陥からFirestoreセキュリティルールエラー、Pace Note入力フィルタリングまで、発見された5つの主要な脆弱性を解決したトラブルシューティングの道のりを共有します。"
+      "ko": "Express 다중 라우터와 Firestore 기반 상태 저장 아키텍처로 진화하며 넓어진 공격 표면을 분석하고, 임시 디버그 API의 PII 누출부터 Firestore 보안 규칙 오류, Pace Note 입력 필터링까지 5가지 취약점을 해결한 여정입니다.",
+      "en": "The attack surface widened as it grew into an Express multi-router with Firestore state. Five vulnerabilities fell, starting with PII in a debug API.",
+      "ja": "ExpressマルチルーターとFirestoreベースのステートフルな構成へと進化する中で広がった攻撃対象領域を詳しく分析し、一時的なデバッグAPIのPII漏洩からFirestoreセキュリティルールの誤り、Pace Note入力フィルタリングまで5つの脆弱性を解決した道のりです。"
     },
     "date": "2026-05-21",
     "tags": [
@@ -771,9 +771,9 @@
       "ja": "安定性と効率を極大化したAIベースのGitHub連携自動化システムの構築スキーム"
     },
     "description": {
-      "ko": "서버리스 환경의 쓰기 제한(Read-Only)을 극복하기 위해 물리 디스크 대신 100% 메모리상에서 동작하는 GitHub REST API(Git-less Commit) 파이프라인을 설계하고, AI 톤앤매너 교정 및 보안 검열 루프를 결합하여 완벽하게 제어되는 정적 CMS를 구현한 경험.",
-      "en": "Overcoming serverless read-only restrictions by designing a 100% in-memory GitHub REST API (Git-less Commit) pipeline instead of relying on a physical disk, and combining an AI tone-and-manner refiner and security censorship loop to achieve a perfectly controlled static CMS.",
-      "ja": "サーバーレス環境の書き込み制限（Read-Only）を克服するため、物理ディスクの代わりに100%メモリ上で動作するGitHub REST API（Git-less Commit）パイプラインを設計し、AIのトーン＆マナー補正やセキュリティ監査ループを結合することで、完璧に制御された静的CMSを具現化した経験。"
+      "ko": "서버리스의 쓰기 제한을 넘기 위해 물리 디스크 대신 100% 메모리에서 동작하는 GitHub REST API(Git-less Commit) 파이프라인을 설계하고, AI 톤앤매너 교정과 보안 검열 루프를 결합해 완벽하게 제어되는 정적 CMS를 완성한 경험입니다.",
+      "en": "Serverless is read-only, so the pipeline runs a GitHub REST API commit entirely in memory, with an AI tone pass and a security screen around it.",
+      "ja": "サーバーレスの書き込み制限を乗り越えるため、物理ディスクの代わりに100%メモリ上で動作するGitHub REST API（Git-less Commit）パイプラインを設計し、AIのトーン＆マナー補正とセキュリティ監査ループを結合して、完璧に制御された静的CMSを完成させました。"
     },
     "date": "2026-05-19",
     "tags": [
@@ -826,9 +826,9 @@
       "ja": "Data-Driven AI Ecosystem"
     },
     "description": {
-      "ko": "단순히 API를 호출해 무작위로 목표를 생성하던 초기 모델을 넘어, 유저의 '선택'과 '달성' 데이터를 바탕으로 Velocity를 계산하고 스스로 프롬프트를 진화시키는 플라이휠(Feedback Loop) 구축 과정.",
-      "en": "Beyond the initial model that simply called an API to generate random goals, we built a feedback loop flywheel that calculates velocity based on user 'selections' and 'achievements' to dynamically evolve its own prompts.",
-      "ja": "単にAPIを呼び出してランダムに目標を生成していた初期モデルを超え、ユーザーの「選択」と「達成」データに基づいてVelocityを計算し、自律的にプロンプトを進化させるフライホイール（Feedback Loop）の構築プロセス。"
+      "ko": "단순히 API를 호출해 무작위로 목표를 생성하던 초기 모델을 넘어, 유저의 ‘선택’과 ‘달성’ 데이터를 바탕으로 Velocity를 계산하고 스스로 프롬프트를 진화시키는 플라이휠을 구축한 과정입니다. 무작위 추천 풀 150개의 한계를 이렇게 넘었습니다.",
+      "en": "The first model just called an API for random goals. The next one computes velocity from what users pick and finish, then rewrites its own prompts.",
+      "ja": "単純にAPIを呼び出してランダムに目標を生成していた初期モデルを超え、ユーザーの「選択」と「達成」データをもとにVelocityを計算し、自律的にプロンプトを進化させていくフライホイール（Feedback Loop）を構築した過程です。こうして推奨プール150個の限界を越えました。"
     },
     "date": "2026-05-18",
     "tags": [
@@ -866,9 +866,9 @@
       "ja": "認証とセキュリティ"
     },
     "description": {
-      "ko": "가입 이탈률을 0으로 만들기 위해 구글 로그인으로 전면 개편하면서 발생한 백오피스 권한 충돌 사태. 다중 Firebase 인스턴스 초기화를 통해 브라우저 세션을 물리적으로 격리한 트러블슈팅 경험.",
-      "en": "A backend permission conflict incident that occurred during a complete revamp to Google login, aimed at eliminating signup abandonment. This describes our troubleshooting experience of physically isolating browser sessions through the initialization of multiple Firebase instances.",
-      "ja": "サインアップの離脱率をゼロにするためにGoogleログインに全面改修を行った際に発生した、バックオフィスでの権限衝突問題。複数のFirebaseインスタンスを初期化することで、ブラウザセッションを物理的に隔離したトラブルシューティングの経験談。"
+      "ko": "가입 이탈률을 0으로 만들기 위해 구글 로그인으로 전면 개편하면서 백오피스 권한 충돌이 터졌습니다. 같은 브라우저에서 유저와 관리자 세션이 섞인 탓이었습니다. 다중 Firebase 인스턴스 초기화로 브라우저 세션을 물리적으로 격리한 트러블슈팅 경험을 적었습니다.",
+      "en": "A move to Google login, meant to end signup abandonment, set off a permission conflict in the back office. Multiple Firebase instances isolated it.",
+      "ja": "サインアップ離脱率をゼロにするためGoogleログインへ全面改修した際、バックオフィスで権限衝突が起きました。同じブラウザでユーザーと管理者のセッションが混ざっていたのが原因です。複数のFirebaseインスタンスを初期化してブラウザセッションを物理的に隔離した経験を書きました。"
     },
     "date": "2026-05-18",
     "tags": [
