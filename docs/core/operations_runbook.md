@@ -118,6 +118,9 @@ node ci/worklog.mjs list [--month YYYY-MM]
 - 전이: planned → in_progress/deployed/on_hold · in_progress → planned/deployed/on_hold · deployed → in_progress/qc_passed/rolled_back · qc_passed → in_progress/rolled_back · owner_confirmed → rolled_back · on_hold, rolled_back → planned/in_progress. 잘못된 전이는 409.
 - `owner_confirmed`는 CLI·API로 못 한다(403) — 오너가 어드민 화면에서 「통과」만.
 - 오너 이슈는 상태를 바꾸지 않는다(qc_passed 유지, `ownerQa.state=issue`). 고친 뒤 PD 지시로 전이.
+- **기록 규칙 (PD 지시 2026-12-08)** — ① PD가 지시하면 `planned`로 등록한다. ② 배포를 확인하면 `deployed`로 바꾸고 머지 SHA·리비전·배포 시각을 Cloud Build 기록의 실측값으로 넣는다(배포 시각은 빌드 finishTime, 리비전은 그 빌드 창 안에 생긴 `prisincera-web-*`). 묶음 배포로 리비전이 같으면 같은 값을 넣는다. ③ PD QA 통보를 받으면 `qc_passed`로 올린다. 그 뒤 `owner_confirmed`는 오너만 누른다.
+- buildId는 CLI·API가 받지 않는다 — `deployed` 전이의 `--note "build <id>"`에 남긴다.
+- **한글 경로에서는 조용히 아무 일도 안 한다** — 직접 실행 판정(`import.meta.url === file://argv[1]`)이 퍼센트 인코딩 때문에 어긋나 출력 없이 exit 0. 결과 줄(`등록:`·`갱신:`·`# … N건`)이 안 보이면 ASCII 경로 worktree(node_modules 심볼릭 링크)에서 실행한다.
 - 예정 내용·이슈 메모는 Firestore에만 둔다 — 레포·로그 파일·커밋에 옮겨 적지 않는다.
 
 **운영 체계** (`ci/opmodel.mjs`, 어드민 「운영 체계」) — 갱신은 `OPMODEL_BY=www-76 node ci/opmodel.mjs put <file.html> [--note "…"]`. 이전 판은 자동으로 history에 보관(`history`로 확인), 현재 판은 `get`. script 태그가 든 HTML과 크기 초과는 거부된다. 원본 HTML은 레포에 커밋하지 않는다. 역할이 바뀌면 PD가 개정하고 운영이 반영한다.
