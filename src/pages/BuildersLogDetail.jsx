@@ -11,6 +11,7 @@ import { PAGE_META } from '../data/seoMeta.mjs';
 import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { slugify, nodeText, buildToc } from '../lib/toc';
+import { stripLeadingTitle } from '../lib/mdTitle'; // 본문 첫 `# 제목` 은 히어로와 중복 — 빌드 조각과 같은 규칙(QC-1207-04)
 import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
 import '../styles/markdown-body.css';
@@ -183,7 +184,7 @@ export default function BuildersLogDetail() {
                   rehypePlugins={[rehypeHighlight]}
                   components={markdownComponents}
                 >
-                  {content}
+                  {stripLeadingTitle(content)}
                 </ReactMarkdown>
               </article>
             )}
