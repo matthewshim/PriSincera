@@ -31,7 +31,7 @@
   gap: var(--space-12);
 }
 
-.lc-svc-site    { --lc-accent: var(--accent-relearn); }
+.lc-svc-site    { --lc-accent: var(--accent-base); }
 .lc-svc-waymark { --lc-accent: var(--accent-waymark); }
 .lc-svc-sylphio { --lc-accent: var(--accent-sylphio); }
 
