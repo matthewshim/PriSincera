@@ -1321,7 +1321,8 @@ router.get('/quota/usage', async (req, res) => {
 
   const empty = AI_PROVIDERS.map((p) => ({
     ...p, cells: dates.map((date) => ({ date, calls: 0, failures: 0 })),
-    total: 0, totalFailures: 0, byCaller: {}, byModel: {}, lastFailReason: null, everCalled: false,
+    total: 0, totalFailures: 0, byCaller: {}, byModel: {}, lastFailReason: null,
+    lastFailAt: null, lastAt: null, lastFailures: 0, everCalled: false,
   }));
 
   try {
@@ -1362,6 +1363,11 @@ router.get('/quota/usage', async (req, res) => {
            여기 한 줄에서만 버려지고 있었다. */
         lastFailReason: (last && last.lastFailReason) || null,
         lastFailAt: (last && last.lastFailAt) || null,
+        /* 복구 판정 재료(2026-12-08) — 같은 last 문서의 마지막 시도 시각과 그날 실패 수.
+           lastAt > lastFailAt 이면 실패 뒤에 또 시도했고 그 시도는 실패로 끝나지 않았다.
+           판정은 화면(src/components/admin/quotaFail.mjs)이 한다 */
+        lastAt: (last && last.lastAt) || null,
+        lastFailures: (last && last.failures) || 0,
         everCalled: cells.some((c) => c.calls > 0),
       };
     });

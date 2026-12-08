@@ -17,29 +17,11 @@ const WorkLog = lazy(() => import('../components/admin/WorkLog'));
 // 운영 체계 — PD 문서(HTML)를 sandbox iframe 으로 열람. 본문은 Firestore 에만, 레포에는 없다
 const OpModel = lazy(() => import('../components/admin/OpModel'));
 
+import { quotaFailState } from '../components/admin/quotaFail.mjs';
+
 const API_BASE = '/admin/api';
 
-/* 마지막 실패에 시각을 붙인다. 사유만 있으면 고쳐진 뒤에도 묵은 503 이 현재형으로
-   읽힌다 — 실제로 그렇게 읽혔다(2026-12-01). 절대 시각이 아니라 상대 날짜로 쓰는 건
-   물음이 "언제였나"가 아니라 **"지금도 나고 있나"** 이기 때문이다.
-   표시는 브라우저 로컬 시간이다 — 이 파일의 다른 타임스탬프와 같은 규약을 쓴다. */
-function fmtFailAt(iso) {
-  /* `new Date(null)` 은 epoch 라 유효한 날짜가 된다 — isNaN 만으로는 못 거른다.
-     첫 테스트에서 null 이 "01. 01. AM 09:00" 으로 나왔다. */
-  if (!iso) return '';
-  const t = new Date(iso);
-  if (Number.isNaN(t.getTime())) return '';
-  /* toLocaleString 을 쓰지 않는다 — 환경의 ICU 에 따라 '오전' 과 'AM' 이 갈린다
-     (첫 테스트에서 실제로 AM 이 나왔다). 24시간 표기로 고정하고, 날짜는 이 대시보드
-     차트 축과 같은 `MM-DD` 규약을 쓴다. */
-  const p2 = (n) => String(n).padStart(2, '0');
-  const hm = `${p2(t.getHours())}:${p2(t.getMinutes())}`;
-  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((midnight(new Date()) - midnight(t)) / 86400000);
-  if (days === 0) return `오늘 ${hm}`;
-  if (days === 1) return `어제 ${hm}`;
-  return `${p2(t.getMonth() + 1)}-${p2(t.getDate())} ${hm}`;
-}
+/* 마지막 실패 표기(시각·복구 판정)는 src/components/admin/quotaFail.mjs 로 옮겼다(2026-12-08) */
 
 /* LNB 하단 외부 링크. menuGroups 의 items 에 섞으면 안 된다:
    그쪽 항목은 전부 setActiveTab 을 부르는 <button> 이라 새 창으로 열리지 않는다. */
@@ -869,6 +851,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         /* 한도가 null 이면 비율을 만들지 않는다 — 분모를 모르면 미터를 그릴 수 없다 */
         pct: pr.limit ? Math.min(100, Math.round((today / pr.limit) * 100)) : null,
         topCaller: top ? `${top[0]} ${top[1]}회` : null,
+        fail: quotaFailState(pr),
       };
     });
 
@@ -1183,11 +1166,19 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       {q.topCaller && <p className="adm-note adm-m0">최다 호출: {q.topCaller}</p>}
                     </>
                   )}
-                  {q.lastFailReason && (
-                    <p className="adm-note adm-m0">
-                      마지막 시도 실패{q.lastFailAt ? ` (${fmtFailAt(q.lastFailAt)})` : ''}: {q.lastFailReason}
+                  {/* 복구됨 = 실패 뒤 재시도가 실패로 끝나지 않음 → 흐린 안내. 미복구만 경고 톤이고,
+                      색만으로 가르지 않게 아이콘과 '실패' 문자를 함께 쓴다(2026-12-08) */}
+                  {q.fail && (q.fail.recovered ? (
+                    <p className="adm-note adm-m0">{q.fail.text}</p>
+                  ) : (
+                    <p className="adm-note adm-m0 adm-fail">
+                      <svg className="adm-fail-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                        <path d="M8 6v3.5M8 11.5v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                      {q.fail.text}
                     </p>
-                  )}
+                  ))}
                 </div>
               ))}
 

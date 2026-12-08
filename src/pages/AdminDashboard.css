@@ -1122,6 +1122,12 @@
   color: var(--admin-text-muted); line-height: var(--leading-normal);
 }
 .adm-note strong { color: var(--admin-text); }
+/* Q5 미복구 실패 — 경고 톤. 색만으로 가르지 않게 아이콘을 함께 둔다(2026-12-08) */
+.adm-note.adm-fail { color: var(--admin-orange); }
+.adm-fail-icon {
+  display: inline-block; width: 1em; height: 1em; margin-right: var(--space-xs);
+  vertical-align: -0.125em;
+}
 
 
 /* 처리 대기 */
