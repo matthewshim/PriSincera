@@ -65,6 +65,21 @@ export const PAGE_META = {
     description: 'PriSincera 사이트(ReLearn·데일리 메일)가 처리하는 개인정보의 항목과 목적, 보유 기간과 파기, 처리위탁·국외 이전, 방문 통계, 이용자의 권리와 문의처를 안내합니다.',
     keywords: 'PriSincera 개인정보 처리방침, ReLearn 개인정보, 데일리 메일, 프라이버시',
   },
+  /* 약관 및 정책 센터 — /legal 은 /privacy 와 같은 화면, /legal/sylphio 는 Sylphio 소개 화면의 처리방침과 같은 원문.
+     canonicalPath 로 정본 주소를 가리킨다(사이트맵에는 넣지 않는다). */
+  '/legal': {
+    pageTitle: '약관 및 정책',
+    description: 'PriSincera 사이트·Waymark·Sylphio의 개인정보 처리방침과 이용약관을 서비스별로 한곳에서 안내합니다.',
+    keywords: '약관 및 정책, 개인정보 처리방침, 이용약관, PriSincera, Waymark, Sylphio',
+    canonicalPath: '/privacy',
+  },
+  '/legal/sylphio': {
+    ogImage: `${BASE_URL}/og-sylphio.png`,
+    pageTitle: 'Sylphio 개인정보 처리방침',
+    description: '개발사 서버 없이 기기 중심으로 동작하는 Sylphio의 개인정보 처리방침. 로컬 녹음 저장·삭제, 선택 기능(Google 웹 번역, BYOK)에 따른 외부 전송, Apple 음성 인식, 로컬 모델 다운로드를 투명하게 고지합니다.',
+    keywords: 'Sylphio 개인정보, 프라이버시, 로컬 녹음, BYOK, 온디바이스 번역',
+    canonicalPath: '/sylphio/privacy',
+  },
   '/sylphio/privacy': {
     ogImage: `${BASE_URL}/og-sylphio.png`,
     pageTitle: 'Sylphio 개인정보 처리방침',
@@ -132,7 +147,10 @@ export function resolveMeta(pathname, opts = {}) {
     description: base.description,
     keywords: base.keywords || DEFAULT_KEYWORDS,
     ogImage: base.ogImage || DEFAULT_OG_IMAGE,
-    canonical: opts.canonical || `${BASE_URL}${cleanPath === '/' ? '/' : cleanPath}`,
+    // canonicalPath: 같은 원문을 다른 주소로도 여는 지면(/legal → /privacy 등)은 정본 주소를 가리킨다
+    canonical: opts.canonical || (!opts.override && PAGE_META[matchStaticPath(pathname)]?.canonicalPath
+      ? `${BASE_URL}${PAGE_META[matchStaticPath(pathname)].canonicalPath}`
+      : `${BASE_URL}${cleanPath === '/' ? '/' : cleanPath}`),
     // 색인 제외 지면(예: /relearn/today). 동적 override 는 정적 항목의 noindex 를 물려받지 않는다.
     noindex: !opts.override && !!PAGE_META[matchStaticPath(pathname)]?.noindex,
   };

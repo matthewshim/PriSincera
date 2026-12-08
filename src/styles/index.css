@@ -604,6 +604,8 @@ button:active,
 .admin-profile-btn,
 .mobile-locale-btn,
 .gnb-bgm-btn,
+.lc-svc-card,
+.lc-tab,
 .journey-stop {
     display: inline-flex;
     align-items: center;

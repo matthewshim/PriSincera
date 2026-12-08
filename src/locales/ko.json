@@ -42,7 +42,8 @@
     "sloganKr": "발 아래 꽃, 먼 곳의 별",
     "sloganEn": "Flowers underfoot, stars in the distance.\nTo follow the distant stars, I hope you don't miss the beautiful flowers that bloomed under my feet now.",
     "guide": "API Key Guide",
-    "privacy": "개인정보 처리방침"
+    "privacy": "개인정보 처리방침",
+    "legal": "약관 및 정책"
   },
   "buildersLog": {
     "detail": {
@@ -918,7 +919,7 @@
       "tocLabel": "이 문서의 목차"
     },
     "legal": {
-      "updatedLabel": "시행일: 준비 중 · 초대제 무상 베타",
+      "updatedLabel": "시행일: 2026-12-08 · 초대제 무상 베타",
       "terms": {
         "badge": "초대제 무상 베타",
         "title": "Waymark 이용약관",
@@ -1275,5 +1276,33 @@
       }
     ],
     "otherPolicies": "서비스별 처리방침"
+  },
+  "legalCenter": {
+    "eyebrow": "PriSincera",
+    "title": "약관 및 정책",
+    "sub": "서비스별 개인정보 처리방침과 이용약관을 한곳에서 봅니다.",
+    "serviceAria": "서비스",
+    "docAria": "문서",
+    "docs": {
+      "privacy": "개인정보 처리방침",
+      "terms": "이용약관"
+    },
+    "termsNone": "이용약관 없음",
+    "effective": "시행일 {date}",
+    "scope": "적용: {name} · {scope}",
+    "toc": "목차",
+    "services": {
+      "site": {
+        "scope": "사이트 · ReLearn · 데일리 메일",
+        "noTerms": "별도 이용약관이 없습니다. 사이트 · ReLearn · 데일리 메일은 개인정보 처리방침을 따릅니다."
+      },
+      "waymark": {
+        "scope": "초대제 무상 베타"
+      },
+      "sylphio": {
+        "scope": "macOS 앱",
+        "noTerms": "Mac App Store 표준 최종 사용자 사용권 계약(Apple EULA)이 적용됩니다."
+      }
+    }
   }
 }

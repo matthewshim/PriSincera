@@ -42,7 +42,8 @@
     "sloganKr": "발 아래 꽃, 먼 곳의 별",
     "sloganEn": "Flowers underfoot, stars in the distance.\nTo follow the distant stars, I hope you don't miss the beautiful flowers that bloomed under my feet now.",
     "guide": "API Key Guide",
-    "privacy": "Privacy Policy"
+    "privacy": "Privacy Policy",
+    "legal": "Terms & Policies"
   },
   "buildersLog": {
     "detail": {
@@ -918,7 +919,7 @@
       "tocLabel": "On this page"
     },
     "legal": {
-      "updatedLabel": "Effective date: pending · Invite-only free beta",
+      "updatedLabel": "Effective date: 2026-12-08 · Invite-only free beta",
       "terms": {
         "badge": "Invite-only free beta",
         "title": "Waymark Terms of Service",
@@ -1278,5 +1279,33 @@
       }
     ],
     "otherPolicies": "Service privacy policies"
+  },
+  "legalCenter": {
+    "eyebrow": "PriSincera",
+    "title": "Terms & Policies",
+    "sub": "Privacy policies and terms of use for each service, in one place.",
+    "serviceAria": "Services",
+    "docAria": "Documents",
+    "docs": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Use"
+    },
+    "termsNone": "No terms of use",
+    "effective": "Effective {date}",
+    "scope": "Applies to: {name} · {scope}",
+    "toc": "Contents",
+    "services": {
+      "site": {
+        "scope": "Website · ReLearn · Daily mail",
+        "noTerms": "There are no separate terms of use. The website, ReLearn and the daily mail follow the privacy policy."
+      },
+      "waymark": {
+        "scope": "Invite-only free beta"
+      },
+      "sylphio": {
+        "scope": "macOS app",
+        "noTerms": "The standard Mac App Store End User License Agreement (Apple EULA) applies."
+      }
+    }
   }
 }
