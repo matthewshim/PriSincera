@@ -418,6 +418,7 @@
         font-size: var(--fs-xs);
         color: var(--text-muted);
         font-weight: 400;
+        font-family: var(--font-body);
         letter-spacing: var(--tracking-wide);
     }
 
@@ -513,9 +514,10 @@
         font-weight: 500;
         color: var(--point-color, var(--text-muted));  /* JSX 인라인 색 6건 제거 → 제품 테마 상속(P1-A1) */
     }
-    /* 한글·일본어 label 은 아이브로우 자간(0.1em)이 단어 사이를 벌린다 — 한글용 토큰이 없고 게이트(P1-H3)가 토큰만 허용해 가장 좁은 --tracking-wide (QC-1207-07) */
+    /* 한글·일본어 label 은 아이브로우 자간(0.1em)이 단어 사이를 벌린다 — 한글용 토큰이 없고 게이트(P1-H3)가 토큰만 허용해 가장 좁은 --tracking-wide, 공백은 mono 폭(0.6em)이라 글꼴도 본문체로 (QC-1207-07) */
     html:lang(ko) .bento-card-label,
     html:lang(ja) .bento-card-label {
+        font-family: var(--font-body);
         letter-spacing: var(--tracking-wide);
     }
     .bento-card-title {
