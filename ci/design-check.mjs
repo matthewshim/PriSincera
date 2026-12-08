@@ -624,6 +624,41 @@ for (const file of srcFiles(ROOT)) {
   }
 })();
 
+// ── 번역본 한글 게이트(FAIL): en·ja 독자에게 한글이 보이지 않게 한다 ──
+// 대상: Planner's View·Builder's Log 의 _en/_ja 본문 전 줄, 그리고 두 메타 JSON 의
+// title·subtitle·description·tags·commits[].msg 가운데 en·ja 독자에게 보이는 값
+// (로케일 객체면 en·ja 키, 문자열이면 모든 로케일에 그대로 보이므로 그 문자열).
+// 예외는 **인라인 코드 스팬(백틱) 안의 한글 하나뿐**이다 — 지면 ko 카피를 지목하거나 원발언을
+// 인용할 때 쓰는 표기다(content_guide §6, 2026-12-08). 괄호·따옴표·펜스 코드 블록은 예외가 아니다.
+// 2026-12-08 까지 ja 잔여 한글·국문 태그·커밋 메시지 36건을 정리하고 0건을 확인한 뒤 WARN 없이 바로 FAIL 로 켰다.
+(function translationHangulGate() {
+  const HANGUL = /[\uAC00-\uD7A3\u3131-\u318E]/;
+  const stripInlineCode = (line) => line.replace(/(`+)(?:(?!\1)[\s\S])*?\1/g, (m) => ' '.repeat(m.length));
+  for (const dir of ['public/content/planners-view', 'public/content/logs']) {
+    let files = [];
+    try { files = readdirSync(dir).filter((f) => /_(en|ja)\.md$/.test(f)); } catch { files = []; }
+    for (const f of files) {
+      readFileSync(join(dir, f), 'utf-8').split('\n').forEach((line, i) => {
+        const hit = stripInlineCode(line).match(/.{0,10}[\uAC00-\uD7A3\u3131-\u318E].{0,10}/);
+        if (hit) errors.push(`${dir}/${f}:${i + 1}: 번역본에 한글 — "${hit[0].trim()}" (원어를 남길 거면 백틱 안에, content_guide §6)`);
+      });
+    }
+  }
+  const visible = (v) => (typeof v === 'string' ? [['*', v]] : v && typeof v === 'object' ? ['en', 'ja'].filter((k) => k in v).map((k) => [k, v[k]]) : []);
+  for (const file of ['src/data/buildersLogMeta.json', 'src/data/plannersViewMeta.json']) {
+    let meta;
+    try { meta = JSON.parse(readFileSync(file, 'utf-8')); } catch { continue; }
+    for (const a of meta) {
+      const check = (name, v) => visible(v).forEach(([k, s]) => {
+        if (HANGUL.test(String(s))) errors.push(`${file}: ${a.slug} ${name}${k === '*' ? '(전 로케일 공용 문자열)' : '.' + k} 에 한글 — "${String(s).slice(0, 24)}"`);
+      });
+      ['title', 'subtitle', 'description'].forEach((fl) => check(fl, a[fl]));
+      (a.tags || []).forEach((t, i) => check(`tags[${i}]`, t));
+      (a.commits || []).forEach((c, i) => check(`commits[${i}].msg`, c.msg));
+    }
+  }
+})();
+
 // ── 분량·어투 게이트: 발행 아티클 (publishing_guide §7 · §8) ──
 // 둘 다 **결함이 아니라 판정**이므로 warn으로만 보고하고 빌드를 막지 않는다.
 //
