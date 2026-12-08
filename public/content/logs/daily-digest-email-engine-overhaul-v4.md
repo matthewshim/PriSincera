@@ -123,7 +123,7 @@ const isNew = diffDays <= 7;
 
 ## 6. 품질 단언(Assertions) 및 44개 자동화 검증 체계 수립
 
-우리는 개편 과정에서 단 하나의 마크업 태그 깨짐이나 XSS 취약점도 허용하지 않기 위해, 이메일 엔진 검증 스크립트인 `pipeline/src/tests/test-email-template.mjs` 단정을 완전히 고도화했습니다.
+우리는 개편 과정에서 단 하나의 마크업 태그 깨짐이나 XSS 취약점도 허용하지 않기 위해, 이메일 엔진 검증 스크립트인 `pipeline/src/tests/test-email-template.mjs`의 단정을 완전히 고도화했습니다.
 
 1. **디바이스 렌더링 구조 검증**: DOCTYPE 구조, viewport 설정, CJK 워드 랩 메커니즘이 고르게 동작하는지 HTML 헤더 단언을 포함했습니다.
 2. **신규 컴포넌트 렌더링 무결성 검증**: 오늘의 Pace Note 제목 매핑, 카테고리 태그 렌더링, Ch.08 및 빌더스 로그 타이틀 매칭, NEW 배지 작동, 그리고 Git Shipments 커밋 터미널 메시지 포함 여부를 단언문으로 확인했습니다.
