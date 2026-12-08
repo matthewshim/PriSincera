@@ -97,6 +97,7 @@ Cloud Run은 모든 요청이 프런트엔드 프록시를 거치므로, `trust 
 *   **[src/data/secretPatterns.mjs](../../src/data/secretPatterns.mjs)** — 패턴 단일 소스(SSOT). `admin-api.mjs`와 로컬 훅이 동일 집합을 공유한다. `src/data/`에 둔 이유는 Dockerfile이 컨테이너로 복사하는 경로이기 때문(`ci/`는 아니다).
 *   **[ci/secretPatterns.test.mjs](../../ci/secretPatterns.test.mjs)** — positive/negative 케이스. **훅 설치보다 먼저 통과시켰다** — 검증되지 않은 스캐너를 훅에 걸면 "검사하고 있다"는 잘못된 안심만 생기고, 그건 검사가 아예 없는 것보다 나쁘다.
 *   **3중 훅** — `pre-commit`(스테이징 blob) · `commit-msg`(메시지) · `pre-push`(푸시 범위 재검사)
+    *   `pre-push` 에는 시크릿 검사 뒤에 **main 머지 커밋 WL 태그 경고**([ci/wl-tag-check.mjs](../../ci/wl-tag-check.mjs))도 붙어 있다 — **차단 아님**(항상 exit 0). 훅이 stdin 을 담아 두 검사에 나눠 주며, 시크릿 검사의 차단 동작은 그대로다.
 *   **인코딩** — 혼합 인코딩(UTF-8/UTF-16·NUL 포함) 파일을 UTF-8로만 읽는 스캐너는 UTF-16 영역을 **아예 보지 못한다**. `scanBuffer()`가 양쪽 해석으로 검사한다.
 *   **오탐 대응** — 줄 끝에 `secret-scan:ignore` 마커.
 

@@ -6,5 +6,14 @@
 # 이 지점이 로컬에서 마지막으로 남은 차단 기회다.
 #
 # push 대상 범위만 검사하므로 저장소 전체를 훑지 않는다.
+# stdin(ref 목록)은 한 번만 읽을 수 있으므로 담아 두고 두 검사에 나눠 준다.
 
-exec node "$(dirname "$0")/../ci/secret-scan.mjs" --push
+input=$(cat)
+dir="$(dirname "$0")/../ci"
+
+# 1) 시크릿 — 걸리면 push 차단(종료 코드 그대로)
+printf '%s\n' "$input" | node "$dir/secret-scan.mjs" --push || exit $?
+
+# 2) main 머지 커밋 WL 태그 — 경고만(운영 체계 6-1 문 2), 결과와 무관하게 통과
+printf '%s\n' "$input" | node "$dir/wl-tag-check.mjs" --push || true
+exit 0

@@ -23,6 +23,7 @@
     "test:views": "node --test ci/views.test.mjs",
     "test:quota": "node --test ci/quotaFail.test.mjs",
     "test:relearn-activity": "node --test ci/relearnActivity.test.mjs",
+    "test:wltag": "node --test ci/wlTagCheck.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
     "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs"
