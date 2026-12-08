@@ -1,4 +1,23 @@
+---
+status: active
+domain: Waymark
+nav_title: 배포 런북 (M1 프로덕션)
+last_updated: 2026-12-06
+version: v1.1
+target_files:
+  - cloudbuild.yaml   # Step 3b waymark-nudge 이미지 갱신
+  - waymark-nudge.mjs
+  - waymark-api.mjs
+---
+
 # Waymark 배포 런북 — M1 프로덕션 실가동
+
+## Revision History
+
+| Version | Date | Description | Impact Area |
+| :--- | :--- | :--- | :--- |
+| v1.0 | 2026-11-15 | 최초 — M1 프로덕션 1회성 GCP 설정(GROQ 시크릿·넛지 Job·Scheduler·cloudbuild 자동 갱신) | GCP 설정 |
+| v1.1 | 2026-12-06 | frontmatter·개정 내역 보강(본문 변경 없음). 1~4단계는 2026-11-15 완료되어 지금은 현재 구성의 기록 겸 재구축 절차 | 문서 메타 |
 
 > 대상: 오너. 목적: 얇은 루프를 **프로덕션에서 실제 동작**시키기 위한 1회성 GCP 설정.
 > 프로젝트 `prisincera` · 리전 `asia-northeast3`.

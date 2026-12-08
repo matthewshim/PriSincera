@@ -1,0 +1,79 @@
+/* 어드민 개요 「ReLearn이 쓰이고 있나」 — 시안 relearn_mock(2026-12-08)
+   색: ReLearn cyan 단일 색조 + 틴트 사다리. 단계가 깊을수록 옅다 — 색마다 뜻 하나. */
+
+.rla {
+  --rl-c1: #0EA5C4;   /* 학습 보기 · 일별 활동 막대 · 메일 추이 선 */
+  --rl-c2: #38BDD8;   /* 궤도에 담기 */
+  --rl-c3: #7DD3E6;   /* 완료 체크 */
+  --rl-c4: #BAE8F2;   /* 회고 저장 */
+}
+
+.rla-seg { display: inline-flex; border: 1px solid var(--admin-border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: var(--space-md); }
+.rla-seg button {
+  appearance: none; border: 0; margin: 0; background: none; font: inherit;
+  padding: var(--space-xs) var(--space-12); font-size: var(--afs-sm); color: var(--admin-text-muted);
+}
+.rla-seg button + button { border-left: 1px solid var(--admin-border); }
+.rla-seg button[aria-pressed="true"] { background: var(--admin-accent-glow); color: var(--admin-text); }
+.rla-seg button:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: -2px; }
+
+.rla-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-md); }
+.rla-mail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin-top: var(--space-md); }
+.rla-tile { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--radius-sm); padding: var(--space-sm) var(--space-12); min-width: 0; }
+.rla-k, .rla-d { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.rla-v { font-size: var(--afs-num); color: var(--admin-text); line-height: var(--leading-tight); margin-top: 2px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.rla-v.is-none { color: var(--admin-text-muted); }
+.rla-v.is-warn, .rla-d.is-warn { color: var(--admin-orange); }
+.rla-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.rla-sub { font-size: var(--afs-sm); color: var(--admin-text); font-weight: 600; margin: 0 0 var(--space-sm); }
+.rla-sub span { font-weight: 400; font-size: var(--afs-xs); color: var(--admin-text-muted); margin-left: var(--space-xs); }
+.rla-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-md); }
+
+.rla-chartbox { position: relative; }
+.rla-chart { display: block; overflow: visible; }
+.rla-axis text { font-family: var(--font-mono); font-size: var(--afs-xs); fill: var(--admin-text-muted); }
+.rla-gridline { stroke: rgba(255, 255, 255, 0.06); }
+.rla-base { stroke: rgba(255, 255, 255, 0.18); }
+.rla-bar { fill: var(--rl-c1); }
+.rla-hit { fill: transparent; }
+.rla-hit.is-on { fill: rgba(255, 255, 255, 0.04); }
+
+.rla-tip {
+  position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; opacity: 0;
+  min-width: 160px; padding: var(--space-sm) var(--space-12); font-size: var(--afs-xs); color: var(--admin-text);
+  background: var(--bg-elevated); border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  transition: opacity 0.08s;
+}
+.rla-tip.is-on { opacity: 1; }
+.rla-row { display: flex; justify-content: space-between; gap: var(--space-12); }
+.rla-row.is-sum { border-top: 1px solid var(--admin-border); margin-top: var(--space-xs); padding-top: var(--space-xs); }
+.rla-sw { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); margin-right: var(--space-sm); vertical-align: -1px; }
+
+/* 단계 색 — 툴팁 견본(배경)과 퍼널 막대(SVG fill) 둘 다 */
+i.rla-c-view { background: var(--rl-c1); }
+i.rla-c-add { background: var(--rl-c2); }
+i.rla-c-done { background: var(--rl-c3); }
+i.rla-c-ref { background: var(--rl-c4); }
+rect.rla-c-view { fill: var(--rl-c1); }
+rect.rla-c-add { fill: var(--rl-c2); }
+rect.rla-c-done { fill: var(--rl-c3); }
+rect.rla-c-ref { fill: var(--rl-c4); }
+
+.rla-fun { display: grid; gap: var(--space-sm); }
+.rla-fun-r { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.2em; align-items: center; gap: var(--space-sm); font-size: var(--afs-sm); }
+.rla-fun-bar { display: block; }
+.rla-fun-track { fill: rgba(255, 255, 255, 0.05); }
+.rla-fun-n { text-align: right; color: var(--admin-text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.rla-fun-drop { padding-left: calc(7.5em + var(--space-sm)); font-size: var(--afs-xs); color: var(--admin-text-muted); margin-top: var(--space-xs); }
+
+.rla-spark { display: block; margin: var(--space-xs) 0 2px; }
+.rla-line { fill: none; stroke: var(--rl-c1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rla-dot { fill: var(--rl-c1); stroke: var(--admin-surface); stroke-width: 2; }
+
+/* 시안 390: 요약 2×2, 퍼널은 차트 아래, 메일 3칸 세로 */
+@media (max-width: 640px) {
+  .rla-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rla-grid { grid-template-columns: minmax(0, 1fr); }
+  .rla-mail { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,38 +1,29 @@
-import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import {
-  LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import './AdminDashboard.css';
 import Icon, { IconOrGlyph } from '../components/common/Icon';
+import { markInternal } from '../lib/internalTraffic';
 /* Planner's View 메타는 API가 아니라 번들 정본을 직접 읽는다 — 공개 지면과 같은 소스다. */
 import plannersViewMeta from '../data/plannersViewMeta.json';
+import { canViewOpmodel } from '../data/opmodelAccess.mjs';
+import ViewsTrend from '../components/admin/ViewsTrend';
+// 「ReLearn이 쓰이고 있나」 — 구 '최근 데일리 발송 추이' 자리(2026-12-08)
+import RelearnActivity from '../components/admin/RelearnActivity';
 
 // 서비스 문서 허브 — docs 전체를 번들하므로 별도 청크로 lazy 로드
 const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
+// 작업 일지 — 월간 캘린더(시안 v2). 데이터는 /admin/api/worklog
+const WorkLog = lazy(() => import('../components/admin/WorkLog'));
+// 운영 체계 — PD 문서(HTML)를 sandbox iframe 으로 열람. 본문은 Firestore 에만, 레포에는 없다
+const OpModel = lazy(() => import('../components/admin/OpModel'));
+
+import { quotaFailState } from '../components/admin/quotaFail.mjs';
 
 const API_BASE = '/admin/api';
 
-/* 마지막 실패에 시각을 붙인다. 사유만 있으면 고쳐진 뒤에도 묵은 503 이 현재형으로
-   읽힌다 — 실제로 그렇게 읽혔다(2026-12-01). 절대 시각이 아니라 상대 날짜로 쓰는 건
-   물음이 "언제였나"가 아니라 **"지금도 나고 있나"** 이기 때문이다.
-   표시는 브라우저 로컬 시간이다 — 이 파일의 다른 타임스탬프와 같은 규약을 쓴다. */
-function fmtFailAt(iso) {
-  /* `new Date(null)` 은 epoch 라 유효한 날짜가 된다 — isNaN 만으로는 못 거른다.
-     첫 테스트에서 null 이 "01. 01. AM 09:00" 으로 나왔다. */
-  if (!iso) return '';
-  const t = new Date(iso);
-  if (Number.isNaN(t.getTime())) return '';
-  /* toLocaleString 을 쓰지 않는다 — 환경의 ICU 에 따라 '오전' 과 'AM' 이 갈린다
-     (첫 테스트에서 실제로 AM 이 나왔다). 24시간 표기로 고정하고, 날짜는 이 대시보드
-     차트 축과 같은 `MM-DD` 규약을 쓴다. */
-  const p2 = (n) => String(n).padStart(2, '0');
-  const hm = `${p2(t.getHours())}:${p2(t.getMinutes())}`;
-  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((midnight(new Date()) - midnight(t)) / 86400000);
-  if (days === 0) return `오늘 ${hm}`;
-  if (days === 1) return `어제 ${hm}`;
-  return `${p2(t.getMonth() + 1)}-${p2(t.getDate())} ${hm}`;
-}
+/* 마지막 실패 표기(시각·복구 판정)는 src/components/admin/quotaFail.mjs 로 옮겼다(2026-12-08) */
 
 /* LNB 하단 외부 링크. menuGroups 의 items 에 섞으면 안 된다:
    그쪽 항목은 전부 setActiveTab 을 부르는 <button> 이라 새 창으로 열리지 않는다. */
@@ -188,6 +179,20 @@ function useAdminApi(token) {
 function Dashboard({ token, adminEmail, onLogout }) {
   const fetchApi = useAdminApi(token);
   const [activeTab, setActiveTab] = useState('overview');
+  // 모바일(≤768px)에서 사이드바는 서랍이다 — 열고 닫는 상태(QC-1207-01)
+  const [navOpen, setNavOpen] = useState(false);
+  const navToggleRef = useRef(null);
+  // 열린 서랍은 Esc 로 닫고 포커스를 메뉴 버튼으로 돌려준다(QC-1208-03 — 키보드·보조기기 사용자)
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setNavOpen(false);
+      if (navToggleRef.current) navToggleRef.current.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen]);
   const [waymarkUsers, setWaymarkUsers] = useState([]);
   const [stats, setStats] = useState(null);
   const [subscribers, setSubscribers] = useState([]);
@@ -245,6 +250,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [jobRuns, setJobRuns] = useState(null);
   const [aiUsage, setAiUsage] = useState(null);
   const [series, setSeries] = useState(null);
+  /* undefined = 아직 안 옴, 응답 객체 = 도착(ga4.ok 로 GA4 성패), relearnErr = 엔드포인트 자체 실패 */
+  const [relearn, setRelearn] = useState(undefined);
+  const [relearnErr, setRelearnErr] = useState(null);
 
   const isSuperAdmin = role === 'super_admin';
 
@@ -400,29 +408,35 @@ function Dashboard({ token, adminEmail, onLogout }) {
   // ─── Study Loaders & Handlers ─────────────────
   
   async function loadPriStudyStats() {
-    try {
-      const res = await fetchApi('/pristudy/stats');
-      setPriStudyStats(res);
-      // Fetch Builder's Log stats as well
-      const [logRes, pvRes, jobRes, aiRes, seriesRes] = await Promise.allSettled([
-        fetchApi('/builderslog/stats'),
-        fetchApi('/plannersview/stats'),
-        fetchApi('/jobs/runs?days=14'),
-        fetchApi('/quota/usage?days=14'),
-        fetchApi('/metrics/series?days=30'),
-      ]);
-      /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
-      if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
-      /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
-      if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
-      /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
-      if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
-      if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
-      /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
-      if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
-    } catch (e) {
-      if (e.message === 'AUTH_EXPIRED') onLogout();
+    /* 일곱 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08).
+       예전엔 /pristudy/stats 를 먼저 await 하고 그 뒤에 나머지를 불러, 그것 하나가 실패하면
+       조회수·잡·한도 패널이 통째로 비었다. 인증 만료(401)만은 어느 호출에서 나와도 로그아웃한다. */
+    const [studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes] = await Promise.allSettled([
+      fetchApi('/pristudy/stats'),
+      fetchApi('/builderslog/stats'),
+      fetchApi('/plannersview/stats'),
+      fetchApi('/jobs/runs?days=14'),
+      fetchApi('/quota/usage?days=14'),
+      fetchApi('/metrics/series?days=30'),
+      fetchApi('/relearn/activity?days=30'),
+    ]);
+    if ([studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes].some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
+      onLogout();
+      return;
     }
+    if (studyRes.status === 'fulfilled') setPriStudyStats(studyRes.value);
+    /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
+    if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
+    /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
+    if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
+    /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
+    if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
+    /* GA4 실패는 200 + ga4.ok=false 로 온다. 여기서 잡히는 건 엔드포인트 자체 실패(구 배포본·5xx) */
+    if (relearnRes.status === 'fulfilled') { setRelearn(relearnRes.value); setRelearnErr(null); }
+    else setRelearnErr(relearnRes.reason?.message || '요청 실패');
+    if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
+    /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
+    if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
   }
 
   async function loadDailyContent() {
@@ -769,14 +783,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
       console.error('[overview] 집계 실패:', err);
       return {
         jobs: [], jobsOk: 0, jobsDegraded: 0, jobsUnavailable: true, jobs7: 0,
-        queue: [], products: [], rows: [], quota: [],
+        queue: [], products: [], quota: [],
         aiUnavailable: true, aiMissing: true, trial: null, todayViews: 0,
         ovError: String((err && err.message) || err).slice(0, 200),
       };
     }
 
     function buildOverview() {
-    const titleOf = (a) => (a && typeof a.title === 'object' ? a.title.ko : a?.title) || a?.slug || '';
     const sumTotal = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.total || 0), 0);
     const sumDaily = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.daily || 0), 0);
 
@@ -835,13 +848,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         state: 'M1 운영 중', gap: false },
     ];
 
-    // Q4 — 두 섹션 합산. 한쪽만 보여주던 것이 G1 이전의 상태였다.
-    const rows = [
-      ...buildersLogMeta.map((a) => ({ sec: 'BL', title: titleOf(a), slug: a.slug, ...(buildersLogStats[a.slug] || {}) })),
-      ...plannersViewMeta.map((a) => ({ sec: 'PV', title: titleOf(a), slug: a.slug, ...(plannersViewStats[a.slug] || {}) })),
-    ].map((r) => ({ ...r, total: r.total || 0, daily: r.daily || 0 }))
-      .sort((a, b) => b.total - a.total || b.daily - a.daily)
-      .slice(0, 10);
+    // Q4 — 일자별 추이는 ViewsTrend 가 집계 응답(series)에서 직접 만든다(2026-12-08).
 
     // Q5 — 한도. 제공자 한도는 관측 불가라 **참고치**이고, 실제 신호는 추세와 범인(byCaller)이다.
     const quota = (aiUsage?.providers || []).map((pr) => {
@@ -853,12 +860,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
         /* 한도가 null 이면 비율을 만들지 않는다 — 분모를 모르면 미터를 그릴 수 없다 */
         pct: pr.limit ? Math.min(100, Math.round((today / pr.limit) * 100)) : null,
         topCaller: top ? `${top[0]} ${top[1]}회` : null,
+        fail: quotaFailState(pr),
       };
     });
 
     return {
       jobs, jobsOk, jobsDegraded, jobsUnavailable: Boolean(jobRuns?.unavailable), jobs7: jobs.length,
-      queue, products, rows, quota,
+      queue, products, quota,
       aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
       trial: aiUsage?.trial || null,
       firestore: aiUsage?.firestore || null,
@@ -887,6 +895,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
       label: 'Common',
       items: [
         { id: 'overview', label: '대시보드' },
+        { id: 'worklog', label: '작업 일지' },
+        ...(canViewOpmodel(role) ? [{ id: 'opmodel', label: '운영 체계' }] : []),
         { id: 'docs', label: '서비스 문서' },
         ...(isSuperAdmin ? [{ id: 'admins', label: '관리자' }] : [])
       ]
@@ -918,6 +928,13 @@ function Dashboard({ token, adminEmail, onLogout }) {
       <header className="admin-header">
         <div className="admin-header-inner">
           <div className="admin-header-left">
+            {/* 모바일 전용 메뉴 버튼 — 데스크톱에서는 CSS 로 숨긴다 */}
+            <button type="button" ref={navToggleRef} className="admin-nav-toggle btn-secondary"
+              aria-expanded={navOpen} aria-controls="admin-sidebar"
+              aria-label={navOpen ? '메뉴 닫기' : '메뉴 열기'}
+              onClick={() => setNavOpen(o => !o)}>
+              <Icon name={navOpen ? 'close' : 'more'} size={16} />
+            </button>
             <span className="admin-logo"><Icon name="shield" /></span>
             <h1>PriSincera Admin</h1>
           </div>
@@ -937,7 +954,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
       {/* Layout */}
       <div className="admin-layout">
         {/* Sidebar */}
-        <aside className="admin-sidebar">
+        {navOpen && <div className="admin-nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
+        <aside id="admin-sidebar" className={`admin-sidebar${navOpen ? ' is-open' : ''}`}>
           {menuGroups.map(group => (
             <div key={group.id} className="admin-sidebar-group">
               {/* 클릭 가능하면 시맨틱 button — div+onClick은 키보드로 도달·실행할 수 없다(P4-3) */}
@@ -957,7 +975,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   {group.items.map(item => (
                     <button key={item.id}
                       className={`admin-sidebar-item ${activeTab === item.id ? 'active' : ''}`}
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
                     >
                       {item.label}
                     </button>
@@ -984,6 +1002,24 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
         {/* Content */}
         <main className="admin-content">
+        {activeTab === 'opmodel' && canViewOpmodel(role) && (
+          <div>
+            <div className="admin-section-header"><h2>운영 체계</h2></div>
+            <Suspense fallback={<div className="admin-empty">운영 체계 불러오는 중…</div>}>
+              <OpModel />
+            </Suspense>
+          </div>
+        )}
+
+        {activeTab === 'worklog' && (
+          <div>
+            <div className="admin-section-header"><h2>작업 일지</h2></div>
+            <Suspense fallback={<div className="admin-empty">작업 일지 불러오는 중…</div>}>
+              <WorkLog isSuperAdmin={isSuperAdmin} />
+            </Suspense>
+          </div>
+        )}
+
         {activeTab === 'docs' && (
           <div>
             <div className="admin-section-header"><h2>서비스 문서</h2></div>
@@ -1095,40 +1131,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </div>
             </section>
 
-            {/* Q4 — 콘텐츠가 읽히고 있나 */}
-            <section className="adm-panel" aria-labelledby="ov-q4">
-              <div className="adm-panel-head">
-                <h3 id="ov-q4">콘텐츠가 읽히고 있나</h3>
-                <span className="adm-panel-aside">두 섹션 합산 · 누적순 상위 10</span>
-              </div>
-              <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr><th>섹션</th><th>아티클</th><th className="is-num">오늘</th><th className="is-num">누적</th></tr>
-                  </thead>
-                  <tbody>
-                    {ov.rows.map(r => (
-                      <tr key={r.sec + r.slug}>
-                        <td><span className="adm-sec-tag">{r.sec}</span></td>
-                        <td className="admin-subject-cell">
-                          {r.title}<div className="adm-sec-tag">{r.slug}</div>
-                        </td>
-                        <td className="is-num"><strong>{r.daily}</strong></td>
-                        <td className="is-num"><strong>{r.total}</strong></td>
-                      </tr>
-                    ))}
-                    {ov.rows.length === 0 && (
-                      <EmptyRow colSpan={4} ok lead="집계된 조회가 없습니다."
-                        why="아티클 상세 지면 진입이 행을 만듭니다. Planner's View 수집은 2026-11-27에 붙었으므로 그 전 조회는 집계에 없습니다." />
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <p className="adm-note">
-                Planner&apos;s View는 <strong>2026-11-27에 수집이 붙었습니다</strong> — 그 전 조회는 남아 있지 않으므로
-                한동안 0에서 시작합니다. 소급 복원은 불가능합니다.
-              </p>
-            </section>
+            {/* Q4 — 콘텐츠가 읽히고 있나: 일자별 추이(요약 4칸 + 누적 막대 + 글별 미니 추이). 2026-12-08 */}
+            <ViewsTrend blMeta={buildersLogMeta} pvMeta={plannersViewMeta} blStats={buildersLogStats} pvStats={plannersViewStats} />
 
             {/* Q5 — 한도가 새고 있나 */}
             <section className="adm-panel" aria-labelledby="ov-q5">
@@ -1171,11 +1175,19 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       {q.topCaller && <p className="adm-note adm-m0">최다 호출: {q.topCaller}</p>}
                     </>
                   )}
-                  {q.lastFailReason && (
-                    <p className="adm-note adm-m0">
-                      마지막 시도 실패{q.lastFailAt ? ` (${fmtFailAt(q.lastFailAt)})` : ''}: {q.lastFailReason}
+                  {/* 복구됨 = 실패 뒤 재시도가 실패로 끝나지 않음 → 흐린 안내. 미복구만 경고 톤이고,
+                      색만으로 가르지 않게 아이콘과 '실패' 문자를 함께 쓴다(2026-12-08) */}
+                  {q.fail && (q.fail.recovered ? (
+                    <p className="adm-note adm-m0">{q.fail.text}</p>
+                  ) : (
+                    <p className="adm-note adm-m0 adm-fail">
+                      <svg className="adm-fail-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                        <path d="M8 6v3.5M8 11.5v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                      {q.fail.text}
                     </p>
-                  )}
+                  ))}
                 </div>
               ))}
 
@@ -1241,48 +1253,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </p>
             </section>
 
-            {/* 발송 추이 — 기존 차트 유지 */}
-            {emailLogs && emailLogs.length > 0 && (
-              <div className="adm-mt-xl" >
-                {/* 다른 Q 패널과 같은 규격이다 — 구 코드는 .adm-panel-title(19px 라벤더)을
-                    써서 이 카드만 제목이 크고 색이 달랐고, is-plain 변형까지 붙어 있었다. */}
-                <div className="adm-panel">
-                  <div className="adm-panel-head">
-                    <h3>최근 데일리 발송 추이</h3>
-                    <span className="adm-panel-aside">최근 {Math.min(emailLogs.length, 14)}회</span>
-                  </div>
-                  <div style={{ width: '100%', height: 300 }}>
-                    <ResponsiveContainer>
-                      <LineChart data={[...emailLogs].reverse().slice(-14)} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                        {/* Recharts 축/격자 색은 SVG 프레젠테이션 속성으로 전달되어 var()가 통하지 않는다.
-                            생값을 쓰되 **토큰의 실제값과 일치**시킨다 — 구 코드의 #9CA3AF 는 어드민
-                            팔레트에 없는 색이었고, 격자 0.07 도 --glass-border(0.05)와 어긋났다.
-                              stroke  #94A3B8            = --text-muted (= --admin-text-muted)
-                              grid    rgba(255,255,255,0.05) = --glass-border (= --admin-border)
-                            눈금 글자는 11px — §10-1 이 '축 눈금'에 배정한 --afs-xs 다(구 12px 은 스케일 밖). */}
-                        {/* 점선 격자는 금지 — 노이즈이고 "임계/추정"으로 읽힌다(design_system §10-3). 실선 헤어라인. */}
-                        <CartesianGrid stroke="rgba(255,255,255,0.05)" />
-                        <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} tickFormatter={str => str.substring(5)} />
-                        <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
-                        <Tooltip
-                          contentStyle={{ backgroundColor: 'var(--bg-void)', borderColor: 'var(--glass-border)', borderRadius: 'var(--radius-sm)' }}
-                          itemStyle={{ color: 'var(--text-secondary)' }}
-                        />
-                        {/* 2시리즈 이상은 범례가 **항상** 있어야 한다 — 없으면 식별이 색 단독이 된다.
-                            §10-2 의 '색 단독 금지'가 차트에도 그대로 적용된다. */}
-                        <Legend iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 11, color: '#94A3B8' }} />
-                        {/* #67E8F9 = --orbit-cyan-light. 액센트(#22D3EE)가 아니라 light 를 쓰는 이유:
-                            초록 시리즈(#10B981)와 cyan 은 정상 ΔE 15.6 으로 하한에 붙지만
-                            cyan-light 는 19.9 로 여유가 있다. UI 액센트와도 구별돼 차트가
-                            컨트롤처럼 보이지 않는다. */}
-                        <Line type="monotone" name="수신" dataKey="totalRecipients" stroke="#67E8F9" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                        <Line type="monotone" name="성공" dataKey="successCount" stroke="#10B981" strokeWidth={2} dot={{ r: 4 }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            )}
+            {/* ReLearn이 쓰이고 있나 — 구 '최근 데일리 발송 추이'(수신·성공 선 2개) 자리. 발송은 '어제 발송' 한 칸으로
+                줄였고 자세한 건 Q1 이 답한다(오너 승인 2026-12-08, 시안 relearn_mock) */}
+            <div className="adm-mt-xl">
+              <RelearnActivity data={relearn} loadError={relearnErr} lastLog={emailLogs?.[0]} />
+            </div>
           </div>
         )}
 
@@ -2168,6 +2143,9 @@ function EmptyRow({ colSpan, ok, lead, why, children }) {
 export default function AdminDashboard() {
   const [token, setToken] = useState(() => sessionStorage.getItem('admin_token'));
   const [adminEmail, setAdminEmail] = useState(() => sessionStorage.getItem('admin_email'));
+
+  // 어드민 브라우저는 GA 내부 트래픽으로 표시한다(src/lib/internalTraffic.js) — 로그인 시와, 이미 로그인된 세션으로 들어올 때
+  useEffect(() => { if (token) markInternal(); }, [token]);
 
   const handleLogin = (idToken, email) => {
     setToken(idToken); setAdminEmail(email);

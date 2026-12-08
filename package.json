@@ -16,9 +16,16 @@
     "test:secrets": "node --test ci/secretPatterns.test.mjs",
     "test:docs": "node --test ci/docStaleness.test.mjs",
     "test:relearn": "node --test ci/relearnPicks.test.mjs",
+    "test:seo": "node --test ci/cutDescription.test.mjs",
+    "test:worklog": "node --test ci/worklog.test.mjs",
+    "test:opmodel": "node --test ci/opmodel.test.mjs",
+    "test:prerender": "node --test ci/prerenderInject.test.mjs",
+    "test:views": "node --test ci/views.test.mjs",
+    "test:quota": "node --test ci/quotaFail.test.mjs",
+    "test:relearn-activity": "node --test ci/relearnActivity.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
-    "postbuild": "node ci/prerender-fallback.mjs"
+    "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.14.0",
@@ -37,7 +44,7 @@
     "firebase-admin": "^13.8.0",
     "helmet": "^8.1.0",
     "highlight.js": "^11.11.1",
-    "nodemailer": "^8.0.7",
+    "nodemailer": "^10.6.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-ga4": "^3.0.1",
@@ -46,6 +53,7 @@
     "react-router-dom": "^7.5.0",
     "recharts": "^3.8.1",
     "rehype-highlight": "^7.0.2",
+    "remark-cjk-friendly": "^2.3.4",
     "remark-gfm": "^4.0.1",
     "three": "^0.169.0"
   },

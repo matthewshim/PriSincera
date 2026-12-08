@@ -33,7 +33,8 @@
     "recentShipments": "Recent Shipments",
     "keyShipments": "Key Shipments",
     "moreShipments": "+{count} more shipments",
-    "journeyContinues": "The journey continues."
+    "journeyContinues": "The journey continues.",
+    "readTime": "{min} min read"
   },
   "plannersView": {
     "badge": "Perspective",
@@ -138,7 +139,6 @@
     "serviceReLearnCta": "Explore ReLearn",
     "serviceWaymarkOne": "Remembers your decisions, and reaches out when you waver.",
     "serviceWaymarkTags": [
-      "Coming Soon",
       "Decision Journal"
     ],
     "serviceWaymarkCta": "Meet Waymark",
@@ -196,38 +196,8 @@
       "tagline": "A place to rebuild today's you.\nLearn from zero, run again.",
       "loginCta": "Start my loop — Sign in with Google"
     },
-    "crumb": {
-      "archive": "Archive",
-      "ariaPath": "Breadcrumb"
-    },
-    "pastHero": {
-      "tagline": "That day's textbook and diary — learn in the main pane, run and reflect in the diary"
-    },
-    "channels": {
-      "track": "Tech Track",
-      "signal": "IT Signal",
-      "prompt": "AI Prompt",
-      "jp": "Business Japanese",
-      "ariaBookmarks": "Learning channel bookmarks"
-    },
-    "channelOrbits": {
-      "signal": "Read today's signal article closely and leave a note",
-      "prompt": "Run today's AI prompt yourself",
-      "jp": "Read today's business Japanese sentence aloud three times"
-    },
     "orbitBtn": {
-      "add": "Add to diary orbit",
-      "adding": "Adding…",
-      "added": "Added to diary orbit",
-      "error": "Failed — try again",
-      "loginRequired": "Sign in to add this to your diary orbit."
-    },
-    "footer": {
-      "loopTitle": "Learn → Run → Reflect",
-      "loopSub": "Tomorrow's learning remembers today's run.",
-      "guestTitle": "For runners who restart from zero every day",
-      "guestSub": "Sign in, and learning becomes running — and running becomes learning again.",
-      "ariaAccount": "Account & subscription"
+      "error": "Failed — try again"
     },
     "sub": {
       "confirmUnsub": "You’ll stop getting the email from tomorrow.",
@@ -241,56 +211,18 @@
       "cancel": "Cancel"
     },
     "orbit": {
-      "progress": "{done}/{total} done · {pct}%",
-      "ariaDone": "Mark done",
-      "ariaUndone": "Undo done",
-      "excludeTitle": "Remove from list (data is kept — restore below under 'Excluded orbits')",
-      "excludeAria": "Remove from list",
-      "empty": "Nothing on today’s list yet. Pick one from a learning channel to add.",
-      "addPlaceholder": "Add your own orbit (e.g., 30 minutes on a side project)",
-      "addBtn": "Add",
-      "adding": "Adding…",
-      "searchTitle": "Search recommended orbits",
-      "searchBtn": "Search",
-      "excludedFold": "View {n} excluded orbits",
       "restore": "Restore",
-      "searchAria": "Orbit search",
-      "searchPlaceholder": "Search orbits or type a new one — ↑↓ move · Enter add · Esc close",
-      "searchNewTag": "New orbit",
       "searchAddCustom": "Add \"{title}\"",
       "searchRecTag": "Suggested",
-      "searchEmpty": "No results — press Enter to turn your text into a new orbit.",
-      "recsHead": "AI picks — your next orbit",
       "reasonStrong": "Plays to your strengths",
       "reasonStretch": "A new stretch"
     },
     "diary": {
-      "title": "Today's diary",
-      "titleDate": "Diary for {date}",
-      "summaryToday": "Run {done}/{total} · Reflect {mark}",
-      "summaryDay": "{n} done · Reflect {mark}",
-      "summaryWeek": "Weekly record",
-      "summaryNone": "No records",
-      "aria": "Diary — run & reflect",
-      "ariaTabs": "Diary bookmarks",
-      "tabRun": "Run",
-      "tabReflect": "Reflect",
-      "tabReport": "Report",
-      "loginNote": "Sign in to keep the diary as your own record.",
-      "loginBtn": "Start my loop",
       "loading": "Loading records…",
-      "emptyDay": "No run or reflection records for this day.",
       "weekLegacy": "This date falls in the weekly-record era — showing week {weekId} ({start} – {end}).",
-      "noDoneTasks": "No completed orbits.",
-      "emptyReflectDay": "No reflection was left this day.",
-      "emptyReflectWeek": "No reflection was left this week.",
-      "export": "Export records (.md)",
       "exportHeader": "ReLearn Voyage Log",
       "exportDate": "Exported: {date}",
       "exportInProgress": "{date} · in progress",
-      "exportDoneCount": "{n} completed orbits",
-      "exportNoTasks": "(no completed orbits)",
-      "exportReflect": "Reflection",
       "exportNoReflect": "(no reflection)",
       "summaryGuest": "Sign in to keep a record"
     },
@@ -302,34 +234,10 @@
       "idle": "● Saved"
     },
     "track": {
-      "junior": "Junior–Mid",
-      "senior": "Senior–Lead",
-      "domainAll": "All",
-      "noFeed": "No track feed generated yet.",
       "loading": "Loading track feed…",
-      "loopBannerText": "Today's learning linked to your orbit",
-      "loopBannerCta": "View now",
-      "mine": "My orbit",
-      "learningFold": "View learning points",
-      "learningLabel": "Learning",
-      "tasksFold": "View {n} tasks",
       "sourceRead": "Read {name}",
       "sourceDefault": "the source",
-      "emptyDomain": "No cards for this domain.",
-      "viewAll": "View all track signals"
-    },
-    "loop": {
-      "title": "Growth Loop",
-      "sub": "Learn → Run → Reflect",
-      "rateLabel": "Completion rate",
-      "rateSub": "{done}/{picked} done",
-      "monthLabel": "Practice this month",
-      "monthUnit": "days",
-      "monthSub": "{n} of last 7 days",
-      "reflectLabel": "Reflections",
-      "reflectSub": "reflection entries",
-      "domainLabel": "Focus domain",
-      "domainSub": "Highlighted in tomorrow's learning"
+      "emptyDomain": "No cards for this domain."
     },
     "week": {
       "aria": "Weekly archive calendar",
@@ -382,7 +290,6 @@
       "listenPron": "Listen Pronunciation"
     },
     "signalCard": {
-      "readSource": "Read source",
       "showMore": "Show {n} more"
     },
     "loginHint": {
@@ -643,7 +550,7 @@
   "waymark": {
     "seo": {
       "title": "Waymark — An AI companion that stays beside you at every decision",
-      "description": "The bigger the decision, the more you need someone beside you — not someone to decide for you. Waymark remembers your decisions, reaches out when you waver, and brings stories from people who walked the same path. Coming soon."
+      "description": "The bigger the decision, the more you need someone beside you — not someone to decide for you. Waymark remembers your decisions, reaches out when you waver, and brings stories from people who walked the same path."
     },
     "hero": {
       "sub": "So that you, standing before decisions big and small, are never alone in the moment.\nAt every fork, beside you.",

@@ -9,6 +9,7 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly'; // 한·중·일 문장 강조(**…**) 규칙 보정 — 닫는 ** 뒤 한글이 붙어도 굵게 (CommonMark 맹점)
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/atom-one-dark.css';
 import './ServiceDocs.css';
@@ -16,9 +17,15 @@ import Icon from '../common/Icon';
 
 // 빌드 타임에 docs 마크다운 전체를 raw 문자열로 번들
 const RAW = import.meta.glob('/docs/**/*.md', { query: '?raw', import: 'default', eager: true });
+/* HTML 계획서·목업 — 목록(경로·제목)만 빌드 타임에 받고, 본문은 /docs-html/ 경로를 iframe 으로 연다.
+   인라인 스크립트로 그리는 문서라 사이트 CSP 밖의 샌드박스 경로가 필요하다(ci/docs-html.mjs, server.mjs). */
+const HTML_DOCS = typeof __DOCS_HTML__ !== 'undefined' ? __DOCS_HTML__ : [];
 
 const FOLDER_LABEL = {
   core: 'core (공통 규격)',
+  relearn: 'relearn',
+  waymark: 'waymark',
+  migration: 'migration',
   'daily-digest': 'daily-digest',
   pacenote: 'pacenote',
   'builders-log': 'builders-log',
@@ -27,25 +34,33 @@ const FOLDER_LABEL = {
   archive: 'archive',
   _root: '(루트)',
 };
-const FOLDER_ORDER = ['core', 'daily-digest', 'pacenote', 'builders-log', 'planners-view', 'sylphio', 'archive', '_root'];
+/* 트리 순서: 지정 폴더 → 목록에 없는 폴더(이름순, 자동 표시) → 보관·루트.
+   목록에 없다고 숨기면 새 폴더의 문서가 트리에서 사라진다(2026-12-06: relearn·waymark·migration 17편 미표시). */
+const FOLDER_ORDER = ['core', 'relearn', 'waymark', 'sylphio', 'builders-log', 'planners-view', 'daily-digest', 'pacenote', 'migration'];
+const FOLDER_TAIL = ['archive', '_root'];
 
 /* 폴더별 사이드바 **아이콘 이름**. 2026-11-03에 docs 전 문서의 제목 선두 글리프를
    제거했으므로(publishing_guide §6 — docs 예외 철회) 이제 전 항목이 이 아이콘을 쓴다.
    `ownGlyph` 분기는 콘텐츠에 글리프가 재유입될 때 아이콘과 겹치지 않게 하는 안전망으로 남긴다. */
 const FOLDER_ICON = {
-  core: 'book', 'daily-digest': 'news', pacenote: 'trail',
-  'builders-log': 'document', 'planners-view': 'compass', sylphio: 'mic', archive: 'folder', _root: 'document',
+  /* 제품 폴더는 사이트와 같은 1제품 1아이콘(design_system §1-3-1, 2026-12-06): Planner book · Log trail ·
+     Sylphio wind. pacenote(ReLearn 전신)는 loop, core(플랫폼 문서)는 Base와 같은 layers — book이 Planner와 겹쳐서 */
+  core: 'layers', relearn: 'loop', waymark: 'compass', 'daily-digest': 'news', pacenote: 'loop',
+  'builders-log': 'trail', 'planners-view': 'book', sylphio: 'wind', archive: 'folder', _root: 'document',
 };
 const LEADING_EMOJI_RE = /^\p{Extended_Pictographic}/u;
 // 역할 탭 아이콘 (키는 순수 텍스트 — 이모지를 키에 섞으면 상태·렌더가 함께 묶인다)
-const ROLE_ICON = { '기획': 'compass', '디자인': 'palette', '개발': 'laptop' };
+const ROLE_ICON = { '기획': 'compass', '디자인': 'palette', '개발': 'laptop', '운영': 'tools', '콘텐츠': 'pen' };
 
-// 역할별 필독 경로 (docs 상대 경로)
-const COMMON = ['core/service_overview.md', 'core/architecture_overview.md', 'core/onboarding_guide.md'];
+// 역할별 필독 경로 (docs 상대 경로, 읽는 순서대로) — 2026-12-06 개정(www-76 안, PD 승인).
+// 공통 필독에 든 문서는 탭에서 빼 중복을 없앤다. onboarding_guide 는 낡아(2026-07 기준) 재작성 전까지 제외.
+const COMMON = ['core/service_overview.md', 'core/architecture_overview.md'];
 const ROLE_PATHS = {
-  '기획': ['core/business_model.md', 'pacenote/product_strategy.md', 'daily-digest/content_sourcing_policy.md'],
-  '디자인': ['core/design_system.md', 'core/branding.md', 'core/bi_centered_ux_guide.md'],
-  '개발': ['core/development_guide.md', 'core/authentication_architecture.md', 'core/api_usage_analysis.md', 'data_contract_v2.md'],
+  '기획': ['core/business_model.md', 'relearn/product_strategy.md', 'relearn/ui_specification.md', 'waymark/product_strategy.md', 'core/task_backlog.md'],
+  '디자인': ['core/design_system.md', 'core/branding.md', 'core/ai_pattern_audit.md', 'core/visual_qa_plan.md', 'relearn/ui_specification.md'],
+  '개발': ['core/development_guide.md', 'core/environment_reference.md', 'core/data_model_erd.md', 'core/authentication_architecture.md', 'core/security_spec.md', 'core/seo_meta_standard.md'],
+  '운영': ['core/operations_runbook.md', 'core/infrastructure_2026-09.md', 'core/environment_reference.md', 'core/privacy_data_lifecycle.md', 'waymark/deploy_runbook.md'],
+  '콘텐츠': ['planners-view/content_guide.md', 'planners-view/publishing_guide.md', 'builders-log/publishing_guide.md'],
 };
 
 function parseDoc(raw) {
@@ -93,6 +108,10 @@ export default function ServiceDocs() {
       const ownGlyph = LEADING_EMOJI_RE.test(label.trim());
       map[rel] = { raw, fm, body, title: t, navTitle: label, ownGlyph, folder };
     }
+    for (const { rel, title } of HTML_DOCS) {
+      const folder = rel.includes('/') ? rel.split('/')[0] : '_root';
+      map[rel] = { html: true, raw: '', fm: {}, body: '', title, navTitle: `${title} (HTML)`, ownGlyph: false, folder };
+    }
     return map;
   }, []);
 
@@ -107,6 +126,11 @@ export default function ServiceDocs() {
   }, [docs]);
 
   const [selected, setSelected] = useState(COMMON[0]);
+  const folderKeys = useMemo(() => [
+    ...FOLDER_ORDER.filter(f => folders[f]),
+    ...Object.keys(folders).filter(f => !FOLDER_ORDER.includes(f) && !FOLDER_TAIL.includes(f)).sort(),
+    ...FOLDER_TAIL.filter(f => folders[f]),
+  ], [folders]);
   const [role, setRole] = useState('기획');
   const [query, setQuery] = useState('');
 
@@ -123,6 +147,7 @@ export default function ServiceDocs() {
   const baseDoc = docs[selected];
   const liveRaw = overrides[selected] ?? baseDoc?.raw;
   const doc = useMemo(() => {
+    if (baseDoc?.html) return baseDoc;
     if (!liveRaw) return null;
     const { fm, body, title } = parseDoc(liveRaw);
     return { ...baseDoc, raw: liveRaw, fm, body, title: title || baseDoc?.title };
@@ -141,7 +166,8 @@ export default function ServiceDocs() {
   const [historyLoading, setHistoryLoading] = useState(false);
 
   const token = () => sessionStorage.getItem('admin_token');
-  const docPath = selected ? `docs/${selected}` : null;
+  // HTML 문서는 수정·이력 API(docs/**.md 전용) 대상이 아니다
+  const docPath = selected && !docs[selected]?.html ? `docs/${selected}` : null;
 
   const open = (rel) => {
     if (docs[rel]) {
@@ -258,7 +284,7 @@ export default function ServiceDocs() {
             </div>
 
             {/* 도메인 트리 */}
-            {FOLDER_ORDER.filter(f => folders[f]).map(f => (
+            {folderKeys.map(f => (
               <div className="svc-docs-group" key={f}>
                 <div className="svc-docs-group-title"><Icon name="folder" /> {FOLDER_LABEL[f] || f}</div>
                 {folders[f].map(rel => <NavItem key={rel} rel={rel} />)}
@@ -277,12 +303,29 @@ export default function ServiceDocs() {
               {doc.fm.version && <span className="svc-badge">{doc.fm.version}</span>}
               {doc.fm.last_updated && <span className="svc-badge muted">{doc.fm.last_updated}</span>}
               {overrides[selected] && <span className="svc-badge status-active" title="저장됨 — 배포 반영 대기">● 편집본(반영 대기)</span>}
-              {!editing && <button className="svc-edit-btn" onClick={startEdit}><Icon name="pen" /> 수정</button>}
+              {doc.html && <span className="svc-badge">HTML</span>}
+              {doc.html && (
+                <a className="svc-edit-btn" href={`/docs-html/${selected}`} target="_blank" rel="noopener noreferrer">
+                  <Icon name="external" /> 새 탭에서 열기
+                </a>
+              )}
+              {!editing && !doc.html && <button className="svc-edit-btn" onClick={startEdit}><Icon name="pen" /> 수정</button>}
             </div>
 
             {saveMsg && <div className={`svc-savemsg ${saveMsg.type}`}>{saveMsg.text}</div>}
 
-            {editing ? (
+            {doc.html ? (
+              /* 샌드박스 iframe — allow-same-origin 을 주지 않는다(문서 스크립트가 어드민 토큰·저장소에 닿지 않게).
+                 서버도 같은 sandbox CSP 를 건다(server.mjs /docs-html). */
+              <iframe
+                key={selected}
+                className="svc-html-frame"
+                src={`/docs-html/${selected}`}
+                title={doc.title}
+                sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+                referrerPolicy="no-referrer"
+              />
+            ) : editing ? (
               <div className="svc-editor">
                 <textarea
                   className="svc-editor-area"
@@ -308,7 +351,7 @@ export default function ServiceDocs() {
             ) : (
               <article className="markdown-body svc-markdown">
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
+                  remarkPlugins={[remarkGfm, remarkCjkFriendly]}
                   rehypePlugins={[rehypeHighlight]}
                   components={{
                     a: ({ href, children }) => {
@@ -325,7 +368,7 @@ export default function ServiceDocs() {
               </article>
             )}
 
-            {!editing && (
+            {!editing && !doc.html && (
               <section className="svc-history">
                 <button className="svc-history-head" onClick={() => setHistoryOpen(o => !o)}>
                   <Icon name="document" /> 수정 이력 {history.length > 0 && `(${history.length})`} <span className="svc-history-caret">{historyOpen ? '▾' : '▸'}</span>
@@ -351,7 +394,7 @@ export default function ServiceDocs() {
               </section>
             )}
 
-            {!editing && (
+            {!editing && !doc.html && (
               <div className="svc-docs-footer">
                 <button
                   className="svc-download-btn"

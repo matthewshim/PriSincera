@@ -185,24 +185,6 @@
     background: var(--color-cyan); /* Aether Cyan — ReLearn (배움+러닝) */
 }
 
-/* ── ReLearn 모바일 Bento — 루프(배움→실행→복기) 미니 비주얼 ── */
-/* 모바일 벤토 전용 미니 비주얼 — 반드시 .mobile-bento-nav-item 스코프 유지
-   (전역 정의 시 홈 플래그십 .relearn-mockup을 width/height 100%로 오염 — 세로 과대 버그) */
-.mobile-bento-nav-item .relearn-mockup {
-    display: flex; align-items: center; justify-content: center;
-    width: 100%; height: 100%;
-}
-.mobile-bento-nav-item .relearn-loop-track {
-    display: flex; align-items: center; gap: var(--space-md);
-    padding: var(--space-12) var(--space-md); border-radius: var(--radius-pill);
-    border: 1px solid color-mix(in srgb, var(--color-indigo) 25%, transparent);
-    background: linear-gradient(135deg, color-mix(in srgb, var(--color-indigo) 8%, transparent), color-mix(in srgb, var(--color-cyan) 5%, transparent));
-}
-.mobile-bento-nav-item .relearn-loop-dot { width: 10px; height: 10px; border-radius: 50%; }
-.mobile-bento-nav-item .relearn-loop-dot.d1 { background: var(--color-cyan); box-shadow: 0 0 10px color-mix(in srgb, var(--color-cyan) 50%, transparent); }
-.mobile-bento-nav-item .relearn-loop-dot.d2 { background: var(--color-indigo); box-shadow: 0 0 10px color-mix(in srgb, var(--color-indigo) 50%, transparent); }
-.mobile-bento-nav-item .relearn-loop-dot.d3 { background: var(--color-gold); box-shadow: 0 0 10px color-mix(in srgb, var(--color-gold) 50%, transparent); }
-
 .gnb-bgm-btn .waveform-bars.on .waveform-bar:nth-child(1) { height: 40%; animation: gnbWave 0.8s ease-in-out infinite alternate; animation-delay: 0s; }
 .gnb-bgm-btn .waveform-bars.on .waveform-bar:nth-child(2) { height: 70%; animation: gnbWave 0.8s ease-in-out infinite alternate; animation-delay: 0.15s; }
 .gnb-bgm-btn .waveform-bars.on .waveform-bar:nth-child(3) { height: 100%; animation: gnbWave 0.8s ease-in-out infinite alternate; animation-delay: 0.3s; }
@@ -520,7 +502,7 @@
         gap: var(--space-xs);
         z-index: 2;
         flex: 1;
-        max-width: 58%;
+        min-width: 0;
         text-align: left;
     }
     .bento-card-label {
@@ -549,386 +531,48 @@
         color: var(--text-primary);
     }
 
-    /* Bento Card Visual Mockup Right */
-    .bento-card-visual {
-        position: relative;
-        width: 120px;
-        height: 110px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: visible;
-        z-index: 1;
-        pointer-events: none;
-    }
-
-    /* Compact Mockup Scaling Overrides */
-    /* [P2-9] !important 제거 — 특정도가 이미 이긴다.
-       `.bento-card-visual .dynamic-mockup`(0,2,0) > `WorkSection.css`의 `.dynamic-mockup`(0,1,0).
-       특정도로 이기는데 선언으로도 이기려 한 중복 방어였다. 아래 3개 규칙도 동일. */
-    .bento-card-visual .dynamic-mockup {
-        position: absolute;
-        right: 12px; /* Shifted left to establish premium visual layout breathing room */
-        top: 50%;
-        width: 240px;
-        height: 240px;
-        transform: translateY(-50%) scale(0.42) rotateY(-8deg) rotateX(4deg);
-        transform-origin: right center;
-        background: rgba(255, 255, 255, 0.03); /* Re-engineered mockup background */
-        border: 1px solid rgba(255, 255, 255, 0.1); /* Re-engineered mockup border */
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    /* 카드 그림 — 6장 같은 그릇 + 선 아이콘 1개(모바일 메뉴 아이콘 통일 2026-12-06).
+       이전의 제품별 CSS 아트(3D 프리즘·가짜 터미널·고정 날짜 타임라인·png·블러 오브)는 표현 방식이
+       제각각이라 걷어냈다. 색은 카드의 --point-color 하나 */
+    .bento-glyph {
+        flex: 0 0 auto;
+        width: 64px; height: 64px;
+        margin-left: var(--space-md);
+        display: grid; place-items: center;
         border-radius: var(--radius-md);
-        pointer-events: none;
-    }
-
-    .mobile-bento-nav-item:hover .dynamic-mockup {
-        transform: translateY(-50%) scale(0.46) rotateY(-2deg) rotateX(2deg);
-    }
-
-    .mobile-bento-nav-item .base-mockup {
-        width: 240px;
-        height: 240px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: var(--space-md);
-        box-sizing: border-box;
-        background: rgba(17, 17, 17, 0.7); /* Specific dark background for base cube */
-        border: 1px solid color-mix(in srgb, var(--color-gold) 25%, transparent); /* Specific amber border for base cube */
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-
-    /* Scoped CSS Art definitions for the menu overlay */
-    .mobile-bento-nav-item .base-engine-container {
-        height: 120px;
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        perspective: 800px;
-        margin-bottom: var(--space-12);
-        width: 200px;
-    }
-    .mobile-nav-overlay.open .mobile-bento-nav-item .prism-core {
-        width: 36px;
-        height: 36px;
-        position: relative;
-        transform-style: preserve-3d;
-        animation: rotatePrism 8s linear infinite;
-    }
-    .mobile-bento-nav-item .prism-face {
-        position: absolute;
-        width: 36px;
-        height: 36px;
-        background: linear-gradient(135deg, color-mix(in srgb, var(--color-gold) 45%, transparent), rgba(244, 63, 94, 0.45));
-        border: 1px solid rgba(255, 255, 255, 0.6);
-        box-shadow: 0 0 20px color-mix(in srgb, var(--color-gold) 60%, transparent);
-        border-radius: var(--radius-sm);
-        backdrop-filter: blur(4px);
-    }
-    .mobile-bento-nav-item .prism-face.front  { transform: rotateY(0deg) translateZ(18px); }
-    .mobile-bento-nav-item .prism-face.back   { transform: rotateY(180deg) translateZ(18px); }
-    .mobile-bento-nav-item .prism-face.left   { transform: rotateY(-90deg) translateZ(18px); }
-    .mobile-bento-nav-item .prism-face.right  { transform: rotateY(90deg) translateZ(18px); }
-    .mobile-bento-nav-item .prism-face.top    { transform: rotateX(90deg) translateZ(18px); }
-    .mobile-bento-nav-item .prism-face.bottom { transform: rotateX(-90deg) translateZ(18px); }
-
-    .mobile-nav-overlay.open .mobile-bento-nav-item .engine-ring {
-        position: absolute;
-        border-radius: 50%;
-        border: 1px dashed color-mix(in srgb, var(--color-gold) 35%, transparent);
-        animation: rotateRing 10s linear infinite;
-    }
-    .mobile-bento-nav-item .engine-ring.ring-x {
-        width: 90px; height: 90px;
-        transform: rotateX(70deg);
-        border-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
-    }
-    .mobile-bento-nav-item .engine-ring.ring-y {
-        width: 110px; height: 110px;
-        transform: rotateY(70deg);
-        border-color: rgba(244, 63, 94, 0.6);
-        animation-duration: 7s;
-        animation-direction: reverse;
-    }
-    .mobile-bento-nav-item .engine-ring.ring-z {
-        width: 130px; height: 130px;
-        transform: rotateZ(30deg) rotateX(45deg);
-        border-color: color-mix(in srgb, var(--prism-lavender) 40%, transparent);
-        animation-duration: 12s;
-    }
-
-    .mobile-bento-nav-item .base-terminal {
-        background: rgba(10, 10, 10, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: var(--radius-sm);
-        padding: var(--space-12);
-        font-family: var(--font-mono);
-        font-size: var(--fs-micro);
-        color: rgba(255, 255, 255, 0.7);
-        width: 190px;
-        box-sizing: border-box;
-    }
-    .mobile-bento-nav-item .terminal-header {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        padding-bottom: var(--space-xs);
-        margin-bottom: var(--space-sm);
-    }
-    .mobile-bento-nav-item .terminal-title {
-        color: rgba(255, 255, 255, 0.45);
-    }
-    .mobile-bento-nav-item .terminal-status.active {
+        border: 1px solid color-mix(in srgb, var(--point-color) 28%, transparent);
+        background: color-mix(in srgb, var(--point-color) 6%, transparent);
         color: var(--point-color);
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: var(--space-xs);
     }
-    .mobile-bento-nav-item .terminal-status.active::before {
-        content: '';
-        display: inline-block;
-        width: 6px; height: 6px;
-        background: var(--point-color);
-        border-radius: 50%;
-        animation: statusBlink 1.5s infinite;
+    .bento-glyph .ui-icon { width: 30px; height: 30px; }
+    /* 플랫폼(Base) — 색 = 종류(design_system §1-3-1). 6장 중 Base만 브랜드 그라디언트를 입는다:
+       아이콘 선(SVG stroke) · 그릇 테두리(이중 배경 padding-box/border-box) · 라벨(그라디언트 텍스트).
+       아이콘 선만으로는 30px에서 실버로 읽혀 '다른 종류'로 보이지 않았다(2026-12-06 오너 확인) */
+    .base-gold-theme .bento-glyph .ui-icon { stroke: url(#bento-brand-stroke); }
+    .base-gold-theme .bento-glyph {
+        border-color: transparent;
+        background:
+            linear-gradient(var(--bento-base-fill), var(--bento-base-fill)) padding-box,
+            var(--gradient-brand) border-box;
+        --bento-base-fill: color-mix(in srgb, var(--prism-lavender) 6%, var(--bg-deep));
     }
-    .mobile-bento-nav-item .terminal-lines {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-        text-align: left;
+    .base-gold-theme .bento-card-label {
+        display: inline-block; align-self: flex-start; /* 글자 폭에 맞춰야 그라디언트가 골드 끝까지 보인다(§9-1 v5.18) */
+        background: var(--gradient-brand); -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: transparent;
     }
-    .mobile-bento-nav-item .terminal-line:nth-child(1) { color: rgba(255, 255, 255, 0.8); }
-    .mobile-bento-nav-item .terminal-line:nth-child(2) { color: var(--color-success); }
-
-    /* Timeline Scoped Art */
-    .mobile-bento-nav-item .builderslog-mockup {
-        width: 240px;
-        height: 240px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        padding: var(--space-12);
+    .bento-defs { position: absolute; }
+    /* 메뉴를 열 때 한 번 — 6장 같은 강도(페이드 0.4s + 선 그리기 0.6s). 무한 루프 없음 */
+    .mobile-nav-overlay.open .bento-glyph { animation: fadeIn 0.4s var(--ease-out) both; }
+    .mobile-nav-overlay.open .bento-glyph .ui-icon > * {
+        stroke-dasharray: 120; stroke-dashoffset: 120;
+        animation: bentoGlyphDraw 0.6s var(--ease-out) forwards;
     }
-    .mobile-bento-nav-item .mockup-timeline {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-md);
-        padding-left: var(--space-lg);
-        text-align: left;
+    @keyframes bentoGlyphDraw { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+        .mobile-nav-overlay.open .bento-glyph,
+        .mobile-nav-overlay.open .bento-glyph .ui-icon > * { animation: none; stroke-dashoffset: 0; }
     }
-    .mobile-bento-nav-item .timeline-line {
-        position: absolute;
-        left: 4px; top: 8px; bottom: 8px;
-        width: 2px;
-        background: linear-gradient(to bottom, var(--accent-log) 0%, color-mix(in srgb, var(--accent-log) 10%, transparent) 100%);
-        opacity: 0.5;
-    }
-    .mobile-bento-nav-item .timeline-node {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--space-md);
-        position: relative;
-        opacity: 0.65;
-    }
-    .mobile-bento-nav-item .timeline-node.active {
-        opacity: 1;
-    }
-    .mobile-bento-nav-item .node-dot {
-        width: 10px; height: 10px;
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--accent-log) 40%, transparent);
-        border: 2px solid color-mix(in srgb, var(--accent-log) 20%, transparent);
-        position: absolute;
-        left: -20px; top: 5px;
-        z-index: 1;
-    }
-    .mobile-bento-nav-item .timeline-node.active .node-dot {
-        background: var(--accent-log);
-        border-color: rgba(255, 255, 255, 0.9);
-        box-shadow: 0 0 10px var(--accent-log);
-        transform: scale(1.2);
-    }
-    .mobile-bento-nav-item .node-info {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-    }
-    .mobile-bento-nav-item .node-title {
-        font-size: var(--fs-sm);
-        font-weight: 600;
-        color: var(--text-primary);
-    }
-    .mobile-bento-nav-item .node-meta {
-        font-size: var(--fs-xs);
-        color: var(--text-muted);
-    }
-
-    /* Daily Digest Scoped Art */
-    .mobile-bento-nav-item .daily-mockup {
-        width: 240px;
-        height: 240px;
-        display: flex;
-        flex-direction: column;
-        padding: var(--space-md);
-        box-sizing: border-box;
-    }
-    .mobile-bento-nav-item .mockup-header {
-        display: flex;
-        gap: var(--space-sm);
-        margin-bottom: var(--space-md);
-    }
-    .mobile-bento-nav-item .mockup-dot {
-        width: 10px; height: 10px;
-        border-radius: 50%;
-    }
-    .mobile-bento-nav-item .mockup-dot:nth-child(1) { background: var(--color-danger); }
-    .mobile-bento-nav-item .mockup-dot:nth-child(2) { background: #FBBF24; }
-    .mobile-bento-nav-item .mockup-dot:nth-child(3) { background: var(--color-success); }
-    .mobile-bento-nav-item .mockup-body {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-12);
-    }
-    .mobile-bento-nav-item .mockup-skeleton-title {
-        width: 70%; height: 20px;
-        background: rgba(255, 255, 255, 0.15);
-        border-radius: var(--radius-xs);
-    }
-    .mobile-bento-nav-item .mockup-skeleton-text {
-        width: 100%; height: 12px;
-        background: rgba(255, 255, 255, 0.08);
-        border-radius: var(--radius-xs);
-    }
-    .mobile-nav-overlay.open .mobile-bento-nav-item .mockup-ai-card {
-        background: color-mix(in srgb, var(--color-cyan) 10%, transparent);
-        border: 1px solid color-mix(in srgb, var(--color-cyan) 30%, transparent);
-        border-radius: var(--radius-md);
-        padding: var(--space-12);
-        display: flex;
-        align-items: center;
-        gap: var(--space-12);
-        animation: pulseAI 4s infinite ease-in-out;
-    }
-    .mobile-nav-overlay.open .mobile-bento-nav-item .ai-spark {
-        font-size: var(--fs-lg);
-        animation: spin 6s linear infinite;
-    }
-    .mobile-bento-nav-item .ai-lines {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-    }
-    .mobile-bento-nav-item .ai-line {
-        height: 8px;
-        background: color-mix(in srgb, var(--color-cyan) 40%, transparent);
-        border-radius: var(--radius-xs);
-        width: 100%;
-    }
-
-    /* Pace Note Scoped Art */
-    .mobile-bento-nav-item .pacenote-mockup {
-        width: 240px;
-        height: 240px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .mobile-bento-nav-item .pacenote-grid {
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: var(--space-sm);
-        width: 100%;
-        height: 100%;
-    }
-    .mobile-bento-nav-item .pace-cell {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: var(--radius-sm);
-    }
-    .mobile-bento-nav-item .pace-cell.active {
-        background: color-mix(in srgb, var(--color-success) 30%, transparent);
-        border: 1px solid color-mix(in srgb, var(--color-success) 50%, transparent);
-    }
-    .mobile-bento-nav-item .pace-cell.pulse {
-        background: color-mix(in srgb, var(--color-success) 80%, transparent);
-        box-shadow: 0 0 15px color-mix(in srgb, var(--color-success) 60%, transparent);
-        animation: cellPulse 2s infinite;
-    }
-    .mobile-nav-overlay.open .mobile-bento-nav-item .pace-floating-card {
-        position: absolute;
-        bottom: 10px; right: 10px;
-        background: rgba(26, 16, 53, 0.9);
-        border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
-        border-radius: 50%;
-        width: 32px; height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-        animation: floatCard 5s infinite ease-in-out;
-    }
-    .mobile-bento-nav-item .pace-check {
-        width: 20px; height: 20px;
-        border-radius: 50%;
-        background: var(--color-success);
-        color: var(--bg-deep);
-        display: flex; align-items: center; justify-content: center;
-        font-weight: 600; font-size: var(--fs-xs);
-    }
-
-    /* Ambient Blur Orbs inside Cards */
-    .mobile-nav-overlay.open .mobile-bento-nav-item .visual-blur-orb {
-        position: absolute;
-        width: 140px;
-        height: 140px;
-        border-radius: 50%;
-        filter: blur(40px);
-        opacity: 0.22;
-        animation: orbFloat 10s infinite ease-in-out alternate;
-        z-index: 0;
-    }
-    /* 벤토 블러 오브 — 색은 테마의 --point-color 하나에서. 변종 4종 폐지(P1-A1) */
-    .mobile-bento-nav-item .visual-blur-orb { background: var(--point-color); top: 10%; right: 10%; }
-
-    /* Sylphio Scoped Art in Bento */
-    .mobile-bento-nav-item .sylphio-mockup {
-        width: 240px;
-        height: 240px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .mobile-bento-nav-item .sylphio-bento-core {
-        width: 50px;
-        height: 50px;
-        background: radial-gradient(circle, rgba(0, 242, 254, 0.5) 0%, rgba(30, 128, 255, 0.2) 60%, rgba(0,0,0,0) 100%);
-        border-radius: 50%;
-        position: relative;
-        box-shadow: 0 0 20px rgba(30, 128, 255, 0.4);
-    }
-    .mobile-bento-nav-item .sylphio-bento-icon-img {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 36px;
-        height: 36px;
-        object-fit: contain;
-        z-index: 2;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-    }
-    .mobile-nav-overlay.open .mobile-bento-nav-item .sylphio-bento-pulse {
-        position: absolute;
-        top: -5px; left: -5px; right: -5px; bottom: -5px;
-        border: 1px solid rgba(0, 242, 254, 0.3);
-        border-radius: 50%;
-        animation: bentoPulse 2s infinite linear;
-    }
-    /* @keyframes bentoPulse — index.css 전역 정의 사용(중복 선언 제거) */
 
     /* Mobile Hide Desktop Locale Capsule */
     .locale-dropdown-wrapper {
@@ -974,61 +618,8 @@
 
 
 
-/* ── Planner's View 테마 & 모바일 벤토 (연재 미니) — 2026-08-31·2026-10-17 개정 ── */
+/* ── Planner's View 테마 — 2026-08-31·2026-10-17 개정 (모바일 벤토 목업은 2026-12-06 선 아이콘으로 통일) ── */
 .nav.planners-theme .gnb-bgm-btn.active .waveform-bar {
-    background: var(--prism-lavender); /* Planner's View Lavender */
+    background: var(--color-gold); /* Planner's View — 글 종류 골드(색 = 종류) */
 }
 
-@media (max-width: 768px) {
-    /* .planner 테마 중복 선언 제거 — 상단 단일 블록이 담당(P1-A1) */
-    .mobile-bento-nav-item .planner-mockup {
-        width: 240px; height: 240px;
-        display: flex; align-items: center; justify-content: center;
-    }
-    .mobile-bento-nav-item .plnm-stack { position: relative; width: 110px; height: 128px; }
-    .mobile-bento-nav-item .plnm-sheet {
-        position: absolute; left: 50%; top: 50%; width: 88px; height: 112px;
-        border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, var(--prism-lavender) 30%, transparent);
-        background: linear-gradient(160deg, color-mix(in srgb, var(--prism-lavender) 12%, transparent), rgba(255, 255, 255, 0.03));
-    }
-    .mobile-bento-nav-item .plnm-sheet.s3 { transform: translate(-60%, -46%) rotate(-9deg); opacity: 0.45; }
-    .mobile-bento-nav-item .plnm-sheet.s2 { transform: translate(-42%, -50%) rotate(6deg); opacity: 0.7; }
-    .mobile-bento-nav-item .plnm-sheet.s1 {
-        transform: translate(-50%, -52%) rotate(-2deg);
-        display: flex; flex-direction: column; justify-content: center; gap: var(--space-12); padding: 0 var(--space-md);
-        box-shadow: 0 0 36px 6px color-mix(in srgb, var(--prism-lavender) 18%, transparent);
-    }
-    .mobile-bento-nav-item .plnm-line { display: block; height: 4px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--prism-lavender) 55%, transparent); }
-    .mobile-bento-nav-item .plnm-line.l1 { width: 78%; }
-    .mobile-bento-nav-item .plnm-line.l2 { width: 96%; }
-    .mobile-bento-nav-item .plnm-line.l3 { width: 58%; }
-}
-
-
-/* ── Waymark 테마 & 모바일 벤토 (나침반 — 길잡이) — 2026-10-17 ── */
-@media (max-width: 768px) {
-    /* .waymark 테마 중복 선언 제거 — 상단 단일 블록이 담당(P1-A1) */
-    .mobile-bento-nav-item .waymark-mockup-m {
-        width: 240px; height: 240px;
-        display: flex; align-items: center; justify-content: center;
-    }
-    .mobile-bento-nav-item .wkmm-dial {
-        position: relative; width: 96px; height: 96px;
-        border: 1px solid color-mix(in srgb, var(--color-indigo) 35%, transparent); border-radius: var(--radius-pill);
-        box-shadow: 0 0 36px 6px color-mix(in srgb, var(--color-indigo) 18%, transparent);
-    }
-    .mobile-bento-nav-item .wkmm-tick { position: absolute; width: 2px; height: 8px; background: color-mix(in srgb, var(--color-indigo) 55%, transparent); border-radius: var(--radius-pill); }
-    .mobile-bento-nav-item .wkmm-tick-n { top: 6px; left: 50%; transform: translateX(-50%); }
-    .mobile-bento-nav-item .wkmm-tick-s { bottom: 6px; left: 50%; transform: translateX(-50%); }
-    .mobile-bento-nav-item .wkmm-tick-e { right: 6px; top: 50%; transform: translateY(-50%) rotate(90deg); }
-    .mobile-bento-nav-item .wkmm-tick-w { left: 6px; top: 50%; transform: translateY(-50%) rotate(90deg); }
-    .mobile-nav-overlay.open .mobile-bento-nav-item .wkmm-needle {
-        position: absolute; top: 50%; left: 50%; width: 3px; height: 38px; margin: -34px 0 0 -1.5px;
-        transform-origin: 50% 89%;
-        background: linear-gradient(180deg, var(--color-indigo) 0%, var(--prism-lavender) 100%);
-        border-radius: var(--radius-pill); animation: wkmmSweep 6s ease-in-out infinite;
-    }
-    @keyframes wkmmSweep { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(28deg); } }
-    @media (prefers-reduced-motion: reduce) { .mobile-bento-nav-item .wkmm-needle { animation: none; } }
-    .mobile-bento-nav-item.waymark-indigo-theme .visual-blur-orb { background: var(--color-indigo); }
-}

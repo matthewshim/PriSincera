@@ -37,13 +37,13 @@ export const PAGE_META = {
     noindex: true,
   },
   '/planners-view': {
-    ogImage: `${BASE_URL}/og-plannersview.png`,
+    ogImage: `${BASE_URL}/og-plannersview-v2.png`, // -v2: 골드판(색 = 종류, 2026-12-06) — 파일명을 바꿔 CDN·SNS 캐시 키를 새로
     pageTitle: "Planner's View — 기획자의 시선",
     description: 'AI가 실행의 비용을 무너뜨려 만드는 일이 쉬워진 시대에, 무엇이 어려워졌는가. 무엇을·누구를 위해·왜 지금 만들 것인가, 그리고 출시 이후 무엇을 볼 것인가. 서비스를 만들고 운영하며 얻은 판단의 기준을 기획자의 시선으로 기록합니다.',
     keywords: '기획자, 프로덕트 기획, 기술 리더십, CPO, 라이브 서비스, 프로덕트 운영, 조직문화, PriSincera',
   },
   '/builders-log': {
-    ogImage: `${BASE_URL}/og-builderslog.png`,
+    ogImage: `${BASE_URL}/og-builderslog-v2.png`,
     pageTitle: "Builder's Log — 서비스 구축의 기록",
     description: 'PriSincera 프로덕트가 만들어지는 과정과 디자인, 기술적 의사결정을 날것 그대로 기록하는 빌더스 로그입니다.',
     keywords: 'PriSincera, 빌더스 로그, 개발 일지, 프로덕트, 기술 블로그, 아키텍처',
@@ -74,7 +74,7 @@ export const PAGE_META = {
   '/waymark': {
     ogImage: `${BASE_URL}/og-waymark.png`,
     pageTitle: 'Waymark — 결정의 갈림길에서 곁을 지키는 AI 동반자',
-    description: '큰 결정일수록 답을 말해줄 사람보다 곁에 있어 줄 사람이 필요합니다. Waymark은 당신의 결정을 기억하고, 흔들리는 순간 먼저 찾아오는 AI 동반자입니다. 곧 찾아갑니다.',
+    description: '큰 결정일수록 답을 말해줄 사람보다 곁에 있어 줄 사람이 필요합니다. Waymark은 당신의 결정을 기억하고, 흔들리는 순간 먼저 찾아오는 AI 동반자입니다.',
     keywords: 'Waymark, 웨이마크, 의사결정, 결정 저널, AI 동반자, 리더, 기획자, PriSincera',
   },
   '/waymark/guide': {
@@ -168,4 +168,29 @@ export function ogLocaleTags(current = DEFAULT_LOCALE) {
     .filter(([k]) => OG_LOCALE[k] !== main)
     .map(([, v]) => `<meta property="og:locale:alternate" content="${v}">`);
   return [`<meta property="og:locale" content="${main}">`, ...alts].join('\n    ');
+}
+
+/* meta description 컷 (B4, 2026-12-07) — 150자 하드 컷이 문장 중간을 끊고 "..."을 붙였다.
+   ① 150자 안의 **마지막 문장 경계**(. ! ? 。 ！ ？ 뒤)에서 자른다 — 말줄임표 없음.
+   ② 그 경계가 80자 미만이면(설명이 너무 짧아진다) 마지막 **단어 경계**(공백 또는 、 ，)에서 자르고 "…"를 붙인다.
+      일본어는 영문 단어 사이 공백보다 뒤에 있는 、가 더 자연스러운 경계라 둘 중 뒤의 것을 쓴다.
+   ③ 둘 다 없으면 150자에서 자르고 "…".
+   150자 이하는 그대로 둔다(이전엔 일부 경로가 짧아도 "..."를 붙였다).
+   JSON-LD description 은 이 함수를 거치지 않는다 — 전문 유지. */
+export function cutDescription(text, max = 150, min = 80) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, max);
+  /* 영문 . ! ? 는 뒤에 공백이 있어야 문장 끝이다("Node.js"·"v4.0"을 자르지 않는다). 전각 。！？는 그 자체로 끝.
+     판정은 원문 t 에서 한다 — head 끝에 걸린 "Node." 도 다음 글자를 보고 거른다. */
+  let end = -1;
+  const re = /([.!?]|[。！？])["'”’」』）)]*/g;
+  for (let m; (m = re.exec(head));) {
+    const after = m.index + m[0].length;
+    if (/[。！？]/.test(m[1]) || after >= t.length || /\s/.test(t[after])) end = after;
+  }
+  if (end >= min) return head.slice(0, end).trim();
+  const word = Math.max(head.lastIndexOf(' '), head.lastIndexOf('、') + 1, head.lastIndexOf('，') + 1);
+  if (word >= min) return head.slice(0, word).replace(/[\s,，、·:;–—-]+$/, '') + '…';
+  return head + '…';
 }

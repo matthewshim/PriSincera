@@ -1,4 +1,24 @@
+---
+status: active
+domain: Waymark
+nav_title: 초대제 베타 추진계획
+last_updated: 2026-12-06
+version: v1.1
+target_files:
+  - waymark-api.mjs          # 승인 게이트(accessStatus)
+  - admin-api.mjs            # 승인 API
+  - src/pages/AdminDashboard.jsx
+  - src/pages/waymark/WaymarkApp.jsx
+---
+
 # Waymark 초대제 베타 추진계획서
+
+## Revision History
+
+| Version | Date | Description | Impact Area |
+| :--- | :--- | :--- | :--- |
+| v1.0 | 2026-11-16 | 최초 — 초대제 베타 제안(게이트·승인 API·Admin 탭·랜딩 CTA·동의) | Waymark 베타 |
+| v1.1 | 2026-12-06 | frontmatter·개정 내역 보강(본문 변경 없음). 승인 게이트는 코드에 구현됨(`accessStatus`) — 본문 "상태: 제안" 표기는 작성 당시 기준 | 문서 메타 |
 
 > 작성일 2026-11-16 · 대상: 오너(검토·승인용) · 상태: 제안
 > 관련: [mvp_build_plan](mvp_build_plan.md) · [deploy_runbook](deploy_runbook.md)

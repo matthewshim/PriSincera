@@ -1,27 +1,3 @@
-.daily-google-sub-btn.loading {
-  background: var(--glass-bg);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: var(--text-muted);
-  cursor: wait;
-  animation: pulse-border 1.5s infinite;
-}
-@keyframes pulse-border {
-  0% { border-color: color-mix(in srgb, var(--color-indigo) 20%, transparent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-indigo) 20%, transparent); }
-  50% { border-color: color-mix(in srgb, var(--color-indigo) 60%, transparent); box-shadow: 0 0 0 8px rgba(165, 180, 252, 0)  /* 색상 채널을 보존한 투명 — color-mix 0%는 투명 검정이 되어 보간 중 회색이 낀다 */; }
-  100% { border-color: color-mix(in srgb, var(--color-indigo) 20%, transparent); box-shadow: 0 0 0 0 rgba(165, 180, 252, 0)  /* 색상 채널을 보존한 투명 — color-mix 0%는 투명 검정이 되어 보간 중 회색이 낀다 */; }
-}
-.daily-google-sub-btn.success, .daily-google-sub-btn.already_subscribed {
-  background: color-mix(in srgb, var(--color-indigo) 8%, transparent);
-  border-color: color-mix(in srgb, var(--color-indigo) 30%, transparent);
-  color: var(--color-indigo);
-  cursor: default;
-  box-shadow: none;
-  transform: none;
-}.sub-msg.success {
-  background: color-mix(in srgb, var(--color-indigo) 12%, transparent);
-  color: var(--color-indigo);
-  border: 1px solid color-mix(in srgb, var(--color-indigo) 25%, transparent);
-}
 .sub-msg.info {
   background: rgba(96, 165, 250, 0.15);
   color: #60A5FA;
@@ -87,12 +63,6 @@
   height: 100%;
 }
 
-.signal-article-card:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(129, 140, 248, 0.25);
-  box-shadow: 0 12px 40px rgba(129, 140, 248, 0.12);
-}
-
 /* DM Pick - Flagship horizontal layout on desktop */
 .signal-article-card.dm-featured-card {
   grid-column: span 2;
@@ -133,12 +103,6 @@
   padding: var(--space-xs) var(--space-12);
   border-radius: var(--radius-pill);
   line-height: var(--leading-none);
-}
-
-.article-source-name {
-  color: var(--prism-lavender);
-  font-weight: 600;
-  letter-spacing: var(--tracking-wide);
 }
 
 /* 시그널 카드 메타 행 — JSX 인라인 스타일에서 CSS로 이관(§4 토큰 정합·design-check 사각 해소) */
@@ -196,10 +160,6 @@
   transition: color var(--duration-fast);
 }
 
-.signal-article-card:hover .signal-article-body h3 {
-  color: var(--prism-lavender);
-}
-
 .signal-article-body p {
   font-size: var(--fs-base);
   color: var(--text-secondary);
@@ -208,29 +168,15 @@
 }
 
 .signal-insight {
-  background: rgba(129, 140, 248, 0.08);
-  border-left: 3px solid var(--prism-violet);
+  /* 채널 변형(.ai-insight·.jp-insight)이 면·좌측선을 덮는다 — 기본값은 무채색(§9-18 보라 미사용) */
+  background: rgba(255, 255, 255, 0.02);
+  border-left: 3px solid rgba(255, 255, 255, 0.12);
   padding: var(--space-sm) var(--space-md);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: var(--fs-sm);
   color: var(--text-secondary);
   margin: 0 0 var(--space-md);
   line-height: var(--leading-relaxed);
-}
-
-.signal-link {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-display);
-  font-size: var(--fs-sm);
-  color: var(--color-indigo);
-  font-weight: 600;
-  margin-top: auto;
-  transition: color var(--duration-fast);
-}
-
-.signal-article-card:hover .signal-link {
-  color: var(--prism-lavender);
 }
 
 /* ── AI Prompt 1-Pick Card (Terminal Shell Theme) ── */
@@ -254,6 +200,7 @@
   background: rgba(10, 10, 10, 0.95);
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   padding: var(--space-12) var(--space-lg);
+  margin-bottom: var(--space-sm); /* 지금까지 BentoMockups.css의 전역 .terminal-header가 새어 들어와 주던 값 — 그 파일을 지우며(2026-12-06) 여기서 명시해 모양을 그대로 둔다 */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -687,74 +634,12 @@
   transition: background 0.8s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.8s ease-in-out;
 }
 
-/* IT Tech Signal Active States */
-.daily-feed-container.theme-signal::before {
-  background: radial-gradient(circle, rgba(129, 140, 248, 0.08) 0%, rgba(99, 102, 241, 0.01) 60%, transparent 100%);
-  opacity: 1;
-}
-
-.daily-feed-container.theme-signal .workspace-tab-btn.active {
-  background: rgba(129, 140, 248, 0.08);
-  border-color: rgba(129, 140, 248, 0.25);
-  box-shadow: 0 4px 20px rgba(129, 140, 248, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
 .daily-feed-container.theme-signal .workspace-tab-btn.active .btn-icon {
   transform: scale(1.12) translateY(-2px);
 }
 
-.daily-feed-container.theme-signal .workspace-tab-btn.active .btn-title {
-  color: var(--prism-lavender);
-  text-shadow: 0 0 12px rgba(129, 140, 248, 0.25);
-}
-
-.daily-feed-container.theme-signal .workspace-tab-btn.active .btn-meta {
-  color: var(--color-indigo);
-  opacity: 0.9;
-}
-
-.daily-feed-container.theme-signal .signal-article-card {
-  border-color: rgba(129, 140, 248, 0.08);
-}
-
-.daily-feed-container.theme-signal .signal-article-card:hover {
-  border-color: rgba(129, 140, 248, 0.28);
-  box-shadow: 0 12px 40px rgba(129, 140, 248, 0.09);
-}
-
-/* AI Prompt Workstation Active States */
-.daily-feed-container.theme-prompt::before {
-  background: radial-gradient(circle, color-mix(in srgb, var(--prism-lavender) 8%, transparent) 0%, color-mix(in srgb, var(--prism-lavender) 1%, transparent) 60%, transparent 100%);
-  opacity: 1;
-}
-
-.daily-feed-container.theme-prompt .workspace-tab-btn.active {
-  background: color-mix(in srgb, var(--prism-lavender) 8%, transparent);
-  border-color: color-mix(in srgb, var(--prism-lavender) 25%, transparent);
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--prism-lavender) 12%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
 .daily-feed-container.theme-prompt .workspace-tab-btn.active .btn-icon {
   transform: scale(1.12) translateY(-2px);
-}
-
-.daily-feed-container.theme-prompt .workspace-tab-btn.active .btn-title {
-  color: var(--prism-lavender); /* Starlight Lavender */
-  text-shadow: 0 0 12px color-mix(in srgb, var(--prism-lavender) 25%, transparent);
-}
-
-.daily-feed-container.theme-prompt .workspace-tab-btn.active .btn-meta {
-  color: var(--prism-lavender);
-  opacity: 0.9;
-}
-
-.daily-feed-container.theme-prompt .ai-prompt-card {
-  border-color: color-mix(in srgb, var(--prism-lavender) 15%, transparent);
-}
-
-.daily-feed-container.theme-prompt .ai-prompt-card:hover {
-  border-color: color-mix(in srgb, var(--prism-lavender) 35%, transparent);
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.7), 0 0 40px color-mix(in srgb, var(--prism-lavender) 9%, transparent);
 }
 
 /* Language Dojo Active States */

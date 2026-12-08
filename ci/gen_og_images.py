@@ -21,10 +21,13 @@ VARIANTS = {
                  "line": [("Sincerity, ", WHITE), ("Prioritized.", GOLD)]},
     "relearn":  {"file": "og-relearn.png",    "kicker": "RELEARN — LEARN · RUN · REFLECT", "accent": (34, 211, 238),
                  "line": [("Learn from zero, ", WHITE), ("run again.", (34, 211, 238))]},
-    "builders": {"file": "og-builderslog.png","kicker": "BUILDER'S LOG",            "accent": (165, 180, 252),
-                 "line": [("Engineering, ", WHITE), ("in the open.", (165, 180, 252))]},
-    "planners": {"file": "og-plannersview.png","kicker": "PLANNER'S VIEW",        "accent": (199, 210, 254),
-                 "line": [("Direction, ", WHITE), ("over velocity.", (199, 210, 254))]},
+    # 글 종류(Planner's View·Builder's Log) = 골드 — 색 = 종류 개편(2026-12-06). 옛 라벤더·인디고판은
+    # og-*.png 이름으로 남겨 두고(이미 공유된 링크용) 새 판은 -v2 이름으로 낸다(CDN·SNS 캐시 키 교체).
+    # 이 환경에서 python3가 안 될 때는 ci/og-recolor-gold.mjs가 같은 결과를 원본 PNG에서 만든다.
+    "builders": {"file": "og-builderslog-v2.png","kicker": "BUILDER'S LOG",          "accent": GOLD,
+                 "line": [("Engineering, ", WHITE), ("in the open.", GOLD)]},
+    "planners": {"file": "og-plannersview-v2.png","kicker": "PLANNER'S VIEW",       "accent": GOLD,
+                 "line": [("Direction, ", WHITE), ("over velocity.", GOLD)]},
     "sylphio":  {"file": "og-sylphio.png",    "kicker": "SYLPHIO — AI INTERPRETER", "accent": (135, 169, 236),
                  "line": [("Real-time AI, ", WHITE), ("on your Mac.", (135, 169, 236))]},
 }

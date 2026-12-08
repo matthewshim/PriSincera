@@ -3,6 +3,7 @@ import Icon from '../components/common/Icon';
 import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly'; // 한·중·일 문장 강조(**…**) 규칙 보정 — 닫는 ** 뒤 한글이 붙어도 굵게 (CommonMark 맹점)
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/atom-one-dark.css'; // Premium dark theme for code
 import useSEO from '../hooks/useSEO';
@@ -10,10 +11,12 @@ import { PAGE_META } from '../data/seoMeta.mjs';
 import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { slugify, nodeText, buildToc } from '../lib/toc';
+import { stripLeadingTitle } from '../lib/mdTitle'; // 본문 첫 `# 제목` 은 히어로와 중복 — 빌드 조각과 같은 규칙(QC-1207-04)
 import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
 import '../styles/markdown-body.css';
 import './BuildersLogDetail.css';
+import { shouldRecordView } from '../lib/internalTraffic';
 
 /* 히어로 마크 폐지(2026-11-01, design_system §9-1 v5.24) — 타이틀이 이미 섹션을 말하므로
    마크는 정보를 더하지 않는다. 제목 선두 이모지의 '아이콘 승격'(구 v5.21)도 함께 폐지했다.
@@ -52,6 +55,7 @@ export default function BuildersLogDetail() {
     title: `${localizedTitle} — Builder's Log`,
     description: localizedDescription,
     keywords: articleMeta && articleMeta.tags ? articleMeta.tags.join(', ') : PAGE_META['/builders-log'].keywords,
+    ogImage: PAGE_META['/builders-log'].ogImage, // 글 상세도 섹션 OG — 빠져 있어 사이트 기본 이미지로 떨어지던 것(2026-12-06)
     ogUrl: `https://www.prisincera.com/builders-log/${slug}`
   });
 
@@ -99,10 +103,18 @@ export default function BuildersLogDetail() {
         setContent(t('buildersLog.detail.loadFail'));
         setLoading(false);
       });
-
-    // Record view count
-    fetch(`/api/builderslog/${slug}/view`, { method: 'POST' }).catch(e => console.error(e));
   }, [slug, articleMeta, locale, localize]);
+
+  /* 조회수 기록 — **글(slug)당 한 번**. 본문 로딩 effect 는 locale 에도 다시 돌아서, 같은 글에서 언어를
+     바꿀 때마다 조회가 한 번 더 쌓였다(2026-12-08). 그래서 POST 만 slug 하나에 묶은 effect 로 뗐다.
+     없는 글(articleMeta 없음)은 예전처럼 보내지 않는다 — articleMeta 는 slug 로 정해지므로 deps 는 slug 하나.
+     내부·자동화 브라우저는 보내지 않는다(어드민 '콘텐츠가 읽히고 있나' 앰버 선 이후 = 외부 조회만). */
+  useEffect(() => {
+    if (!articleMeta) return;
+    if (shouldRecordView(window.location.search)) {
+      fetch(`/api/builderslog/${slug}/view`, { method: 'POST' }).catch(e => console.error(e));
+    }
+  }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 하이라이트는 뷰포트 진입 시 좌→우로 그어진다 (본문 렌더 후 관찰)
   useMarkReveal(bodyRef, [content, loading]);
@@ -177,11 +189,11 @@ export default function BuildersLogDetail() {
             ) : (
               <article className="markdown-body" ref={bodyRef}>
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm, remarkHighlight]}
+                  remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkHighlight]}
                   rehypePlugins={[rehypeHighlight]}
                   components={markdownComponents}
                 >
-                  {content}
+                  {stripLeadingTitle(content)}
                 </ReactMarkdown>
               </article>
             )}

@@ -1,5 +1,107 @@
 [
   {
+    "id": "color-by-kind",
+    "slug": "color-by-kind-icon-by-product",
+    "chapterNo": "17",
+    "title": {
+      "ko": "디자인 시스템에서 색은 종류, 아이콘은 제품입니다",
+      "en": "In a Design System, Color Means Kind and Icons Mean Product",
+      "ja": "デザインシステムでは、色は種類を、アイコンは製品を表します"
+    },
+    "subtitle": {
+      "ko": "제품 다섯 개의 색과 아이콘을 다시 배정하고, 한·일 굵게 미렌더를 콘텐츠가 아니라 렌더러에서 고친 이틀.",
+      "en": "Two days spent reassigning five products’ colors and icons, and fixing broken CJK bold in the renderer instead of the content.",
+      "ja": "製品五つの色とアイコンを割り当て直し、日本語・韓国語の太字の未レンダリングをコンテンツではなくレンダラーで直した二日間。"
+    },
+    "description": {
+      "ko": "제품이 다섯 개가 되자 색이 뜻을 잃었습니다. ReLearn 지면의 메인 컬러 cyan은 CSS 참조 14회로 indigo 36·gold 33보다 적었습니다. 색마다 뜻을 하나만 두고, 디자인 시스템에 \"색은 종류, 아이콘은 제품\" 규범을 세운 기록입니다.",
+      "en": "With five products, color stopped meaning anything. ReLearn’s primary, cyan, was referenced 14 times in CSS against indigo’s 36 and gold’s 33. How we gave each color one meaning and wrote a design system rule: color means kind, icons mean product.",
+      "ja": "製品が五つに増えると、色は意味を失いました。ReLearnのメインカラーのシアンはCSS参照14回で、インディゴ36・ゴールド33よりも少ないものでした。主役の色が端役よりも目立たない状態です。色ごとに意味をひとつだけ与え、「色は種類、アイコンは製品」という規範を立てた記録です。"
+    },
+    "tags": [
+      "Design System",
+      "ReLearn",
+      "i18n",
+      "Refactoring"
+    ],
+    "accent": "var(--color-gold)",
+    "date": "2026-12-06",
+    "commits": [
+      {
+        "hash": "8af9a7a",
+        "type": "feat",
+        "msg": {
+          "ko": "색 = 종류, 아이콘 = 제품 — 제품 색·아이콘 재배정",
+          "en": "Color = kind, icon = product — reassigned product colors and icons",
+          "ja": "色＝種類、アイコン＝製品 — 製品の色とアイコンを再割り当て"
+        }
+      },
+      {
+        "hash": "031b234",
+        "type": "feat",
+        "msg": {
+          "ko": "ReLearn 오늘의 앱 재설계 — cyan 틴트 사다리·보라 제거",
+          "en": "Redesigned ReLearn’s daily app — cyan tint ladder, purples removed",
+          "ja": "ReLearnの当日アプリを再設計 — シアンのティント階段、紫を除去"
+        }
+      },
+      {
+        "hash": "57351fc",
+        "type": "feat",
+        "msg": {
+          "ko": "소개 랜딩과 앱 라우팅 분리 — /relearn · /relearn/today",
+          "en": "Split the landing from the app — /relearn and /relearn/today",
+          "ja": "紹介ランディングとアプリのルーティングを分離 — /relearn・/relearn/today"
+        }
+      },
+      {
+        "hash": "5e775ed",
+        "type": "feat",
+        "msg": {
+          "ko": "데일리 메일 v2 — 서비스 이름 1종·채운 버튼 1개로 정리",
+          "en": "Daily email v2 — one service name, one filled button",
+          "ja": "デイリーメールv2 — サービス名1種・塗りボタン1個に整理"
+        }
+      },
+      {
+        "hash": "dba82d2",
+        "type": "fix",
+        "msg": {
+          "ko": "모바일 메뉴 아이콘 통일 — 제품당 아이콘 하나",
+          "en": "Unified mobile menu icons — one icon per product",
+          "ja": "モバイルメニューのアイコンを統一 — 製品ごとにアイコン一つ"
+        }
+      },
+      {
+        "hash": "cd2ebb4",
+        "type": "fix",
+        "msg": {
+          "ko": "글 지면 청록 잔재 정리 — 본문 액센트 변수화",
+          "en": "Swept leftover cyan from the writing pages — body accent as a variable",
+          "ja": "読みもの画面の青緑の残りを整理 — 本文アクセントを変数化"
+        }
+      },
+      {
+        "hash": "fe91ffc",
+        "type": "fix",
+        "msg": {
+          "ko": "한·중·일 강조 미렌더 해소 — 렌더러 보정, 콘텐츠 무수정",
+          "en": "Fixed CJK emphasis not rendering — renderer correction, content untouched",
+          "ja": "CJKの強調の未レンダリングを解消 — レンダラー補正、コンテンツは無修正"
+        }
+      },
+      {
+        "hash": "2a04dde",
+        "type": "fix",
+        "msg": {
+          "ko": "의존성 보안 패치 적용",
+          "en": "Applied dependency security patches",
+          "ja": "依存関係のセキュリティパッチを適用"
+        }
+      }
+    ]
+  },
+  {
     "id": "ep16",
     "slug": "building-a-companion-that-wont-decide",
     "chapterNo": "16",
@@ -20,11 +122,11 @@
       "Product"
     ],
     "description": {
-      "ko": "ch.14에서 적은 \"대신 결정하지 않는다\"가 체험판에서 가장 많은 코드를 쓰게 한 조항이 됐습니다. LLM은 물으면 고르기 때문입니다. 템플릿 다섯 결·체험 AI·BYOK 세 경로에 같은 하드룰을 걸고, 큰 결정에 기분이 좋으면 응원 대신 점검으로 가게 톤 규칙을 바꿨습니다. 범위는 줄였지만 AI는 줄이지 않았고, 데이터 방침을 확인하기 전에는 코드를 쓰지 않았습니다.",
-      "en": "The one rule written in ch.14 — never decide for the user — became the clause that cost the most code in the trial, because an LLM picks a side when asked. Three paths (five template tones, trial AI, BYOK) pass the same hard rules, and the tone rules now verify instead of cheer when a big decision feels good. We cut scope but not the AI, and wrote no code until the data policy was confirmed.",
+      "ko": "ch.14에서 적은 ‘대신 결정하지 않는다’가 체험판에서 가장 많은 코드를 쓰게 한 조항이 됐습니다. LLM은 물으면 고르기 때문입니다. 템플릿 다섯 결·체험 AI·BYOK 세 경로에 같은 하드룰을 걸었습니다. 범위는 줄였지만 AI는 줄이지 않았습니다.",
+      "en": "The rule from ch.14 — never decide for the user — cost the most code in the trial: an LLM picks a side when asked. Three paths share one hard rule.",
       "ja": "ch.14で書いた「代わりに決めない」が、体験版でもっとも多くのコードを書かせた条項になりました。LLMは問われれば選ぶからです。テンプレート5つの結・体験AI・BYOKの三経路に同じハードルールをかけ、大きな決断で気分がいいときは応援ではなく点検へ向かうようトーン規則を変えました。範囲は削りましたがAIは削らず、データ方針を確認する前にコードは書きませんでした。"
     },
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "date": "2026-11-24",
     "commits": [
       {
@@ -94,9 +196,9 @@
       "Refactoring"
     ],
     "description": {
-      "ko": "조항을 늘리는 대신 세는 장치를 만들었습니다 — 집행 차원 1/12 → 12/12, 타입 스케일 35단 → 11단, 죽은 CSS 194규칙 → 0. 그런데 게이트를 전부 통과한 지면에서 눈이 더 많이 찾았습니다. 두 값의 합이 만든 96px 여백, 엉뚱한 폭을 물려받은 구분선, 순번으로 만든 가짜 수치. 게이트와 눈은 대체재가 아니라 순서입니다.",
+      "ko": "조항을 늘리는 대신 세는 장치를 만들었습니다 — 집행 차원 1/12 → 12/12, 타입 스케일 35단 → 11단, 죽은 CSS 194규칙 → 0. 그런데 게이트를 전부 통과한 지면에서 눈이 더 많이 찾았습니다. 게이트와 눈은 대체재가 아니라 순서입니다.",
       "en": "Instead of adding more clauses, we built something that counts — enforced dimensions 1/12 → 12/12, type scale 35 → 11 steps, dead CSS rules 194 → 0. Yet our eyes found more on pages that passed every gate: a 96px gap that was the sum of two correct tokens, a divider inheriting the wrong width, numbers that were sequence indexes posing as data. Gates and eyes are not substitutes — they are an order.",
-      "ja": "条項を増やす代わりに、数える仕組みを作りました — 執行次元 1/12 → 12/12、タイプスケール35段 → 11段、死んだCSS 194規則 → 0。それでも、すべてのゲートを通過した画面で目のほうが多く見つけました。二つの正しい値の和が生んだ96pxの余白、誤った幅を継いだ区切り線、連番がデータのふりをした数値。ゲートと目は代替ではなく、順序です。"
+      "ja": "条項を増やす代わりに、数える仕組みを作りました — 執行次元 1/12 → 12/12、タイプスケール35段 → 11段、死んだCSS 194規則 → 0。それでもゲートを通過した画面で目のほうが多く見つけました。二つの正しい値の和が生んだ96pxの余白。ゲートと目は代替ではなく、順序です。"
     },
     "accent": "var(--color-gold)",
     "date": "2026-11-12",
@@ -156,14 +258,14 @@
     "tags": [
       "Waymark",
       "Product",
-      "의사결정"
+      "Decision Making"
     ],
     "description": {
-      "ko": "결정은 많이 내리지만 무거운 순간엔 혼자인 사람들을 위해 — 기록하고, 먼저 찾아오고, 경험담을 건네고, 다시 보게 하는 동반자 Waymark을 시작하며. '대신 결정하지 않는다'는 원칙과 이름(갈림길의 이정표)에 담은 뜻을 적었습니다.",
-      "en": "For people who make many decisions yet feel alone in the heavy moments — introducing Waymark, a companion that records, reaches out first, brings peer stories, and lets you revisit. On the principle of never deciding for you, and the meaning behind the name.",
-      "ja": "決断は多いのに重い瞬間はひとり、という人のために — 記録し、自ら歩み寄り、経験談を届け、見つめ直させる伴走者Waymarkを始めるにあたり。『代わりに決めない』原則と名前に込めた意味。"
+      "ko": "결정은 많이 내리지만 무거운 순간엔 혼자인 사람들을 위해 — 기록하고, 먼저 찾아오고, 경험담을 건네고, 다시 보게 하는 동반자 Waymark을 시작하며. 대신 결정하지 않는다는 원칙과 갈림길의 이정표라는 이름에 담은 뜻과 첫 설계를 함께 적었습니다.",
+      "en": "For people who make many decisions yet feel alone in the heavy moments: Waymark records, reaches out first, brings peer stories, and lets you revisit.",
+      "ja": "決断は多いのに、重い瞬間にはひとりになってしまう人のために — 記録し、自ら歩み寄り、経験談を届け、もう一度見つめ直させる伴走者Waymarkを始めます。決断を多く下す人のためのサービスです。『代わりに決めない』という原則と、岐路の道標という名前に込めた意味、そして最初の設計を書きました。"
     },
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "date": "2026-10-24",
     "commits": [
       {
@@ -198,11 +300,11 @@
       "Refactoring"
     ],
     "description": {
-      "ko": "PriSincera의 성장 철학(배움→실행→복기)은 하나였지만 Daily Digest와 Pace Note가 두 개의 메뉴로 분리돼 사용자가 루프를 체감하지 못했습니다. 백엔드에 이미 존재하던 성장 플라이휠을 화면으로 표면화하기 위해, 두 서비스를 통합 서비스 ReLearn으로 승계한 엔지니어링 기록입니다. 신규 API·신규 잡·신규 컬러 토큰 0, 모놀리식 2페이지의 섹션 컴포넌트 추출(부채 상환), 구 경로 301·SEO 자산 100% 보존, 그리고 오늘|기록 2뷰와 배움 4채널-궤도 매핑까지 — '통합은 뺄셈'이라는 원칙으로 완성한 과정을 담았습니다.",
+      "ko": "성장 철학은 배움→실행→복기 하나였지만 Daily Digest와 Pace Note가 두 메뉴로 갈라져 사용자가 루프를 체감하지 못했습니다. 신규 API 0, 구 경로 301, SEO 자산 100% 보존으로 두 서비스를 ReLearn으로 승계한 기록입니다.",
       "en": "PriSincera's growth philosophy (learn→act→reflect) was one, but Daily Digest and Pace Note were split into two menus, so users never felt the loop. This is the engineering record of succeeding both services into the unified service ReLearn, to surface on screen the growth flywheel that already existed in the backend. Zero new APIs, jobs, or color tokens; extraction of two monolithic pages into section components (debt repayment); old-path 301s with 100% SEO preservation; and the Today|Records dual view with the four learning-channel-to-orbit mapping — all built on the principle that 'unification is subtraction.'",
-      "ja": "PriSinceraの成長哲学(学び→実行→振り返り)は一つでしたが、Daily DigestとPace Noteが二つのメニューに分離し、ユーザーがループを実感できませんでした。バックエンドにすでに存在していた成長フライホイールを画面へ表出させるため、二つのサービスを統合サービスReLearnへ継承したエンジニアリング記録です。新規API・新規ジョブ・新規カラートークン 0、モノリシックな2ページのセクションコンポーネント抽出(負債返済)、旧経路301・SEO資産100%保存、そして今日|記録の2ビューと学び4チャネル-軌道マッピングまで — 「統合は引き算」という原則で完成させた過程を収めました。"
+      "ja": "成長哲学は学び→実行→振り返りの一つでしたが、Daily DigestとPace Noteが二つのメニューに分かれ、ユーザーはループを実感できませんでした。新規API・新規ジョブ 0、旧経路301、SEO資産100%保存で二つのサービスをReLearnへ継承したエンジニアリング記録です。"
     },
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "date": "2026-07-22",
     "commits": [
       {
@@ -264,9 +366,9 @@
       "i18n"
     ],
     "description": {
-      "ko": "PriSincera SPA는 서버 SSR과 클라이언트 훅이 각자 페이지 메타를 만들어, 같은 페이지도 크롤러 뷰와 브라우저 탭 제목이 어긋나는 드리프트를 겪었습니다. 이를 route→meta 단일 소스(SSOT) 공유 모듈로 통일하고, 표준 타이틀 포맷·canonical·다국어 hreflang을 방출하며, 메인 히어로의 Star Prism 아이덴티티를 브랜드 OG 카드로 생성·적용한 엔지니어링 기록입니다.",
-      "en": "PriSincera's SPA had its server SSR and client hook each build page meta, causing drift where a crawler's title and the browser tab title diverged for the same page. This article details unifying them into a single route→meta source of truth (SSOT), standardizing the title format, emitting canonical and multilingual hreflang, and generating a brand OG card from the main hero's Star Prism identity.",
-      "ja": "PriSinceraのSPAは、サーバーSSRとクライアントフックがそれぞれページメタを生成し、同じページでもクローラーのタイトルとブラウザタブのタイトルが食い違うドリフトを抱えていました。これをroute→metaの単一の真実(SSOT)共有モジュールへ統一し、標準タイトルフォーマット・canonical・多言語hreflangを出力し、メインヒーローのStar PrismアイデンティティをブランドOGカードとして生成・適用したエンジニアリング記録です。"
+      "ko": "서버 SSR과 클라이언트 훅이 각자 페이지 메타를 만들어, 같은 페이지인데도 크롤러가 보는 제목과 브라우저 탭 제목이 어긋났습니다. route→meta 단일 소스로 일원화하고 표준 타이틀·canonical·hreflang을 방출하게 바꾼 엔지니어링 기록입니다.",
+      "en": "SSR and a client hook each built page meta, so the crawler’s title and the browser tab title diverged. One route-to-meta source of truth fixed it.",
+      "ja": "サーバーSSRとクライアントフックがそれぞれページメタを生成し、同じページでもクローラーのタイトルとブラウザタブのタイトルが食い違いました。route→metaの単一ソースへ一元化し、標準タイトル・canonical・hreflangを出力するよう変えたエンジニアリング記録です。"
     },
     "accent": "var(--color-gold)",
     "date": "2026-07-14",
@@ -274,17 +376,29 @@
       {
         "hash": "399bd8a",
         "type": "feat",
-        "msg": "unify page titles/meta via a shared SSOT module across all categories"
+        "msg": {
+          "ko": "페이지 타이틀·메타 SSOT — 카테고리 전체를 공유 모듈로 일원화",
+          "en": "Page titles and meta SSOT — unified across all categories in a shared module",
+          "ja": "ページタイトル・メタのSSOT — 全カテゴリを共有モジュールへ一元化"
+        }
       },
       {
         "hash": "9bf6111",
         "type": "feat",
-        "msg": "emit ko/en/ja + x-default hreflang and og:locale for i18n SEO"
+        "msg": {
+          "ko": "i18n SEO — ko·en·ja + x-default hreflang 과 og:locale 방출",
+          "en": "i18n SEO — emit ko/en/ja plus x-default hreflang and og:locale",
+          "ja": "i18n SEO — ko・en・ja と x-default hreflang、og:locale を出力"
+        }
       },
       {
         "hash": "4fc203b",
         "type": "feat",
-        "msg": "redesign the brand OG image around the hero Star Prism identity"
+        "msg": {
+          "ko": "브랜드 OG 이미지 — 히어로 Star Prism 아이덴티티로 재설계",
+          "en": "Brand OG image — redesigned around the hero Star Prism identity",
+          "ja": "ブランドOG画像 — ヒーローのStar Prismアイデンティティで再設計"
+        }
       }
     ]
   },
@@ -295,17 +409,17 @@
     "title": {
       "ko": "과유불급(過猶不及)의 미학: 스크롤 인터랙션 고도화 및 초정제 미니멀 포커스 설계기",
       "en": "Aesthetic of Moderation: Scroll-linked Interaction Overhaul & Ultra-Refined Minimal Focus Design",
-      "ja": "過ぎたるは猶及ばざるがごとし의 美學：스크롤인터랙션의 고도화와 초정제 미니멀포커스 설계기"
+      "ja": "節度の美学：スクロール連動インタラクションの高度化と超精製ミニマルフォーカス設計記"
     },
     "subtitle": {
       "ko": "화려한 시각적 장치들을 덜어내고, 오직 스케일 대비와 가독성 디밍만으로 구현한 최상급 퍼스널 브랜딩 UX",
       "en": "Shedding Flashy Visual Effects to Achieve Elite Personal Branding UX with Only Scale Contrast and Readability Dimming",
-      "ja": "화려한 시각적 장치들을 덜어내고, 오직 스케일 대비와 가독성 디밍만으로 구현한 최상급 퍼스널 브랜딩 UX"
+      "ja": "華やかな視覚的仕掛けを削ぎ落とし、スケール対比と可読性ディミングだけで実現した最上級のパーソナルブランディングUX"
     },
     "description": {
-      "ko": "요란하게 깜빡이는 카드 3D 효과와 반짝이는 광원 빔을 과감히 제거하고, 화면 중앙의 포커스 카드만 1.025배 확대하고 주변 카드를 0.45배 톤다운하는 극도로 절제된 스크롤 연동 포커스 시스템 구축기. 스크롤 진척도에 따라 실시간으로 자라나는 Journey 타임라인의 SVG 드로잉 및 배경 캔버스의 별똥별 디퓨즈 굴절 렌더러 설계법까지 공개합니다.",
-      "en": "A journey to remove flashy card 3D tilt and text shimmer effects, replacing them with an ultra-minimal focus system that enlarges the center card by 1.025x and dims others to 0.45 opacity. Learn how we built the real-time SVG Journey timeline and the planisphere starfield shooting star refraction renderer.",
-      "ja": "요란하게 깜빡이는 카드 3D 효과와 반짝이는 광원 빔을 과감히 제거하고, 화면 중앙의 포커스 카드만 1.025배 확대하고 주변 카드를 0.45배 톤다운하는 극도로 절제된 스크롤 연동 포커스 시스템 구축기. 스크롤 진척도에 따라 실시간으로 자라나는 Journey 타임라인의 SVG 드로잉 및 배경 캔버스의 별똥별 디퓨즈 굴절 렌더러 설계법까지 공개합니다."
+      "ko": "요란하게 깜빡이는 카드 3D 효과와 광원 빔을 걷어내고, 화면 중앙의 포커스 카드만 1.025배 확대하고 주변 카드를 0.45배 톤다운하는 절제된 스크롤 연동 포커스 시스템 구축기. 스크롤에 따라 자라나는 Journey 타임라인의 SVG 드로잉 설계법까지 공개합니다.",
+      "en": "We removed the flashy 3D card tilt and text shimmer, then enlarged the center card by 1.025x and dimmed the rest to 0.45 opacity. Focus, not a show.",
+      "ja": "派手に点滅するカード3D効果と光のビームを取り除き、画面中央のフォーカスカードのみを1.025倍に拡大し、周囲のカードを0.45倍までトーンダウンする抑制されたフォーカスシステムの構築記です。スクロール進捗に応じて伸びるJourneyタイムラインのSVG描画の設計法まで公開します。"
     },
     "date": "2026-06-16",
     "tags": [
@@ -314,17 +428,25 @@
       "Design System",
       "Refactoring"
     ],
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "refactor",
         "hash": "07f4d0e",
-        "msg": "refactor: simplify flagship card active focus style and remove shimmer sweep"
+        "msg": {
+          "ko": "플래그십 카드 포커스 — 스타일 단순화·셔머 스윕 제거",
+          "en": "Flagship card focus — simplified the style and removed the shimmer sweep",
+          "ja": "フラッグシップカードのフォーカス — スタイルを簡素化・シマースイープを削除"
+        }
       },
       {
         "type": "feat",
         "hash": "e9d792b",
-        "msg": "feat(journey): implement real-time scroll progress timeline and milestone activations"
+        "msg": {
+          "ko": "Journey — 실시간 스크롤 진척 타임라인과 마일스톤 활성화",
+          "en": "Journey — real-time scroll progress timeline and milestone activations",
+          "ja": "Journey — リアルタイムのスクロール進捗タイムラインとマイルストーン有効化"
+        }
       }
     ]
   },
@@ -343,9 +465,9 @@
       "ja": "16倍高価なProモデルの排除および12個の大型バッチ転換で実現した超低コストAPI稼働記"
     },
     "description": {
-      "ko": "매일 아침 수집되는 전 세계 테크/비즈니스 아티클의 AI 요약 및 스코어링 비용을 99% 절감한 여정. Pro 모델 자동 폴백(Fallback) 구조 제거, Multi-Model Spraying 중복 호출 해결, 12개 배치 사이즈 확대 및 15 RPM 무료 제한 우회 쿨타임(4초) 튜닝의 실제 소스코드와 비하인드 설계를 공유합니다.",
-      "en": "A journey to reduce the AI summarization and scoring costs of global tech/business articles by 99%. We share the actual source code and behind-the-scenes designs of removing Pro model automatic fallback, resolving Multi-Model Spraying duplicate calls, expanding batch size to 12, and tuning 4s cool time to bypass 15 RPM limits.",
-      "ja": "毎日朝収集される全世界のテック/ビジネス記事のAI要約およびスコアリングコストを99%削減した軌跡。Proモデルの自動フォールバック構造の排除、Multi-Model Spraying重複呼び出しの解決、12個のバッチサイズ拡大、および15 RPM無料制限回避クールタイム（4秒）チューニングの実際のソースコードとビハインド設計を共有します。"
+      "ko": "매일 아침 수집되는 전 세계 테크·비즈니스 아티클의 AI 요약·스코어링 비용을 99% 절감한 여정입니다. Pro 모델 자동 폴백 제거, 중복 호출 해결, 배치 12개 확대, 15 RPM 무료 제한을 피하는 4초 쿨타임 튜닝의 소스코드와 설계를 공유합니다.",
+      "en": "A journey that cut the summarization and scoring cost of daily tech articles by 99% — dropping Pro fallback, deduplicating calls, and batching 12.",
+      "ja": "毎朝収集される全世界のテック・ビジネス記事のAI要約とスコアリング費用を99%削減した軌跡です。Proモデルの自動フォールバック構造の排除、マルチモデル重複呼び出しの解決、バッチサイズ12個への拡大、15 RPM無料制限を避ける4秒クールタイムのソースコードと設計の背景を共有します。"
     },
     "date": "2026-06-02",
     "tags": [
@@ -354,12 +476,16 @@
       "Automation",
       "Refactoring"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
         "hash": "a1f9e2d",
-        "msg": "feat(gemini): optimize API cost with Pro model exclusion, 12-batch, and throttle"
+        "msg": {
+          "ko": "Gemini API 비용 — Pro 모델 배제·12개 배치·스로틀",
+          "en": "Gemini API cost — Pro model excluded, batches of 12, and throttling",
+          "ja": "Gemini APIコスト — Proモデルの排除・12個バッチ・スロットル"
+        }
       }
     ]
   },
@@ -370,17 +496,17 @@
     "title": {
       "ko": "노이즈 속의 나침반: 데일리 다이제스트(Daily Digest) 이메일 엔진 v4.0 개편기",
       "en": "Compass in Noise: Daily Digest Email Engine v4.0 Overhaul Log",
-      "ja": "ノイズの中の羅針盤：デイリーダイジェ스트（Daily Digest）Eメールエンジン v4.0 改編記"
+      "ja": "ノイズの中の羅針盤：デイリーダイジェスト（Daily Digest）メールエンジン v4.0 改編記"
     },
     "subtitle": {
       "ko": "디자인 시스템 v4.0 반영 및 페이스노트 & 빌더스 로그의 유기적 융합",
       "en": "Reflecting Design System v4.0 and Organic Integration of Pace Note & Builder's Log",
-      "ja": "デザインシステムv4.0の反映およびPace Note＆Builder's Log의有機적融合"
+      "ja": "デザインシステムv4.0の反映およびPace Note＆Builder's Logの有機的融合"
     },
     "description": {
-      "ko": "칠흑의 우주를 수놓는 Aura-Neutral 테마를 이메일에 투사하기 위한 이중 테이블 마크업 설계, 무작위 페이스노트 3종 연동 필터링, 그리고 메이커의 투명성과 제품 진척도를 전하는 Git Shipments 터미널 렌더러 내장까지. 데일리 다이제스트 이메일 엔진의 대대적인 4.0 아키텍처 개편 스토리를 공유합니다.",
-      "en": "Shared the story of the major v4.0 architecture overhaul of the Daily Digest Email Engine, including a dual-table markup design to project the Aura-Neutral theme into emails, random Pace Note sampling, and a Git Shipments terminal renderer conveying maker transparency.",
-      "ja": "漆黒의 우주를 채우는 Aura-Neutral 테마를 이메일에 투사하기 위한 이중 테이블 마크업 설계, 무작위 페이스노트 3종 연동 필터링, 그리고 메이커의 투명성과 제품 진척도를 전하는 Git Shipments 터미널 렌더러 내장까지. 데일리 다이제스트 E메일 엔진의 대대적인 v4.0 아키텍처 개편 스토리를 공유합니다."
+      "ko": "칠흑의 우주를 수놓는 Aura-Neutral 테마를 이메일에 투사하기 위한 이중 테이블 마크업 설계, 무작위 페이스노트 3종 연동 필터링, 메이커의 제품 진척도를 전하는 Git Shipments 터미널 렌더러 내장까지 담은 v4.0 아키텍처 개편기입니다.",
+      "en": "A dual-table markup projects the Aura-Neutral theme into email, random Pace Note sampling adds variety, and a Git Shipments renderer shows progress.",
+      "ja": "漆黒の宇宙を彩るAura-Neutralテーマをメールに投影する二重テーブルマークアップ設計、ランダムなペースノート3件の連動フィルタリング、作り手と製品の進捗を伝えるGit Shipmentsターミナルレンダラーの内蔵まで。メールエンジンをv4.0アーキテクチャへ改編した記録です。"
     },
     "date": "2026-05-29",
     "tags": [
@@ -389,12 +515,16 @@
       "Pace Note",
       "Automation"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
         "hash": "3644807",
-        "msg": "feat(email): overhaul Daily Digest with design v4.0, Pace Notes, and Builder's Log"
+        "msg": {
+          "ko": "데일리 다이제스트 개편 — 디자인 v4.0·페이스노트·Builder's Log",
+          "en": "Daily Digest overhaul — design v4.0, Pace Notes, and Builder's Log",
+          "ja": "デイリーダイジェスト改編 — デザインv4.0・ペースノート・Builder's Log"
+        }
       }
     ]
   },
@@ -413,9 +543,9 @@
       "ja": "天体物理学と高性能フロントエンドエンジニアリングの融合で構築された本物の夜空スターフィールドエンジン"
     },
     "description": {
-      "ko": "PriSincera 메인 히어로 영역의 '별 관측 망원경' 콘셉트를 완성하기 위해 단순 네온스타를 걷어내고, 흑체 복사(Blackbody) 색온도, 대기 불안정(Scintillation) 삼각함수 물리 모사, 1등성의 광학 회절 스파이크, 극세선 천문 성도(Planisphere) 디자인을 도입했습니다. Object Pooling, Active Freeze, Offscreen Canvas 등의 극단적 웹 최적화를 통한 프레임 방어 및 메모리 누수 방지 아키텍처도 상세히 다룹니다.",
-      "en": "To perfect the 'telescope star observation' concept of PriSincera's main hero section, we replaced simple neon stars with blackbody color temperatures, atmospheric scintillation physics modeling, primary star diffraction spikes, and planisphere celestial charts. This article also covers the web performance architectures like Object Pooling, Active Freeze, and Offscreen Canvas to achieve fluid 60FPS.",
-      "ja": "PriSinceraのメインヒーロー領域における「天体観測望遠鏡」のコンセプトを完成させるため、単純なネ오ンスターを廃し、黒体放射（Blackbody）色温度、大気揺らぎ（Scintillation）の三角関数物理模倣、1等性の光学回折スパイク、極細線の天体星図（Planisphere）デザインを導入しました。Object Pooling、Active Freeze、Offscreen Canvasなどの極端なWeb最適化によるフレーム維持およびメモリリーク防止アーキテクチャも詳細に解説します。"
+      "ko": "메인 히어로의 별 관측 망원경 콘셉트를 위해 단순 네온스타를 걷어내고 흑체 복사 색온도, 대기 불안정 삼각함수 물리 모사, 1등성의 광학 회절 스파이크, 극세선 천문 성도를 도입했습니다. Object Pooling과 Offscreen Canvas 최적화도 다룹니다.",
+      "en": "Neon stars gave way to blackbody color temperatures, atmospheric scintillation physics, diffraction spikes on first-magnitude stars, a planisphere.",
+      "ja": "メインヒーローの「天体観測望遠鏡」のために、単純なネオンスターを廃し、黒体放射の色温度、大気揺らぎの三角関数による物理模擬、1等星の光学回折スパイク、極細線の天体星図を導入しました。Object PoolingとOffscreen Canvasによる極端なWeb最適化も扱います。"
     },
     "date": "2026-05-28",
     "tags": [
@@ -424,12 +554,16 @@
       "Performance Optimization",
       "Astrophotography"
     ],
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
         "hash": "804bd86",
-        "msg": "feat: stage celestial-simulation-strategy builderslog article draft"
+        "msg": {
+          "ko": "천체 시뮬레이션 글 초안 — Builder's Log 에 스테이징",
+          "en": "Celestial simulation article draft — staged into Builder's Log",
+          "ja": "天体シミュレーション記事の下書き — Builder’s Logへステージング"
+        }
       }
     ]
   },
@@ -448,9 +582,9 @@
       "ja": "世界最高水準のデザイン品質を実現するための標準ガイドライン"
     },
     "description": {
-      "ko": "PriSincera 웹사이트의 차세대 디자인 시스템 v4.0 표준 가이드라인을 소개합니다. Linear, Vercel, Apple HIG 등 글로벌 최고 수준의 시스템을 분석하여, Aura-Neutral 컬러, 의미론적 CTA 버튼, 8pt 그리드, 고도화된 글래스모피즘 3.0, 스프링 기반 인터랙션을 적용했습니다. Daily Digest 및 PaceNote 캘린더를 포함한 전반적인 UI/UX 품질 향상과 개발 효율성 극대화를 위한 상세 설계 철학을 담고 있습니다.",
-      "en": "Introducing the next-generation design system v4.0 standard guidelines for the PriSincera website. We have analyzed world-class systems like Linear, Vercel, and Apple HIG to incorporate Aura-Neutral colors, semantic CTA buttons, an 8pt grid, advanced Glassmorphism 3.0, and spring-based interactions. This document outlines the detailed design philosophy for overall UI/UX quality improvement and maximizing development efficiency, including the Daily Digest and PaceNote Calendar.",
-      "ja": "PriSinceraウェブサイトの次世代デザインシステムv4.0標準ガイドラインをご紹介します。Linear、Vercel、Apple HIGなど、世界最高水準のシステムを分析し、オーラニュートラルカラー、セマンティックCTAボタン、8ptグリッド、高度なグラスモーフィズム3.0、スプリングベースのインタラクションを適用しました。Daily DigestおよびPaceNoteカレンダーを含む全体的なUI/UX品質向上と開発効率の最大化のための詳細な設計哲学を網羅しています。"
+      "ko": "PriSincera 웹사이트의 차세대 디자인 시스템 v4.0 표준 가이드라인입니다. Linear·Vercel·Apple HIG를 분석해 Aura-Neutral 컬러, 의미론적 CTA 버튼, 8pt 그리드, 글래스모피즘 3.0, 스프링 인터랙션을 적용했습니다.",
+      "en": "The v4.0 guidelines for the PriSincera design system. Linear, Vercel, and Apple HIG were analyzed, then Aura-Neutral colors and an 8pt grid followed.",
+      "ja": "PriSinceraウェブサイトの次世代デザインシステムv4.0標準ガイドラインです。Linear・Vercel・Apple HIGを分析し、オーラニュートラルカラー、セマンティックCTAボタン、8ptグリッド、グラスモーフィズム3.0、スプリングベースのインタラクションを適用しました。"
     },
     "date": "2026-05-27",
     "tags": [
@@ -459,32 +593,52 @@
       "Glassmorphism",
       "Frontend Development"
     ],
-    "accent": "var(--color-indigo)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "design",
         "hash": "60c437f",
-        "msg": "implement next-gen design system v4.0 and semantic CTA button standard"
+        "msg": {
+          "ko": "디자인 시스템 v4.0 — 차세대 체계와 의미론적 CTA 버튼 표준",
+          "en": "Design system v4.0 — next-generation system and a semantic CTA button standard",
+          "ja": "デザインシステムv4.0 — 次世代の体系とセマンティックCTAボタン標準"
+        }
       },
       {
         "type": "design",
         "hash": "cf84a2a",
-        "msg": "upgrade design system to v3.0, compact card spacing, desaturate backgrounds, and add language font stacks"
+        "msg": {
+          "ko": "디자인 시스템 v3.0 — 카드 간격 압축·배경 채도 감소·언어별 폰트 스택",
+          "en": "Design system v3.0 — compact card spacing, desaturated backgrounds, language font stacks",
+          "ja": "デザインシステムv3.0 — カード間隔の圧縮・背景の彩度を抑え・言語別フォントスタック"
+        }
       },
       {
         "type": "feat",
         "hash": "0168fb7",
-        "msg": "implement premium Chrono-Quarterly Bento Weekly Calendar UI"
+        "msg": {
+          "ko": "주간 캘린더 UI — Chrono-Quarterly 벤토 레이아웃",
+          "en": "Weekly calendar UI — the Chrono-Quarterly bento layout",
+          "ja": "週間カレンダーUI — Chrono-Quarterlyのベントーレイアウト"
+        }
       },
       {
         "type": "feat",
         "hash": "a573e81",
-        "msg": "페이스노트 상단 인라인 캘린더 UI 3차 프리미엄 개편 완료"
+        "msg": {
+          "ko": "페이스노트 인라인 캘린더 — 상단 UI 3차 개편",
+          "en": "Pace Note inline calendar — third revision of the top UI",
+          "ja": "ペースノートのインラインカレンダー — 上部UIの第3次改編"
+        }
       },
       {
         "type": "feat",
         "hash": "32cc488",
-        "msg": "페이스노트 모달-프리 인라인 분기 탭 크로노 리본 UI 개발 및 연동 완료"
+        "msg": {
+          "ko": "페이스노트 — 모달 없는 인라인 분기 탭과 크로노 리본 UI 연동",
+          "en": "Pace Note — modal-free inline branch tabs with the chrono ribbon UI",
+          "ja": "ペースノート — モーダルなしのインライン分岐タブとクロノリボンUIを連携"
+        }
       }
     ]
   },
@@ -503,43 +657,63 @@
       "ja": "PriSincera SPAの検索エンジンのクローリング盲点分析、およびサーバーレスNode.jsベースの動的サイトマップとメタプロキシ構築によるオーガニックトラフィック確保戦略"
     },
     "description": {
-      "ko": "PriSincera는 SPA의 고질적인 SEO 맹점(정적 사이트맵, Builders Log 인덱싱 누락, 획일적 OG 태그)으로 오가닉 트래픽 확보에 난항을 겪었습니다. 본 아티클은 이를 Node.js 기반 동적 사이트맵과 SEO 프록시로 해결하고, 자동 색인 및 CTR 극대화를 이룬 엔지니어링 과정을 상세히 다룹니다.",
-      "en": "PriSincera faced challenges in acquiring organic traffic due to chronic SEO blind spots inherent in SPAs (static sitemap, missing Builders Log indexing, uniform OG tags). This article details the engineering process that addressed these issues using a Node.js-based dynamic sitemap and an SEO proxy, achieving automatic indexing and maximizing CTR.",
-      "ja": "PriSinceraは、SPAに固有のSEO盲点（静的サイトマップ、Builders Logのインデックス漏れ、画一的なOGタグ）により、オーガニックトラフィックの確保に苦慮していました。本記事では、Node.jsベースの動的サイトマップとSEOプロキシでこれらの問題を解決し、自動インデックスとCTR最大化を実現したエンジニアリングプロセスを詳細に解説します。"
+      "ko": "PriSincera는 정적 사이트맵과 Builder’s Log 색인 누락, 획일적 OG 태그 때문에 SPA로는 오가닉 트래픽이 들어오지 않았습니다. Node.js 기반 동적 사이트맵과 SEO 프록시로 자동 색인과 CTR을 함께 끌어올린 엔지니어링 기록입니다.",
+      "en": "A static sitemap, missing Builder’s Log indexing, and uniform OG tags kept organic traffic away. A dynamic sitemap and SEO proxy on Node.js fixed it.",
+      "ja": "PriSinceraは静的サイトマップ、Builder’s Logのインデックス漏れ、画一的なOGタグのため、SPAではオーガニックトラフィックが入りませんでした。Node.jsベースの動的サイトマップとSEOプロキシで自動インデックスとCTRを引き上げたエンジニアリング記録です。"
     },
     "date": "2026-05-26",
     "tags": [
       "SEO",
       "SPA",
       "Node.js",
-      "크롤링"
+      "Crawling"
     ],
     "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
         "hash": "d9866df",
-        "msg": "add localized description extraction and translate mapping in builderslog admin router"
+        "msg": {
+          "ko": "어드민 라우터 — 로케일별 description 추출과 번역 매핑 추가",
+          "en": "Admin router — localized description extraction and translation mapping",
+          "ja": "管理ルーター — ロケール別descriptionの抽出と翻訳マッピングを追加"
+        }
       },
       {
         "type": "feat",
         "hash": "6128568",
-        "msg": "publish seo-deep-dive-spa-crawling-blind-spots-dynamic-sitemap-proxy via Admin"
+        "msg": {
+          "ko": "SEO 딥다이브 글 — 어드민으로 발행",
+          "en": "SEO deep-dive article — published through Admin",
+          "ja": "SEOディープダイブ記事 — 管理画面から公開"
+        }
       },
       {
         "type": "docs",
         "hash": "cf3f812",
-        "msg": "add SEO optimization specs and index dynamic BuildersLog posting draft"
+        "msg": {
+          "ko": "SEO 최적화 명세 추가 — 동적 Builder’s Log 발행 초안 색인",
+          "en": "SEO optimization specs added — indexing the dynamic Builder’s Log posting draft",
+          "ja": "SEO最適化仕様を追加 — 動的なBuilder’s Log投稿の下書きをインデックス"
+        }
       },
       {
         "type": "feat",
         "hash": "2b4c38c",
-        "msg": "optimize dynamic sitemap.xml and enable specific SEO meta tags for BuildersLog articles"
+        "msg": {
+          "ko": "동적 sitemap.xml 최적화 — Builder’s Log 글별 SEO 메타 태그 활성화",
+          "en": "Dynamic sitemap.xml optimized — per-article SEO meta tags for Builder’s Log",
+          "ja": "動的sitemap.xmlを最適化 — Builder’s Log記事ごとのSEOメタタグを有効化"
+        }
       },
       {
         "type": "fix",
         "hash": "ae40f8e",
-        "msg": "handle SPA index.html fallback rendering issue in BuildersLogDetail"
+        "msg": {
+          "ko": "글 상세 — SPA index.html 폴백 렌더링 문제 처리",
+          "en": "Article detail — handled the SPA index.html fallback rendering issue",
+          "ja": "記事詳細 — SPAのindex.htmlフォールバック描画の問題に対応"
+        }
       }
     ]
   },
@@ -558,9 +732,9 @@
       "ja": "Expressマルチルーティングアーキテクチャ導入に伴う攻撃対象領域拡大への対応およびデータ完全性・PII保護強化エンジニアリング"
     },
     "description": {
-      "ko": "PriSincera가 Express 다중 라우터 및 Firestore 기반 상태 저장 아키텍처로 진화하며 확장된 보안 표면(Attack Surface)을 분석하고, 임시 디버그 API의 PII 누출 결함부터 Firestore 보안 규칙 오류, Pace Note 입력 필터링까지 발견된 5가지 핵심 취약점을 해결한 트러블슈팅 여정 공유.",
-      "en": "Sharing PriSincera's troubleshooting journey, which involved analyzing the expanded attack surface as it evolved into an Express multi-router and Firestore-based stateful architecture, and resolving five critical vulnerabilities found, ranging from PII leakage flaws in temporary debug APIs to Firestore security rule errors and Pace Note input filtering issues.",
-      "ja": "PriSinceraがExpressマルチルーターおよびFirestoreベースのステートフルアーキテクチャへと進化する中で拡大した攻撃対象領域を分析し、一時的なデバッグAPIからのPII漏洩欠陥からFirestoreセキュリティルールエラー、Pace Note入力フィルタリングまで、発見された5つの主要な脆弱性を解決したトラブルシューティングの道のりを共有します。"
+      "ko": "Express 다중 라우터와 Firestore 기반 상태 저장 아키텍처로 진화하며 넓어진 공격 표면을 분석하고, 임시 디버그 API의 PII 누출부터 Firestore 보안 규칙 오류, Pace Note 입력 필터링까지 5가지 취약점을 해결한 여정입니다.",
+      "en": "The attack surface widened as it grew into an Express multi-router with Firestore state. Five vulnerabilities fell, starting with PII in a debug API.",
+      "ja": "ExpressマルチルーターとFirestoreベースのステートフルな構成へと進化する中で広がった攻撃対象領域を詳しく分析し、一時的なデバッグAPIのPII漏洩からFirestoreセキュリティルールの誤り、Pace Note入力フィルタリングまで5つの脆弱性を解決した道のりです。"
     },
     "date": "2026-05-21",
     "tags": [
@@ -570,32 +744,52 @@
       "Backend Dev",
       "PII Protection"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "fix",
         "hash": "f1a8e2d",
-        "msg": "permanently remove public debug PII leaks in server.mjs"
+        "msg": {
+          "ko": "공개 디버그 API — server.mjs 의 PII 누출 영구 제거",
+          "en": "Public debug API — PII leaks in server.mjs removed for good",
+          "ja": "公開デバッグAPI — server.mjsのPII漏洩を恒久的に除去"
+        }
       },
       {
         "type": "fix",
         "hash": "9b3c4d7",
-        "msg": "correct ReferenceError in study-api.mjs progress endpoint"
+        "msg": {
+          "ko": "study-api.mjs 진척 엔드포인트 — ReferenceError 수정",
+          "en": "study-api.mjs progress endpoint — fixed a ReferenceError",
+          "ja": "study-api.mjsの進捗エンドポイント — ReferenceErrorを修正"
+        }
       },
       {
         "type": "feat",
         "hash": "7e2a9c3",
-        "msg": "implement custom task title limit in pacenote-api.mjs"
+        "msg": {
+          "ko": "pacenote-api.mjs — 커스텀 과제 제목 길이 제한 적용",
+          "en": "pacenote-api.mjs — enforced a length limit on custom task titles",
+          "ja": "pacenote-api.mjs — カスタム課題タイトルの文字数制限を適用"
+        }
       },
       {
         "type": "fix",
         "hash": "4d1b8f5",
-        "msg": "optimize firestore rules for user progress root matching"
+        "msg": {
+          "ko": "Firestore 규칙 — 사용자 진척 루트 매칭 최적화",
+          "en": "Firestore rules — optimized matching on the user progress root",
+          "ja": "Firestoreルール — ユーザー進捗ルートのマッチングを最適化"
+        }
       },
       {
         "type": "docs",
         "hash": "c8a3f6e",
-        "msg": "comprehensive security audit report update reflecting May 2026 fixes"
+        "msg": {
+          "ko": "보안 감사 보고서 — 2026년 5월 수정 사항 반영해 전면 갱신",
+          "en": "Security audit report — updated across the board for the May 2026 fixes",
+          "ja": "セキュリティ監査報告書 — 2026年5月の修正を反映して全面更新"
+        }
       }
     ]
   },
@@ -614,9 +808,9 @@
       "ja": "画一的な基準に流されることなく、自分だけのテンポと方向性を追求する人々のために、PriSinceraがAI基盤のパーソナルブランディングアクションプラットフォーム「Pace Note」をお披露目します。"
     },
     "description": {
-      "ko": "타인의 획일적인 기준에 휩쓸리지 않고, 오직 자신만의 템포와 고유한 브랜딩을 추구하는 메이커들을 위한 AI 기반 액션 플랫폼 Pace Note. 목표 도달률(Velocity)과 액션 데이터를 스스로 학습하여 진화하는 AI 피드백 루프 아키텍처를 도입하고, 실시간으로 최적의 성장을 안내하는 여정을 소개합니다.",
-      "en": "Pace Note is an AI-powered action platform for makers pursuing their own tempo and unique branding rather than peer pressure. We introduce our journey of implementing an AI feedback loop architecture that learns from completion rates (velocity) and action data to dynamically guide optimal growth.",
-      "ja": "他人の画一的な基準に流されず、自分だけのテンポと固有のブランディングを追求するメイカーのためのAI基盤アクションプラットフォーム「Pace Note」。目標達成率（Velocity）とアクションデータを自律的に学習して進化するAIフィードバックループアーキテクチャを導入し、リアルタイムで最適な成長を案内する旅路を紹介します。"
+      "ko": "타인의 획일적인 기준에 휩쓸리지 않고 자신만의 템포와 고유한 브랜딩을 추구하는 메이커를 위한 AI 기반 액션 플랫폼 Pace Note. 목표 도달률(Velocity)과 액션 데이터를 스스로 학습해 진화하는 AI 피드백 루프 아키텍처를 함께 소개합니다.",
+      "en": "Pace Note is an AI-powered action platform for makers who follow their own tempo rather than peer pressure. It learns from velocity and action data.",
+      "ja": "他人の画一的な基準に流されず、自分だけのテンポと固有のブランディングを追求するメイカーのためのAI基盤アクションプラットフォーム「Pace Note」。目標達成率とアクションデータを学習して進化するAIフィードバックループアーキテクチャと、リアルタイムで最適な成長を案内する旅路を紹介します。"
     },
     "date": "2026-05-20",
     "tags": [
@@ -625,32 +819,52 @@
       "AI Productivity",
       "Growth Tracking"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
         "hash": "6cd920f",
-        "msg": "implement Phase 3 - AI Feedback Loop by injecting Hall of Fame items into Gemini prompt"
+        "msg": {
+          "ko": "Phase 3 AI 피드백 루프 — 명예의 전당 항목을 Gemini 프롬프트에 주입",
+          "en": "Phase 3 AI feedback loop — Hall of Fame items injected into the Gemini prompt",
+          "ja": "Phase 3 AIフィードバックループ — 殿堂入り項目をGeminiプロンプトへ注入"
+        }
       },
       {
         "type": "docs",
         "hash": "6fca441",
-        "msg": "comprehensively update PaceNote AI expansion architecture reflecting data-driven Phase 1~3 implementations"
+        "msg": {
+          "ko": "페이스노트 AI 확장 아키텍처 — Phase 1~3 구현 반영해 전면 갱신",
+          "en": "Pace Note AI expansion architecture — updated for the Phase 1–3 implementations",
+          "ja": "ペースノートAI拡張アーキテクチャ — Phase 1〜3の実装を反映して全面更新"
+        }
       },
       {
         "type": "feat",
         "hash": "5df0f13",
-        "msg": "publish ai-pacenote-expansion via Admin"
+        "msg": {
+          "ko": "페이스노트 AI 확장 글 — 어드민으로 발행",
+          "en": "Pace Note AI expansion article — published through Admin",
+          "ja": "ペースノートAI拡張の記事 — 管理画面から公開"
+        }
       },
       {
         "type": "feat",
         "hash": "6620476",
-        "msg": "implement PaceNote admin management and LLM composer pipeline"
+        "msg": {
+          "ko": "페이스노트 — 어드민 관리와 LLM 작성 파이프라인",
+          "en": "Pace Note — admin management and the LLM composer pipeline",
+          "ja": "ペースノート — 管理機能とLLM作成パイプライン"
+        }
       },
       {
         "type": "feat",
         "hash": "6db1322",
-        "msg": "implement pacenote omni modal ui and decouple ai recommendations to firestore"
+        "msg": {
+          "ko": "페이스노트 — 옴니 모달 UI와 AI 추천을 Firestore 로 분리",
+          "en": "Pace Note — omni modal UI and AI recommendations moved out to Firestore",
+          "ja": "ペースノート — オムニモーダルUIとAI推薦をFirestoreへ分離"
+        }
       }
     ]
   },
@@ -669,9 +883,9 @@
       "ja": "安定性と効率を極大化したAIベースのGitHub連携自動化システムの構築スキーム"
     },
     "description": {
-      "ko": "서버리스 환경의 쓰기 제한(Read-Only)을 극복하기 위해 물리 디스크 대신 100% 메모리상에서 동작하는 GitHub REST API(Git-less Commit) 파이프라인을 설계하고, AI 톤앤매너 교정 및 보안 검열 루프를 결합하여 완벽하게 제어되는 정적 CMS를 구현한 경험.",
-      "en": "Overcoming serverless read-only restrictions by designing a 100% in-memory GitHub REST API (Git-less Commit) pipeline instead of relying on a physical disk, and combining an AI tone-and-manner refiner and security censorship loop to achieve a perfectly controlled static CMS.",
-      "ja": "サーバーレス環境の書き込み制限（Read-Only）を克服するため、物理ディスクの代わりに100%メモリ上で動作するGitHub REST API（Git-less Commit）パイプラインを設計し、AIのトーン＆マナー補正やセキュリティ監査ループを結合することで、完璧に制御された静的CMSを具現化した経験。"
+      "ko": "서버리스의 쓰기 제한을 넘기 위해 물리 디스크 대신 100% 메모리에서 동작하는 GitHub REST API(Git-less Commit) 파이프라인을 설계하고, AI 톤앤매너 교정과 보안 검열 루프를 결합해 완벽하게 제어되는 정적 CMS를 완성한 경험입니다.",
+      "en": "Serverless is read-only, so the pipeline runs a GitHub REST API commit entirely in memory, with an AI tone pass and a security screen around it.",
+      "ja": "サーバーレスの書き込み制限を乗り越えるため、物理ディスクの代わりに100%メモリ上で動作するGitHub REST API（Git-less Commit）パイプラインを設計し、AIのトーン＆マナー補正とセキュリティ監査ループを結合して、完璧に制御された静的CMSを完成させました。"
     },
     "date": "2026-05-19",
     "tags": [
@@ -685,27 +899,47 @@
       {
         "type": "feat",
         "hash": "fc50298",
-        "msg": "integrate Builder's Log publishing pipeline with GitHub API"
+        "msg": {
+          "ko": "Builder’s Log 발행 파이프라인 — GitHub API 연동",
+          "en": "Builder’s Log publishing pipeline — integrated with the GitHub API",
+          "ja": "Builder’s Logの公開パイプライン — GitHub APIと連携"
+        }
       },
       {
         "type": "docs",
         "hash": "935142d",
-        "msg": "update builders log admin integration with AI quota splitting and GitHub token details"
+        "msg": {
+          "ko": "어드민 연동 문서 — AI 쿼터 분리와 GitHub 토큰 내용 갱신",
+          "en": "Admin integration doc — updated for AI quota splitting and GitHub token details",
+          "ja": "管理連携のドキュメント — AIクォータ分割とGitHubトークンの内容を更新"
+        }
       },
       {
         "type": "feat",
         "hash": "c9b0a72",
-        "msg": "split admin and pipeline gemini api keys for doubled quota"
+        "msg": {
+          "ko": "Gemini API 키 분리 — 어드민과 파이프라인을 나눠 쿼터 2배",
+          "en": "Gemini API keys split — admin and pipeline separated to double the quota",
+          "ja": "Gemini APIキーを分離 — 管理とパイプラインを分けてクォータを2倍に"
+        }
       },
       {
         "type": "feat",
         "hash": "97cd0b6",
-        "msg": "gracefully fallback and allow manual publishing when all AI models fail"
+        "msg": {
+          "ko": "AI 모델 전부 실패 시 — 폴백 후 수동 발행 허용",
+          "en": "When every AI model fails — graceful fallback and manual publishing",
+          "ja": "全AIモデルが失敗した場合 — フォールバックして手動公開を許可"
+        }
       },
       {
         "type": "feat",
         "hash": "8ddb560",
-        "msg": "implement scalable view tracking and dashboard display"
+        "msg": {
+          "ko": "조회수 — 확장 가능한 집계와 대시보드 표시",
+          "en": "View tracking — a scalable count with dashboard display",
+          "ja": "閲覧数 — スケールする集計とダッシュボード表示"
+        }
       }
     ]
   },
@@ -724,9 +958,9 @@
       "ja": "Data-Driven AI Ecosystem"
     },
     "description": {
-      "ko": "단순히 API를 호출해 무작위로 목표를 생성하던 초기 모델을 넘어, 유저의 '선택'과 '달성' 데이터를 바탕으로 Velocity를 계산하고 스스로 프롬프트를 진화시키는 플라이휠(Feedback Loop) 구축 과정.",
-      "en": "Beyond the initial model that simply called an API to generate random goals, we built a feedback loop flywheel that calculates velocity based on user 'selections' and 'achievements' to dynamically evolve its own prompts.",
-      "ja": "単にAPIを呼び出してランダムに目標を生成していた初期モデルを超え、ユーザーの「選択」と「達成」データに基づいてVelocityを計算し、自律的にプロンプトを進化させるフライホイール（Feedback Loop）の構築プロセス。"
+      "ko": "단순히 API를 호출해 무작위로 목표를 생성하던 초기 모델을 넘어, 유저의 ‘선택’과 ‘달성’ 데이터를 바탕으로 Velocity를 계산하고 스스로 프롬프트를 진화시키는 플라이휠을 구축한 과정입니다. 무작위 추천 풀 150개의 한계를 이렇게 넘었습니다.",
+      "en": "The first model just called an API for random goals. The next one computes velocity from what users pick and finish, then rewrites its own prompts.",
+      "ja": "単純にAPIを呼び出してランダムに目標を生成していた初期モデルを超え、ユーザーの「選択」と「達成」データをもとにVelocityを計算し、自律的にプロンプトを進化させていくフライホイール（Feedback Loop）を構築した過程です。こうして推奨プール150個の限界を越えました。"
     },
     "date": "2026-05-18",
     "tags": [
@@ -735,17 +969,25 @@
       "Backend",
       "Firestore"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
         "hash": "6cd920f",
-        "msg": "Phase 3 - AI Feedback Loop by injecting Hall of Fame items into Gemini prompt"
+        "msg": {
+          "ko": "Phase 3 AI 피드백 루프 — 명예의 전당 항목을 Gemini 프롬프트에 주입",
+          "en": "Phase 3 AI feedback loop — Hall of Fame items injected into the Gemini prompt",
+          "ja": "Phase 3 AIフィードバックループ — 殿堂入り項目をGeminiプロンプトへ注入"
+        }
       },
       {
         "type": "feat",
         "hash": "e16b2c0",
-        "msg": "Phase 2 - Dynamic Ejection algorithm preventing chart stagnation"
+        "msg": {
+          "ko": "Phase 2 동적 방출 알고리즘 — 차트 정체 방지",
+          "en": "Phase 2 dynamic ejection algorithm — keeps the chart from stagnating",
+          "ja": "Phase 2 動的イジェクションアルゴリズム — チャートの停滞を防ぐ"
+        }
       }
     ]
   },
@@ -764,9 +1006,9 @@
       "ja": "認証とセキュリティ"
     },
     "description": {
-      "ko": "가입 이탈률을 0으로 만들기 위해 구글 로그인으로 전면 개편하면서 발생한 백오피스 권한 충돌 사태. 다중 Firebase 인스턴스 초기화를 통해 브라우저 세션을 물리적으로 격리한 트러블슈팅 경험.",
-      "en": "A backend permission conflict incident that occurred during a complete revamp to Google login, aimed at eliminating signup abandonment. This describes our troubleshooting experience of physically isolating browser sessions through the initialization of multiple Firebase instances.",
-      "ja": "サインアップの離脱率をゼロにするためにGoogleログインに全面改修を行った際に発生した、バックオフィスでの権限衝突問題。複数のFirebaseインスタンスを初期化することで、ブラウザセッションを物理的に隔離したトラブルシューティングの経験談。"
+      "ko": "가입 이탈률을 0으로 만들기 위해 구글 로그인으로 전면 개편하면서 백오피스 권한 충돌이 터졌습니다. 같은 브라우저에서 유저와 관리자 세션이 섞인 탓이었습니다. 다중 Firebase 인스턴스 초기화로 브라우저 세션을 물리적으로 격리한 트러블슈팅 경험을 적었습니다.",
+      "en": "A move to Google login, meant to end signup abandonment, set off a permission conflict in the back office. Multiple Firebase instances isolated it.",
+      "ja": "サインアップ離脱率をゼロにするためGoogleログインへ全面改修した際、バックオフィスで権限衝突が起きました。同じブラウザでユーザーと管理者のセッションが混ざっていたのが原因です。複数のFirebaseインスタンスを初期化してブラウザセッションを物理的に隔離した経験を書きました。"
     },
     "date": "2026-05-18",
     "tags": [
@@ -774,12 +1016,16 @@
       "Firebase Auth",
       "React"
     ],
-    "accent": "var(--color-cyan)",
+    "accent": "var(--color-gold)",
     "commits": [
       {
         "type": "feat",
         "hash": "84a6dee",
-        "msg": "PriSincera Authentication Architecture 적용 및 세션 충돌 해결"
+        "msg": {
+          "ko": "인증 아키텍처 적용 — 세션 충돌 해결",
+          "en": "Authentication architecture applied — session conflict resolved",
+          "ja": "認証アーキテクチャを適用 — セッション衝突を解消"
+        }
       }
     ]
   }

@@ -1,13 +1,17 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-30
-version: v1.5
+last_updated: 2026-12-05
+version: v1.6
 target_files:
   - server.mjs
   - pacenote-api.mjs
   - admin-api.mjs
   - pipeline/src/composer.mjs
+  - pipeline/src/services/ScoringService.mjs
+  - pipeline/src/services/CandidatePoolService.mjs
+  - pipeline/src/services/MailService.mjs
+  - pipeline/src/lib/daily-email.mjs
   - cloudbuild.yaml
 ---
 
@@ -19,6 +23,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.6** | 2026-12-05 | **ReLearn UX 개편 2~6단계 반영** — SPA에 `/relearn/today`(앱, noindex) 추가, Firestore `daily_signal_candidates` 추가, §3-1 신설: 큐레이션 v2 플래그(`CURATION_V2`, 현재 off)와 메일 v2 발송 경로(`prepareDailyEmail` 렌더 가드, `MAIL_V2_ENABLED=true`) | §1, §2, §3-1 |
 | **v1.5** | 2026-11-30 | **monitor 잡 제거** — 계층도와 잡 일람에서 `monitor(주간)` 삭제. Cloud Run Job·Cloud Scheduler·Secret 전부 삭제됨 | monitor 은퇴 |
 | v1.0 | 2026-06-24 | 전체 스택·데이터 흐름·파이프라인 맵 최초 정의 | Architecture |
 | v1.1 | 2026-07-22 | **리런 통합·실측 정합** — SPA 라우트에서 구 `/daily`·`/pacenote`를 301 표기로 전환, 유령 `builderslog-api.mjs` 참조를 실제 구조(server.mjs 인라인 + admin-api)로 정정 | §1, §2 |
@@ -32,7 +37,8 @@ target_files:
 
 ```
 ┌─────────────────────────── 사용자(브라우저) ───────────────────────────┐
-│  React + Vite SPA  /relearn  /planners-view  /builders-log  /sylphio  /admin    │
+│  React + Vite SPA  /relearn(랜딩) /relearn/today(앱)  /planners-view          │
+│                    /builders-log  /sylphio  /waymark  /admin                     │
 │  (구 /daily·/pacenote → /relearn 서버 301 — 2026-07-20 리런 승계)                │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                  │ Firebase Hosting (rewrite "**") · 자동 SSL
@@ -75,7 +81,7 @@ target_files:
 | **호스팅 진입** | **Firebase Hosting** → rewrite `**` → Cloud Run | 무료·커스텀 도메인·자동 SSL. 2026-09 LB 대체([infrastructure_2026-09](infrastructure_2026-09.md)) |
 | **웹 서버** | `server.mjs` (Express, Cloud Run `prisincera-web`) | dist 서빙 + API 라우터 마운트 + GCS 프록시 |
 | **API 모듈** | `pacenote-api.mjs` · `admin-api.mjs` · `study-api.mjs` | 라우터 단위 분리. Builder's Log는 조회수만 server.mjs 인라인, 발행·통계는 admin-api 내 `/builderslog/*`. **Planner's View는 API 없음** — 정적 마크다운 + 메타 JSON만(조회수·어드민 발행 미지원, [publishing_guide §5](../planners-view/publishing_guide.md)) |
-| **DB** | **Firestore** | `pacenotes/{uid}/weeks/{weekId}`, `daily_signals`, `study_content`, `subscribers`, `config`, `admin_config`, `email_logs` 등 |
+| **DB** | **Firestore** | `pacenotes/{uid}/weeks/{weekId}`, `daily_signals`, `daily_signal_candidates`(채점 후보 풀, 90일), `study_content`, `subscribers`, `config`, `admin_config`, `email_logs` 등 |
 | **정적 콘텐츠** | **GCS** (직접 서빙, CDN 없음) | `daily/${date}.json`(signal+study), `daily/junior_·senior_${date}.json`(트랙), `daily/index.json` |
 | **파이프라인** | `pipeline/src/*` → Cloud Run Jobs | `lib/rss.mjs`(수집), `lib/gemini.mjs`(AI), `lib/storage.mjs`(GCS) |
 | **AI** | Gemini (`callGemini`) | 무료 티어, Secret Manager `GEMINI_API_KEY`. 일일 할당량 대응(재시도 중단) — [api_usage_analysis](api_usage_analysis.md) |
@@ -85,7 +91,20 @@ target_files:
 ## 3. 두 갈래 데이터 흐름
 
 1. **콘텐츠(읽기) 흐름**: 새벽 파이프라인이 RSS 수집·AI 가공 → **GCS/Firestore**에 배포 → 클라이언트가 `server.mjs` API(`/api/daily/*`)로 받아 렌더. (트래픽 비용 ≈ 0)
-2. **사용자 데이터(쓰기) 흐름**: PaceNote 궤도/회고는 클라이언트 → `pacenote-api`(인증) → **Firestore** CRUD.
+2. **사용자 데이터(쓰기) 흐름**: Today's Run 할 일·회고(저장소는 PaceNote)는 클라이언트 → `pacenote-api`(인증) → **Firestore** CRUD.
+
+### 3-1. composer 내부 — 선정과 메일 (2026-12-05)
+
+```
+scoreArticles(Gemini, SIGNAL 6항목 + R) → prepareCurationPool → 가중치 → DM 5 → filterAndCapArticles
+   → daily_signals/{date} 저장 → daily_signal_candidates/{date} 저장(실패해도 계속)
+   → MailService.dispatchDailyEmail → prepareDailyEmail(렌더 가드) → Pending 락 → SMTP 발송
+```
+
+- **큐레이션 v2 플래그**: `ScoringService.isCurationV2()`가 잡 env `CURATION_V2`를 호출 시점에 읽는다(`'true'`일 때만 켜짐). **현재 꺼져 있다** — 꺼져 있으면 v1 선정 규칙을 그대로 탄다. 켜면 R(독자 적합) 관문 → v2 규칙([content_sourcing_policy §3.1](../daily-digest/content_sourcing_policy.md)). 관문 통과가 0개면 그날만 v1로 되돌리고 잡을 `degraded`(`curation_v2_gate_empty`)로 남긴다.
+- **후보 풀**: `CandidatePoolService`가 플래그와 무관하게 채점된 전체 후보를 `daily_signal_candidates/{date}`에 쓴다(`expireAt` 90일). 저장 실패는 경고만 남긴다.
+- **메일 v2**: `lib/daily-email.mjs`의 코드 상수 `MAIL_V2_ENABLED`(현재 `true`). `prepareDailyEmail`이 발송 전에 v2(`email-template.mjs`)를 한 번 렌더해 보고, 실패하면 v1(`email-template-v1.mjs`)로, v1도 실패하면 발송을 중단한다(둘 다 `degraded` 보고). 중단은 Pending 락 이전이라 재실행으로 다시 보낼 수 있다. 메일의 앱 링크는 모두 `/relearn/today`. 어드민 테스트 발송은 플래그와 무관하게 항상 v2([admin_console_specification §9](admin_console_specification.md)).
+- 운영·롤백 절차는 [operations_runbook §3-1](operations_runbook.md).
 
 ## 4. 파이프라인 잡 (Cloud Run Jobs)
 

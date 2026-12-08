@@ -188,6 +188,20 @@
   gap: var(--space-12);
 }
 
+/* 모바일 메뉴 버튼 — ≤768px 에서만 보인다(아래 Responsive) */
+.admin-nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+.admin-nav-backdrop {
+  display: none;
+}
+
 .admin-logo {
   font-size: var(--afs-num);
 }
@@ -351,8 +365,14 @@
   padding: 0 var(--space-12);
 }
 
-.admin-sidebar-header.clickable {
+/* 포인터 선언을 늘리지 않고 셀렉터를 모은다(pattern-budget cursor-pointer). 작업 일지(.wl)의
+   버튼은 index.css 버튼 골격을 쓰지 않는 캘린더 셀·필터·항목이다. 이 그룹에는 cursor 만 둔다 —
+   `.wl button:not(:disabled)` 의 명시도가 .wl-* 개별 규칙보다 높아 다른 속성을 두면 덮어쓴다. */
+.admin-sidebar-header.clickable,
+.wl button:not(:disabled) {
   cursor: pointer;
+}
+.admin-sidebar-header.clickable {
   transition: color 0.2s;
 }
 
@@ -977,6 +997,43 @@
   .admin-profile-btn .admin-profile-info {
     display: none;
   }
+  /* QC-1207-01 — 사이드바가 240px 를 그대로 차지해 본문이 150px 로 눌렸다.
+     모바일에서는 헤더의 메뉴 버튼으로 여는 서랍으로 바꾼다. */
+  .admin-nav-toggle {
+    display: inline-flex;
+  }
+  /* 메뉴 버튼이 들어온 자리만큼 방패 로고를 접는다 — 390 에서 제목이 두 줄로 꺾이지 않게 */
+  .admin-logo {
+    display: none;
+  }
+  .admin-header h1 {
+    white-space: nowrap;
+  }
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 120;
+    min-height: 0;
+    width: min(280px, 82vw);
+    overflow-y: auto;
+    background: var(--admin-surface);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
+  }
+  .admin-sidebar.is-open {
+    transform: none;
+    visibility: visible;
+  }
+  .admin-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: color-mix(in srgb, var(--admin-bg) 70%, transparent);
+  }
 }
 
 /* ─── Modal Tabs ──────────────────────────────── */
@@ -1065,6 +1122,12 @@
   color: var(--admin-text-muted); line-height: var(--leading-normal);
 }
 .adm-note strong { color: var(--admin-text); }
+/* Q5 미복구 실패 — 경고 톤. 색만으로 가르지 않게 아이콘을 함께 둔다(2026-12-08) */
+.adm-note.adm-fail { color: var(--admin-orange); }
+.adm-fail-icon {
+  display: inline-block; width: 1em; height: 1em; margin-right: var(--space-xs);
+  vertical-align: -0.125em;
+}
 
 
 /* 처리 대기 */

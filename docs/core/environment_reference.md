@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-04
-version: v1.4
+last_updated: 2026-12-05
+version: v1.5
 target_files:
   - server.mjs
   - admin-api.mjs
@@ -11,6 +11,8 @@ target_files:
   - pipeline/src/lib/gemini.mjs
   - pipeline/src/lib/mailer.mjs
   - pipeline/src/lib/storage.mjs
+  - pipeline/src/services/ScoringService.mjs
+  - pipeline/src/lib/daily-email.mjs
 ---
 
 # 환경변수·시크릿 레퍼런스 (Environment Reference)
@@ -21,6 +23,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.5** | 2026-12-05 | **`CURATION_V2` 등재 · `MAIL_V2_ENABLED`는 env가 아님을 명시 · `PURGE_DRY_RUN`(파기 단계, 기본 dry-run) · §1-1 웹 CSP 허용 도메인 신설** — CSP는 2026-12-05 GA4(`googletagmanager.com`·`*.google-analytics.com`·`*.analytics.google.com`·`www.google.com`)와 Pretendard(`cdn.jsdelivr.net`)를 추가했다. 이 문서는 그전까지 CSP를 다루지 않았다 | §1-1, §2-2 |
 | **v1.4** | 2026-12-04 | **Buttondown 계정 토큰 Regenerate → 계정 삭제 완료** — 외부 계정 자체를 제거. 우리 인프라에는 7개월간 소비자가 없었지만 **Cloud Logging 에 토큰 값이 평문으로 남아 있었다**(30일 보존, ~2026-12-29 만료). 개별 로그 엔트리 삭제는 불가하고 스트림 삭제는 다른 진단을 함께 파괴하므로, **값을 무효화하는 것이 유일한 중화 수단**이었다. 서비스 영향 0. **함께 v1.3 정정: 소비자는 하나가 아니었다** — 아래 참조 | 외부 계정 |
 | ~~**v1.3**~~ | 2026-11-30 | **`BUTTONDOWN_API_KEY` 폐기** — ~~유일 소비자~~ **마지막 소비자** `monitor.mjs` 은퇴. (v1.4 정정: 소비자는 둘이었다. `server.mjs` 가 `/v1/subscribers`·`/v1/emails` 를 **2026-04-29(`22df103`)까지** 호출했고, 그쪽은 평문 env 값을 써서 **정상 동작했다**. 깨져 있던 건 Secret Manager 값뿐이고 그 값의 소비자가 `monitor` 하나였다. 따라서 **외부 API 요청 로그의 경계는 04-21 이 아니라 04-29** 다 — 이 혼동이 실제로 오판을 한 번 만들었다.) 시크릿 값이 2026-04-21 생성 이래 깨져 있어(PowerShell `-NoNewline` 혼입) **7개월간 100% 실패**했고 그동안 문제가 없었다. Secret Manager 삭제 완료. 함께 발견: `prisignal-collector`·`prisignal-composer` 가 **쓰지도 않으면서 주입만 받고** 있었고, 웹 서비스는 **평문 env 값**으로 들고 있었다(secretRef 가 아니라) — 모두 제거 | monitor 은퇴 |
 | v1.2 | 2026-11-27 | **용도 표기 정정** — `GEMINI_API_KEY`는 아티클 AI 윤문·완역이 아니라 범용 `POST /ai/translate`(PaceNote 미션 풀 다국어) 전용이 됐다. `GITHUB_TOKEN`도 소비자가 서비스 문서 저장 1곳. **두 시크릿 모두 계속 필요** — cloudbuild `--set-secrets` 변경 없음 | environment_reference §웹 |
@@ -56,6 +59,23 @@ target_files:
 | `CDN_BASE_URL` | 캐시 퍼지 대상 베이스 URL | Cloud Run env | 선택 · **현재 미설정**. GCS 직접 서빙(CDN 없음) |
 | ~~`BUTTONDOWN_API_KEY`~~ | **폐기 (2026-11-30 은퇴 · 2026-12-04 토큰 Regenerate 후 계정 삭제)** | — | 마지막 소비자 `monitor.mjs` 은퇴와 함께 제거. Secret Manager 값이 2026-04-21 생성 이래 깨져 있어(그 값의 소비자는 `monitor` 하나) **7개월간 100% 실패**했고 그동안 아무 문제가 없었다. 웹 서비스가 쓰던 평문 env 값은 멀쩡했고 2026-04-29 까지 실제로 호출했다 |
 
+### 1-1. 웹 CSP 허용 도메인 (`server.mjs` helmet, 2026-12-05 기준)
+
+env가 아니라 코드에 있지만, 외부 스크립트·폰트·분석 도구를 붙일 때 함께 바꿔야 하므로 여기에 둔다. **와일드카드 `https:`와 `'unsafe-eval'`은 쓰지 않는다.**
+
+| 지시어 | 허용 | 2026-12-05 추가분 |
+| :--- | :--- | :--- |
+| `default-src` | `'self'` | — |
+| `script-src` | `'self'` · `apis.google.com` · `www.gstatic.com` · `www.googletagmanager.com` | `www.googletagmanager.com`(GA4 gtag) |
+| `style-src` | `'self'` · `'unsafe-inline'` · `fonts.googleapis.com` · `cdn.jsdelivr.net` | `cdn.jsdelivr.net`(Pretendard) |
+| `font-src` | `'self'` · `fonts.gstatic.com` · `cdn.jsdelivr.net` | `cdn.jsdelivr.net` |
+| `img-src` | `'self'` · `data:` · `https:` | — |
+| `connect-src` | `'self'` · `identitytoolkit.googleapis.com` · `securetoken.googleapis.com` · `*.google-analytics.com` · `*.analytics.google.com` · `www.googletagmanager.com` · `www.google.com` | GA4 4개(`www.google.com`은 `/g/collect` 전송용) |
+| `frame-src` | `'self'` · `*.firebaseapp.com` · `prisincera.firebaseapp.com` | — |
+| `object-src` · `base-uri` | `'none'` · `'self'` | — |
+
+GA4 gtag(2026-05)와 Pretendard CDN은 2026-04 CSP보다 나중에 들어와 **2026-12-05까지 차단되고 있었다** — GA4는 수집되지 않았고 본문 폰트는 시스템 폰트로 대체됐다. GA4 측정 ID는 `VITE_GA_MEASUREMENT_ID`(빌드 시 env, 없으면 코드 기본값)로 정한다(`src/components/common/GoogleAnalytics.jsx`).
+
 ## 2. 배치 파이프라인 (Cloud Run Jobs)
 
 | 변수 | 용도 | 저장 위치 | 비고 |
@@ -81,6 +101,14 @@ target_files:
 | `FORCE_DISPATCH` | composer | 발송 락 무시하고 강제 재발송 중복 발송 주의 |
 
 > 사용법은 [operations_runbook](operations_runbook.md) §2 참조.
+
+### 2-2. 기능 플래그 (ReLearn 개편, 2026-12-05)
+
+| 변수 | 잡 | 현재 | 효과 |
+| :--- | :--- | :--- | :--- |
+| `CURATION_V2` | `prisignal-composer` (Job env) | **미설정(꺼짐)** | `'true'`(대소문자·앞뒤 공백 무시)일 때만 큐레이션 v2 — R 관문·카테고리 1~3·총 5~10. 호출 시점에 읽는다([ScoringService.mjs](../../pipeline/src/services/ScoringService.mjs) `isCurationV2`). 켜기·끄기는 [operations_runbook §3-1](operations_runbook.md) |
+| ~~`MAIL_V2_ENABLED`~~ | — | — | **env가 아니다.** [daily-email.mjs](../../pipeline/src/lib/daily-email.mjs)의 코드 상수(현재 `true`). gcloud 없이 커밋 한 줄로 켜고 되돌리기 위해서다. env로 넣어도 아무 효과가 없다 |
+| `PURGE_DRY_RUN` | `pacenote-composer` 잡 env ([purge.mjs](../../pipeline/src/lib/purge.mjs) `isPurgeDryRun`) | 미설정 = **dry-run**(대상 건수만 로그) | 정확히 `'false'`일 때만 실제 파기. 1회 상한 500건. 2026-12-05 dry-run 배포, 실제 파기 켜기는 오너 확인 후(**예정**) |
 
 ## 3. 로컬 개발
 

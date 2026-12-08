@@ -73,21 +73,29 @@
 }
 
 /* --- Clean Pinterest Masonry Layout --- */
-.builders-log-desktop-grid {
-  display: flex;
+/* 카드 목록 — DOM 순서 = 읽는 순서(QC-1207-06). JS 전에는 2열 행 정렬 grid,
+   데스크톱은 useMasonry 가 .is-masonry 를 붙여 예전 2열 지그재그 위치(열 = n % 2)로 놓는다. ≤1024 1열 */
+.builders-log-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-lg);
+  align-items: start;
   width: 100%;
 }
 
-.builders-log-column {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
+.builders-log-grid.is-masonry {
+  display: block;
+  position: relative;
 }
 
-.builders-log-mobile-grid {
-  display: none;
+.builders-log-grid.is-masonry > .builder-card {
+  position: absolute;
+  left: 0;
+  width: calc((100% - var(--space-lg)) / 2);
+}
+
+.builders-log-grid.is-masonry > .builder-card:nth-child(even) {
+  left: calc((100% + var(--space-lg)) / 2);
 }
 
 .featured-chapter-container {
@@ -446,10 +454,6 @@
   padding-bottom: var(--space-sm);
 }
 
-.shipments-icon {
-  color: var(--orbit-cyan);
-}
-
 .shipments-list {
   display: flex;
   flex-direction: column;
@@ -474,8 +478,11 @@
   letter-spacing: var(--tracking-wide);
   flex-shrink: 0;
   display: inline-block;
+  min-width: 5.75em;   /* 가장 긴 REFACTOR(8자) 폭에 맞춰 옆 메시지 시작선을 줄마다 고정 */
+  text-align: center;
   margin-top: 1px;
-}.shipment-msg {
+}
+.shipment-msg {
   color: var(--text-secondary);
   font-size: var(--fs-sm);
   flex: 1;
@@ -536,8 +543,8 @@
 .pulse-dot {
   width: 8px; height: 8px;
   border-radius: 50%;
-  background: var(--orbit-cyan);
-  box-shadow: 0 0 10px var(--orbit-cyan);
+  background: var(--color-gold);  /* 글 = 골드 (design_system §1-3-1) */
+  box-shadow: 0 0 10px var(--color-gold);
   animation: pulse 2s infinite;
 }
 
@@ -553,15 +560,8 @@
 
 /* --- 1. Tablet Viewport (768px ~ 1024px) --- */
 @media (max-width: 1024px) {
-  .builders-log-desktop-grid {
-    display: none;
-  }
-
-  .builders-log-mobile-grid {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-    width: 100%;
+  .builders-log-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .builder-card-glass {
@@ -608,7 +608,7 @@
     padding: 0 var(--space-md);
   }
 
-  .builders-log-mobile-grid {
+  .builders-log-grid {
     gap: var(--space-md);
   }
 

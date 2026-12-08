@@ -22,6 +22,8 @@ COPY study-api.mjs ./
 COPY pacenote-api.mjs ./
 COPY waymark-api.mjs ./
 COPY waymark-nudge.mjs ./
+COPY worklog-api.mjs ./
+COPY opmodel-api.mjs opmodel-store.mjs ./
 COPY pipeline/ ./pipeline/
 COPY src/data/ ./src/data/
 COPY public/content/ ./public/content/

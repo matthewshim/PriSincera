@@ -1,0 +1,173 @@
+/**
+ * 글 상세·목록 정적 조각 생성기 (B1, 2026-12-07)
+ *
+ * 문제: 글 지면의 첫 HTML 에 본문이 없었다(`#root` 비어 있음 → h1 0, p 0). JS 를 돌리지 않는
+ * AI 크롤러·링크 미리보기 봇에는 빈 페이지였다.
+ *
+ * 방식: 홈 폴백(`ci/prerender-fallback.mjs`)과 같은 구조를 글 지면으로 넓힌다.
+ *  - **빌드 후** 지면과 **같은 출처**(.md·메타 JSON·로케일 JSON)와 **같은 렌더러**
+ *    (react-markdown + remark-gfm·cjk-friendly·highlight + rehype-highlight, 헤딩 id 규칙)로
+ *    `dist/prerender/{pv|bl}/{slug}.{locale}.html`, `_index.{locale}.html` 조각을 쓴다.
+ *  - `server.mjs` 가 **정확히 일치하는 경로**에만 `#root` 에 끼우고, React 가 마운트하며 교체한다.
+ *  - UA 분기 없음 — 사람·봇 모두 같은 조각을 받는다(클로킹 아님). 텍스트는 지면과 같다.
+ *
+ * 가드(2026-11-04 홈 조각 전 경로 사고 재발 방지):
+ *  ① 조각은 `dist/index.html` 에 절대 쓰지 않는다 — 끝에서 `#root` 가 비었는지 검사하고 아니면 빌드 실패.
+ *  ② 조각 루트에 `data-prerender-route` 를 박아 서버가 주입 직전에 요청 경로와 대조한다.
+ *  ③ 경로 키는 메타의 slug 로만 만든다 — 서버도 같은 manifest 로 정확 일치만 본다.
+ */
+import { createElement as h, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly';
+import rehypeHighlight from 'rehype-highlight';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import remarkHighlight from '../src/lib/remarkHighlight.js';
+import { slugify, nodeText } from '../src/lib/toc.js';
+import { stripLeadingTitle } from '../src/lib/mdTitle.js';
+
+const DIST = 'dist';
+const OUT = join(DIST, 'prerender');
+const LOCALES = ['ko', 'en', 'ja'];
+
+if (!existsSync(DIST)) {
+  console.log('[prerender-articles] dist 없음 — 건너뜀');
+  process.exit(0);
+}
+
+// ① 게이트 — 이 스크립트가 무엇을 하든 SPA 셸의 #root 는 비어 있어야 한다
+function assertShellEmpty() {
+  const shell = readFileSync(join(DIST, 'index.html'), 'utf-8');
+  if (!shell.includes('<div id="root"></div>')) {
+    console.error('[prerender-articles] ❌ dist/index.html 의 #root 가 비어 있지 않다 — 모든 경로에 조각이 실린다(2026-11-04 사고 유형). 빌드 중단.');
+    process.exit(1);
+  }
+}
+assertShellEmpty();
+
+const loc = Object.fromEntries(LOCALES.map((l) => [l, JSON.parse(readFileSync(`src/locales/${l}.json`, 'utf-8'))]));
+const t = (l, key, vars = {}) => {
+  const get = (o) => key.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+  const v = get(loc[l]) ?? get(loc.ko) ?? '';
+  return String(v).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
+};
+const pick = (v, l) => (v && typeof v === 'object' ? v[l] || v.ko || '' : v || '');
+
+const pv = JSON.parse(readFileSync('src/data/plannersViewMeta.json', 'utf-8'));
+const pvSeries = JSON.parse(readFileSync('src/data/plannersViewSeries.json', 'utf-8'));
+const bl = JSON.parse(readFileSync('src/data/buildersLogMeta.json', 'utf-8'));
+
+// 지면과 같은 렌더 설정 — 헤딩 id 규칙(toc.slugify)과 Planner's View 의 외부 링크 처리까지 맞춘다
+const headingIds = {
+  h2: ({ children }) => h('h2', { id: slugify(nodeText(children)) }, children),
+  h3: ({ children }) => h('h3', { id: slugify(nodeText(children)) }, children),
+};
+const pvComponents = {
+  ...headingIds,
+  a: ({ href, children, node, ...rest }) => {
+    const external = typeof href === 'string' && /^https?:\/\//i.test(href);
+    return external
+      ? h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...rest }, children)
+      : h('a', { href, ...rest }, children);
+  },
+};
+const renderMd = (md, components) => renderToStaticMarkup(
+  h(Markdown, { remarkPlugins: [remarkGfm, remarkCjkFriendly, remarkHighlight], rehypePlugins: [rehypeHighlight], components }, md),
+)
+  // React 19 가 이미지 preload <link> 를 앞에 붙인다 — 조각(#root 안)에는 둘 자리가 아니다
+  .replace(/<link rel="preload"[^>]*\/?>/g, '');
+
+// 지면과 같은 폴백: 로케일 파일이 없으면 한국어 원문
+function readMd(dir, slug, l) {
+  const f = (s) => join('public', 'content', dir, `${slug}${s}.md`);
+  if (l !== 'ko' && existsSync(f(`_${l}`))) return { md: readFileSync(f(`_${l}`), 'utf-8'), lang: l };
+  return { md: readFileSync(f(''), 'utf-8'), lang: 'ko' };
+}
+
+const html = (el) => renderToStaticMarkup(el);
+const routeOf = (section, slug) => `/${section === 'pv' ? 'planners-view' : 'builders-log'}${slug ? `/${slug}` : ''}`;
+const wrap = (route, lang, inner) => `<div data-prerender-route="${route}" lang="${lang}">${inner}</div>`;
+
+mkdirSync(join(OUT, 'pv'), { recursive: true });
+mkdirSync(join(OUT, 'bl'), { recursive: true });
+const manifest = {};
+let n = 0;
+const write = (section, key, l, route, lang, inner) => {
+  writeFileSync(join(OUT, section, `${key}.${l}.html`), wrap(route, lang, inner));
+  (manifest[route] ||= {})[l] = `${section}/${key}.${l}.html`;
+  n++;
+};
+
+for (const l of LOCALES) {
+  // ── Planner's View 상세 — 지면: pv-wrapper > pv-container > 크럼 · 히어로(h1·서브) · 본문
+  for (const a of pv) {
+    const { md, lang } = readMd('planners-view', a.slug, l);
+    const title = pick(a.title, l);
+    const inner = html(h('div', { className: 'pv-wrapper' }, h('div', { className: 'pv-container' },
+      h('nav', { className: 'pv-crumb' },
+        h('a', { href: '/planners-view', className: 'pv-crumb-link' }, "Planner's View"),
+        a.series ? h(Fragment, null, h('span', { className: 'pv-crumb-sep', 'aria-hidden': 'true' }, '›'),
+          h('span', { className: 'pv-crumb-cur', 'aria-current': 'page' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l))) : null),
+      h('header', { className: 'pv-hero' }, h('div', { className: 'pv-hero-inner' },
+        h('h1', { className: 'pv-title' }, title),
+        h('p', { className: 'pv-subtitle' }, pick(a.subtitle, l)))),
+      h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(md, pvComponents) } }),
+    )));
+    write('pv', a.slug, l, routeOf('pv', a.slug), l, inner);
+  }
+
+  // ── Builder's Log 상세 — 지면: builders-log-detail-wrapper > detail-container > 크럼 · 히어로 · 본문
+  for (const a of bl) {
+    const { md, lang } = readMd('logs', a.slug, l);
+    const inner = html(h('div', { className: 'builders-log-detail-wrapper' }, h('div', { className: 'detail-container' },
+      h('nav', { className: 'detail-crumb' },
+        h('a', { href: '/builders-log', className: 'detail-crumb-link' }, "Builder's Log"),
+        h('span', { className: 'detail-crumb-sep', 'aria-hidden': 'true' }, '›'),
+        h('span', { className: 'detail-crumb-cur', 'aria-current': 'page' }, `Chapter ${a.chapterNo}`)),
+      h('header', { className: 'detail-hero' }, h('div', { className: 'detail-hero-inner' },
+        h('h1', { className: 'detail-title' }, pick(a.title, l)),
+        h('p', { className: 'detail-subtitle' }, pick(a.subtitle, l)))),
+      h('div', { className: 'detail-layout' }, h('div', { className: 'detail-main' },
+        h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(stripLeadingTitle(md), headingIds) } }))), // 첫 h1 생략 — 지면과 같은 함수(QC-1207-04)
+    )));
+    write('bl', a.slug, l, routeOf('bl', a.slug), l, inner);
+  }
+
+  // ── Planner's View 목록 — 지면과 같은 묶음 규칙(시리즈별, 최신 글 기준 내림차순, 묶음 안은 연재 정순, 단독 글은 끝)
+  const newest = (items) => items.reduce((m, x) => (x.date > m ? x.date : m), '');
+  const groups = pvSeries
+    .map((def) => ({ def, items: pv.filter((x) => x.series && x.series.id === def.id).sort((a, b) => a.series.order - b.series.order) }))
+    .filter((g) => g.items.length)
+    .sort((a, b) => newest(b.items).localeCompare(newest(a.items)));
+  const standalone = pv.filter((x) => !x.series);
+  if (standalone.length) groups.push({ def: null, items: standalone });
+  write('pv', '_index', l, routeOf('pv'), l, html(h('div', { className: 'pvl-wrapper' }, h('div', { className: 'pvl-container' },
+    h('header', { className: 'pvl-hero' },
+      h('h1', { className: 'pvl-hero-title' }, "Planner's View"),
+      h('p', { className: 'pvl-hero-copy' }, t(l, 'plannersView.heroParagraph'))),
+    ...groups.map((g) => h('section', { className: 'pvl-series' },
+      h('div', { className: 'pvl-series-head' },
+        h('h2', { className: 'pvl-series-title' }, g.def ? pick(g.def.title, l) : t(l, 'plannersView.standalone')),
+        g.def ? h('p', { className: 'pvl-series-desc' }, pick(g.def.description, l)) : null),
+      h('div', { className: 'pvl-grid' }, ...g.items.map((x) => h('a', { href: `/planners-view/${x.slug}`, className: 'pvl-card' },
+        h('h3', { className: 'pvl-card-title' }, pick(x.title, l)),
+        h('p', { className: 'pvl-card-sub' }, pick(x.subtitle, l))))))),
+  ))));
+
+  // ── Builder's Log 목록 — 지면과 같은 배열 순서(맨 앞이 대표 카드)
+  write('bl', '_index', l, routeOf('bl'), l, html(h('div', { className: 'log-container' },
+    h('section', { className: 'log-hero-section' }, h('div', { className: 'log-hero-content' },
+      h('h1', { className: 'hero-heading' }, "Builder's Log"),
+      h('p', { className: 'hero-paragraph' }, t(l, 'buildersLog.heroParagraph')))),
+    h('section', { className: 'chapters-section' }, ...bl.map((c) => h('a', { href: `/builders-log/${c.slug}`, className: 'builder-card-link-wrapper' },
+      h('h2', { className: 'chapter-title' }, pick(c.title, l)),
+      h('h3', { className: 'chapter-subtitle' }, pick(c.subtitle, l)),
+      h('p', { className: 'chapter-desc' }, pick(c.description, l))))),
+  )));
+}
+
+writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest));
+assertShellEmpty();
+console.log(`[prerender-articles] 조각 ${n}건(상세 ${(pv.length + bl.length) * 3} + 목록 6) → dist/prerender/`);

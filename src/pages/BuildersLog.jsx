@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import useScrollReveal from '../hooks/useScrollReveal';
+import useMasonry from '../hooks/useMasonry';
 import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import './BuildersLog.css';
@@ -18,10 +19,12 @@ const ChapterCard = ({ chapter, index }) => {
   // 한국어 정독 기준 (분당 150자 내외)으로 읽는 시간(Read Time) 산정
   // 영문은 단어 및 공백으로 인한 문자수 팽창을 고려하여 기준값(Divisor)을 240으로 보정
   const calculateReadTime = (desc, commitsList) => {
-    const textLength = (desc || '').length + commitsList.map(c => c.msg).join(' ').length;
+    // commit.msg 는 문자열(ch.01~12) 또는 로케일 객체(ch.13~)다 — 카드가 보여 주는 것과 같은 localize 값으로 센다.
+    // 이전엔 객체가 "[object Object]"(15자)로 합쳐져 ch.13~17 의 읽기 시간이 짧게 나왔다(2026-12-07).
+    const textLength = (desc || '').length + commitsList.map(c => localize(c.msg)).join(' ').length;
     const divisor = locale === 'en' ? 240 : 180;
     const minutes = Math.max(1, Math.round(textLength / divisor));
-    return `${minutes} min read`;
+    return t('buildersLog.readTime', { min: minutes }); // 로케일 라벨(QC-1207-03) — 영어 하드코딩이었다
   };
 
   const readTime = calculateReadTime(localize(chapter.description), commits);
@@ -152,10 +155,12 @@ export default function BuildersLog() {
     title: PAGE_META['/builders-log'].pageTitle,
     description: PAGE_META['/builders-log'].description,
     keywords: PAGE_META['/builders-log'].keywords,
+    ogImage: PAGE_META['/builders-log'].ogImage, // 목록도 섹션 OG — 빠져 있어 하이드레이션 뒤 기본 이미지로 바뀌었다(2026-12-06)
     ogUrl: 'https://www.prisincera.com/builders-log'
   });
 
   const [headerRef, headerRevealed] = useScrollReveal();
+  const gridRef = useMasonry('(min-width: 1025px)'); // 데스크톱 2열 지그재그 — ≤1024 는 CSS 1열
   
   useEffect(() => {
     document.body.classList.add('hero-ready');
@@ -187,28 +192,13 @@ export default function BuildersLog() {
           )}
           
           {logMeta.length > 1 && (
-            <>
-              {/* 데스크톱 전용 2열 지그재그(행 우선) 그리드 */}
-              <div className="builders-log-desktop-grid">
-                <div className="builders-log-column">
-                  {logMeta.slice(1).filter((_, idx) => idx % 2 === 0).map((chapter, idx) => (
-                    <ChapterCard key={chapter.id} chapter={chapter} index={1 + (idx * 2)} />
-                  ))}
-                </div>
-                <div className="builders-log-column">
-                  {logMeta.slice(1).filter((_, idx) => idx % 2 === 1).map((chapter, idx) => (
-                    <ChapterCard key={chapter.id} chapter={chapter} index={2 + (idx * 2)} />
-                  ))}
-                </div>
-              </div>
-
-              {/* 모바일/태블릿 전용 단일 플랫 1열 그리드 */}
-              <div className="builders-log-mobile-grid">
-                {logMeta.slice(1).map((chapter, index) => (
-                  <ChapterCard key={chapter.id} chapter={chapter} index={index + 1} />
-                ))}
-              </div>
-            </>
+            /* 카드 목록은 DOM 하나, 읽는 순서(17 → 16·15 → 14·13 …) 그대로(QC-1207-06). 데스크톱 2열 지그재그 위치는 useMasonry 가 정한다.
+               예전엔 idx % 2 로 두 열 DOM 에 나눠 담고, 모바일용 1열 목록을 또 그려 같은 카드가 DOM 에 두 번 있었다(QC-1208-04). */
+            <div className="builders-log-grid" ref={gridRef}>
+              {logMeta.slice(1).map((chapter, index) => (
+                <ChapterCard key={chapter.id} chapter={chapter} index={index + 1} />
+              ))}
+            </div>
           )}
         </section>
         
