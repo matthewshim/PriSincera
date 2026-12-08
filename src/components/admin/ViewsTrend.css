@@ -68,4 +68,6 @@
   .vt-col-sec, .vt-col-today, .vt-slug { display: none; }
   /* 좁은 화면에선 제목을 줄바꿈 — 한 줄 말줄임(240px)이면 N일·누적 열이 가로로 밀려 잘린다 */
   .vt-table .admin-subject-cell { max-width: none; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+  /* 줄바꿈은 2줄까지 — 4~5줄이면 한 행이 화면 1/4 을 먹는다. 전체 제목은 title 속성 */
+  .vt-table .vt-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 }

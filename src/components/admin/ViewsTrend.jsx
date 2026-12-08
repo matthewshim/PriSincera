@@ -13,8 +13,6 @@ import './ViewsTrend.css';
 /* 앰버 선 — 이 날짜(KST)부터 조회 기록에서 내부·자동화 브라우저가 빠진다(shouldRecordView 배포일).
    선은 이 날짜 막대의 **앞**에 그린다. 화면 각주와 범례가 이 상수 하나를 읽는다. */
 export const INTERNAL_EXCLUDED_FROM = '2026-12-08';
-/* Planner's View 조회 수집 시작일(admin_redesign_plan G1) — 그 전은 기록 자체가 없다 */
-const PV_COLLECT_FROM = '2026-11-27';
 
 const SECTIONS = { pv: "Planner's View", bl: "Builder's Log" };
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -74,6 +72,14 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
   const articles = useMemo(() => buildArticles(blMeta, pvMeta, blStats, pvStats), [blMeta, pvMeta, blStats, pvStats]);
   // 서버 30일 날짜축 — 어느 글이든 series 가 있으면 그 날짜를 쓴다
   const allDates = useMemo(() => (articles.find((a) => a.st?.series?.length)?.st.series || []).map((x) => x.date), [articles]);
+  /* 일별 기록이 남아 있는 첫 날 — 응답 series 전체(두 섹션)에서 v>0 인 가장 이른 날짜. 하드코딩하지 않는다:
+     2026-12-08 실측은 11/30 이었다(구 평면 필드가 남아 있지 않음). 첫날이 창의 맨 앞이면 그 전에도
+     기록이 있을 수 있으므로 "그 전은 0" 문장을 쓰지 않는다. */
+  const firstRecorded = useMemo(() => {
+    let first = null;
+    for (const a of articles) for (const x of a.st?.series || []) if (x.v > 0 && (!first || x.date < first)) first = x.date;
+    return first;
+  }, [articles]);
 
   const view = useMemo(() => {
     const N = allDates.length;
@@ -255,7 +261,7 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
               return (
                 <tr key={r.sec + r.slug}>
                   <td className="vt-col-sec"><span className="adm-sec-tag">{r.sec === 'pv' ? 'PV' : 'BL'}</span></td>
-                  <td className="admin-subject-cell">{r.title}<div className="adm-sec-tag vt-slug">{r.slug}</div></td>
+                  <td className="admin-subject-cell"><span className="vt-title" title={r.title}>{r.title}</span><div className="adm-sec-tag vt-slug">{r.slug}</div></td>
                   <td>
                     <svg className="vt-spark" width={sw} height={sh} viewBox={`0 0 ${sw} ${sh}`} role="img" aria-label={`${r.title} ${n}일 추이`}>
                       <polyline className={`vt-line-${r.sec}`} points={r.d.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ')} />
@@ -276,7 +282,10 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
       </div>
       <p className="adm-note">
         세로 점선은 <strong>글 발행일</strong>입니다. 주황 점선({md(INTERNAL_EXCLUDED_FROM)}) 이후는 <strong>내부 방문(어드민·내부 표시 브라우저)을 뺀 값</strong>이고,
-        그 이전 기록은 내부·외부를 나눌 수 없어 그대로 둡니다. Planner&apos;s View 수집은 <strong>{md(PV_COLLECT_FROM)}</strong>부터라 그 전은 0입니다.
+        그 이전 기록은 내부·외부를 나눌 수 없어 그대로 둡니다.
+        {firstRecorded && firstRecorded > allDates[0] && (
+          <> 일별 기록은 <strong>{md(firstRecorded)}</strong>부터 남아 있어 그 전 날짜는 0으로 보입니다(누적에는 포함).</>
+        )}
       </p>
     </section>
   );
