@@ -32,7 +32,8 @@
     "recentShipments": "최근 배포 사항",
     "keyShipments": "핵심 배포 사항",
     "moreShipments": "+{count}개 배포 더 보기",
-    "journeyContinues": "여정은 계속됩니다."
+    "journeyContinues": "여정은 계속됩니다.",
+    "readTime": "{min}분 읽기"
   },
   "plannersView": {
     "badge": "관점",
