@@ -1399,6 +1399,41 @@ router.get('/quota/usage', async (req, res) => {
   }
 });
 
+/* 「ReLearn이 쓰이고 있나」(2026-12-08) — 대시보드의 '최근 데일리 발송 추이' 자리.
+   GA4 Data API(런타임 SA = 속성 뷰어)로 ReLearn 루프와 메일 유입을 읽고, 구독자는 기존 DB 에서 센다.
+   - 30일을 한 번에 준다. 14/30 전환은 클라이언트가 자른다. 다만 기간 내 '서로 다른 사람 수'는
+     더할 수 없어 14·30·직전14·직전30 을 따로 질의한 값을 함께 준다(ga4-relearn.mjs).
+   - GA4 와 구독자는 **서로 독립**이다 — GA4 가 실패해도 구독자 칸은 채운다. 실패는 200 + 플래그
+     (/jobs/runs·/quota/usage 와 같은 규약: 조회 실패와 '0명'은 다르다).
+   - 성공한 응답만 10분 메모리 캐시한다 — GA4 쿼터 보호. 실패는 캐시하지 않는다(권한 반영 직후 재시도). */
+const RELEARN_CACHE_MS = 10 * 60 * 1000;
+let relearnCache = null;   // { at, body }
+
+router.get('/relearn/activity', async (req, res) => {
+  if (relearnCache && Date.now() - relearnCache.at < RELEARN_CACHE_MS) {
+    return res.json({ ...relearnCache.body, cachedAt: new Date(relearnCache.at).toISOString() });
+  }
+  const { kstDates } = await import('./src/data/viewSeries.mjs');
+  const dates = kstDates(30);
+  const { fetchRelearnActivity, subscriberSummary } = await import('./pipeline/src/lib/ga4-relearn.mjs');
+  const [ga4Res, subRes] = await Promise.allSettled([
+    fetchRelearnActivity(dates),
+    import('./pipeline/src/lib/subscribers.mjs').then(({ getAllSubscribers }) => getAllSubscribers())
+      .then((r) => subscriberSummary(r.subscribers || [], dates)),
+  ]);
+  if (ga4Res.status === 'rejected') console.error('[Admin API] relearn GA4 error:', ga4Res.reason?.message);
+  if (subRes.status === 'rejected') console.error('[Admin API] relearn subscribers error:', subRes.reason?.message);
+  /* 사유는 메시지만, 200자까지 — 스택·환경 정보는 내보내지 않는다(job-run 과 같은 이유) */
+  const why = (r) => String(r.reason?.message || r.reason || 'unknown').slice(0, 200);
+  const body = {
+    days: dates,
+    ga4: ga4Res.status === 'fulfilled' ? { ok: true, ...ga4Res.value } : { ok: false, error: why(ga4Res) },
+    subscribers: subRes.status === 'fulfilled' ? { ok: true, ...subRes.value } : { ok: false, error: why(subRes) },
+  };
+  if (body.ga4.ok && body.subscribers.ok) relearnCache = { at: Date.now(), body };
+  res.json(body);
+});
+
 /* GCP 가 이미 모아둔 시계열 — 우리 수집(job_runs·ai_usage·조회수)은 2026-11-29~30 에
    시작해 아직 직선이지만, Cloud Monitoring 에는 30일치가 모양을 갖고 쌓여 있다.
    특히 웹 요청수는 대시보드가 한 번도 답한 적 없는 질문("사람들이 오고 있나")이다. */

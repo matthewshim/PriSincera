@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import {
-  LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import './AdminDashboard.css';
 import Icon, { IconOrGlyph } from '../components/common/Icon';
@@ -9,6 +9,8 @@ import { markInternal } from '../lib/internalTraffic';
 import plannersViewMeta from '../data/plannersViewMeta.json';
 import { canViewOpmodel } from '../data/opmodelAccess.mjs';
 import ViewsTrend from '../components/admin/ViewsTrend';
+// 「ReLearn이 쓰이고 있나」 — 구 '최근 데일리 발송 추이' 자리(2026-12-08)
+import RelearnActivity from '../components/admin/RelearnActivity';
 
 // 서비스 문서 허브 — docs 전체를 번들하므로 별도 청크로 lazy 로드
 const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
@@ -248,6 +250,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [jobRuns, setJobRuns] = useState(null);
   const [aiUsage, setAiUsage] = useState(null);
   const [series, setSeries] = useState(null);
+  /* undefined = 아직 안 옴, 응답 객체 = 도착(ga4.ok 로 GA4 성패), relearnErr = 엔드포인트 자체 실패 */
+  const [relearn, setRelearn] = useState(undefined);
+  const [relearnErr, setRelearnErr] = useState(null);
 
   const isSuperAdmin = role === 'super_admin';
 
@@ -403,18 +408,19 @@ function Dashboard({ token, adminEmail, onLogout }) {
   // ─── Study Loaders & Handlers ─────────────────
   
   async function loadPriStudyStats() {
-    /* 여섯 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08).
+    /* 일곱 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08).
        예전엔 /pristudy/stats 를 먼저 await 하고 그 뒤에 나머지를 불러, 그것 하나가 실패하면
        조회수·잡·한도 패널이 통째로 비었다. 인증 만료(401)만은 어느 호출에서 나와도 로그아웃한다. */
-    const [studyRes, logRes, pvRes, jobRes, aiRes, seriesRes] = await Promise.allSettled([
+    const [studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes] = await Promise.allSettled([
       fetchApi('/pristudy/stats'),
       fetchApi('/builderslog/stats'),
       fetchApi('/plannersview/stats'),
       fetchApi('/jobs/runs?days=14'),
       fetchApi('/quota/usage?days=14'),
       fetchApi('/metrics/series?days=30'),
+      fetchApi('/relearn/activity?days=30'),
     ]);
-    if ([studyRes, logRes, pvRes, jobRes, aiRes, seriesRes].some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
+    if ([studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes].some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
       onLogout();
       return;
     }
@@ -425,6 +431,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
     if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
     /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
     if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
+    /* GA4 실패는 200 + ga4.ok=false 로 온다. 여기서 잡히는 건 엔드포인트 자체 실패(구 배포본·5xx) */
+    if (relearnRes.status === 'fulfilled') { setRelearn(relearnRes.value); setRelearnErr(null); }
+    else setRelearnErr(relearnRes.reason?.message || '요청 실패');
     if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
     /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
     if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
@@ -1244,48 +1253,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
               </p>
             </section>
 
-            {/* 발송 추이 — 기존 차트 유지 */}
-            {emailLogs && emailLogs.length > 0 && (
-              <div className="adm-mt-xl" >
-                {/* 다른 Q 패널과 같은 규격이다 — 구 코드는 .adm-panel-title(19px 라벤더)을
-                    써서 이 카드만 제목이 크고 색이 달랐고, is-plain 변형까지 붙어 있었다. */}
-                <div className="adm-panel">
-                  <div className="adm-panel-head">
-                    <h3>최근 데일리 발송 추이</h3>
-                    <span className="adm-panel-aside">최근 {Math.min(emailLogs.length, 14)}회</span>
-                  </div>
-                  <div style={{ width: '100%', height: 300 }}>
-                    <ResponsiveContainer>
-                      <LineChart data={[...emailLogs].reverse().slice(-14)} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                        {/* Recharts 축/격자 색은 SVG 프레젠테이션 속성으로 전달되어 var()가 통하지 않는다.
-                            생값을 쓰되 **토큰의 실제값과 일치**시킨다 — 구 코드의 #9CA3AF 는 어드민
-                            팔레트에 없는 색이었고, 격자 0.07 도 --glass-border(0.05)와 어긋났다.
-                              stroke  #94A3B8            = --text-muted (= --admin-text-muted)
-                              grid    rgba(255,255,255,0.05) = --glass-border (= --admin-border)
-                            눈금 글자는 11px — §10-1 이 '축 눈금'에 배정한 --afs-xs 다(구 12px 은 스케일 밖). */}
-                        {/* 점선 격자는 금지 — 노이즈이고 "임계/추정"으로 읽힌다(design_system §10-3). 실선 헤어라인. */}
-                        <CartesianGrid stroke="rgba(255,255,255,0.05)" />
-                        <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} tickFormatter={str => str.substring(5)} />
-                        <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
-                        <Tooltip
-                          contentStyle={{ backgroundColor: 'var(--bg-void)', borderColor: 'var(--glass-border)', borderRadius: 'var(--radius-sm)' }}
-                          itemStyle={{ color: 'var(--text-secondary)' }}
-                        />
-                        {/* 2시리즈 이상은 범례가 **항상** 있어야 한다 — 없으면 식별이 색 단독이 된다.
-                            §10-2 의 '색 단독 금지'가 차트에도 그대로 적용된다. */}
-                        <Legend iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 11, color: '#94A3B8' }} />
-                        {/* #67E8F9 = --orbit-cyan-light. 액센트(#22D3EE)가 아니라 light 를 쓰는 이유:
-                            초록 시리즈(#10B981)와 cyan 은 정상 ΔE 15.6 으로 하한에 붙지만
-                            cyan-light 는 19.9 로 여유가 있다. UI 액센트와도 구별돼 차트가
-                            컨트롤처럼 보이지 않는다. */}
-                        <Line type="monotone" name="수신" dataKey="totalRecipients" stroke="#67E8F9" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                        <Line type="monotone" name="성공" dataKey="successCount" stroke="#10B981" strokeWidth={2} dot={{ r: 4 }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            )}
+            {/* ReLearn이 쓰이고 있나 — 구 '최근 데일리 발송 추이'(수신·성공 선 2개) 자리. 발송은 '어제 발송' 한 칸으로
+                줄였고 자세한 건 Q1 이 답한다(오너 승인 2026-12-08, 시안 relearn_mock) */}
+            <div className="adm-mt-xl">
+              <RelearnActivity data={relearn} loadError={relearnErr} lastLog={emailLogs?.[0]} />
+            </div>
           </div>
         )}
 
