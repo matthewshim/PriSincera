@@ -174,6 +174,12 @@
 }
 
 .lc-toc-link:hover {
+  color: var(--text-secondary);
+}
+
+/* 지금 읽는 조항 — PV/BL 상세 목차와 같은 구조(color + border-left-color).
+   PV/BL 의 --accent-color 는 글마다 인라인 지정이라 이 지면엔 없고, 서비스 색은 카드 막대 전용이므로 본문 최상위 텍스트 토큰을 쓴다. */
+.lc-toc-link.active {
   color: var(--text-primary);
   border-left-color: var(--text-primary);
 }
@@ -239,7 +245,7 @@
     flex-direction: column;
     padding-top: var(--space-sm);
   }
-  .lc-mtoc .lc-toc-link { border-left: 0; padding-left: 0; }
+  .lc-mtoc .lc-toc-link { padding-left: var(--space-12); }
 }
 
 @media (max-width: 768px) {

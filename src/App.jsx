@@ -17,7 +17,6 @@ const BuildersLogDetail = lazy(() => import('./pages/BuildersLogDetail'));
 /* ── Sylphio Pages ── */
 const SylphioLanding = lazy(() => import('./pages/SylphioLanding'));
 const ApiKeyGuide = lazy(() => import('./pages/ApiKeyGuide'));
-const SylphioPrivacy = lazy(() => import('./pages/SylphioPrivacy'));
 
 /* ── Waymark (의사결정 동반 서비스) ── */
 const WaymarkLanding = lazy(() => import('./pages/WaymarkLanding'));
@@ -70,7 +69,7 @@ function App() {
             {/* Sylphio Routes */}
             <Route path="sylphio" element={<SylphioLanding />} />
             <Route path="sylphio/guide" element={<Navigate to="/guide/api-key?for=sylphio" replace />} />
-            <Route path="sylphio/privacy" element={<SylphioPrivacy />} />
+            <Route path="sylphio/privacy" element={<Navigate to="/legal/sylphio" replace />} />
             <Route path="privacy" element={<LegalCenter svc="site" doc="privacy" metaKey="/privacy" />} />
             <Route path="legal" element={<LegalCenter svc="site" doc="privacy" metaKey="/legal" />} />
             <Route path="legal/sylphio" element={<LegalCenter svc="sylphio" doc="privacy" metaKey="/legal/sylphio" />} />

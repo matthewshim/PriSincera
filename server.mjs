@@ -557,7 +557,7 @@ app.get('/sitemap.xml', async (req, res) => {
         lastmod: buildersLog.reduce((a, c) => { const d = c.updated || c.date; return d > a ? d : a; }, '') || undefined },
       { url: '/sylphio', changefreq: 'weekly', priority: 0.9 },
       { url: '/sylphio/guide', changefreq: 'weekly', priority: 0.8 },
-      { url: '/sylphio/privacy', changefreq: 'monthly', priority: 0.5 },
+      { url: '/legal/sylphio', changefreq: 'monthly', priority: 0.5 },
       { url: '/privacy', changefreq: 'monthly', priority: 0.5 },
       { url: '/connect', changefreq: 'monthly', priority: 0.5 }
     ];
@@ -634,6 +634,12 @@ function readPrerender(rel) {
 app.get(/^\/daily\/(\d{4}-\d{2}-\d{2})$/, (req, res) => res.redirect(301, `/relearn/daily/${req.params[0]}`));
 app.get(/^\/daily(\/.*)?$/, (req, res) => res.redirect(301, '/relearn'));
 app.get(/^\/pacenote(\/.*)?$/, (req, res) => res.redirect(301, '/relearn'));
+
+// ── Sylphio 처리방침 → 약관 및 정책 센터로 일원화 (2026-12-08). App Store 등록 주소라 SSR 단계에서 301, 쿼리(?lang= 등) 보존 ──
+app.get(/^\/sylphio\/privacy\/?$/, (req, res) => {
+  const q = req.originalUrl.indexOf('?');
+  res.redirect(301, `/legal/sylphio${q >= 0 ? req.originalUrl.slice(q) : ''}`);
+});
 
 /* 에셋 요청은 **절대 HTML 을 받지 않는다.**
 

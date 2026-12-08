@@ -3,7 +3,7 @@
  * 표기는 ISO(YYYY-MM-DD) — 3개 언어 공통.
  *   site    : 사이트 개인정보 처리방침(/privacy) — 2026-12-08 오너 확정
  *   waymark : Waymark 처리방침·이용약관 — 2026-12-08 오너 확정("시행일은 오늘로 적용")
- *   sylphio : Sylphio 처리방침 — Sylphio 화면은 '최종 수정 2026-11-15'를 그대로 두고, 센터만 시행일로 표기
+ *   sylphio : Sylphio 처리방침 — 앱 정본의 최종 수정일 2026-11-15 를 시행일로 표기(2026-12-08 센터 일원화)
  */
 export const LEGAL_EFFECTIVE = Object.freeze({
   site: '2026-12-08',
