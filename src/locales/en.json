@@ -3,7 +3,37 @@
     "plannersView": "Planner's View",
     "buildersLog": "Builder's Log",
     "sylphio": "Sylphio",
-    "sylphioAlert": "Oops, not yet!\n\nSylphio, the wind spirit, is working hard on preparing for its debut.\nIt will bring some magical features soon, so please stay tuned!"
+    "sylphioAlert": "Oops, not yet!\n\nSylphio, the wind spirit, is working hard on preparing for its debut.\nIt will bring some magical features soon, so please stay tuned!",
+    "mobileMenu": {
+      "title": "PriSincera Portal",
+      "subtitle": "Explore Flagship Services & Growth Engine",
+      "cards": {
+        "base": {
+          "label": "Platform Foundation",
+          "arrow": "Explore GitHub"
+        },
+        "plannersView": {
+          "label": "Product Planning",
+          "arrow": "Read the View"
+        },
+        "buildersLog": {
+          "label": "Engineering & Growth",
+          "arrow": "Read Logs"
+        },
+        "relearn": {
+          "label": "Unified Growth Loop",
+          "arrow": "Learn · Run · Reflect"
+        },
+        "waymark": {
+          "label": "Decision Companion",
+          "arrow": "Open Waymark"
+        },
+        "sylphio": {
+          "label": "On-Device AI Translation",
+          "arrow": "Meet the Spirit"
+        }
+      }
+    }
   },
   "footer": {
     "navigate": "Navigate",

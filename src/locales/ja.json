@@ -3,7 +3,37 @@
     "plannersView": "Planner's View",
     "buildersLog": "Builder's Log",
     "sylphio": "Sylphio",
-    "sylphioAlert": "おっと、まだ準備中ですよ！\n\n風の精霊 Sylphio がデビューに向けて一生懸命準備しています。\n間もなく魔法のような驚きの機能でお会いできるので、少々お待ちください！"
+    "sylphioAlert": "おっと、まだ準備中ですよ！\n\n風の精霊 Sylphio がデビューに向けて一生懸命準備しています。\n間もなく魔法のような驚きの機能でお会いできるので、少々お待ちください！",
+    "mobileMenu": {
+      "title": "PriSincera ポータル",
+      "subtitle": "主要サービスと成長エンジンを見る",
+      "cards": {
+        "base": {
+          "label": "プラットフォーム基盤",
+          "arrow": "GitHubを見る"
+        },
+        "plannersView": {
+          "label": "プロダクト企画",
+          "arrow": "記事を読む"
+        },
+        "buildersLog": {
+          "label": "エンジニアリングと成長",
+          "arrow": "ログを読む"
+        },
+        "relearn": {
+          "label": "統合グロースループ",
+          "arrow": "学ぶ · 実行する · 振り返る"
+        },
+        "waymark": {
+          "label": "意思決定の伴走者",
+          "arrow": "Waymarkを開く"
+        },
+        "sylphio": {
+          "label": "オンデバイスAI翻訳",
+          "arrow": "風の精霊に会う"
+        }
+      }
+    }
   },
   "footer": {
     "navigate": "Navigate",

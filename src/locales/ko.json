@@ -3,7 +3,37 @@
     "plannersView": "Planner's View",
     "buildersLog": "Builder's Log",
     "sylphio": "Sylphio",
-    "sylphioAlert": "앗, 아직은 안 돼요!\n\n바람의 정령 Sylphio가 지금 열심히 데뷔 준비를 하고 있습니다.\n조만간 깜짝 놀랄 마법 같은 기능으로 찾아올 테니 조금만 기다려주세요!"
+    "sylphioAlert": "앗, 아직은 안 돼요!\n\n바람의 정령 Sylphio가 지금 열심히 데뷔 준비를 하고 있습니다.\n조만간 깜짝 놀랄 마법 같은 기능으로 찾아올 테니 조금만 기다려주세요!",
+    "mobileMenu": {
+      "title": "PriSincera 포털",
+      "subtitle": "대표 서비스와 성장 엔진 둘러보기",
+      "cards": {
+        "base": {
+          "label": "플랫폼 기반",
+          "arrow": "GitHub 둘러보기"
+        },
+        "plannersView": {
+          "label": "제품 기획",
+          "arrow": "기획 글 읽기"
+        },
+        "buildersLog": {
+          "label": "엔지니어링 · 성장",
+          "arrow": "로그 읽기"
+        },
+        "relearn": {
+          "label": "통합 성장 루프",
+          "arrow": "배우고 · 실행하고 · 돌아보기"
+        },
+        "waymark": {
+          "label": "의사결정 동반자",
+          "arrow": "Waymark 열기"
+        },
+        "sylphio": {
+          "label": "온디바이스 AI 번역",
+          "arrow": "바람의 정령 만나기"
+        }
+      }
+    }
   },
   "footer": {
     "navigate": "Navigate",
