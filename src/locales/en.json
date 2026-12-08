@@ -1207,7 +1207,7 @@
   "sitePrivacy": {
     "badge": "PriSincera",
     "title": "Privacy Policy",
-    "updatedLabel": "Effective date: pending",
+    "updatedLabel": "Effective date: {date}",
     "intro": "PriSincera (https://www.prisincera.com, the \"site\") processes your personal data as described below. The operator is an individual, not a business, but fulfils the same obligations as a personal-data controller.\nWaymark and Sylphio have their own privacy policies, which govern personal data in those services.",
     "sections": [
       {
@@ -1240,7 +1240,7 @@
       },
       {
         "h": "8. Data protection officer and contact",
-        "body": "· Data protection officer: Matthew Shim (operator)\n· Contact: support@prisincera.com"
+        "body": "· Data protection officer: Matthew Shim (operator)\n· Contact: matthew.shim@prisincera.com"
       },
       {
         "h": "9. Changes to this policy",

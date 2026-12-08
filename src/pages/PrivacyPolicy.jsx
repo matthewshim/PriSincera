@@ -5,6 +5,9 @@ import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import './PrivacyPolicy.css';
 
+/** 시행일 — 3개 언어가 이 값 하나를 쓴다(표기 형식은 Sylphio 방침과 같은 ISO). 개정 시 여기만 바꾼다. */
+export const SITE_PRIVACY_EFFECTIVE_DATE = '2026-12-08';
+
 /**
  * 사이트 개인정보 처리방침 (/privacy) — i18n sitePrivacy 를 렌더한다.
  * 근거: docs/core/privacy_data_lifecycle.md. Waymark·Sylphio 는 서비스별 처리방침으로 링크만 건다.
@@ -34,7 +37,7 @@ export default function PrivacyPolicy() {
       <header className="pp-head">
         <span className="pp-badge">{doc.badge}</span>
         <h1 className="pp-title">{doc.title}</h1>
-        <p className="pp-updated">{doc.updatedLabel}</p>
+        <p className="pp-updated">{t('sitePrivacy.updatedLabel', { date: SITE_PRIVACY_EFFECTIVE_DATE })}</p>
         <p className="pp-intro u-prewrap">{doc.intro}</p>
       </header>
 

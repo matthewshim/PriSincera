@@ -1207,7 +1207,7 @@
   "sitePrivacy": {
     "badge": "PriSincera",
     "title": "個人情報の取り扱い方針",
-    "updatedLabel": "施行日: 準備中",
+    "updatedLabel": "施行日: {date}",
     "intro": "PriSincera（https://www.prisincera.com、以下「サイト」）は、利用者の個人情報を以下のとおり取り扱います。運営者は事業者ではなく個人ですが、個人情報取扱者として同じ義務を果たします。\nWaymarkとSylphioにはサービスごとの方針があり、各サービスの個人情報はその方針に従います。",
     "sections": [
       {
@@ -1240,7 +1240,7 @@
       },
       {
         "h": "8. 個人情報保護責任者とお問い合わせ",
-        "body": "· 個人情報保護責任者: Matthew Shim（運営者）\n· お問い合わせ: support@prisincera.com"
+        "body": "· 個人情報保護責任者: Matthew Shim（運営者）\n· お問い合わせ: matthew.shim@prisincera.com"
       },
       {
         "h": "9. 方針の変更",
