@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-08
-version: v1.6
+version: v1.7
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -23,7 +23,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v1.6** | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
+| **v1.7** | 2026-12-08 | **§2-2 작업 일지·운영 체계 CLI 신설** — `ci/worklog.mjs`(등록·상태 전이·조회, 아침 점검 첫 항목 `list --qa`)와 `ci/opmodel.mjs`(운영 체계 문서 갱신·이력). 인증은 gcloud ADC | Operations, Admin |
+| v1.6 | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
 | v1.5 | 2026-12-07 | **§3-1 배포 금지 시간대 정정·글 배포 창 추가** — 자정 금지 구간을 "00:00 전후"에서 23:30–00:30으로 명시(`pacenote-composer` UTC 15:00 = KST 00:00). 월요일 08:30 이후 글(Planner's View·Builder's Log) 배포 가능, main 푸시는 잡 6개 이미지 교체를 동반하므로 배포 뒤 이미지 태그 확인 | Operations, Publishing |
 | v1.4 | 2026-12-05 | **§3-1 ReLearn 개편 플래그·롤백 신설** — `CURATION_V2`(잡 env, 현재 off) 켜기·끄기, `MAIL_V2_ENABLED`(코드 상수, 현재 true) 롤백, 저하 사유 코드 3종(`curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort`) 대응, 4·5단계 코드 되돌리기 명령, 배포 금지 시간대. 개인정보 파기 잡은 예정으로만 표기 | Operations, ReLearn |
 | **v1.3** | 2026-11-30 | **"주간 monitor 경보" 절차 폐지** — `prisignal-monitor` 은퇴. 경보가 **한 번도 울린 적이 없으므로** 이 절차는 존재한 적이 없는 절차였다(G2 `job_runs` 실측: 7개월 100% 실패). 발송·파이프라인 이상은 어드민 대시보드 Q1(잡 6종 × 14일 격자)이 더 넓게 보여준다 | monitor 은퇴 |
@@ -86,6 +87,40 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
 ```
 
 > 잡 이미지가 옛 버전일 수 있으니, 코드 변경 직후라면 **Cloud Build 배포(SUCCESS)가 끝난 뒤** 실행하세요(`jobs update`는 빌드 후반 단계).
+
+### 2-2. 작업 일지·운영 체계 CLI (2026-12-08)
+
+레포 루트에서 실행한다. 인증은 **gcloud ADC**(`gcloud auth application-default login`) — 어드민 토큰은 필요 없다. 사용자 토큰(`gcloud auth login`)과 따로 만료되므로 `실패: … invalid_rapt`가 나오면 ADC 재인증. 출력이 `오류: …`면 400·409·413(값·전이·크기), `실패: …`면 인증·연결 문제.
+
+**작업 일지** (`ci/worklog.mjs`, Firestore `worklog_items`) — 기록자는 `WORKLOG_BY`(없으면 `$USER`), history에 `cli:<이름>`으로 남는다. 운영 세션은 `WORKLOG_BY=www-76`.
+
+```bash
+# 아침 점검 첫 항목 — 육안 QA 대기 목록. 끝에 "# 오너 이슈 N건 — PD 에 전달: <id…>" 가 있으면 그 id를 PD에 전달
+node ci/worklog.mjs list --qa
+
+# 등록 — 출력 "등록: <id> (…)" 의 id를 이후 status에 쓴다
+node ci/worklog.mjs add --date YYYY-MM-DD [--slot HH:mm|오전|오후|야간] --title "…" \
+  --kind bug|feature|content|deps|security|ops --product relearn|waymark|sylphio|pv|bl|site|admin|pipeline \
+  --grade P0|P1|P2|P3 --owner <세션> [--branch …] [--sha …] [--status planned|in_progress] \
+  [--screen "라벨|https://www.prisincera.com/경로"]   # 최대 10개, prisincera.com 주소만
+
+# 배포·QC 반영 (MVP 기간엔 자동 연결 없음 — 손으로)
+node ci/worklog.mjs status <id> deployed --sha <머지SHA> --revision <리비전> --deployed-at <ISO+09:00>
+node ci/worklog.mjs status <id> qc_passed --note "PD QA 통과"      # PD 지시가 있을 때만
+node ci/worklog.mjs status <id> rolled_back --note "사유"
+node ci/worklog.mjs status <id> - --note "메모만"                   # '-' = 상태 유지, 필드만 변경
+node ci/worklog.mjs status <id> - --delete                          # 소프트 삭제
+
+# 조회 — 탭 구분: id·날짜·시각·등급·종류·제품·상태·QA·담당·근거·리비전·제목
+node ci/worklog.mjs list [--month YYYY-MM]
+```
+
+- 전이: planned → in_progress/deployed/on_hold · in_progress → planned/deployed/on_hold · deployed → in_progress/qc_passed/rolled_back · qc_passed → in_progress/rolled_back · owner_confirmed → rolled_back · on_hold, rolled_back → planned/in_progress. 잘못된 전이는 409.
+- `owner_confirmed`는 CLI·API로 못 한다(403) — 오너가 어드민 화면에서 「통과」만.
+- 오너 이슈는 상태를 바꾸지 않는다(qc_passed 유지, `ownerQa.state=issue`). 고친 뒤 PD 지시로 전이.
+- 예정 내용·이슈 메모는 Firestore에만 둔다 — 레포·로그 파일·커밋에 옮겨 적지 않는다.
+
+**운영 체계** (`ci/opmodel.mjs`, 어드민 「운영 체계」) — 갱신은 `OPMODEL_BY=www-76 node ci/opmodel.mjs put <file.html> [--note "…"]`. 이전 판은 자동으로 history에 보관(`history`로 확인), 현재 판은 `get`. script 태그가 든 HTML과 크기 초과는 거부된다. 원본 HTML은 레포에 커밋하지 않는다. 역할이 바뀌면 PD가 개정하고 운영이 반영한다.
 
 ## 3. 시나리오별 대응
 
