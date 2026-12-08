@@ -125,6 +125,7 @@ node ci/worklog.mjs list [--month YYYY-MM]
   - 문 3: 상태는 사실이 생긴 자리에서(착수→진행, 배포 확인→완료+실측, PD QA→qc_passed). 오너 결정·지적은 원문을 메모에.
   - **누락 대조(하루 두 번)**: 08:13 아침 점검(운영)·22:45 전후 마감(PD). 전날·당일 `git log --first-parent origin/main`의 머지 SHA, 잡·설정 변경(Cloud Audit Logs `Jobs.ReplaceJob` 중 Cloud Build SA가 아닌 것, `RunJob` 중 스케줄러가 아닌 것), `node ci/opmodel.mjs history`를 작업 일지와 맞춘다. 빠진 것은 그날 등록하고 "누락 N건 · 원인"을 보고에 붙인다. 묶음 머지 안의 하위 머지·QC 번호는 대표 항목 메모나 제목 `[QC-…]`로 연결.
   - 제목은 결과로, 지난 상태 문구("결정 대기" 등)는 상태가 바뀌면 제목에서 지운다.
+  - 담당(owner) 칸은 세션 이름(`www-14`·`www-76` 등)으로 쓰고, www 번호가 없는 세션은 운영 체계 0장 표의 역할 이름을 그대로 쓴다(예: `Content Marketer`). 한 사람·세션은 한 표기만 — 칸에 `·`는 들어가지 않으니 공동 작성은 메모에.
 - **주간 개선 후보 등록 (운영 체계 7장, 오너 승인 2026-12-08)** — 매주 월요일 07:00 전, PD가 채택한 개선 후보(QC 일요일 밤 발굴 → PD 월 ~06:30 분류)만 작업 일지에 `planned`로 등록한다. 날짜·담당·등급은 PD가 정한 값, 메모에 출처(`QC 발굴 · 회차`)와 근거 링크를 적는다(**현재 CLI 한계**: 메모는 상태 전이 때만 history에 남는다 — `add`는 메모를 받지 않고, `status <id> planned --note`처럼 같은 상태로의 전이는 무시된다. `add --note` 지원 전까지의 처리는 PD 지시를 따른다). 보류·기각 후보는 등록하지 않는다. 첫 회차 2026-12-14(월).
 - **기록 규칙 (PD 지시 2026-12-08)** — ① PD가 지시하면 `planned`로 등록한다. ② 배포를 확인하면 `deployed`로 바꾸고 머지 SHA·리비전·배포 시각을 Cloud Build 기록의 실측값으로 넣는다(배포 시각은 빌드 finishTime, 리비전은 그 빌드 창 안에 생긴 `prisincera-web-*`). 묶음 배포로 리비전이 같으면 같은 값을 넣는다. ③ PD QA 통보를 받으면 `qc_passed`로 올린다. 그 뒤 `owner_confirmed`는 오너만 누른다.
 - buildId는 CLI·API가 받지 않는다 — `deployed` 전이의 `--note "build <id>"`에 남긴다.
