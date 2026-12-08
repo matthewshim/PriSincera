@@ -421,29 +421,31 @@ function Dashboard({ token, adminEmail, onLogout }) {
   // ─── Study Loaders & Handlers ─────────────────
   
   async function loadPriStudyStats() {
-    try {
-      const res = await fetchApi('/pristudy/stats');
-      setPriStudyStats(res);
-      // Fetch Builder's Log stats as well
-      const [logRes, pvRes, jobRes, aiRes, seriesRes] = await Promise.allSettled([
-        fetchApi('/builderslog/stats'),
-        fetchApi('/plannersview/stats'),
-        fetchApi('/jobs/runs?days=14'),
-        fetchApi('/quota/usage?days=14'),
-        fetchApi('/metrics/series?days=30'),
-      ]);
-      /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
-      if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
-      /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
-      if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
-      /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
-      if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
-      if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
-      /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
-      if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
-    } catch (e) {
-      if (e.message === 'AUTH_EXPIRED') onLogout();
+    /* 여섯 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08).
+       예전엔 /pristudy/stats 를 먼저 await 하고 그 뒤에 나머지를 불러, 그것 하나가 실패하면
+       조회수·잡·한도 패널이 통째로 비었다. 인증 만료(401)만은 어느 호출에서 나와도 로그아웃한다. */
+    const [studyRes, logRes, pvRes, jobRes, aiRes, seriesRes] = await Promise.allSettled([
+      fetchApi('/pristudy/stats'),
+      fetchApi('/builderslog/stats'),
+      fetchApi('/plannersview/stats'),
+      fetchApi('/jobs/runs?days=14'),
+      fetchApi('/quota/usage?days=14'),
+      fetchApi('/metrics/series?days=30'),
+    ]);
+    if ([studyRes, logRes, pvRes, jobRes, aiRes, seriesRes].some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
+      onLogout();
+      return;
     }
+    if (studyRes.status === 'fulfilled') setPriStudyStats(studyRes.value);
+    /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
+    if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
+    /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
+    if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
+    /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
+    if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
+    if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
+    /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
+    if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
   }
 
   async function loadDailyContent() {

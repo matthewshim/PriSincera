@@ -103,12 +103,18 @@ export default function BuildersLogDetail() {
         setContent(t('buildersLog.detail.loadFail'));
         setLoading(false);
       });
+  }, [slug, articleMeta, locale, localize]);
 
-    // 조회수 기록 — 내부·자동화 브라우저는 보내지 않는다(어드민 '콘텐츠가 읽히고 있나' 앰버 선 이후 = 외부 조회만)
+  /* 조회수 기록 — **글(slug)당 한 번**. 본문 로딩 effect 는 locale 에도 다시 돌아서, 같은 글에서 언어를
+     바꿀 때마다 조회가 한 번 더 쌓였다(2026-12-08). 그래서 POST 만 slug 하나에 묶은 effect 로 뗐다.
+     없는 글(articleMeta 없음)은 예전처럼 보내지 않는다 — articleMeta 는 slug 로 정해지므로 deps 는 slug 하나.
+     내부·자동화 브라우저는 보내지 않는다(어드민 '콘텐츠가 읽히고 있나' 앰버 선 이후 = 외부 조회만). */
+  useEffect(() => {
+    if (!articleMeta) return;
     if (shouldRecordView(window.location.search)) {
       fetch(`/api/builderslog/${slug}/view`, { method: 'POST' }).catch(e => console.error(e));
     }
-  }, [slug, articleMeta, locale, localize]);
+  }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 하이라이트는 뷰포트 진입 시 좌→우로 그어진다 (본문 렌더 후 관찰)
   useMarkReveal(bodyRef, [content, loading]);

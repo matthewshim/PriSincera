@@ -126,16 +126,21 @@ export default function PlannersViewDetail() {
         if (!cancelled) { setContent(t('plannersView.loadFail')); setLoading(false); }
       });
 
-    /* 조회수 기록 — Builder's Log와 같은 집계 경로(server.mjs VIEW_COLLECTIONS).
-       이 호출이 없어서 Planner's View 30편이 어드민 대시보드에 한 번도 뜨지 않았다
-       (admin_redesign_plan G1). 실패해도 본문에는 영향이 없다. */
-    /* 내부·자동화 브라우저는 기록하지 않는다(어드민 '콘텐츠가 읽히고 있나' 앰버 선 이후 = 외부 조회만) */
+    return () => { cancelled = true; };
+  }, [currentSlug, locale, t]);
+
+  /* 조회수 기록 — Builder's Log와 같은 집계 경로(server.mjs VIEW_COLLECTIONS).
+     이 호출이 없어서 Planner's View 30편이 어드민 대시보드에 한 번도 뜨지 않았다
+     (admin_redesign_plan G1). 실패해도 본문에는 영향이 없다.
+     **글(slug)당 한 번** — 본문 로딩 effect 는 locale 에도 다시 돌아서, 같은 글에서 언어를 바꿀 때마다
+     조회가 한 번 더 쌓였다(2026-12-08). 그래서 POST 만 slug 하나에 묶은 effect 로 뗐다.
+     내부·자동화 브라우저는 기록하지 않는다(어드민 '콘텐츠가 읽히고 있나' 앰버 선 이후 = 외부 조회만). */
+  useEffect(() => {
+    if (!currentSlug) return;
     if (shouldRecordView(window.location.search)) {
       fetch(`/api/plannersview/${currentSlug}/view`, { method: 'POST' }).catch(() => {});
     }
-
-    return () => { cancelled = true; };
-  }, [currentSlug, locale, t]);
+  }, [currentSlug]);
 
   // 하이라이트는 뷰포트 진입 시 좌→우로 그어진다 (본문 렌더 후 관찰)
   useMarkReveal(bodyRef, [content, loading]);
