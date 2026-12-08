@@ -10,7 +10,7 @@
  *   node ci/worklog.mjs add --date 2026-12-08 --title "…" --kind bug|feature|content|deps|security|ops \
  *        --product relearn|waymark|sylphio|pv|bl|site|admin|pipeline --grade P0|P1|P2|P3 --owner www-14 \
  *        [--slot 08:36|오전|오후|야간] [--branch feat/x] [--sha ab4235d] [--status planned|in_progress] \
- *        [--screen "라벨|https://www.prisincera.com/경로"]...
+ *        [--screen "라벨|https://www.prisincera.com/경로"]... [--note "출처·근거(1~200자, history 첫 줄)"]
  *   node ci/worklog.mjs status <id> <다음상태|-> [--sha …] [--branch …] [--revision prisincera-web-00985-cf7] \
  *        [--deployed-at 2026-12-08T09:12:00+09:00] [--note "…"] [--delete]
  *      다음상태: planned in_progress deployed qc_passed on_hold rolled_back ('-' 는 상태 그대로 필드만)
@@ -57,6 +57,7 @@ export async function runCli(argv, { db, out = console.log, by = 'cli' }) {
     const it = await createItem(db, {
       date: opt.date, slot: opt.slot, title: opt.title, kind: opt.kind, product: opt.product, grade: opt.grade,
       owner: opt.owner, status: opt.status, branch: opt.branch, mergeSha: opt.sha, screens: screens.map(screenOf),
+      note: opt.note,
     }, by);
     out(`등록: ${it.id} (${it.date} ${it.title})`);
     return it;

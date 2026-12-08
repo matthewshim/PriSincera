@@ -3,7 +3,7 @@
  * 데이터는 어드민 전용 Firestore(worklog_items). 클라이언트 직접 접근은 보안 규칙으로 막혀 있다.
  *
  *   GET   /worklog?month=YYYY-MM       월 조회 + 오늘·내일 + 육안 QA 대기
- *   POST  /worklog                     등록 (admin 이상)
+ *   POST  /worklog                     등록 (admin 이상) — body.note(선택, 1~200자)는 history 첫 줄 메모
  *   PATCH /worklog/:id                 필드 수정·상태 전이(전이표 검사, history 기록)
  *   POST  /worklog/:id/owner-qa        오너 QA pass|issue — super_admin 만, qc_passed 일 때만
  */

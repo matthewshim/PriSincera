@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import {
-  validateNew, validatePatch, canTransition, monthRange, matchDeploy, scrub, TRANSITIONS, STATUSES,
+  validateNew, validateNote, validatePatch, canTransition, monthRange, matchDeploy, scrub, TRANSITIONS, STATUSES,
 } from '../src/data/worklogModel.mjs';
 import { createWorklogRouter } from '../worklog-api.mjs';
 import { runCli, parseArgs } from './worklog.mjs';
@@ -189,4 +189,51 @@ test('CLI — add·status·list 가 같은 규칙으로 동작', async () => {
   assert.ok(out.some((l) => l.includes('prisincera-web-00990-abc')));
   await assert.rejects(runCli(['nope'], { db, out: () => {} }), /명령/);
   assert.throws(() => parseArgs(['add', '--date']), /값이 없습니다/);
+});
+
+// ── 등록 메모(--note) — planned 등록 때 출처·근거를 history 첫 줄에 남긴다 ──
+test('등록 메모 검증 — 선택값, 1~200자, 토큰 모양 지움', () => {
+  assert.equal(validateNote(undefined), '');
+  assert.equal(validateNote(''), '');
+  assert.equal(validateNote('  출처 https://www.prisincera.com/admin  '), '출처 https://www.prisincera.com/admin');
+  assert.equal(validateNote('x'.repeat(200)).length, 200);
+  assert.throws(() => validateNote('x'.repeat(201)), /note 길이는 1~200자/);
+  assert.throws(() => validateNote('   '), /note 길이는 1~200자/);
+  assert.throws(() => validateNote(42), /note 는 문자열/);
+  assert.equal(validateNote('토큰 ghp_ABCDEFGHIJKLMNOP 붙음'), '토큰 [redacted] 붙음');
+});
+
+test('CLI — add --note 는 planned 등록의 history 첫 줄에 남고, 없으면 note 키가 없다', async () => {
+  const db = fakeDb(); const out = [];
+  const it = await runCli(['add', '--date', '2026-12-14', '--title', '월요일 개선 후보', '--kind', 'ops', '--product', 'admin',
+    '--grade', 'P2', '--owner', 'www-76', '--note', '출처: 12/8 운영 점검 https://www.prisincera.com/admin'],
+  { db, out: (s) => out.push(s), by: 'cli:test' });
+  assert.equal(it.status, 'planned');
+  assert.equal(it.history.length, 1);
+  assert.deepEqual({ ...it.history[0], at: '' }, { from: '', to: 'planned', at: '', by: 'cli:test', note: '출처: 12/8 운영 점검 https://www.prisincera.com/admin' });
+  assert.equal('note' in it, false, '메모는 최상위 필드가 아니라 history 에만');
+  const stored = db._cols.get('worklog_items').get(it.id);
+  assert.equal(stored.history[0].note, it.history[0].note);
+  // 이후 전이에서도 첫 줄이 유지된다
+  await runCli(['status', it.id, 'in_progress', '--note', '착수'], { db, out: () => {} });
+  const after = db._cols.get('worklog_items').get(it.id);
+  assert.equal(after.history[0].note, it.history[0].note);
+  assert.equal(after.history[1].note, '착수');
+  // 메모 없이 등록 — 기존 모양 그대로
+  const plain = await runCli(['add', ...['--date', '2026-12-14', '--title', '메모 없음', '--kind', 'ops', '--product', 'admin', '--grade', 'P3', '--owner', 'www-76']], { db, out: () => {} });
+  assert.equal('note' in plain.history[0], false);
+  // 길이 초과면 아무것도 저장하지 않는다
+  const before = db._cols.get('worklog_items').size;
+  await assert.rejects(runCli(['add', '--date', '2026-12-14', '--title', 't', '--kind', 'ops', '--product', 'admin', '--grade', 'P3', '--owner', 'www-76', '--note', 'x'.repeat(201)], { db, out: () => {} }), /note 길이/);
+  assert.equal(db._cols.get('worklog_items').size, before);
+});
+
+test('API — POST note 는 history 첫 줄, 초과는 400', async () => {
+  await withApi('admin', async (call) => {
+    const c = await call('POST', '/', { ...base, note: '근거 https://www.prisincera.com/admin' });
+    assert.equal(c.status, 201);
+    assert.equal(c.body.history[0].note, '근거 https://www.prisincera.com/admin');
+    assert.equal((await call('POST', '/', { ...base, note: 'x'.repeat(201) })).status, 400);
+    assert.equal((await call('POST', '/', { ...base, note: 7 })).status, 400);
+  });
 });
