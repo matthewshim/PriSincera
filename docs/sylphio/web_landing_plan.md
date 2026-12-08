@@ -67,12 +67,12 @@ graph TD
     Main --> Footer[5. Footer - 데이터 무수집 서약서]
     
     Main -->|Sub Route| Guide[API 가이드: /sylphio/guide]
-    Main -->|Sub Route| Privacy[개인정보 보호서약: /sylphio/privacy]
+    Main -->|Sub Route| Privacy[개인정보 보호서약: /legal/sylphio]
 ```
 
 * **`/sylphio` (Main Landing Page)**: 메인 제품 랜딩 페이지. (소개, 7대 기능, 가상 데모, 가격 모델)
 * **`/sylphio/guide` (API Key Tutorial)**: OpenAI 및 Google Gemini API Key를 발급받고 적용하는 3단계 시각 가이드 페이지. (`docs/sylphio/api_key_guide.md` 연계)
-* **`/sylphio/privacy` (Privacy Policy)**: App Store 심사 완벽 통과 및 신뢰 획득을 위한 **"데이터 무수집(Zero-Data)"** 서약 페이지.
+* **`/legal/sylphio` (Privacy Policy, 구 `/sylphio/privacy`는 301 — 2026-12-08)**: App Store 심사 완벽 통과 및 신뢰 획득을 위한 **"데이터 무수집(Zero-Data)"** 서약 페이지.
 
 ---
 

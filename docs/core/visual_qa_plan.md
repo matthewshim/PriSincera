@@ -79,7 +79,7 @@ target_files:
 | 7 | ReLearn 아카이브 | `/relearn/daily/:date` | 200+ 날짜 |
 | 8 | Sylphio 랜딩 | `/sylphio` | 제품 랜딩 |
 | 9 | Sylphio 가이드 | `/sylphio/guide` | 문서형(§9-11) |
-| 10 | Sylphio 개인정보 | `/sylphio/privacy` | 문서형(§9-11) |
+| 10 | Sylphio 개인정보 | `/legal/sylphio` (구 `/sylphio/privacy` → 301) | 문서형(§9-11) |
 | 11 | Waymark 랜딩 | `/waymark` | 신설 |
 | 12 | Waymark 앱 | `/waymark/app/*` | **인증 게이트** |
 | 13 | 어드민 | `/admin` | **인증 게이트** |
