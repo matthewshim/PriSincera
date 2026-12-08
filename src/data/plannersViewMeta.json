@@ -15,7 +15,7 @@
     "description": {
       "ko": "사람에게 맡기면 일과 함께 책임이 나뉘어 건너갔지만, AI에게 맡기면 일만 건너가고 책임은 맡긴 사람에게 남습니다. 챗봇의 잘못된 안내를 회사가 배상한 결정이 그 구조를 보여줍니다. 위임은 일을 덜어내는 기술이 아니라 책임의 위치를 정하는 기술이 됩니다.",
       "en": "Delegate to a person and accountability travels with the work. Delegate to an AI and only the work moves. Delegation sets where accountability sits.",
-      "ja": "人に任せれば仕事とともに責任も分かれて渡りましたが、AIに任せれば仕事だけが渡り、責任は任せた人に残ります。チャットボットの誤案内を会社が賠償した判断がその構造を示します。委任は責任の位置を決める技術になります。"
+      "ja": "人に任せれば仕事とともに責任も分かれて渡りましたが、AIに任せれば仕事だけが渡り、責任は任せた人に残り、最も近くにいた人に落ちます。チャットボットの誤案内を会社が賠償した判断がその構造をはっきり示します。委任はもはや仕事を減らす技術ではなく、責任の位置を先に決める技術になります。"
     },
     "pullQuote": {
       "ko": "잘 맡긴다는 것은 많이 맡기는 것이 아니라 맡긴 뒤에도 설명할 수 있는 만큼만 맡기는 것입니다.",
@@ -59,7 +59,7 @@
     },
     "description": {
       "ko": "리뷰의 절반은 질문이었습니다. 왜 이 안을 택했는지 물으면 문서에 없는 정보가 돌아왔습니다. 생성된 산출물에는 그 상대가 없고, 물으면 이유가 아니라 이유처럼 보이는 문장이 돌아옵니다. 잘못된 코드는 테스트가 잡아주지만 잘못된 기획은 잡아주는 자동 장치가 없습니다. 사람의 검토가 유일한 관문입니다.",
-      "en": "Half of a review was questions. Ask why this option was chosen and back came information the document did not hold. Generated work leaves nobody to ask, and asking returns not a reason but a sentence that resembles one. Bad code gets caught by tests; a bad plan has no automatic catcher. Human review is the only gate.",
+      "en": "Half of a review was questions. Ask why this option was chosen and back came information the document lacked. Generated work leaves nobody to ask.",
       "ja": "レビューの半分は質問でした。なぜこの案を選んだのかと聞けば、文書にはない情報が返ってきました。生成された成果物にはその相手がおらず、聞けば理由ではなく理由のように見える文が返ってきます。誤ったコードはテストが捕まえますが、誤った企画を捕まえる自動の装置はありません。人の検討が唯一の関門です。"
     },
     "pullQuote": {
@@ -103,9 +103,9 @@
       "ja": "期間が順序を代わりに決めてくれる制約がなくなれば、カレンダーは可能なことの一覧ではなく選択の記録になる"
     },
     "description": {
-      "ko": "예전에는 캘린더의 절반이 저절로 정해졌습니다. 이 기능은 반년이 걸린다는 사실이 순서와 간격을 결정했으니까요. 그 제약이 느슨해지면 모든 항목이 왜 다른 것보다 먼저인지에 답해야 합니다. 그리고 만들 수 있는 양이 늘었을 때 캘린더를 채우는 것은 가장 쉬운 선택이고 대개 틀린 선택입니다.",
-      "en": "Half the calendar used to fill itself in. The fact that a feature took six months decided both its order and the gap after it. Loosen that constraint and every item has to answer why it comes before the others. And when you can build more, filling the calendar is the easiest choice available — and usually the wrong one.",
-      "ja": "かつてはカレンダーの半分が自然に決まっていました。この機能に半年かかるという事実が、順序と間隔のほとんどを決めていたからです。その制約が緩めば、すべての項目が「なぜ他より先なのか」に答えなければなりません。そしてつくれる量が増えたとき、カレンダーを埋めるのは最も簡単な選択であり、たいてい誤った選択です。"
+      "ko": "예전에는 캘린더의 절반이 저절로 정해졌습니다. 반년이 걸린다는 사실이 순서와 간격을 결정했으니까요. 그 제약이 느슨해지면 모든 항목이 왜 다른 것보다 먼저인지에 답해야 합니다. 만들 수 있는 양이 늘면 캘린더를 채우는 것은 가장 쉬운 선택이고 대개 틀린 선택입니다.",
+      "en": "Half the calendar used to fill itself in — a feature that took six months set its own order. Loosen that and every item must argue its place.",
+      "ja": "かつてはカレンダーの半分が自然に決まっていました。半年かかるという事実が、順序と間隔のほとんどを決めていたからです。その制約が緩めば、すべての項目が「なぜ他より先なのか」に答えなければなりません。そしてつくれる量が増えたとき、カレンダーを埋めるのは最も簡単で、たいてい誤った選択です。"
     },
     "pullQuote": {
       "ko": "캘린더에 빈 칸이 없다면 그 조직은 배울 시간을 일정에서 지운 것입니다.",
@@ -148,9 +148,9 @@
       "ja": "同じ変更でも告知が変わればユーザーが体験する製品が変わる — 告知は戻せない層に書く唯一の手段である"
     },
     "description": {
-      "ko": "배포는 되돌릴 수 있지만 한번 알린 것은 읽힌 뒤에 취소되지 않습니다. 더 비가역인 쪽에 더 적은 절차가 붙어 있는 셈입니다. 2012년 인스타그램은 코드를 한 줄도 바꾸지 않고 약관 문장만으로 제품을 나빠지게 했고, 2011년 넷플릭스는 퀵스터를 철회했지만 이미 만들어진 기억은 철회하지 못했습니다.",
-      "en": "A deploy can be rolled back, but what has been announced cannot be unread. The more irreversible side carries the lighter process. In 2012 Instagram made its product worse without changing a line of code, through wording alone; in 2011 Netflix withdrew Qwikster but could not withdraw the memory it had already created.",
-      "ja": "デプロイは戻せますが、一度告知したものは読まれたあとに取り消せません。より非可逆な側に、より軽い手続きが付いているのです。2012年のInstagramはコードを一行も変えずに規約の文章だけで製品を悪くし、2011年のNetflixはQwiksterを撤回しましたが、すでにできた記憶は撤回できませんでした。"
+      "ko": "배포는 되돌릴 수 있지만 한번 알린 것은 읽힌 뒤에 취소되지 않습니다. 더 비가역인 쪽에 더 적은 절차가 붙어 있습니다. 2012년 인스타그램은 코드를 한 줄도 바꾸지 않고 약관 문장만으로 제품을 나빠지게 했습니다. 2011년 넷플릭스는 기억을 철회하지 못했습니다.",
+      "en": "A deploy can be rolled back, but what has been announced cannot be unread. The more irreversible side of a product carries the lighter process.",
+      "ja": "デプロイは戻せますが、一度告知したものは読まれたあとに取り消せません。より非可逆な側に、より軽い手続きが付いているのです。2012年のInstagramはコードを一行も変えずに規約の文章だけで製品を悪くし、2011年のNetflixはQwiksterを撤回しましたが記憶は撤回できませんでした。"
     },
     "pullQuote": {
       "ko": "설명할 수 없는 변경은 대개 설계가 덜 된 변경입니다.",
@@ -240,9 +240,9 @@
       "ja": "AIは職務ではなく課題を代替する — 課題の自動化率を人員削減率と読んだ瞬間に、撤回が始まる"
     },
     "description": {
-      "ko": "생산성 효과는 실재하지만 균등하지 않습니다. 숙련자에게서는 개선이 거의 측정되지 않고, 통제 실험에서는 기대 24%·체감 20%·실측 마이너스 19%로 세 단계가 벌어졌습니다. 그런데 AI가 대체하는 것은 직무가 아니라 과제입니다. 과제의 70%를 자동화하고 인원을 70% 줄이면, 남는 30%가 조직에서 가장 어려운 일이었다는 것을 뒤늦게 발견하게 됩니다.",
-      "en": "The productivity gains are real but far from even. Experienced workers show almost no measurable improvement, and in a controlled trial the three numbers split apart: 24% expected, 20% felt, 19% slower measured. Yet what AI replaces is tasks, not jobs. Automate 70% of the tasks and cut 70% of the headcount, and you discover too late that the remaining 30% was the hardest work in the organization.",
-      "ja": "生産性の効果は実在しますが、まったく均等ではありません。熟練者ではほとんど改善が測定されず、対照実験では期待24%・体感20%・実測マイナス19%と三段に分かれました。しかしAIが代替するのは職務ではなく課題です。課題の70%を自動化して人員を70%削れば、残る30%が組織で最も難しい仕事だったと後から気づくことになります。"
+      "ko": "생산성 효과는 실재하지만 균등하지 않습니다. 통제 실험에서는 기대 24%·체감 20%·실측 마이너스 19%로 갈렸습니다. AI가 대체하는 건 직무가 아니라 과제입니다. 과제의 70%를 자동화하고 인원을 70% 줄이면 남는 30%가 가장 어려운 일이었음을 뒤늦게 압니다.",
+      "en": "Gains are real but uneven. What AI replaces is tasks, not jobs: automate 70% of them, cut 70% of headcount, and the remaining 30% proves hardest.",
+      "ja": "生産性の効果は実在しますが、まったく均等ではありません。対照実験では期待24%・体感20%・実測マイナス19%と三段に分かれました。しかしAIが代替するのは職務ではなく課題です。課題の70%を自動化して人員を70%削れば、残る30%が最も難しい仕事だったと後から気づくことになります。"
     },
     "pullQuote": {
       "ko": "AI는 직무가 아니라 과제를 대체하는데, 인원 계획은 여전히 직무 단위로 세워집니다.",
@@ -376,9 +376,9 @@
       "ja": "結局残るのは態度です — 実力が元本なら、態度は金利だ"
     },
     "description": {
-      "ko": "함께 일했던 사람들 가운데 지금도 선명하게 기억나는 이들에게서 떠오르는 것은 스펙이나 기술이 아니라, 일을 대하던 자세였습니다. 태도는 역량과 나란히 놓이는 항목이 아니라 역량이 자라는 속도를 정하는 변수입니다. 실력이 원금이라면 태도는 이자율이고, 복리의 세계에서 승부를 가르는 것은 이자율입니다. AI가 실행 비용을 무너뜨려 실력이 상향 평준화될수록 격차는 도구가 아니라 자세에서 납니다.",
+      "ko": "함께 일했던 사람들 가운데 지금도 선명하게 기억나는 이들에게서 떠오르는 것은 스펙이 아니라 일을 대하던 자세였습니다. 태도는 역량이 자라는 속도를 정합니다. 실력이 원금이라면 태도는 이자율이고, AI가 실력을 상향 평준화할수록 격차는 도구가 아니라 자세에서 납니다.",
       "en": "Looking back at the people I still remember vividly, what comes to mind is not their credentials or their skills but the way they approached the work. Attitude is not an item placed alongside capability; it is the variable that sets how fast capability grows. If skill is the principal, attitude is the interest rate — and in a compounding world it is always the rate that decides the outcome. The more AI levels skill upward, the more the gap comes from stance rather than tools.",
-      "ja": "共に働いた人のうち今も鮮明に思い出す人たちについて浮かぶのは、経歴でも技術でもなく、仕事に向き合う姿勢でした。態度は能力と並ぶ項目ではなく、能力が伸びる速度を決める変数です。実力が元本なら態度は金利であり、複利の世界で勝負を分けるのは常に金利です。AI が実行コストを崩して実力が底上げされるほど、差は道具ではなく姿勢から生まれます。"
+      "ja": "共に働いた人のうち今も鮮明に思い出す人について浮かぶのは、経歴でも技術でもなく、仕事に向き合う姿勢でした。態度は能力が伸びる速度を決める変数です。実力が元本なら態度は金利であり、複利の世界で勝負を分けるのは常に金利です。AIが実力を底上げするほど、差は道具ではなく姿勢から生まれます。"
     },
     "pullQuote": {
       "ko": "실력은 태도를 이기지 못하고, 태도는 시간이 지날수록 실력이 됩니다.",
@@ -421,9 +421,9 @@
       "ja": "本質を見る五つの「なぜ」 — AI は何とどうに強いが、なぜは問う人の役目のままだ"
     },
     "description": {
-      "ko": "AI에게 물으면 몇 초 만에 그럴듯한 답이 돌아옵니다. 그런데 그럴듯한 답은 본질에서 빗나간 질문 위에서도 얼마든지 만들어집니다. 그래서 승부처는 '답을 얻는 능력'에서 '본질을 파악하는 능력'으로 옮겨갑니다. AI는 무엇과 어떻게에 강하지만 '왜'는 여전히 묻는 사람의 몫이고, 그 '왜'는 훈련하지 않으면 퇴화하는 근육입니다. 문제·관행·이해·자신·시간 다섯 방향으로 묻는 훈련에 대한 기록입니다.",
-      "en": "Ask AI anything and a plausible answer comes back in seconds — but a plausible answer can be produced just as easily on top of a question that has already missed the essence. So the decisive ground shifts from the ability to obtain answers to the ability to grasp the essence. AI is strong at what and how, but why still belongs to the person asking, and that why is a muscle that atrophies without training. A record of training it in five directions: the problem, convention, your own understanding, yourself, and time.",
-      "ja": "AI に尋ねれば数秒でもっともらしい答えが返ってきます。しかしもっともらしい答えは、本質から外れた問いの上にもいくらでも作られます。だから勝負どころは「答えを得る能力」から「本質をつかむ能力」へ移ります。AI は何とどうに強いけれど「なぜ」は問う人の役目のままであり、その「なぜ」は訓練しなければ退化する筋肉です。問題・慣行・理解・自分・時間という五つの方向へ問う訓練についての記録です。"
+      "ko": "AI에게 물으면 몇 초 만에 그럴듯한 답이 돌아옵니다. 그런데 그럴듯한 답은 본질에서 빗나간 질문 위에서도 얼마든지 만들어집니다. AI는 무엇과 어떻게에 강하지만 왜는 여전히 묻는 사람의 몫이고, 그 왜는 훈련하지 않으면 퇴화하는 근육이라는 이야기입니다.",
+      "en": "Ask AI anything and a plausible answer comes back in seconds — but a plausible answer sits just as easily on a question that has missed the essence.",
+      "ja": "AIに尋ねれば数秒でもっともらしい答えが返ってきます。しかしもっともらしい答えは、本質から外れた問いの上にもいくらでも作られます。AIは何とどうに強いけれど「なぜ」は問う人の役目のままであり、その「なぜ」は訓練しなければ退化する筋肉です。問題・慣行・理解・自分・時間の五方向です。"
     },
     "pullQuote": {
       "ko": "잘못된 질문에 정확하게 답하는 것만큼 정교한 낭비도 없습니다.",
@@ -511,7 +511,7 @@
       "ja": "二人のリーダーの同行について — ボトルネックは「どう作るか」から「何を作るか」へ移った"
     },
     "description": {
-      "ko": "클라우드와 오픈소스, AI가 '만들 수 있는가'라는 질문의 답을 대부분 '예'로 바꾸면서 조직의 병목은 '무엇을 만들 것인가'로 옮겨갔습니다. 빠르게 만들 수 있다는 것은 잘못된 것도 빠르게 만들 수 있다는 뜻이기에, 성패의 무게중심은 '얼마나 잘 만드는가'에서 '무엇을 만들기로 하는가'로 이동합니다. 20년 넘게 여러 도메인에서 서비스를 만들며 지켜본, 기술을 이끄는 사람과 기획을 이끄는 사람의 관계에 대한 기록입니다.",
+      "ko": "클라우드와 오픈소스, AI가 만들 수 있는가라는 질문의 답을 대부분 예로 바꾸면서 조직의 병목은 무엇을 만들 것인가로 옮겨갔습니다. 빠르게 만들 수 있다는 것은 잘못된 것도 빠르게 만들 수 있다는 뜻입니다. 성패의 무게중심은 무엇을 만들기로 하는가로 이동합니다.",
       "en": "Cloud, open source, and AI have turned the answer to 'can we build it?' into yes most of the time, so the bottleneck moved to 'what should we build?'. Being able to build fast means being able to build the wrong thing fast, so the center of gravity shifts from how well we build to what we decide to build. A record of the relationship between the one who leads technology and the one who leads planning, drawn from more than twenty years of building services across a range of domains.",
       "ja": "クラウドとオープンソース、そして AI が「作れるか」という問いの答えをほとんど「はい」に変えたことで、組織のボトルネックは「何を作るか」へ移りました。速く作れるということは間違ったものも速く作れるということであり、成否の重心は「どれだけうまく作るか」から「何を作ると決めるか」へ移ります。20年以上さまざまな領域でサービスを作りながら見てきた、技術を率いる人と企画を率いる人の関係についての記録です。"
     },
