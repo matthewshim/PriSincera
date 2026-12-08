@@ -42,7 +42,8 @@
     "sloganKr": "足元の花、遠くの星",
     "sloganEn": "Flowers underfoot, stars in the distance.\nTo follow the distant stars, I hope you don't miss the beautiful flowers that bloomed under my feet now.",
     "guide": "API Key Guide",
-    "privacy": "個人情報の取り扱い方針"
+    "privacy": "個人情報の取り扱い方針",
+    "legal": "規約とポリシー"
   },
   "buildersLog": {
     "detail": {
@@ -918,7 +919,7 @@
       "tocLabel": "目次"
     },
     "legal": {
-      "updatedLabel": "施行日: 準備中 · 招待制の無償ベータ",
+      "updatedLabel": "施行日: 2026-12-08 · 招待制の無償ベータ",
       "terms": {
         "badge": "招待制の無償ベータ",
         "title": "Waymark 利用規約",
@@ -1278,5 +1279,33 @@
       }
     ],
     "otherPolicies": "サービスごとの方針"
+  },
+  "legalCenter": {
+    "eyebrow": "PriSincera",
+    "title": "規約とポリシー",
+    "sub": "サービスごとの個人情報の取り扱い方針と利用規約をまとめて確認できます。",
+    "serviceAria": "サービス",
+    "docAria": "文書",
+    "docs": {
+      "privacy": "個人情報の取り扱い方針",
+      "terms": "利用規約"
+    },
+    "termsNone": "利用規約なし",
+    "effective": "施行日 {date}",
+    "scope": "適用: {name} · {scope}",
+    "toc": "目次",
+    "services": {
+      "site": {
+        "scope": "サイト · ReLearn · デイリーメール",
+        "noTerms": "個別の利用規約はありません。サイト・ReLearn・デイリーメールは個人情報の取り扱い方針に従います。"
+      },
+      "waymark": {
+        "scope": "招待制の無償ベータ"
+      },
+      "sylphio": {
+        "scope": "macOSアプリ",
+        "noTerms": "Mac App Store 標準の使用許諾契約（Apple EULA）が適用されます。"
+      }
+    }
   }
 }

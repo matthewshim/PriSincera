@@ -1,0 +1,263 @@
+/* 버튼 골격(display·cursor·radius-sm)은 index.css 공통 그룹에서 받는다 — 여기엔 고유값만.
+   약관 및 정책 센터 (/legal · /privacy · /waymark/privacy · /waymark/terms · /legal/sylphio)
+   색은 텍스트 위계만 쓰고, 서비스 구분 색은 서비스 카드 왼쪽 막대에만 쓴다. */
+
+.lc-page {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-2xl) var(--space-md);
+}
+
+.lc-eyebrow {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.lc-title {
+  margin: var(--space-xs) 0;
+  font-size: var(--fs-2xl);
+  color: var(--text-primary);
+}
+
+.lc-sub {
+  margin: 0 0 var(--space-lg);
+  color: var(--text-muted);
+}
+
+/* ── 서비스 선택 ── */
+.lc-svc {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+.lc-svc-site    { --lc-accent: var(--accent-base); }
+.lc-svc-waymark { --lc-accent: var(--accent-waymark); }
+.lc-svc-sylphio { --lc-accent: var(--accent-sylphio); }
+
+.lc-svc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-12) var(--space-md);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-surface);
+  border: 1px solid var(--glass-border);
+}
+
+.lc-svc-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--space-12);
+  bottom: var(--space-12);
+  width: 3px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--lc-accent);
+  opacity: 0.35;
+}
+
+.lc-svc-card[aria-selected="true"] {
+  background: var(--bg-elevated);
+  border-color: var(--glass-border-hover);
+}
+
+.lc-svc-card[aria-selected="true"]::before { opacity: 1; }
+
+.lc-svc-card:focus-visible,
+.lc-tab:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.lc-svc-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lc-svc-scope {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.lc-svc-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.lc-chip {
+  padding: 0 var(--space-sm);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  border: 1px solid var(--glass-border-hover);
+  border-radius: var(--radius-xs);
+}
+
+.lc-chip-off { border-style: dashed; }
+
+/* ── 문서 탭 ── */
+.lc-tabs {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-lg);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.lc-tab {
+  padding: var(--space-sm) var(--space-12);
+  margin-bottom: -1px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+
+.lc-tab[aria-selected="true"] {
+  color: var(--text-primary);
+  font-weight: 600;
+  border-bottom-color: var(--text-primary);
+}
+
+/* ── 문서 정보 줄 · 본문 ── */
+.lc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  margin: var(--space-12) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.lc-meta-url {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.lc-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-xl);
+  padding-top: var(--space-lg);
+}
+
+.lc-toc {
+  position: sticky;
+  top: calc(var(--space-2xl) + var(--space-lg));
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+}
+
+.lc-toc-label {
+  margin-bottom: var(--space-sm);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.lc-toc-link {
+  padding: var(--space-xs) 0 var(--space-xs) var(--space-12);
+  color: var(--text-muted);
+  border-left: 1px solid var(--glass-border);
+  text-decoration: none;
+}
+
+.lc-toc-link:hover {
+  color: var(--text-primary);
+  border-left-color: var(--text-primary);
+}
+
+.lc-mtoc { display: none; }
+
+.lc-body { max-width: var(--measure); }
+
+.lc-intro {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.lc-sec {
+  margin-top: var(--space-xl);
+  scroll-margin-top: calc(var(--space-2xl) + var(--space-lg));
+}
+
+.lc-sec h2 {
+  margin-bottom: var(--space-sm);
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+}
+
+.lc-sec p,
+.lc-sec li {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.lc-sec ul {
+  margin: 0;
+  padding-left: var(--space-md);
+}
+
+.lc-empty {
+  margin: var(--space-lg) 0 0;
+  padding: var(--space-md);
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px dashed var(--glass-border-hover);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 1024px) {
+  .lc-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .lc-toc { display: none; }
+  .lc-mtoc {
+    display: block;
+    margin-top: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    font-size: var(--fs-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+  }
+  .lc-mtoc summary { color: var(--text-primary); }
+  .lc-mtoc nav {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--space-sm);
+  }
+  .lc-mtoc .lc-toc-link { border-left: 0; padding-left: 0; }
+}
+
+@media (max-width: 768px) {
+  .lc-svc {
+    display: flex;
+    gap: var(--space-sm);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lc-svc-card {
+    flex: none;
+    padding: var(--space-sm) var(--space-12);
+  }
+  .lc-svc-scope,
+  .lc-svc-docs { display: none; }
+  .lc-svc-card::before {
+    top: var(--space-sm);
+    bottom: var(--space-sm);
+  }
+  .lc-svc-card:not([aria-selected="true"]) .lc-svc-name { color: var(--text-muted); }
+}

@@ -22,8 +22,7 @@ const SylphioPrivacy = lazy(() => import('./pages/SylphioPrivacy'));
 /* ── Waymark (의사결정 동반 서비스) ── */
 const WaymarkLanding = lazy(() => import('./pages/WaymarkLanding'));
 const WaymarkApp = lazy(() => import('./pages/waymark/WaymarkApp'));
-const WaymarkLegal = lazy(() => import('./pages/WaymarkLegal'));
-const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const LegalCenter = lazy(() => import('./pages/LegalCenter'));
 
 /** Minimal loading fallback — invisible, prevents layout shift */
 const PageFallback = (
@@ -72,14 +71,16 @@ function App() {
             <Route path="sylphio" element={<SylphioLanding />} />
             <Route path="sylphio/guide" element={<Navigate to="/guide/api-key?for=sylphio" replace />} />
             <Route path="sylphio/privacy" element={<SylphioPrivacy />} />
-            <Route path="privacy" element={<PrivacyPolicy />} />
+            <Route path="privacy" element={<LegalCenter svc="site" doc="privacy" metaKey="/privacy" />} />
+            <Route path="legal" element={<LegalCenter svc="site" doc="privacy" metaKey="/legal" />} />
+            <Route path="legal/sylphio" element={<LegalCenter svc="sylphio" doc="privacy" metaKey="/legal/sylphio" />} />
 
             {/* Waymark — 의사결정 동반 서비스 소개 랜딩 (Candela 슬롯 피벗) */}
             <Route path="waymark" element={<WaymarkLanding />} />
             {/* Waymark 앱(인증 게이트) — 통합·server REST. M0 스캐폴드 */}
             <Route path="waymark/app/*" element={<WaymarkApp />} />
-            <Route path="waymark/terms" element={<WaymarkLegal kind="terms" />} />
-            <Route path="waymark/privacy" element={<WaymarkLegal kind="privacy" />} />
+            <Route path="waymark/terms" element={<LegalCenter svc="waymark" doc="terms" metaKey="/waymark/terms" />} />
+            <Route path="waymark/privacy" element={<LegalCenter svc="waymark" doc="privacy" metaKey="/waymark/privacy" />} />
             <Route path="guide/api-key" element={<ApiKeyGuide />} />
             
             {/* Legacy Redirects */}

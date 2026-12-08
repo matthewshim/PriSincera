@@ -237,3 +237,16 @@
     }
     .footer-links { gap: var(--space-2xl); }
 }
+
+/* 하단 법무 링크 — 개인정보 처리방침은 본문색·굵게로 다른 문구와 구분(국내 관행), 옆에 약관 및 정책 */
+.footer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-xs) var(--space-md);
+}
+
+.footer-privacy {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
