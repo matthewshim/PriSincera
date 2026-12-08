@@ -1,7 +1,9 @@
+import fs from 'node:fs';
 /**
  * purge 단위 테스트 — Firestore 없이 가짜 db 로 돈다.
  * 실행: node src/tests/test-purge.mjs
  */
+import { purgeOnce, PURGE_RUN_JOB } from '../purge-run.mjs';
 import { composeThenPurge, isPurgeDryRun, toMillis, planPurge, redactResults, redactEmails, runPurge, PURGE_CAP } from '../lib/purge.mjs';
 
 let pass = 0, fail = 0;
@@ -116,6 +118,30 @@ console.log('\n[풀 갱신과 독립 실행]');
   const perr = []; let thrown = null;
   try { await composeThenPurge(async () => { throw new Error('A'); }, async () => { throw new Error('B'); }, { onPurgeError: (e) => perr.push(e.message) }); } catch (e) { thrown = e; }
   assert(thrown?.message === 'A' && perr.join() === 'B', '둘 다 실패하면 본 작업 오류를 던지고 purge 오류는 보고만');
+}
+
+console.log('\n[단독 진입점 purge-run]');
+{
+  const lg = []; const d = fakeDb(docs);
+  const r = await purgeOnce(d, C, { env: {}, now: NOW, log: (m) => lg.push(m) });
+  assert(r.dryRun && d.ops.length === 0, 'PURGE_DRY_RUN 미설정이면 dry-run — 쓰기 없음');
+  assert(lg.some(m => m.includes('[purge-run] 결과') && m.includes('해지 구독자 1') && m.includes('처리 0건')), '결과 건수를 로그로 남김');
+  assert(lg.every(m => !m.includes('@')), '진입점 로그에도 이메일 주소가 없다');
+}
+{
+  const d = fakeDb(docs);
+  const r = await purgeOnce(d, C, { env: { PURGE_DRY_RUN: 'false' }, now: NOW, log: () => {} });
+  assert(!r.dryRun && r.written === 3 && d.ops.at(-1)[0] === 'commit', "PURGE_DRY_RUN='false' 일 때만 실제 파기(isPurgeDryRun 그대로)");
+}
+{
+  const d = fakeDb(docs);
+  const r = await purgeOnce(d, C, { env: { PURGE_DRY_RUN: '0' }, now: NOW, log: () => {} });
+  assert(r.dryRun && d.ops.length === 0, "모호한 값('0')은 dry-run");
+}
+{
+  const src = fs.readFileSync(new URL('../purge-run.mjs', import.meta.url), 'utf8');
+  assert(!/gemini|composePool|pacenote_daily_pool/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), '진입점은 Gemini·풀 갱신을 부르지 않는다');
+  assert(PURGE_RUN_JOB === 'purge-run', "job_runs 기록은 'purge-run' 이름 — 페이스노트 잡 기록을 덮지 않음");
 }
 
 console.log('\n---------------------------');
