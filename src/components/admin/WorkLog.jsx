@@ -5,7 +5,8 @@ import './WorkLog.css';
  * 작업 일지 — 주간(기본)·월간 달력 + 아래 전체 폭 목록 (시안 v1 개편, 오너 승인 2026-12-09 "인증 완료. 시안대로 진행.")
  *
  * 데이터: GET /admin/api/worklog?month=YYYY-MM (어드민 전용 Firestore — worklog-api.mjs)
- *   - 주가 두 달에 걸치면(예: 12/28~1/3) 두 달을 모두 불러와 합친다. 받은 달은 화면에 두고 다시 받지 않는다.
+ *   - 주가 두 달에 걸치면(예: 12/28~1/3) 두 달을 모두 불러와 합친다. ‹ › · 오늘 · 보기 전환 때 보이는 달을 다시 받고,
+ *     받는 동안은 이전에 받은 내용을 그대로 보여 준다(깜빡임 없음).
  *   - qaPending 은 서버가 월과 무관하게 전부 준다 → 「육안 QA 대기」 필터는 날짜와 상관없이 이것을 날짜별로 묶는다.
  * 등록·상태 갱신은 CLI(ci/worklog.mjs)로 한다. 이 화면은 보기 + 오너 QA 버튼.
  *
@@ -155,6 +156,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
   const [open, setOpen] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(0);             // ‹ › · 오늘 · 보기 전환마다 올려 보이는 달을 다시 받는다
   const first = useRef(true);
   const token = () => sessionStorage.getItem('admin_token');
 
@@ -174,18 +176,18 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
     } catch (e) { setErr(`작업 일지를 불러오지 못했습니다: ${e.message}`); return null; }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 보기·기준일이 바뀌면 아직 없는 달만 받는다. 첫 응답의 today(KST, 서버 기준)로 기준일을 맞춘다.
+  // 보이는 달(need)을 받는다 — ‹ › · 오늘 · 보기 전환 때마다(tick) 다시 받아, 화면을 연 동안 다른 세션의
+  // 등록·전이나 다른 기기의 오너 QA 도 반영한다. 받는 동안은 캐시를 그대로 보여 깜빡이지 않는다.
+  // 첫 응답의 today(KST, 서버 기준)로 기준일을 맞춘다.
   const need = monthsFor(view, anchor);
-  const missing = need.filter((ym) => !(ym in byMonth));
   useEffect(() => {
-    if (!missing.length) return;
-    fetchMonths(missing).then((j) => {
+    fetchMonths(need).then((j) => {
       if (first.current && j && j.today) {
         first.current = false;
         setAnchor(j.today); setSel(j.today);
       }
     });
-  }, [missing.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [need.join('|'), tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = useMemo(() => {
     const seen = new Map();
@@ -222,7 +224,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
 
   const today = meta.today;
   const switchView = (v) => {
-    setView(v); setAnchor(sel);
+    setView(v); setAnchor(sel); setTick((t) => t + 1);
     try { localStorage.setItem(VIEW_KEY, v); } catch { /* 저장 불가 환경 */ }
   };
   const nav = (k) => {
@@ -231,7 +233,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
       const ym = shiftMonth(ymOf(anchor), k);
       setAnchor(`${ym}-01`); setSel(ymOf(today) === ym ? today : `${ym}-01`);
     }
-    setOpen(null);
+    setOpen(null); setTick((t) => t + 1);
   };
   const pick = (k) => { setSel(k); setOpen(null); if (filter === 'qa') setFilter('all'); };
 
@@ -288,7 +290,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
           <button type="button" className="wl-ib" aria-label={view === 'week' ? '이전 주' : '이전 달'} onClick={() => nav(-1)}>‹</button>
           <h3 className="wl-month">{titleOf(view, anchor)}</h3>
           <button type="button" className="wl-ib" aria-label={view === 'week' ? '다음 주' : '다음 달'} onClick={() => nav(1)}>›</button>
-          <button type="button" className="wl-today" onClick={() => { setAnchor(today); setSel(today); setOpen(null); }}>오늘</button>
+          <button type="button" className="wl-today" onClick={() => { setAnchor(today); setSel(today); setOpen(null); setTick((t) => t + 1); }}>오늘</button>
         </div>
         <div className="wl-right">
           <div className="wl-filters" role="group" aria-label="분류">
