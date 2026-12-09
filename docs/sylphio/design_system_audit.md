@@ -1,16 +1,14 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-11-03
-version: v3.0
+last_updated: 2026-12-09
+version: v3.1
 target_files:
   - src/pages/SylphioLanding.jsx
   - src/pages/SylphioLanding.css
   - src/pages/SylphioApiKeyGuide.jsx
   - src/pages/SylphioApiKeyGuide.css
   - src/pages/LegalCenter.jsx
-  - src/components/layout/SylphioNav.jsx
-  - src/components/layout/SylphioNav.css
   - docs/core/design_system.md
 ---
 
@@ -20,6 +18,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v3.1 | 2026-12-09 | **서브내비(SylphioNav) 삭제** — 소개 페이지 2단 탭 정리(WL:Bv7J5DiLI1RSZDflAMnJ, 오너 승인 시안 v1)로 탭이 본문 링크·페이지 끝 지원 블록으로 옮겨졌고, 다른 사용처가 없어 `SylphioNav.jsx`·`.css`를 지웠다(target_files 에서도 뺌). §3 의 "sticky 108px 은 규범대로"는 서브내비가 있다는 전제였으므로, `SylphioDocShell`(가이드)의 sticky·scroll-margin 을 실측 GNB(53, 모바일 49) 기준 **68px** 로 BL·PV 와 맞췄다 | SylphioLanding, SylphioDocShell |
 | v2.0 | 2026-11-03 | **§6 실행 기록 신설 — J·F·I·C·B·D·E 완료, G 부분 완료** (오너 결정: J는 규범 개정과 함께, F·I는 시각 변화 위임, A 제외 전건 즉시 착수). `design_system.md` **v7.0**에 §9-15 섹션 헤더 공식·§9-16 섹션 리듬을 신설한 뒤 적용했다. **§6-1 — 이 보고서의 오류 3건 교정**: B 표가 `faqHeader`를 빠뜨려 교정 건수가 6이 아니라 7, E의 14건은 랜딩만 센 수치여서 토큰화 대상이 8이 아니라 13, G는 Sylphio 항목이 아니라 **전역 165건 중 38건**이라 전역 백로그로 재분류(§6-2) | Sylphio 전 지면 |
 | v3.0 | 2026-11-03 | **§7 잔여 작업 종료 — A·H·G 완료로 결함 10건 전건 완결** (오너 결정: 사전은 `locales` 통합 · 간격은 기존 단계 스냅). i18n **342키** 이전(지면 −452줄, 호출부 무변경), `color-mix` **351건**, 간격 토큰 **373건**. **§7-2 — H의 실제 규모는 보고서의 4배(49+41 → 전역 776건)** 였고 `AdminDashboard.css`의 `:root` 재선언 때문에 타 파일의 rgba 사본이 중복이 아니라 유일한 수단이었다. **§7-3 — 1차 스냅이 §9-1 표준 보정을 140→142·120→116·68→69로 깼고** 산술 주석 전수 훑기로 자가 발각·되돌림 | design_system v7.1, locales×3, src 전역 |
 | v1.0 | 2026-11-03 | 4지면(소개·가이드·개인정보·서브내비) 전수 실측. 결함 10건 + 오탐 2건 판정. 형제 지면 4곳과 대조 | Sylphio 전 지면 |
@@ -226,7 +225,7 @@ h1 → h4 → h2 → h5 → h5 → h2 → h5 → h2 → h3 → h5 → h5
 | `scroll-margin-top` | O | O | **X** | **X** |
 | 하단 크로스내비 | X | X | O | O |
 
-- **sticky 108px은 규범대로입니다** — §9-11이 "GNB, 있으면 서브내비 합산"을 규정하고 Sylphio는 서브내비가 있습니다.
+- **sticky 108px은 규범대로입니다** — §9-11이 "GNB, 있으면 서브내비 합산"을 규정하고 Sylphio는 서브내비가 있습니다. *(v3.1: 서브내비 삭제로 전제가 사라져 68px 로 정정)*
 - **`scroll-margin-top`은 Sylphio에만 있습니다.** 기준 지면 두 곳에 없는 것이 오히려 결함이고, 앵커 점프 시 헤딩이 고정 바에 가립니다 → **별건으로 기준 지면을 고칠 일**입니다.
 - **하단 크로스내비 부재는 문제가 아닙니다.** §9-11 v5.20의 조건은 "사이드바가 **유일한** 교차 탐색 수단인 화면"인데, Sylphio는 서브내비가 모바일에서도 sticky로 살아남습니다. 단 **C가 해결되어야** 이 결론이 유지됩니다(지금은 탭에 닿지 못할 수 있음).
 - 브레이크포인트는 640 / 768 / 1024로 **역할 3티어 정본을 지킵니다**.

@@ -304,7 +304,6 @@ for (const file of cssFiles(ROOT)) {
 const I18N_EXCLUDE = [
   'src/pages/AdminDashboard.jsx',          // 내부 어드민 — ko 단일 운영 결정(2026-08-04)
   'src/components/admin/',                 // 상동
-  'src/components/layout/SylphioNav.jsx',
   'src/components/daily/DailyCalendar.jsx',// 로케일 삼항 내장(3개 언어 완비) 레거시 패턴
   'src/components/daily/categoryStyles.js',// 데이터 카테고리 매칭 키워드(비 UI)
   'src/contexts/LanguageContext.jsx',      // 언어 셀렉터 네이티브 라벨

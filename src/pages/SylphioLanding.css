@@ -157,6 +157,90 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
   line-height: var(--leading-relaxed);
 }
 
+/* ── 본문 안 링크 (2단 탭을 걷어내고 옮긴 경로) — 같은 탭, 지면 포인트색 ── */
+.sylphio-inline-link {
+  color: var(--accent-sylphio);
+  text-decoration: none;
+}
+.sylphio-inline-link:hover { text-decoration: underline; }
+.sylphio-inline-link:focus-visible {
+  outline: 2px solid var(--accent-sylphio);
+  outline-offset: 2px;
+}
+/* 설명 끝 괄호에 붙지 않게 줄을 바꾼다(시안 v1) — 링크 영역은 글자 폭만 */
+.sylphio-dd-link {
+  display: block;
+  width: fit-content;
+  margin-top: var(--space-xs);
+}
+
+/* 「데이터는 어디로 가나」 한 줄 — 콜아웃 단일 레벨(§9-11 플랫 원칙의 허용 범위) */
+.sylphio-privacy-line {
+  max-width: var(--container);
+  margin: var(--space-xl) auto 0;
+  padding: var(--space-12) var(--space-md);
+  font-size: var(--fs-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--text-secondary);
+  border-left: 2px solid var(--accent-sylphio);
+  background: color-mix(in srgb, var(--accent-sylphio) 5%, transparent);
+}
+
+/* 페이지의 마지막 섹션 — 카드가 푸터 경계선에 붙지 않게 아래 여백을 섹션 리듬(2xl)만큼 둔다 */
+.sylphio-support-section { margin-bottom: var(--space-2xl); }
+
+/* ── 지원 블록 (페이지 끝) — 문의 메일 카드를 가장 넓게, 가이드·처리방침을 옆에 ── */
+.sylphio-support {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+@media (min-width: 769px) {
+  .sylphio-support { grid-template-columns: 1.25fr 1fr 1fr; }
+}
+.sylphio-support-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-lg);
+  color: inherit;
+  text-decoration: none;
+  background: var(--bg-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--duration-fast) ease;
+}
+.sylphio-support-card:hover { border-color: color-mix(in srgb, var(--accent-sylphio) 45%, transparent); }
+.sylphio-support-card:focus-visible {
+  outline: 2px solid var(--accent-sylphio);
+  outline-offset: 2px;
+}
+.sylphio-support-card.is-main {
+  border-color: color-mix(in srgb, var(--accent-sylphio) 40%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-sylphio) 7%, transparent), var(--bg-surface));
+}
+.sylphio-support-kicker {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.sylphio-support-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.sylphio-support-desc {
+  font-size: var(--fs-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--text-secondary);
+}
+.sylphio-support-go {
+  margin-top: auto;
+  padding-top: var(--space-sm);
+  font-size: var(--fs-sm);
+  color: var(--accent-sylphio);
+}
+
 /* Bento Card Glassmorphism 3.0 ("Jewel" Effect) */
 .premium-card {
   background: var(--glass-bg); /* 디자인 시스템 표준 Glassmorphism 배경 */
@@ -406,6 +490,14 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
   display: flex;
   align-items: flex-start; /* 여러 줄 텍스트 배치 시 시작 위치 매핑 */
   gap: var(--space-12); /* 체크 아이콘과 설명 글자 간의 고급화된 마진 확보 */
+  line-height: var(--leading-normal);
+}
+
+/* Pro 카드 — 기능 목록과 구매 버튼 사이의 키 발급 안내 */
+.sylphio-pro-guide {
+  display: block;
+  margin: calc(-1 * var(--space-sm)) 0 var(--space-lg);
+  font-size: var(--fs-sm);
   line-height: var(--leading-normal);
 }
 

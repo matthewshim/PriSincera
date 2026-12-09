@@ -18,16 +18,18 @@
   max-width: var(--measure);
 }
 
-/* 섹션 앵커 점프 시 GNB(52) + SylphioNav(42)에 가리지 않게 */
-.sylphio-doc-main [id] { scroll-margin-top: 108px; }
+/* 섹션 앵커 점프·목차 고정 오프셋 = GNB(scrolled 실측 53, 모바일 49) + 15 갭 — BL 상세(.detail-sidebar)와 같은 68.
+   이전 108/140 은 'GNB + SylphioNav(42, 모바일 2행 ≈88)'로 잡은 값인데, 이 셸을 쓰는 지면엔 SylphioNav 가 없었고
+   SylphioNav 자체도 소개 페이지 탭 정리(WL:Bv7J5DiLI1RSZDflAMnJ)로 삭제됐다 — 헤딩이 바 아래 55px(모바일 91px) 떠서 멈췄다. */
+.sylphio-doc-main [id] { scroll-margin-top: 68px; }
 
-/* 목차 사이드바 (sticky) — GNB + SylphioNav 아래 고정 */
+/* 목차 사이드바 (sticky) — GNB 아래 고정 */
 .sylphio-doc-aside {
   flex: 0 0 300px;
   position: sticky;
-  top: 108px;
+  top: 68px;
   align-self: flex-start;
-  max-height: calc(100vh - 128px);
+  max-height: calc(100vh - 88px);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -84,6 +86,4 @@
 
 @media (max-width: 640px) {
   .sylphio-doc-layout { width: calc(100% - 32px); }
-  /* 모바일 GNB(44) + 2행으로 줄바꿈되는 SylphioNav(≈88) */
-  .sylphio-doc-main [id] { scroll-margin-top: 140px; }
 }
