@@ -26,116 +26,15 @@ import { Router } from 'express';
 import { SECRET_PATTERNS } from './src/data/secretPatterns.mjs';
 import { createWorklogRouter } from './worklog-api.mjs';
 import { createOpmodelRouter } from './opmodel-api.mjs';
+import { createAdminAuth, requireSuperAdmin, emailToKey, parseListLimit } from './admin-authz.mjs';
 
 const router = Router();
 
 // ─── 트랙 피드 GCS 동기화 (Data Contract v2 §1) ──────────────
 
-// ─── Admin 데이터 레이어 (Firestore) ──────────────
+// ─── 인증·권한·관리자 CRUD 는 admin-authz.mjs (SEC-1209-05·06·07) ──────────────
+// 이 파일의 router 는 requireAdmin 을 통과한 요청만 받는다(아래 createAdminRouter 가 앞단에 붙인다).
 
-let _adminCache = null;
-let _adminCacheTime = 0;
-const CACHE_TTL = 60_000;
-
-/** Firestore에서 관리자 맵 조회 { email: { role, addedAt } } */
-async function getAdminMap() {
-  const now = Date.now();
-  if (_adminCache && (now - _adminCacheTime) < CACHE_TTL) return _adminCache;
-  try {
-    const { db, COLLECTIONS } = await import('./pipeline/src/lib/firestore.mjs');
-    const doc = await db.collection(COLLECTIONS.ADMIN_CONFIG).doc('settings').get();
-    if (doc.exists && doc.data().admins) {
-      const adminsObj = doc.data().admins;
-      // key→email 맵 변환
-      const map = {};
-      for (const val of Object.values(adminsObj)) {
-        map[val.email] = { role: val.role || 'admin', addedAt: val.addedAt };
-      }
-      _adminCache = map;
-      _adminCacheTime = now;
-      return map;
-    }
-  } catch (e) {
-    console.warn('[Admin] Firestore admin map unavailable, using fallback');
-  }
-  return { 'matthew.shim@prisincera.com': { role: 'super_admin' } };
-}
-
-function invalidateAdminCache() { _adminCache = null; _adminCacheTime = 0; }
-
-/** 이메일 → Firestore 키 변환 */
-function emailToKey(email) {
-  if (typeof email !== 'string') return '';
-  return email.replace(/\./g, '_DOT_').replace(/@/g, '_AT_');
-}
-
-/** Firestore에 관리자 추가/수정 */
-async function upsertAdmin(email, role) {
-  const { db, COLLECTIONS } = await import('./pipeline/src/lib/firestore.mjs');
-  const key = emailToKey(email);
-  const adminMap = await getAdminMap();
-  const allEmails = Object.keys(adminMap);
-  if (!allEmails.includes(email)) allEmails.push(email);
-  await db.collection(COLLECTIONS.ADMIN_CONFIG).doc('settings').set({
-    admins: { [key]: { email, role, addedAt: new Date() } },
-    adminEmails: allEmails,
-    updatedAt: new Date(),
-  }, { merge: true });
-  invalidateAdminCache();
-}
-
-/** Firestore에서 관리자 제거 */
-async function removeAdmin(email) {
-  const { db, COLLECTIONS, FieldValue } = await import('./pipeline/src/lib/firestore.mjs');
-  const key = emailToKey(email);
-  await db.collection(COLLECTIONS.ADMIN_CONFIG).doc('settings').update({
-    [`admins.${key}`]: FieldValue.delete(),
-    adminEmails: FieldValue.arrayRemove(email),
-    updatedAt: new Date(),
-  });
-  invalidateAdminCache();
-}
-
-// ─── 미들웨어 ────────────────────────────────────
-
-async function requireAdmin(req, res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Authorization header required' });
-  }
-  try {
-    const { auth } = await import('./pipeline/src/lib/firestore.mjs');
-    const decoded = await auth.verifyIdToken(authHeader.split('Bearer ')[1]);
-    const adminMap = await getAdminMap();
-    const adminInfo = adminMap[decoded.email];
-    if (!adminInfo) return res.status(403).json({ error: 'Admin access required' });
-    req.adminUser = decoded;
-    req.adminRole = adminInfo.role; // 'super_admin' | 'admin'
-    next();
-  } catch (err) {
-    console.error('[Admin Auth]', err.message);
-    return res.status(401).json({ error: 'Invalid or expired token' });
-  }
-}
-
-function requireSuperAdmin(req, res, next) {
-  if (req.adminRole !== 'super_admin') {
-    return res.status(403).json({ error: '슈퍼 관리자 권한이 필요합니다' });
-  }
-  next();
-}
-
-// Firebase Auth 관리 API(createUser/updateUser/deleteUser) 권한 부족(IAM) 감지.
-// Cloud Run 서비스 계정에 roles/firebaseauth.admin 이 없으면 발생 → 명확한 안내로 치환.
-function authPermissionHint(err) {
-  const m = String((err && err.message) || '');
-  if (/insufficient permission|permission_denied|caller does not have permission/i.test(m)) {
-    return 'Firebase Auth 관리 권한이 없습니다. Cloud Run 서비스 계정에 roles/firebaseauth.admin 부여가 필요합니다 (운영 런북 §관리자 계정 생성/수정 실패 참조).';
-  }
-  return null;
-}
-
-router.use(requireAdmin);
 
 // ─── 작업 일지 (worklog-api.mjs — 어드민 전용 Firestore, 오너 QA 는 라우터 안에서 super_admin 검사) ───
 router.use('/worklog', createWorklogRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
@@ -159,7 +58,7 @@ router.get('/profile', async (req, res) => {
   try {
     const { db, COLLECTIONS } = await import('./pipeline/src/lib/firestore.mjs');
     const doc = await db.collection(COLLECTIONS.ADMIN_CONFIG).doc('settings').get();
-    const key = emailToKey(req.adminUser.email);
+    const key = req.adminKey || emailToKey(req.adminUser.email);
     const adminData = doc.exists ? doc.data()?.admins?.[key] : null;
     res.json({
       uid: req.adminUser.uid,
@@ -227,7 +126,7 @@ router.get('/stats', async (req, res) => {
 
 router.get('/subscribers', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 50;
+    const limit = parseListLimit(req.query.limit);   // 정수 1~100, 그 밖은 50
     const { getAllSubscribers } = await import('./pipeline/src/lib/subscribers.mjs');
     const result = await getAllSubscribers();
     const all = result.subscribers || [];
@@ -238,7 +137,7 @@ router.get('/subscribers', async (req, res) => {
   }
 });
 
-router.post('/subscribers/export', async (req, res) => {
+router.post('/subscribers/export', requireSuperAdmin, async (req, res) => {
   try {
     const { getAllSubscribers } = await import('./pipeline/src/lib/subscribers.mjs');
     const result = await getAllSubscribers();
@@ -249,6 +148,8 @@ router.post('/subscribers/export', async (req, res) => {
     ).join('\n');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="subscribers_${new Date().toISOString().slice(0,10)}.csv"`);
+    // 반출 기록 — 누가·언제·몇 건. 구독자 이메일은 남기지 않는다.
+    console.log(`[Admin Export] subscribers csv by uid=${req.adminUser.uid} at=${new Date().toISOString()} count=${all.length}`);
     res.send('\uFEFF' + header + rows);
   } catch (err) {
     console.error('[Admin Export]', err.message);
@@ -583,7 +484,7 @@ router.post('/daily/tracks/run', async (req, res) => {
     res.json({ success: true, operation: data && data.name ? String(data.name).split('/').pop() : null });
   } catch (err) {
     console.error('[Admin] 잡 트리거 실패:', err.message);
-    res.status(500).json({ error: err.message || '잡 트리거 실패' });
+    res.status(500).json({ error: '잡 트리거 실패' });
   }
 });
 
@@ -824,136 +725,7 @@ router.put('/pacenotes/pool', async (req, res) => {
   }
 });
 
-// ─── 관리자 CRUD (super_admin 전용) ──────────────
-
-router.get('/admins', requireSuperAdmin, async (req, res) => {
-  try {
-    const { auth } = await import('./pipeline/src/lib/firestore.mjs');
-    const adminMap = await getAdminMap();
-    const admins = await Promise.all(
-      Object.entries(adminMap).map(async ([email, info]) => {
-        try {
-          const user = await auth.getUserByEmail(email);
-          return {
-            uid: user.uid, email, displayName: user.displayName || '',
-            role: info.role, createdAt: user.metadata.creationTime,
-            lastSignIn: user.metadata.lastSignInTime, disabled: user.disabled,
-          };
-        } catch {
-          return { uid: null, email, displayName: '', role: info.role,
-            createdAt: null, lastSignIn: null, disabled: false, orphan: true };
-        }
-      })
-    );
-    res.json({ admins, total: admins.length });
-  } catch (err) {
-    console.error('[Admin CRUD] List:', err.message);
-    res.status(500).json({ error: '관리자 목록 조회 실패' });
-  }
-});
-
-router.post('/admins', requireSuperAdmin, async (req, res) => {
-  const { email, password, displayName, role } = req.body;
-  
-  if (typeof email !== 'string' || typeof password !== 'string' || 
-      typeof displayName !== 'string' || typeof role !== 'string') {
-    return res.status(400).json({ error: 'Invalid input types' });
-  }
-
-  if (!email || !password || !role) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
-
-  try {
-    if (password.length < 8) return res.status(400).json({ error: '비밀번호는 8자 이상이어야 합니다' });
-    const assignedRole = role === 'super_admin' ? 'super_admin' : 'admin';
-    const { auth } = await import('./pipeline/src/lib/firestore.mjs');
-    const userRecord = await auth.createUser({
-      email, password, displayName: displayName || '', emailVerified: true,
-    });
-    await upsertAdmin(email, assignedRole);
-    console.log(`[Admin CRUD] Created: ${email} (${assignedRole})`);
-    res.json({
-      success: true,
-      admin: { uid: userRecord.uid, email, displayName: userRecord.displayName || '',
-        role: assignedRole, createdAt: userRecord.metadata.creationTime },
-    });
-  } catch (err) {
-    console.error('[Admin CRUD] Create:', err.message);
-    if (err.code === 'auth/email-already-exists') return res.status(409).json({ error: '이미 존재하는 이메일입니다' });
-    if (err.code === 'auth/invalid-email') return res.status(400).json({ error: '유효하지 않은 이메일 형식입니다' });
-    const hint = authPermissionHint(err);
-    if (hint) return res.status(500).json({ error: hint });
-    res.status(500).json({ error: `관리자 생성 실패: ${err.message}` });
-  }
-});
-
-router.put('/admins/:uid', requireSuperAdmin, async (req, res) => {
-  const { uid } = req.params;
-  const { role, displayName, password, email } = req.body;
-
-  if ((role !== undefined && typeof role !== 'string') || 
-      (displayName !== undefined && typeof displayName !== 'string') || 
-      (password !== undefined && typeof password !== 'string') ||
-      (email !== undefined && typeof email !== 'string')) {
-    return res.status(400).json({ error: 'Invalid input types' });
-  }
-
-  try {
-    const { auth } = await import('./pipeline/src/lib/firestore.mjs');
-    const existing = await auth.getUser(uid);
-    const oldEmail = existing.email;
-    const updateData = {};
-    if (email && email !== oldEmail) updateData.email = email;
-    if (password) updateData.password = password;
-    if (displayName !== undefined) updateData.displayName = displayName;
-    if (Object.keys(updateData).length === 0 && !role) {
-      return res.status(400).json({ error: '변경할 내용이 없습니다' });
-    }
-    if (Object.keys(updateData).length > 0) await auth.updateUser(uid, updateData);
-    if (email && email !== oldEmail) {
-      await removeAdmin(oldEmail);
-      await upsertAdmin(email, role || 'admin');
-    } else if (role) {
-      await upsertAdmin(oldEmail, role);
-    }
-    const updated = await auth.getUser(uid);
-    console.log(`[Admin CRUD] Updated: ${updated.email}`);
-    res.json({ success: true, admin: { uid, email: updated.email, displayName: updated.displayName || '' } });
-  } catch (err) {
-    console.error('[Admin CRUD] Update:', err.message);
-    if (err.code === 'auth/user-not-found') return res.status(404).json({ error: '관리자를 찾을 수 없습니다' });
-    if (err.code === 'auth/email-already-exists') return res.status(409).json({ error: '이미 사용 중인 이메일입니다' });
-    const hint = authPermissionHint(err);
-    if (hint) return res.status(500).json({ error: hint });
-    res.status(500).json({ error: `관리자 수정 실패: ${err.message}` });
-  }
-});
-
-router.delete('/admins/:uid', requireSuperAdmin, async (req, res) => {
-  try {
-    const { uid } = req.params;
-    const { auth } = await import('./pipeline/src/lib/firestore.mjs');
-    const target = await auth.getUser(uid);
-    if (target.email === req.adminUser.email) {
-      return res.status(403).json({ error: '본인 계정은 삭제할 수 없습니다' });
-    }
-    const adminMap = await getAdminMap();
-    if (Object.keys(adminMap).length <= 1) {
-      return res.status(403).json({ error: '마지막 관리자는 삭제할 수 없습니다' });
-    }
-    await auth.deleteUser(uid);
-    await removeAdmin(target.email);
-    console.log(`[Admin CRUD] Deleted: ${target.email}`);
-    res.json({ success: true, deleted: target.email });
-  } catch (err) {
-    console.error('[Admin CRUD] Delete:', err.message);
-    if (err.code === 'auth/user-not-found') return res.status(404).json({ error: '관리자를 찾을 수 없습니다' });
-    const hint = authPermissionHint(err);
-    if (hint) return res.status(500).json({ error: hint });
-    res.status(500).json({ error: `관리자 삭제 실패: ${err.message}` });
-  }
-});
+// ─── 관리자 CRUD 는 admin-authz.mjs 의 adminsRouter (super_admin 전용) ──────────────
 
 // ─── Builder's Log (AI & Security Pipeline) ──────────────
 import fs from 'fs';
@@ -1005,7 +777,7 @@ function isDocPathSafe(p) {
     && !DOC_PATH_DENYLIST.some((deny) => p.startsWith(deny));
 }
 
-router.post('/docs/save', async (req, res) => {
+router.post('/docs/save', requireSuperAdmin, async (req, res) => {
   try {
     const { path: relPath, content, summary } = req.body || {};
     if (!isDocPathSafe(relPath)) return res.status(400).json({ error: '허용되지 않은 문서 경로입니다. (docs/**.md 만 가능)' });
@@ -1060,7 +832,7 @@ router.post('/docs/save', async (req, res) => {
     });
   } catch (err) {
     console.error('[ServiceDocs] save error:', err);
-    res.status(500).json({ error: `문서 저장 중 오류가 발생했습니다: ${err.message}` });
+    res.status(500).json({ error: '문서 저장 중 오류가 발생했습니다.' });
   }
 });
 
@@ -1523,4 +1295,17 @@ router.post('/waymark/access/:uid/reject', async (req, res) => {
   }
 });
 
-export default router;
+/**
+ * 어드민 API 전체 — requireAdmin → 관리자 CRUD → 나머지 라우트.
+ * 운영은 기본 loadFirestore, 테스트는 가짜 Auth·Firestore 를 넘긴다.
+ */
+export function createAdminRouter({ loadFirestore = () => import('./pipeline/src/lib/firestore.mjs') } = {}) {
+  const authz = createAdminAuth({ loadFirestore });
+  const outer = Router();
+  outer.use(authz.requireAdmin);
+  outer.use(authz.adminsRouter);
+  outer.use(router);
+  return outer;
+}
+
+export default createAdminRouter();

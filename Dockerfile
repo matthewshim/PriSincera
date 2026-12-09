@@ -17,7 +17,7 @@ COPY --from=builder /app/dist ./dist
 
 # Copy server, admin API, and pipeline modules
 COPY server.mjs ./
-COPY admin-api.mjs ./
+COPY admin-api.mjs admin-authz.mjs ./
 COPY study-api.mjs ./
 COPY pacenote-api.mjs ./
 COPY waymark-api.mjs ./
