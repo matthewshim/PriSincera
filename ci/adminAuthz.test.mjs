@@ -3,8 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createAdminRouter } from '../admin-api.mjs';
-import { normEmail, emailToKey } from '../admin-authz.mjs';
+import fs from 'node:fs';
+import { normEmail, emailToKey, parseListLimit, createAdminAuth } from '../admin-authz.mjs';
 
+// 가드가 깨져도 /docs/save 가 GitHub 커밋·로컬 쓰기로 가지 않게: 토큰 제거 + 거부 테스트 본문은 검증에서 걸리는 경로.
+delete process.env.GITHUB_TOKEN;
 const DELETE = Symbol('delete');
 const REMOVE = (...v) => ({ [DELETE]: 'arrayRemove', v });
 
@@ -104,9 +107,9 @@ test('07 — 저장된 맵의 대문자 이메일도 조회 시 정규화', asyn
 test('05 — /docs/save·/subscribers/export: admin 403, 일반 403, 미인증 401', async () => {
   await withApp(world(), async (call) => {
     for (const [m, p] of [['POST', '/docs/save'], ['POST', '/subscribers/export']]) {
-      assert.equal((await call(m, p, 'ADMIN', { path: 'docs/x.md', content: 'x' })).status, 403, `admin ${p}`);
-      assert.equal((await call(m, p, 'PLAIN', { path: 'docs/x.md', content: 'x' })).status, 403, `plain ${p}`);
-      assert.equal((await call(m, p, null, { path: 'docs/x.md', content: 'x' })).status, 401, `anon ${p}`);
+      assert.equal((await call(m, p, 'ADMIN', { path: '../not-a-doc', content: 'x' })).status, 403, `admin ${p}`);
+      assert.equal((await call(m, p, 'PLAIN', { path: '../not-a-doc', content: 'x' })).status, 403, `plain ${p}`);
+      assert.equal((await call(m, p, null, { path: '../not-a-doc', content: 'x' })).status, 401, `anon ${p}`);
     }
   });
 });
@@ -214,4 +217,43 @@ test('06 — 500 응답에 내부 오류 문구를 싣지 않는다', async () =
     assert.equal(r.status, 500);
     assert.doesNotMatch(JSON.stringify(r.body), /INTERNAL|secret-ish/);
   });
+});
+
+// ── 관문 B 수정 필요 반영 (SEC-1209-05 보강, R-7, R-4) ──
+const API_SRC = fs.readFileSync(new URL('../admin-api.mjs', import.meta.url), 'utf8');
+const handler = (sig) => { const i = API_SRC.indexOf(sig); assert.ok(i >= 0, sig); const j = API_SRC.indexOf('\n});', i); return API_SRC.slice(i, j); };
+
+test('05 보강 — 목록 limit 은 정수 1~100, 그 밖(-1·100000·abc·없음)은 50', () => {
+  for (const bad of ['-1', '100000', 'abc', undefined, '', '0', '101', '1.5', '1e2', ' 5', ['5', '6']]) assert.equal(parseListLimit(bad), 50, String(bad));
+  for (const [raw, n] of [['1', 1], ['50', 50], ['100', 100], ['007', 7]]) assert.equal(parseListLimit(raw), n);
+});
+
+test('05 보강 — GET /subscribers 는 parseListLimit 로만 limit 을 정한다', () => {
+  const h = handler("router.get('/subscribers',");
+  assert.match(h, /const limit = parseListLimit\(req\.query\.limit\)/);
+  assert.doesNotMatch(h, /parseInt\(req\.query\.limit\)/);
+});
+
+test('R-7 — /docs/save·/daily/tracks/run 의 500 응답에 err.message 없음(서버 로그에는 남김)', () => {
+  for (const sig of ["router.post('/docs/save',", "router.post('/daily/tracks/run',"]) {
+    const h = handler(sig);
+    const res500 = h.match(/res\.status\(500\)\.json\([^;]*\);/g) || [];
+    assert.ok(res500.length >= 1, sig);
+    for (const r of res500) assert.doesNotMatch(r, /err\.message/, `${sig} ${r}`);
+    assert.match(h, /console\.error\([^;]*err/, `${sig} 로그`);
+  }
+});
+
+test('R-4 — 관리자 맵 fallback 발동 시 [ADMIN_FALLBACK] 으로 console.error', async () => {
+  const seen = []; const orig = console.error;
+  console.error = (...a) => { seen.push(a.join(' ')); };
+  try {
+    const boom = { loadFirestore: async () => ({ db: { collection: () => { throw new Error('firestore down'); } }, auth: { verifyIdToken: async () => tok('owner@ex.com') }, COLLECTIONS: { ADMIN_CONFIG: 'admin_config' } }) };
+    const empty = { loadFirestore: async () => ({ db: { collection: () => ({ doc: () => ({ get: async () => ({ exists: false }) }) }) }, auth: {}, COLLECTIONS: { ADMIN_CONFIG: 'admin_config' } }) };
+    for (const be of [boom, empty]) {
+      const map = await createAdminAuth(be).getAdminMap();
+      assert.deepEqual(Object.keys(map), ['matthew.shim@prisincera.com']);
+    }
+  } finally { console.error = orig; }
+  assert.equal(seen.filter((l) => l.startsWith('[ADMIN_FALLBACK]')).length, 2);
 });

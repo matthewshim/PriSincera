@@ -19,6 +19,13 @@ const CACHE_TTL = 60_000;
 const FALLBACK_OWNER = 'matthew.shim@prisincera.com';
 const NOT_FOUND = '관리자를 찾을 수 없습니다';
 
+/** 목록 조회 건수 — 정수 1~100 만 받고, 없거나 잘못된 값(범위 밖 포함)은 50. */
+export function parseListLimit(raw, { min = 1, max = 100, fallback = 50 } = {}) {
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return fallback;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
 /** 관리자 맵 조회·저장 모두 이 함수를 거친다. */
 export function normEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -69,8 +76,14 @@ export function createAdminAuth({ loadFirestore }) {
         return map;
       }
     } catch (e) {
-      console.warn('[Admin] Firestore admin map unavailable, using fallback');
+      console.error('[ADMIN_FALLBACK] Firestore admin map unavailable, using fallback owner:', e?.message);
+      return fallbackMap();
     }
+    console.error('[ADMIN_FALLBACK] admin_config/settings has no admins, using fallback owner');
+    return fallbackMap();
+  }
+
+  function fallbackMap() {
     return { [FALLBACK_OWNER]: { role: 'super_admin', key: emailToKey(FALLBACK_OWNER), email: FALLBACK_OWNER } };
   }
 

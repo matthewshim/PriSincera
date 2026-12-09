@@ -26,7 +26,7 @@ import { Router } from 'express';
 import { SECRET_PATTERNS } from './src/data/secretPatterns.mjs';
 import { createWorklogRouter } from './worklog-api.mjs';
 import { createOpmodelRouter } from './opmodel-api.mjs';
-import { createAdminAuth, requireSuperAdmin, emailToKey } from './admin-authz.mjs';
+import { createAdminAuth, requireSuperAdmin, emailToKey, parseListLimit } from './admin-authz.mjs';
 
 const router = Router();
 
@@ -126,7 +126,7 @@ router.get('/stats', async (req, res) => {
 
 router.get('/subscribers', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 50;
+    const limit = parseListLimit(req.query.limit);   // 정수 1~100, 그 밖은 50
     const { getAllSubscribers } = await import('./pipeline/src/lib/subscribers.mjs');
     const result = await getAllSubscribers();
     const all = result.subscribers || [];
@@ -484,7 +484,7 @@ router.post('/daily/tracks/run', async (req, res) => {
     res.json({ success: true, operation: data && data.name ? String(data.name).split('/').pop() : null });
   } catch (err) {
     console.error('[Admin] 잡 트리거 실패:', err.message);
-    res.status(500).json({ error: err.message || '잡 트리거 실패' });
+    res.status(500).json({ error: '잡 트리거 실패' });
   }
 });
 
@@ -832,7 +832,7 @@ router.post('/docs/save', requireSuperAdmin, async (req, res) => {
     });
   } catch (err) {
     console.error('[ServiceDocs] save error:', err);
-    res.status(500).json({ error: `문서 저장 중 오류가 발생했습니다: ${err.message}` });
+    res.status(500).json({ error: '문서 저장 중 오류가 발생했습니다.' });
   }
 });
 
