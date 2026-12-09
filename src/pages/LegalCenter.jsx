@@ -145,10 +145,6 @@ export default function LegalCenter({ svc = 'site', doc = 'privacy', metaKey = '
           </details>
 
           <div className="lc-layout">
-            <nav className="lc-toc" aria-label={t('legalCenter.toc')}>
-              <span className="lc-toc-label">{t('legalCenter.toc')}</span>
-              {tocLinks}
-            </nav>
             <article className="lc-body">
               {source?.intro && <p className="lc-intro u-prewrap">{source.intro}</p>}
               {sections.map((s, i) => (
@@ -163,6 +159,11 @@ export default function LegalCenter({ svc = 'site', doc = 'privacy', metaKey = '
                 </section>
               ))}
             </article>
+            {/* 목차는 본문 오른쪽(§9-11) — DOM 도 본문 다음이라 읽기 순서가 본문 → 목차 */}
+            <nav className="lc-toc" aria-label={t('legalCenter.toc')}>
+              <span className="lc-toc-label">{t('legalCenter.toc')}</span>
+              {tocLinks}
+            </nav>
           </div>
         </>
       ) : (

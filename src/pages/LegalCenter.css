@@ -2,8 +2,10 @@
    약관 및 정책 센터 (/legal · /privacy · /waymark/privacy · /waymark/terms · /legal/sylphio)
    색은 텍스트 위계만 쓰고, 서비스 구분 색은 서비스 카드 왼쪽 막대에만 쓴다. */
 
+/* 셸 내용 폭 = --container(1200) — 좌우 패딩은 바깥에 더한다. 이전 max-width 1200 은 패딩을 빼 1168 이었고
+   문서형 2단(860 + 40 + 300 = 1200, §9-11)이 들어가지 않았다. 상단 카드·탭도 이 1200 전폭을 쓴다(GNB 가장자리와 일치). */
 .lc-page {
-  max-width: var(--container);
+  max-width: calc(var(--container) + 2 * var(--space-md));
   margin: 0 auto;
   padding: var(--space-2xl) var(--space-md);
 }
@@ -144,10 +146,12 @@
   overflow-wrap: anywhere;
 }
 
+/* §9-11 문서형 2단 — 본문(좌, --measure 860) + 목차(우, 300), 거터 --doc-gutter(40). 합 1200 = --container.
+   본문을 DOM 앞에 둬 읽기 순서도 본문 → 목차. 좁아지면 본문 칸이 줄어든다(minmax). */
 .lc-layout {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--space-xl);
+  grid-template-columns: minmax(0, var(--measure)) 300px;
+  gap: var(--doc-gutter);
   padding-top: var(--space-lg);
 }
 
@@ -186,7 +190,7 @@
 
 .lc-mtoc { display: none; }
 
-.lc-body { max-width: var(--measure); }
+.lc-body { min-width: 0; max-width: var(--measure); }
 
 .lc-intro {
   margin: 0;
@@ -225,14 +229,23 @@
 }
 
 @media (max-width: 1024px) {
+  /* 목차가 접히면 본문을 --measure 로 가운데 되돌린다(§9-11 반응형 붕괴) */
   .lc-layout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, var(--measure));
+    justify-content: center;
     gap: 0;
   }
   .lc-toc { display: none; }
+  /* 문서 정보 줄도 문서에 속한다 — 본문 단과 왼쪽 끝을 맞춘다(서비스 카드·문서 탭은 전폭 유지) */
+  .lc-meta {
+    max-width: var(--measure);
+    margin-inline: auto;
+  }
+  /* 접는 목차도 본문과 같은 --measure 단에 — 가운데로 돌아온 본문과 왼쪽 끝을 맞춘다 */
   .lc-mtoc {
     display: block;
-    margin-top: var(--space-md);
+    max-width: var(--measure);
+    margin: var(--space-md) auto 0;
     padding: var(--space-sm) var(--space-md);
     font-size: var(--fs-sm);
     background: var(--bg-surface);
