@@ -94,8 +94,12 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
       imgSrc: ["'self'", "data:", "https:"],
+      // Waymark BYOK(src/pages/waymark/byok.js)는 사용자 키로 브라우저에서 공급자에 직접 호출한다 — 두 호스트를 정확히 명시(SEC-1209-04).
+      // 경로(/waymark) 한정이 아니라 전역인 이유: CSP 는 처음 받은 문서에 고정되는데, 홈·GNB 등 다른 지면에서
+      // 클라이언트 라우팅(Link·navigate)으로 /waymark/app 에 들어오면 /waymark 응답 헤더를 받지 못한다.
       connectSrc: ["'self'", "https://identitytoolkit.googleapis.com", "https://securetoken.googleapis.com",
-        "https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com", "https://www.google.com"],
+        "https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com", "https://www.google.com",
+        "https://api.anthropic.com", "https://generativelanguage.googleapis.com"],
       frameSrc: ["'self'", "https://*.firebaseapp.com", "https://prisincera.firebaseapp.com"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
