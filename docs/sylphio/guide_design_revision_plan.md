@@ -10,7 +10,6 @@ target_files:
   - src/pages/SylphioPrivacy.css
   - src/components/layout/SylphioDocShell.jsx
   - src/components/layout/SylphioDocShell.css
-  - src/components/layout/SylphioNav.css
 ---
 
 # Sylphio API Key 가이드 디자인 개정안

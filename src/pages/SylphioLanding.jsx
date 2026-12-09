@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../contexts/LanguageContext';
-import SylphioNav from '../components/layout/SylphioNav';
 import './SylphioLanding.css';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import Icon from '../components/common/Icon';
+
+/* 이 지면의 문의 경로 — 히어로 아래 2단 탭(SylphioNav)을 걷어내며 본문 링크·페이지 끝 지원 블록으로 옮겼다.
+   App Store 지원 URL·앱 「지원」 버튼이 이 페이지로 오므로 문의 메일이 끝에서 바로 보여야 한다. */
+const GUIDE_PATH = '/guide/api-key?for=sylphio';
+const PRIVACY_PATH = '/legal/sylphio';
+const SUPPORT_MAIL = 'mailto:matthew.shim@prisincera.com';
 
 // 3D Tilt Hover Feature Card Component
 function FeatureCard({ icon, title, description }) {
@@ -207,8 +212,6 @@ export default function SylphioLanding() {
         <p className="u-fineprint">{d.heroSysReq}</p>
       </section>
       
-      <SylphioNav />
-      
       {/* --- CORE FEATURES SECTION --- */}
       <section className="sylphio-section">
         <div className="sylphio-section-header">
@@ -232,10 +235,22 @@ export default function SylphioLanding() {
             ['mic', d.f1Title, d.f1Desc], ['monitor', d.f6Title, d.f6Desc]].map(([ico, title, desc]) => (
             <div key={title}>
               <dt><Icon name={ico} size={16} /> {title}</dt>
-              <dd>{desc}</dd>
+              <dd>
+                {desc}
+                {ico === 'core' && (
+                  <Link to={GUIDE_PATH} className="sylphio-inline-link sylphio-dd-link">{d.f4GuideLink} <Icon name="arrowRight" /></Link>
+                )}
+              </dd>
             </div>
           ))}
         </dl>
+
+        {/* 「데이터는 어디로 가나」에 답하는 자리 — 기능 목록을 다 읽은 직후 */}
+        <p className="sylphio-privacy-line">
+          {d.privacyLinePre}
+          <Link to={PRIVACY_PATH} className="sylphio-inline-link">{d.privacyLineLink} <Icon name="arrowRight" /></Link>
+          {d.privacyLinePost}
+        </p>
       </section>
       
       {/* --- INTERACTIVE SIMULATOR SECTION --- */}
@@ -438,6 +453,8 @@ export default function SylphioLanding() {
               <li>{d.proFeature6}</li>
               <li>{d.proFeature7}</li>
             </ul>
+            {/* Pro 기능은 본인 키를 전제로 한다 — 구매 버튼 바로 위에서 키 발급 경로를 알린다 */}
+            <Link to={GUIDE_PATH} className="sylphio-inline-link sylphio-pro-guide">{d.proGuideNote} <Icon name="arrowRight" /></Link>
             <a 
               href="#" 
               onClick={handleAlert} 
@@ -454,6 +471,36 @@ export default function SylphioLanding() {
         {/* 앱 1.0은 한국어 화면 전용 — en·ja에만 키가 있고 ko는 렌더하지 않는다 (히어로는 수정 금지라 다운로드 버튼 인근인 이곳에 둔다) */}
         {d.uiLangNotice && <p className="u-fineprint">{d.uiLangNotice}</p>}
         {d.freeScopeNote && <p className="u-fineprint">{d.freeScopeNote}</p>}
+      </section>
+
+      {/* --- SUPPORT SECTION (페이지 끝) — 문의 메일을 가장 크게, 가이드·처리방침을 옆에 --- */}
+      <section className="sylphio-section sylphio-support-section">
+        <div className="sylphio-section-header">
+          <p className="sylphio-eyebrow">Support</p>
+          <h2>{d.supportTitle}</h2>
+          <p>{d.supportSub}</p>
+        </div>
+
+        <div className="sylphio-support">
+          <a href={SUPPORT_MAIL} className="sylphio-support-card is-main">
+            <span className="sylphio-support-kicker">{d.supportMailKicker}</span>
+            <span className="sylphio-support-title">{d.supportMailTitle}</span>
+            <span className="sylphio-support-desc">{d.supportMailDesc}</span>
+            <span className="sylphio-support-go">{d.supportMailGo} <Icon name="arrowRight" /></span>
+          </a>
+          <Link to={GUIDE_PATH} className="sylphio-support-card">
+            <span className="sylphio-support-kicker">{d.supportGuideKicker}</span>
+            <span className="sylphio-support-title">{d.supportGuideTitle}</span>
+            <span className="sylphio-support-desc">{d.supportGuideDesc}</span>
+            <span className="sylphio-support-go">{d.supportGuideGo} <Icon name="arrowRight" /></span>
+          </Link>
+          <Link to={PRIVACY_PATH} className="sylphio-support-card">
+            <span className="sylphio-support-kicker">{d.supportPrivacyKicker}</span>
+            <span className="sylphio-support-title">{d.supportPrivacyTitle}</span>
+            <span className="sylphio-support-desc">{d.supportPrivacyDesc}</span>
+            <span className="sylphio-support-go">{d.supportPrivacyGo} <Icon name="arrowRight" /></span>
+          </Link>
+        </div>
       </section>
     </div>
   );
