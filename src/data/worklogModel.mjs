@@ -39,6 +39,12 @@ const REV_RE = /^[a-z0-9-]{1,80}$/;
 const AT_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$/;
 const OWNER_RE = /^[A-Za-z0-9가-힣 ._-]{1,30}$/;
 const SCREEN_ORIGIN = 'https://www.prisincera.com';
+export const REPORT_DOCS_MAX = 10;   // screens 와 같은 상한
+/* 보고 문서 — claude.ai 아티팩트 주소만. 저장값은 아래 정본형으로 다시 조립한다.
+   화면(WorkLog.jsx)도 같은 정규식으로 다시 검사하고, 맞지 않으면 텍스트로만 보인다. */
+export const REPORT_DOC_PATH_RE = /^\/artifact\/[A-Za-z0-9_-]{10,64}$/;
+export const REPORT_DOC_URL_RE = /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{10,64}$/;
+const REPORT_DOC_BASE = 'https://claude.ai/artifact/';
 
 export class WorklogError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -83,6 +89,42 @@ function screens(v) {
   });
 }
 
+/**
+ * 보고 문서 주소 1개 → 정본 'https://claude.ai/artifact/<id>'. 아니면 WorklogError(400).
+ *  - https: 이고 hostname 이 정확히 claude.ai (www. 등 하위 호스트·xn-- 거절, 대문자 호스트는 정규화해 허용)
+ *  - port·username·password 없음, ?·# 없음(빈 쿼리·해시 포함), '%'·역슬래시·공백·제어문자 없음
+ *  - pathname 이 /artifact/<10~64자 [A-Za-z0-9_-]> 와 정확히 일치하고, 원문 경로가 정규화 결과와 같다(점 구간 거절)
+ */
+export function normalizeReportDocUrl(raw) {
+  const bad = (why) => new WorklogError(`reportDocs.url ${why}`);
+  if (typeof raw !== 'string' || !raw || raw.length > 300) throw bad('는 1~300자 문자열입니다');
+  if (/[\s\p{Cc}%\\?#]/u.test(raw)) throw bad('에 공백·제어문자·%·역슬래시·?·# 를 쓸 수 없습니다');
+  let u;
+  try { u = new URL(raw); } catch { throw bad('이 URL 이 아닙니다'); }
+  if (u.protocol !== 'https:') throw bad('은 https 만 허용합니다');
+  if (u.hostname !== 'claude.ai') throw bad('은 claude.ai 만 허용합니다');
+  if (u.port || u.username || u.password || u.search || u.hash) throw bad('에 포트·계정·쿼리·해시를 쓸 수 없습니다');
+  if (!REPORT_DOC_PATH_RE.test(u.pathname)) throw bad('은 /artifact/<id> 형식만 허용합니다');
+  const prefix = 'https://claude.ai';
+  if (raw.slice(0, prefix.length).toLowerCase() !== prefix || raw.slice(prefix.length) !== u.pathname) throw bad('은 정규화 전후 경로가 같아야 합니다');
+  return REPORT_DOC_BASE + u.pathname.slice('/artifact/'.length);
+}
+
+/** 라벨 1~40자 평문(제어문자 없음) */
+function reportLabel(v) {
+  const t = str(v, 40, 'reportDocs.label');
+  if (/\p{Cc}/u.test(t)) throw new WorklogError('reportDocs.label 에 제어문자를 쓸 수 없습니다');
+  return t;
+}
+
+export function reportDocs(v) {
+  if (v == null) return [];
+  if (!Array.isArray(v) || v.length > REPORT_DOCS_MAX) throw new WorklogError(`reportDocs 는 최대 ${REPORT_DOCS_MAX}개 배열입니다`);
+  const out = v.map((d) => ({ label: reportLabel(d && d.label), url: normalizeReportDocUrl(d && d.url) }));
+  if (new Set(out.map((d) => d.url)).size !== out.length) throw new WorklogError('reportDocs 에 같은 주소가 두 번 있습니다');
+  return out;
+}
+
 /** 등록 입력 검증 → 저장할 필드. 알 수 없는 키는 버린다. */
 export function validateNew(input = {}) {
   const status = input.status == null ? 'planned' : oneOf(input.status, ['planned', 'in_progress'], 'status(등록 시)');
@@ -101,6 +143,7 @@ export function validateNew(input = {}) {
       revision: '', buildId: '', deployedAt: '',
     },
     screens: screens(input.screens),
+    reportDocs: reportDocs(input.reportDocs),
   };
 }
 
@@ -125,6 +168,7 @@ export function validatePatch(input = {}, current = {}) {
   if ('grade' in input) f.grade = oneOf(input.grade, GRADES, 'grade');
   if ('owner' in input) f.owner = str(input.owner, 30, 'owner', OWNER_RE);
   if ('screens' in input) f.screens = screens(input.screens);
+  if ('reportDocs' in input) f.reportDocs = reportDocs(input.reportDocs);
   if ('branch' in input) f['links.branch'] = input.branch ? str(input.branch, 100, 'branch', BRANCH_RE) : '';
   if ('mergeSha' in input) f['links.mergeSha'] = input.mergeSha ? str(String(input.mergeSha).toLowerCase(), 40, 'mergeSha', SHA_RE) : '';
   // MVP: 커밋·리비전·배포 시각은 CLI status 로 사람이 입력한다(자동 연결은 후속 배포)

@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-08
-version: v1.7
+last_updated: 2026-12-10
+version: v1.8
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -23,7 +23,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v1.7** | 2026-12-08 | **매일 밤 실제 파기 켜짐**(21:23, 되돌리기 `--remove-env-vars PURGE_DRY_RUN`, 1회 실행 방법) · **오너 확인은 PD 경유**(원문 인용 = 승인) · 작업 일지 기록 규칙(QC 대상 아닌 항목은 자체 검증 + PD 확인으로 `qc_passed`) · **§2-2 작업 일지·운영 체계 CLI 신설** — `ci/worklog.mjs`(등록·상태 전이·조회, 아침 점검 첫 항목 `list --qa`)와 `ci/opmodel.mjs`(운영 체계 문서 갱신·이력). 인증은 gcloud ADC | Operations, Admin |
+| **v1.8** | 2026-12-10 | **§2-2 작업 일지 보고 문서 칸** — `ci/worklog.mjs report <id> --add "라벨\|https://claude.ai/artifact/<id>" / --remove <URL\|라벨>`(상태 전이 없이 칸만 고침, history에 이전값→새값). claude.ai 아티팩트 주소만, 최대 10개 | Operations, Admin |
+| v1.7 | 2026-12-08 | **매일 밤 실제 파기 켜짐**(21:23, 되돌리기 `--remove-env-vars PURGE_DRY_RUN`, 1회 실행 방법) · **오너 확인은 PD 경유**(원문 인용 = 승인) · 작업 일지 기록 규칙(QC 대상 아닌 항목은 자체 검증 + PD 확인으로 `qc_passed`) · **§2-2 작업 일지·운영 체계 CLI 신설** — `ci/worklog.mjs`(등록·상태 전이·조회, 아침 점검 첫 항목 `list --qa`)와 `ci/opmodel.mjs`(운영 체계 문서 갱신·이력). 인증은 gcloud ADC | Operations, Admin |
 | v1.6 | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
 | v1.5 | 2026-12-07 | **§3-1 배포 금지 시간대 정정·글 배포 창 추가** — 자정 금지 구간을 "00:00 전후"에서 23:30–00:30으로 명시(`pacenote-composer` UTC 15:00 = KST 00:00). 월요일 08:30 이후 글(Planner's View·Builder's Log) 배포 가능, main 푸시는 잡 6개 이미지 교체를 동반하므로 배포 뒤 이미지 태그 확인 | Operations, Publishing |
 | v1.4 | 2026-12-05 | **§3-1 ReLearn 개편 플래그·롤백 신설** — `CURATION_V2`(잡 env, 현재 off) 켜기·끄기, `MAIL_V2_ENABLED`(코드 상수, 현재 true) 롤백, 저하 사유 코드 3종(`curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort`) 대응, 4·5단계 코드 되돌리기 명령, 배포 금지 시간대. 개인정보 파기 잡은 예정으로만 표기 | Operations, ReLearn |
@@ -110,6 +111,11 @@ node ci/worklog.mjs status <id> qc_passed --note "PD QA 통과"      # PD 지시
 node ci/worklog.mjs status <id> rolled_back --note "사유"
 node ci/worklog.mjs status <id> - --note "메모만"                   # '-' = 상태 유지, 필드만 변경
 node ci/worklog.mjs status <id> - --delete                          # 소프트 삭제
+
+# 보고 문서 칸 — 상태 전이 없이 칸만 고친다(history에 이전값→새값). 최대 10개
+# 주소는 https://claude.ai/artifact/<id> 만(www·쿼리·해시·% 거절), 어드민 화면에서 새 탭 링크로 보인다
+node ci/worklog.mjs report <id> --add "라벨|https://claude.ai/artifact/<id>" [--add …]
+node ci/worklog.mjs report <id> --remove <URL|라벨>                  # 하나로 특정돼야 지운다
 
 # 조회 — 탭 구분: id·날짜·시각·등급·종류·제품·상태·QA·담당·근거·리비전·제목
 node ci/worklog.mjs list [--month YYYY-MM]

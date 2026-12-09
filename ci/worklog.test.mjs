@@ -237,3 +237,124 @@ test('API — POST note 는 history 첫 줄, 초과는 400', async () => {
     assert.equal((await call('POST', '/', { ...base, note: 7 })).status, 400);
   });
 });
+
+// ── 보고 문서 칸 (WL:BtIs — ISO 관문 A 조건 D1~D6) ──
+import { normalizeReportDocUrl, REPORT_DOC_URL_RE, REPORT_DOCS_MAX } from '../src/data/worklogModel.mjs';
+import fsRd from 'node:fs';
+const AID = 'AbC_dEf-1234567890';
+const GOOD = `https://claude.ai/artifact/${AID}`;
+
+test('보고 문서 D5 — 거절 목록(14종+보강)은 모두 400', () => {
+  const bad = [
+    `http://claude.ai/artifact/${AID}`,                       // http:
+    `https://claude.ai.evil.com/artifact/${AID}`,             // claude.ai.evil.com
+    `https://evil.com/claude.ai/artifact/${AID}`,             // evil.com/claude.ai/artifact/x
+    `https://claude.ai@evil.com/artifact/${AID}`,             // claude.ai@evil.com
+    `https://claude.ai:444/artifact/${AID}`,                  // 포트
+    `https://claude.ai/artifact/../${AID}`,                   // /artifact/../x
+    `https://claude.ai/artifact/abc%2f${AID}`,                // %2f
+    `https://claude.ai/artifact/${AID}?query=1`,              // ?query
+    `https://claude.ai/artifact/${AID}#hash`,                 // #hash
+    'javascript:alert(1)',                                    // javascript:
+    'data:text/html,<b>x</b>',                                // data:
+    `https://claude.ai/artifact/${AID} `, `https://claude.ai/artifact/${AID}\n`, `https://claude.ai/arti fact/${AID}`, // 공백·개행
+    `https://xn--claude-9ya.ai/artifact/${AID}`, `https://xn--claude.ai/artifact/${AID}`,                             // xn-- 호스트
+    `https://www.claude.ai/artifact/${AID}`,                  // www.claude.ai
+    // 보강
+    `https://claude.ai/artifact/${AID}?`, `https://claude.ai/artifact/${AID}#`, // 빈 쿼리·해시
+    `https://u:p@claude.ai/artifact/${AID}`, `https://claude.ai:443/artifact/${AID}`,
+    `https://claude.ai/artifact/./${AID}`, `https://claude.ai\\artifact\\${AID}`, `https://claude.ai./artifact/${AID}`,
+    'https://claude.ai/artifact/short', `https://claude.ai/artifact/${'a'.repeat(65)}`, `https://claude.ai/artifacts/${AID}`,
+    `https://claude.ai/artifact/${AID}/`, `https://claude.ai/artifact/${AID}\u0000`, '', null, 42,
+  ];
+  for (const u of bad) {
+    assert.throws(() => normalizeReportDocUrl(u), (e) => e.status === 400, JSON.stringify(u));
+    assert.throws(() => validateNew({ ...base, reportDocs: [{ label: '보고', url: u }] }), JSON.stringify(u));
+  }
+});
+
+test('보고 문서 D1 — 대문자 호스트·스킴은 정규화해 허용, 저장값은 정본 재조립', () => {
+  assert.equal(normalizeReportDocUrl(GOOD), GOOD);
+  assert.equal(normalizeReportDocUrl(`HTTPS://Claude.AI/artifact/${AID}`), GOOD);
+  const v = validateNew({ ...base, reportDocs: [{ label: ' 결과 보고 ', url: `https://CLAUDE.ai/artifact/${AID}` }] });
+  assert.deepEqual(v.reportDocs, [{ label: '결과 보고', url: GOOD }]);
+  assert.ok(REPORT_DOC_URL_RE.test(GOOD));
+  assert.deepEqual(validateNew(base).reportDocs, []);
+});
+
+test('보고 문서 D1 — 라벨 1~40자 평문, 개수 상한 = screens(10), 같은 주소 중복 거절', () => {
+  const doc = (i, label = `문서${i}`) => ({ label, url: `https://claude.ai/artifact/${AID}${String(i).padStart(2, '0')}` });
+  assert.equal(REPORT_DOCS_MAX, 10);
+  assert.equal(validateNew({ ...base, reportDocs: Array.from({ length: 10 }, (_, i) => doc(i)) }).reportDocs.length, 10);
+  assert.throws(() => validateNew({ ...base, reportDocs: Array.from({ length: 11 }, (_, i) => doc(i)) }), /최대 10개/);
+  assert.throws(() => validateNew({ ...base, reportDocs: [doc(1, '')] }), /label/);
+  assert.throws(() => validateNew({ ...base, reportDocs: [doc(1, 'x'.repeat(41))] }), /label/);
+  assert.throws(() => validateNew({ ...base, reportDocs: [doc(1, 'a\u0007b')] }), /제어문자/);
+  assert.throws(() => validateNew({ ...base, reportDocs: [doc(1), doc(1, '다른 라벨')] }), /두 번/);
+  assert.throws(() => validateNew({ ...base, reportDocs: 'x' }), /배열/);
+  // 화이트리스트: validatePatch 도 같은 검사
+  assert.throws(() => validatePatch({ reportDocs: [{ label: 'x', url: `https://www.claude.ai/artifact/${AID}` }] }, { status: 'planned' }));
+  assert.deepEqual(validatePatch({ reportDocs: [] }, { status: 'deployed' }), { fields: { reportDocs: [] }, to: null });
+});
+
+test('보고 문서 D3 — API: 전이 없이 설정·변경·삭제, 매번 history 에 이전값→새값, 상태 그대로', async () => {
+  await withApi('admin', async (call) => {
+    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', url: GOOD }] });
+    assert.equal(c.status, 201); const id = c.body.id;
+    assert.equal((await call('PATCH', `/${id}`, { status: 'deployed', mergeSha: 'ab4235d' })).status, 200);
+    const url2 = `https://claude.ai/artifact/${AID}X`;
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', url: GOOD }, { label: '결과', url: url2 }] })).status, 200);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [] })).status, 200);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: 'x', url: `http://claude.ai/artifact/${AID}` }] })).status, 400);
+    const it = (await call('GET', '/?month=2026-12')).body.items[0];
+    assert.equal(it.status, 'deployed');
+    assert.deepEqual(it.reportDocs, []);
+    const docsH = it.history.filter((h) => h.field === 'reportDocs');
+    assert.deepEqual(docsH.map((h) => [h.prev.length, h.next.length]), [[0, 1], [1, 2], [2, 0]]);
+    assert.ok(docsH.every((h) => h.from === h.to && h.by === 'admin@test' && h.at));
+    assert.deepEqual(docsH[1].prev, [{ label: '시안', url: GOOD }]);
+    // 진행 단계 이력은 그대로(보고 문서 항목은 from=to)
+    assert.deepEqual(it.history.filter((h) => !h.field).map((h) => h.to), ['planned', 'deployed']);
+    // 같은 값으로 PATCH 하면 history 를 늘리지 않는다
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [] })).status, 200);
+    assert.equal((await call('GET', '/?month=2026-12')).body.items[0].history.filter((h) => h.field).length, 3);
+  });
+});
+
+test('보고 문서 D3 — CLI report --add/--remove: 상태 그대로, history 기록, 잘못된 주소 거절', async () => {
+  const db = fakeDb(); const out = [];
+  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: (s) => out.push(s), by: 'cli:test' });
+  await runCli(['status', it.id, 'in_progress'], { db, out: () => {}, by: 'cli:test' });
+  const url2 = `https://claude.ai/artifact/${AID}Y`;
+  let r = await runCli(['report', it.id, '--add', `결과 보고|${GOOD}`, '--add', `부록|${url2}`], { db, out: (s) => out.push(s), by: 'cli:test' });
+  assert.equal(r.reportDocs.length, 2); assert.equal(r.status, 'in_progress');
+  r = await runCli(['report', it.id, '--remove', '부록'], { db, out: () => {}, by: 'cli:test' });
+  assert.deepEqual(r.reportDocs, [{ label: '결과 보고', url: GOOD }]);
+  r = await runCli(['report', it.id, '--remove', `HTTPS://CLAUDE.AI/artifact/${AID}`], { db, out: () => {}, by: 'cli:test' });
+  assert.deepEqual(r.reportDocs, []);
+  await assert.rejects(runCli(['report', it.id, '--add', `x|https://www.claude.ai/artifact/${AID}`], { db, out: () => {} }), /claude\.ai/);
+  await assert.rejects(runCli(['report', it.id, '--add', 'URL만'], { db, out: () => {} }), /라벨\|URL/);
+  await assert.rejects(runCli(['report', it.id, '--remove', '없는 라벨'], { db, out: () => {} }), /특정/);
+  await assert.rejects(runCli(['report', it.id], { db, out: () => {} }), /--add 또는 --remove/);
+  await assert.rejects(runCli(['report', 'nope', '--add', `a|${GOOD}`], { db, out: () => {} }), /항목이 없습니다/);
+  const saved = (await runCli(['list', '--month', '2026-12'], { db, out: () => {} })).items[0];
+  assert.equal(saved.status, 'in_progress');
+  assert.deepEqual(saved.history.filter((h) => h.field === 'reportDocs').map((h) => [h.prev.length, h.next.length]), [[0, 2], [2, 1], [1, 0]]);
+  assert.ok(out.some((l) => l.includes(GOOD)));
+});
+
+test('보고 문서 D2 — 화면: 같은 정규식으로 재검사, 새 탭 noopener noreferrer, 미리보기·iframe·fetch 없음', () => {
+  const src = fsRd.readFileSync(new URL('../src/components/admin/WorkLog.jsx', import.meta.url), 'utf8');
+  assert.match(src, /import \{ REPORT_DOC_URL_RE \} from '\.\.\/\.\.\/data\/worklogModel\.mjs'/);
+  const block = src.slice(src.indexOf('<dt>보고 문서</dt>'), src.indexOf('</dl>', src.indexOf('<dt>보고 문서</dt>')));
+  assert.ok(block.length > 0);
+  assert.match(block, /isReportDoc\(d && d\.url\)/);
+  assert.match(block, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(block, /: <span key=\{i\} className="wl-link-text">/);   // 불일치는 텍스트
+  assert.doesNotMatch(src, /<iframe|<embed|<object/i);
+  assert.doesNotMatch(src, /reportDocs[^\n]*fetch|fetch[^\n]*artifact/i);
+  // 화면 재검사 정규식은 저장 정본과 정확히 같은 모양만 통과
+  for (const u of [GOOD, `https://claude.ai/artifact/${AID}?x`, `javascript:${GOOD}`, `https://www.claude.ai/artifact/${AID}`, ` ${GOOD}`]) {
+    assert.equal(REPORT_DOC_URL_RE.test(u), u === GOOD, u);
+  }
+});

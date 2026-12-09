@@ -15,12 +15,14 @@
  *        [--deployed-at 2026-12-08T09:12:00+09:00] [--note "…"] [--delete]
  *      다음상태: planned in_progress deployed qc_passed on_hold rolled_back ('-' 는 상태 그대로 필드만)
  *      owner_confirmed 는 오너가 어드민 화면에서만 누른다.
+ *   node ci/worklog.mjs report <id> [--add "라벨|https://claude.ai/artifact/<id>"]... [--remove <URL|라벨>]...
+ *      보고 문서 칸만 고친다(상태 전이 없음, history 에 이전값→새값). claude.ai 아티팩트 주소만 받는다.
  */
-import { createItem, patchItem, listMonth } from '../src/data/worklogStore.mjs';
+import { createItem, patchItem, listMonth, editReportDocs } from '../src/data/worklogStore.mjs';
 import { WorklogError, todayKST } from '../src/data/worklogModel.mjs';
 
 export function parseArgs(argv) {
-  const pos = []; const opt = {}; const multi = { screen: [] };
+  const pos = []; const opt = {}; const multi = { screen: [], add: [], remove: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--')) {
@@ -31,10 +33,12 @@ export function parseArgs(argv) {
       if (k in multi) multi[k].push(v); else opt[k] = v;
     } else pos.push(a);
   }
-  return { pos, opt, screens: multi.screen };
+  return { pos, opt, screens: multi.screen, adds: multi.add, removes: multi.remove };
 }
 
-const screenOf = (s) => { const i = s.indexOf('|'); if (i < 1) throw new WorklogError('--screen 은 "라벨|URL" 형식입니다'); return { label: s.slice(0, i), url: s.slice(i + 1) }; };
+const pairOf = (flag) => (s) => { const i = s.indexOf('|'); if (i < 1) throw new WorklogError(`--${flag} 은 "라벨|URL" 형식입니다`); return { label: s.slice(0, i), url: s.slice(i + 1) }; };
+const screenOf = pairOf('screen');
+const reportOf = pairOf('add');
 const line = (x) => [
   x.id, x.date, x.slot || '-', x.grade, x.kind, x.product, x.status,
   `QA:${(x.ownerQa && x.ownerQa.state) || '-'}`, x.owner,
@@ -42,7 +46,7 @@ const line = (x) => [
 ].join('\t');
 
 export async function runCli(argv, { db, out = console.log, by = 'cli' }) {
-  const { pos, opt, screens } = parseArgs(argv);
+  const { pos, opt, screens, adds, removes } = parseArgs(argv);
   const cmd = pos[0];
   if (cmd === 'list') {
     const r = await listMonth(db, opt.month || todayKST().slice(0, 7));
@@ -77,7 +81,15 @@ export async function runCli(argv, { db, out = console.log, by = 'cli' }) {
     out(`갱신: ${r.id} → ${r.status} (${r.changed.join(', ')})`);
     return r;
   }
-  throw new WorklogError('명령: list | add | status (파일 머리말의 사용법 참조)');
+  if (cmd === 'report') {
+    const [, id] = pos;
+    if (!id) throw new WorklogError('report <id> --add "라벨|URL" | --remove <URL|라벨> 형식입니다');
+    const r = await editReportDocs(db, id, { add: adds.map(reportOf), remove: removes }, by);
+    out(`보고 문서: ${r.id} → ${r.reportDocs.length}건`);
+    r.reportDocs.forEach((d) => out(`  ${d.label}\t${d.url}`));
+    return r;
+  }
+  throw new WorklogError('명령: list | add | status | report (파일 머리말의 사용법 참조)');
 }
 
 // 직접 실행할 때만 Firestore 에 붙는다(테스트는 runCli 에 가짜 db 를 넘긴다)

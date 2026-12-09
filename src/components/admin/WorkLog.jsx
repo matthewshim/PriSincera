@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import './WorkLog.css';
+import { REPORT_DOC_URL_RE } from '../../data/worklogModel.mjs';
+
+/* 보고 문서 — 저장 때 검증했어도 화면에서 같은 정규식으로 다시 본다. 맞지 않으면 링크 없이 텍스트만.
+   미리보기·펼침·iframe·서버 fetch 없이 새 탭 링크로만 연다. */
+const isReportDoc = (u) => typeof u === 'string' && REPORT_DOC_URL_RE.test(u);
 
 /**
  * 작업 일지 — 주간(기본)·월간 달력 + 아래 전체 폭 목록 (시안 v1 개편, 오너 승인 2026-12-09 "인증 완료. 시안대로 진행.")
@@ -121,6 +126,11 @@ function Row({ x, open, onToggle, canQa, onQa, busy }) {
             <dt>확인 화면</dt>
             <dd>{(x.screens || []).length ? x.screens.map((s) => (
               <a key={s.url} className="wl-link" href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>
+            )) : '—'}</dd>
+            <dt>보고 문서</dt>
+            <dd>{(x.reportDocs || []).length ? x.reportDocs.map((d, i) => (isReportDoc(d && d.url)
+              ? <a key={d.url} className="wl-link" href={d.url} target="_blank" rel="noopener noreferrer">{d.label}</a>
+              : <span key={i} className="wl-link-text">{String((d && d.label) || '')} {String((d && d.url) || '')}</span>
             )) : '—'}</dd>
           </dl>
           <div>
