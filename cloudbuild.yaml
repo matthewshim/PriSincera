@@ -3,12 +3,12 @@ steps:
   # [Part 1] Web Frontend (prisincera-web)
   # ==========================================
   
-  # Step 0: Security audit — fail build on high/critical vulnerabilities (Web)
+  # Step 0: Security audit (Web) — lockfile 만으로 실행(설치 없음), critical 경고만 출력하고 빌드는 실패시키지 않는다(|| true). SEC-1209-10
   - name: 'node:20-alpine'
     entrypoint: 'sh'
     args:
       - '-c'
-      - 'npm ci && npm audit --audit-level=critical || true'
+      - 'npm audit --audit-level=critical || true'
 
   # Step 1: Build Web Docker image
   - name: 'gcr.io/cloud-builders/docker'
