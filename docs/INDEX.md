@@ -113,7 +113,7 @@ Candela(자동매매) 슬롯을 **의사결정 동반 서비스 Waymark**로 전
 실시간 온디바이스 AI 동시통역 비서 에이전트 **Sylphio** 관련 명세서입니다.
 *   **[Sylphio 웹 랜딩 기획 명세서](sylphio/web_landing_plan.md)** (`web_landing_plan.md`): 오로라 에너지 코어 및 실시간 타이핑 번역 시뮬레이터가 결합된 통합 랜딩 페이지 UI/UX 기술 기획서.
 *   **[Sylphio API Key 연동 가이드](sylphio/api_key_guide.md)** (`api_key_guide.md`): 구글 제미나이 및 오픈AI API Key 발급부터 Pro 모드 Secure Keychain 연동을 돕는 유저용 상세 매뉴얼.
-*   **[Sylphio 개인정보 처리방침 (Privacy)](sylphio/privacy_policy.md)** (`privacy_policy.md`): App Store 심사 무결성 보장을 위한 100% 로컬 데이터 무수집 개인정보 서약서.
+*   **[Sylphio 개인정보 처리방침 (Privacy)](sylphio/privacy_policy.md)** (`privacy_policy.md`): App Store 심사 무결성 보장을 위한 100% 로컬 데이터 무수집 개인정보 서약서. 웹 게시 주소는 `/legal/sylphio`(약관 및 정책 센터 Sylphio 탭) — 구 `/sylphio/privacy`는 301 (2026-12-08).
 *   **[Sylphio 지면 디자인 시스템 정합 점검](sylphio/design_system_audit.md)** (`design_system_audit.md`): 4지면(서비스 소개·API Key 가이드·개인정보 처리방침·서브탭 내비) 전수 실측 — **게이트가 PASS인 상태에서 게이트가 보지 못하는 것만** 다룬다. 결함 10건 + **오탐 2건 판정 기록**(JSX 조건부 렌더는 CSS 셀렉터 기반 지표에 보이지 않는다 · 헤딩 순서는 파일 순서가 아니라 렌더 순서다). **2026-11-03 — 8건 완결**(`design_system.md` v7.0 §9-15 섹션 헤더 공식·§9-16 섹션 리듬 신설 후 적용), 잔여는 A(i18n 342키)와 전역으로 옮긴 H·G뿐이다. **§6-1에 이 보고서 자체의 오류 3건을 교정 기록**으로 남겼다 — 헤딩 교정 건수 6→7, 생hex 대상 8→13, 생px 간격은 Sylphio 항목이 아니라 전역 165건 중 38건. **active.**
 *   **[Sylphio 랜딩 검토 보고서](sylphio/landing_review.md)** (`landing_review.md`): macOS 앱 최신 정책 대비 웹 랜딩·API 키 가이드 문구/팩트 정합성 검토 및 수정 제안.
 *   **[Sylphio 랜딩 수정 계획서 (v2.1)](sylphio/landing_modification_plan.md)** (`landing_modification_plan.md`): 영어·한국어 무제한 무료 + Pro Lifetime(다국어·요약) 정책을 랜딩/시뮬레이터에 반영하는 수정 계획.

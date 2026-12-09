@@ -15,7 +15,7 @@ target_files:
   - src/components/common/GoogleAnalytics.jsx
   - pipeline/src/services/CandidatePoolService.mjs
   - src/pages/DailyView.jsx
-  - src/pages/SylphioPrivacy.jsx
+  - src/pages/LegalCenter.jsx
 ---
 
 # 개인정보·데이터 수명주기 정책 (Privacy & Data Lifecycle)
@@ -82,7 +82,7 @@ Gemini에 대해 확인한 내용은 다음과 같다. 추천 궤도 생성([pac
 
 | # | 우선순위 | 공백 | 근거 | 검토 대상 |
 | :--- | :--- | :--- | :--- | :--- |
-| P-1 | 높음 | 웹 서비스 개인정보 처리방침이 없다. 있는 것은 Sylphio 앱용 `/sylphio/privacy`("데이터 무수집" 내용이라 웹 서비스에 적용할 수 없다)와 Waymark용 `/waymark/privacy`뿐이다. ReLearn 등 웹 전반 방침 `/privacy`는 **예정**(2026-12-05 기준 라우트 없음). GA4 수집이 시작되어 고지 필요성이 커졌다. | [App.jsx](../../src/App.jsx) 라우트, `ko.json`의 `privacy` | 개인정보보호법 제30조 |
+| P-1 | 높음 | 웹 서비스 개인정보 처리방침이 없다. 있는 것은 Sylphio 앱용 `/sylphio/privacy`(현 `/legal/sylphio`, 구 주소는 301 — 2026-12-08) ("데이터 무수집" 내용이라 웹 서비스에 적용할 수 없다)와 Waymark용 `/waymark/privacy`뿐이다. ReLearn 등 웹 전반 방침 `/privacy`는 **예정**(2026-12-05 기준 라우트 없음). GA4 수집이 시작되어 고지 필요성이 커졌다. | [App.jsx](../../src/App.jsx) 라우트, `ko.json`의 `privacy` | 개인정보보호법 제30조 |
 | P-2 | 높음 | 구독과 로그인 시 수집 항목·목적·보유 기간 안내가 없다. 구독 버튼을 누르면 로그인 이메일이 바로 등록된다. | [DailyView.jsx](../../src/pages/DailyView.jsx) | 개인정보보호법 제15·22조 |
 | P-3 | 높음 | 사용자가 자기 데이터를 삭제할 경로가 없다. PaceNote·Study API에 계정 삭제가 없고, Admin의 사용자 삭제는 관리자 계정 전용이다. | `pacenote-api.mjs`, `study-api.mjs`, `admin-api.mjs` | 개인정보보호법 제21·36조 |
 | P-4 | 높음 | 해지한 구독자 이메일, 발송 로그의 수신자, 실패 내역을 무기한 보관한다. 자동 파기 코드가 없다. | `subscribers.mjs`, `MailService.mjs` | 개인정보보호법 제21조 |
@@ -139,7 +139,7 @@ Gemini에 대해 확인한 내용은 다음과 같다. 추천 궤도 생성([pac
 | 3 | §6 보존 기간과 장기 미사용 계정 처리 결정 | P-4 | 오너 결정 |
 | 4 | 웹 서비스 처리방침 작성·공개(`/privacy` 페이지 — **예정**), 구독·로그인 화면에 안내 추가. GA4 고지 포함 | P-1, P-2, P-9 | 오너 결정, 법률 검토 |
 | 5 | 수동 삭제 절차를 운영 런북에 등록 | P-3 | 처리방침 공개와 함께 |
-| 6 | 파기 잡과 `DELETE /api/account` 구현 — 파기 단계는 2026-12-05 **dry-run으로 배포**(`pacenote-composer` 끝, `PURGE_DRY_RUN` 미설정=dry-run, 상한 500건, 해지 30일·발송 기록 90일). 실제 파기 켜기와 `DELETE /api/account`는 **예정** | P-3, P-4, P-7 | 3번 결정 후 |
+| 6 | 파기 잡과 `DELETE /api/account` 구현 — 파기 단계는 2026-12-05 **dry-run으로 배포**(`pacenote-composer` 끝, `PURGE_DRY_RUN` 미설정=dry-run, 상한 500건, 해지 30일·발송 기록 90일). **2026-12-08 실제 파기 켜짐** — 21:10 1회 실행으로 발송 이력 주소 129건 파기, 21:23부터 매일 00:00 실제 파기(`PURGE_DRY_RUN=false`). `DELETE /api/account`는 **예정** | P-3, P-4, P-7 | 3번 결정 후 |
 | 7 | 메일 하단 연락처·광고 표시 판단 | P-8 | 법률 검토 |
 
 ## 9. 콘솔에서 확인할 항목

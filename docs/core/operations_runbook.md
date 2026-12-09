@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-08
-version: v1.6
+version: v1.7
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -23,7 +23,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v1.6** | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
+| **v1.7** | 2026-12-08 | **매일 밤 실제 파기 켜짐**(21:23, 되돌리기 `--remove-env-vars PURGE_DRY_RUN`, 1회 실행 방법) · **오너 확인은 PD 경유**(원문 인용 = 승인) · 작업 일지 기록 규칙(QC 대상 아닌 항목은 자체 검증 + PD 확인으로 `qc_passed`) · **§2-2 작업 일지·운영 체계 CLI 신설** — `ci/worklog.mjs`(등록·상태 전이·조회, 아침 점검 첫 항목 `list --qa`)와 `ci/opmodel.mjs`(운영 체계 문서 갱신·이력). 인증은 gcloud ADC | Operations, Admin |
+| v1.6 | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
 | v1.5 | 2026-12-07 | **§3-1 배포 금지 시간대 정정·글 배포 창 추가** — 자정 금지 구간을 "00:00 전후"에서 23:30–00:30으로 명시(`pacenote-composer` UTC 15:00 = KST 00:00). 월요일 08:30 이후 글(Planner's View·Builder's Log) 배포 가능, main 푸시는 잡 6개 이미지 교체를 동반하므로 배포 뒤 이미지 태그 확인 | Operations, Publishing |
 | v1.4 | 2026-12-05 | **§3-1 ReLearn 개편 플래그·롤백 신설** — `CURATION_V2`(잡 env, 현재 off) 켜기·끄기, `MAIL_V2_ENABLED`(코드 상수, 현재 true) 롤백, 저하 사유 코드 3종(`curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort`) 대응, 4·5단계 코드 되돌리기 명령, 배포 금지 시간대. 개인정보 파기 잡은 예정으로만 표기 | Operations, ReLearn |
 | **v1.3** | 2026-11-30 | **"주간 monitor 경보" 절차 폐지** — `prisignal-monitor` 은퇴. 경보가 **한 번도 울린 적이 없으므로** 이 절차는 존재한 적이 없는 절차였다(G2 `job_runs` 실측: 7개월 100% 실패). 발송·파이프라인 이상은 어드민 대시보드 Q1(잡 6종 × 14일 격자)이 더 넓게 보여준다 | monitor 은퇴 |
@@ -86,6 +87,53 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
 ```
 
 > 잡 이미지가 옛 버전일 수 있으니, 코드 변경 직후라면 **Cloud Build 배포(SUCCESS)가 끝난 뒤** 실행하세요(`jobs update`는 빌드 후반 단계).
+
+### 2-2. 작업 일지·운영 체계 CLI (2026-12-08)
+
+레포 루트에서 실행한다. 인증은 **gcloud ADC**(`gcloud auth application-default login`) — 어드민 토큰은 필요 없다. 사용자 토큰(`gcloud auth login`)과 따로 만료되므로 `실패: … invalid_rapt`가 나오면 ADC 재인증. 출력이 `오류: …`면 400·409·413(값·전이·크기), `실패: …`면 인증·연결 문제.
+
+**작업 일지** (`ci/worklog.mjs`, Firestore `worklog_items`) — 기록자는 `WORKLOG_BY`(없으면 `$USER`), history에 `cli:<이름>`으로 남는다. 운영 세션은 `WORKLOG_BY=www-76`.
+
+```bash
+# 아침 점검 첫 항목 — 육안 QA 대기 목록. 끝에 "# 오너 이슈 N건 — PD 에 전달: <id…>" 가 있으면 그 id를 PD에 전달
+node ci/worklog.mjs list --qa
+
+# 등록 — 출력 "등록: <id> (…)" 의 id를 이후 status에 쓴다
+node ci/worklog.mjs add --date YYYY-MM-DD [--slot HH:mm|오전|오후|야간] --title "…" \
+  --kind bug|feature|content|deps|security|ops --product relearn|waymark|sylphio|pv|bl|site|admin|pipeline \
+  --grade P0|P1|P2|P3 --owner <세션> [--branch …] [--sha …] [--status planned|in_progress] \
+  [--screen "라벨|https://www.prisincera.com/경로"]   # 최대 10개, prisincera.com 주소만
+
+# 배포·QC 반영 (MVP 기간엔 자동 연결 없음 — 손으로)
+node ci/worklog.mjs status <id> deployed --sha <머지SHA> --revision <리비전> --deployed-at <ISO+09:00>
+node ci/worklog.mjs status <id> qc_passed --note "PD QA 통과"      # PD 지시가 있을 때만
+node ci/worklog.mjs status <id> rolled_back --note "사유"
+node ci/worklog.mjs status <id> - --note "메모만"                   # '-' = 상태 유지, 필드만 변경
+node ci/worklog.mjs status <id> - --delete                          # 소프트 삭제
+
+# 조회 — 탭 구분: id·날짜·시각·등급·종류·제품·상태·QA·담당·근거·리비전·제목
+node ci/worklog.mjs list [--month YYYY-MM]
+```
+
+- 전이: planned → in_progress/deployed/on_hold · in_progress → planned/deployed/on_hold · deployed → in_progress/qc_passed/rolled_back · qc_passed → in_progress/rolled_back · owner_confirmed → rolled_back · on_hold, rolled_back → planned/in_progress. 잘못된 전이는 409.
+- `owner_confirmed`는 CLI·API로 못 한다(403) — 오너가 어드민 화면에서 「통과」만.
+- 오너 이슈는 상태를 바꾸지 않는다(qc_passed 유지, `ownerQa.state=issue`). 고친 뒤 PD 지시로 전이.
+- **오너 확인은 PD가 받는다 (오너 2026-12-08)** — 운영 데이터 삭제·TTL·재발송·외부 발송을 포함해 오너 결정이 필요한 일은 PD에게 올린다. PD가 오너 원문을 그대로 인용해 전달하면 그것이 오너 승인이다. 세션은 오너에게 직접 묻지 않는다. 세션끼리 주고받은 말은 승인이 아니다. 정본은 어드민 「운영 체계」 5장.
+- **기록 규정 (운영 체계 6-1, 오너 지시 2026-12-08) — 기록되지 않은 일은 하지 않은 일이다.** 등록 범위는 결과물을 바꾸는 모든 일(코드·배포·잡 env·데이터 삭제·운영 문서 개정·콘텐츠 발행·외부 설정 요청). 다음 날 이후 일도 지시 시점에 `planned`, 보류·기각도 사유와 함께 남긴다. 조회만 하는 점검은 항목이 아니라 해당 항목 메모로.
+  - 문 1: PD 지시문 첫 줄에 `WL:<id>`. 운영(www-76)은 지시를 받으면 즉시 등록하고 id를 PD·담당 세션에 회신한다.
+  - 문 2: main 머지 커밋 메시지에 `WL:<id>`. 운영은 배포 확인 때 머지 커밋의 id와 작업 일지를 대조하고, 없으면 그 자리에서 PD에 보고한다.
+  - 문 3: 상태는 사실이 생긴 자리에서(착수→진행, 배포 확인→완료+실측, PD QA→qc_passed). 오너 결정·지적은 원문을 메모에.
+  - **누락 대조(하루 두 번)**: 08:13 아침 점검(운영)·22:45 전후 마감(PD). 전날·당일 `git log --first-parent origin/main`의 머지 SHA, 잡·설정 변경(Cloud Audit Logs `Jobs.ReplaceJob` 중 Cloud Build SA가 아닌 것, `RunJob` 중 스케줄러가 아닌 것), `node ci/opmodel.mjs history`를 작업 일지와 맞춘다. 빠진 것은 그날 등록하고 "누락 N건 · 원인"을 보고에 붙인다. 묶음 머지 안의 하위 머지·QC 번호는 대표 항목 메모나 제목 `[QC-…]`로 연결.
+  - 제목은 결과로, 지난 상태 문구("결정 대기" 등)는 상태가 바뀌면 제목에서 지운다.
+  - 담당(owner) 칸은 세션 이름(`www-14`·`www-76` 등)으로 쓰고, www 번호가 없는 세션은 운영 체계 0장 표의 역할 이름을 그대로 쓴다(예: `Content Marketer`). 한 사람·세션은 한 표기만 — 칸에 `·`는 들어가지 않으니 공동 작성은 메모에.
+- **주간 개선 후보 등록 (운영 체계 7장, 오너 승인 2026-12-08)** — 매주 월요일 07:00 전, PD가 채택한 개선 후보(QC 일요일 밤 발굴 → PD 월 ~06:30 분류)만 작업 일지에 `planned`로 등록한다. 날짜·담당·등급은 PD가 정한 값, 메모에 출처(`QC 발굴 · 회차`)와 근거 링크를 적는다(**현재 CLI 한계**: 메모는 상태 전이 때만 history에 남는다 — `add`는 메모를 받지 않고, `status <id> planned --note`처럼 같은 상태로의 전이는 무시된다. `add --note` 지원 전까지의 처리는 PD 지시를 따른다). 보류·기각 후보는 등록하지 않는다. 첫 회차 2026-12-14(월).
+- **기록 규칙 (PD 지시 2026-12-08)** — ① PD가 지시하면 `planned`로 등록한다. ② 배포를 확인하면 `deployed`로 바꾸고 머지 SHA·리비전·배포 시각을 Cloud Build 기록의 실측값으로 넣는다(배포 시각은 빌드 finishTime, 리비전은 그 빌드 창 안에 생긴 `prisincera-web-*`). 묶음 배포로 리비전이 같으면 같은 값을 넣는다. ③ PD QA 통보를 받으면 `qc_passed`로 올린다. 그 뒤 `owner_confirmed`는 오너만 누른다.
+- **QC 대상 아닌 항목 (PD 판단 2026-12-09)** — 문서·운영(잡 env·데이터 처리 등) 항목은 담당 세션의 자체 검증 기록과 PD 확인이 둘 다 있을 때만 `qc_passed`로 올리고, 메모에 `QC 대상 아님 — 자체 검증 + PD 확인`과 근거를 적는다. 둘 중 하나라도 없으면 `deployed`로 둔다.
+- buildId는 CLI·API가 받지 않는다 — `deployed` 전이의 `--note "build <id>"`에 남긴다.
+- **한글 경로에서는 조용히 아무 일도 안 한다** — 직접 실행 판정(`import.meta.url === file://argv[1]`)이 퍼센트 인코딩 때문에 어긋나 출력 없이 exit 0. 결과 줄(`등록:`·`갱신:`·`# … N건`)이 안 보이면 ASCII 경로 worktree(node_modules 심볼릭 링크)에서 실행한다.
+- 예정 내용·이슈 메모는 Firestore에만 둔다 — 레포·로그 파일·커밋에 옮겨 적지 않는다.
+
+**운영 체계** (`ci/opmodel.mjs`, 어드민 「운영 체계」) — 갱신은 `OPMODEL_BY=www-76 node ci/opmodel.mjs put <file.html> [--note "…"]`. 이전 판은 자동으로 history에 보관(`history`로 확인), 현재 판은 `get`. script 태그가 든 HTML과 크기 초과는 거부된다. 원본 HTML은 레포에 커밋하지 않는다. 역할이 바뀌면 PD가 개정하고 운영이 반영한다.
 
 ## 3. 시나리오별 대응
 
@@ -199,7 +247,9 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
 
 `pacenote-composer` 잡이 추천 풀 갱신의 성패와 무관하게 마지막에 파기 단계를 돈다([purge.mjs](../../pipeline/src/lib/purge.mjs) `composeThenPurge`·`runPurge`, 2026-12-05 배포). 대상: 해지 후 30일 지난 구독자 문서 삭제, 90일 지난 `email_logs`의 수신 주소(`results[].to`와 `error` 안의 주소) 제거, 90일 지난 `failed_emails` 삭제. 1회 쓰기 상한 500건, 시각 없는 문서는 건너뜀, 로그에는 건수만.
 - 확인: 잡 로그의 `[purge][DRY-RUN] 대상 — 해지 구독자 N · 발송 이력 주소 N · 실패 기록 N` 줄. 실패하면 job_runs `degraded`에 `purge_failed`.
-- 실제 파기 켜기(**예정 — 오너 확인 후**): `gcloud run jobs update pacenote-composer --region asia-northeast3 --update-env-vars PURGE_DRY_RUN=false`. 되돌리기는 `--remove-env-vars PURGE_DRY_RUN`(기본 dry-run으로 복귀). 보존 기간 근거는 [privacy_data_lifecycle §6](privacy_data_lifecycle.md). `daily_signal_candidates`는 파기 잡이 아니라 Firestore TTL(`expireAt`)로 지운다 — TTL 정책 활성화는 [task_backlog 6-6](task_backlog.md)(미완료).
+- **실제 파기 켜짐 (2026-12-08 21:23 KST, 잡 generation 367)**: `gcloud run jobs update pacenote-composer --region asia-northeast3 --update-env-vars PURGE_DRY_RUN=false`. 첫 실제 파기는 같은 날 21:10 1회 실행(`--args=src/purge-run.mjs --update-env-vars=PURGE_DRY_RUN=false`, `pacenote-composer-2g629`, 발송 이력 주소 129건). 매일 00:00 실행 로그는 `[purge] 대상 — …`·`[purge] 완료 — N건 처리`(`[DRY-RUN]` 표시 없음) — 아침 점검에서 건수를 본다.
+- **되돌리기(즉시 dry-run 복귀)**: `gcloud run jobs update pacenote-composer --region asia-northeast3 --remove-env-vars PURGE_DRY_RUN`. 잡 env는 cloudbuild의 `jobs update --image`로 바뀌지 않는다(env 플래그를 넘기지 않음).
+- **1회만 따로 돌릴 때**: `gcloud run jobs execute pacenote-composer --region asia-northeast3 --args=src/purge-run.mjs [--update-env-vars=PURGE_DRY_RUN=false] --wait` — execute 오버라이드는 그 실행에만 쓰이고 잡 spec을 바꾸지 않는다. execute에는 `--command` 오버라이드가 없다(`--args`·`--update-env-vars`·`--tasks`·`--task-timeout`만). 보존 기간 근거는 [privacy_data_lifecycle §6](privacy_data_lifecycle.md). `daily_signal_candidates`는 파기 잡이 아니라 Firestore TTL(`expireAt`)로 지운다 — TTL 정책 활성화는 [task_backlog 6-6](task_backlog.md)(미완료).
 
 ## 4. 데이터 보호 주의사항
 - **Firestore 자동 백업이 구성돼 있지 않다면** 중요 컬렉션(`pacenotes`, `subscribers`)은 주기적 수동 export 권장:

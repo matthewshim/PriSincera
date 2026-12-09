@@ -8,8 +8,7 @@ target_files:
   - src/pages/SylphioLanding.css
   - src/pages/SylphioApiKeyGuide.jsx
   - src/pages/SylphioApiKeyGuide.css
-  - src/pages/SylphioPrivacy.jsx
-  - src/pages/SylphioPrivacy.css
+  - src/pages/LegalCenter.jsx
   - src/components/layout/SylphioNav.jsx
   - src/components/layout/SylphioNav.css
   - docs/core/design_system.md
@@ -26,6 +25,8 @@ target_files:
 | v1.0 | 2026-11-03 | 4지면(소개·가이드·개인정보·서브내비) 전수 실측. 결함 10건 + 오탐 2건 판정. 형제 지면 4곳과 대조 | Sylphio 전 지면 |
 
 > **점검 대상**: `/sylphio`(서비스 소개) · `/sylphio/guide`(API Key 발급) · `/sylphio/privacy`(개인정보 처리방침) · 서브탭 내비
+>
+> **2026-12-08 주소 이전: `/sylphio/privacy` → `/legal/sylphio` (server.mjs 301·쿼리 보존, 클라이언트 `<Navigate replace>`, 머지 2ddb517)**. 이 점검의 `SylphioPrivacy.jsx`·`.css` 항목은 점검 당시 기록이다 — 두 파일은 삭제됐고 화면은 `LegalCenter.jsx`(Sylphio 탭)가 맡는다.
 > **방법**: `design_system.md` 규범 조항별 실측 + 형제 지면(Waymark · ReLearn · Planner's View · Builder's Log 상세) 대조
 > **전제**: `design-check`·`pattern-budget` 게이트는 **PASS 상태**입니다. 이 보고서는 **게이트가 보지 못하는 것**만 다룹니다.
 

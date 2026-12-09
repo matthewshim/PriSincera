@@ -69,6 +69,8 @@ target_files:
 | `/sylphio/guide` | `Sylphio API Key 연동 가이드 — Google Gemini & OpenAI` ← **접미어 없음** | **훅 미사용** |
 | `/sylphio/privacy` | `Sylphio Privacy Policy (Zero Data Collection) — PriSincera` ← `—` 접미어 | **훅 미사용** |
 
+> 감사 당시 표다. 2026-12-08 주소 이전: `/sylphio/privacy` → `/legal/sylphio` (server.mjs 301·쿼리 보존, 클라이언트 `<Navigate replace>`, 머지 2ddb517). `SylphioPrivacy` 페이지는 삭제됐고 화면은 `LegalCenter`(Sylphio 탭)가 맡는다.
+
 ---
 
 ## 2. 발견된 불일치 (근본 원인)
@@ -143,7 +145,7 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 | `/builders-log/:slug` | `{글 제목} — Builder's Log \| PriSincera` |
 | `/sylphio` | `Sylphio — macOS 실시간 AI 통역·회의록 \| PriSincera` |
 | `/sylphio/guide` | `Sylphio API Key 연동 가이드 \| PriSincera` |
-| `/sylphio/privacy` | `Sylphio 개인정보 처리방침 \| PriSincera` |
+| `/legal/sylphio` | `Sylphio 개인정보 처리방침 \| PriSincera` — 구 `/sylphio/privacy`는 301, canonical은 `/legal/sylphio` 자기참조 |
 
 - Sylphio 3종은 **키워드부를 앞에 유지**(macOS·실시간·AI·통역·회의록 / API Key 연동 / 개인정보)하면서 접미어만 표준화 → SEO 손실 없이 일관화.
 - description은 §4.2 규격으로 카테고리별 재정리(기존 문구 축약·키워드 정렬). 상세 문안은 구현 단계에서 확정.
