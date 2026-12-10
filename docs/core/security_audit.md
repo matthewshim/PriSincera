@@ -96,7 +96,7 @@ study_progress, email_logs)
 |-----------|------|----------------|
 | **SQL Injection** | **해당 없음 (N/A)** | RDBMS를 일체 사용하지 않으며, SQL 쿼리가 조립되는 지점이 존재하지 않음. |
 | **NoSQL / Firestore Injection** | **조치 완료 (Secure)** | 사용자 입력값(이메일, 태스크 타이틀 등)이 Firebase Admin SDK를 통해 구조화된 문서 및 속성으로 안전하게 저장되며 쿼리 파라미터 조작이 불가능함. |
-| **Path Traversal / Slug Injection** | **조치 완료 (Secure)** | 블로그 조회수 카운트 API(`/api/builderslog/:slug/view`)에 **Alphanumeric + Hyphen 정규식 검증**(`/^[a-zA-Z0-9-_]+$/`)을 도입하여, 임의의 문서 키 조작이나 비정상적인 파라미터 삽입 차단. |
+| **Path Traversal / Slug Injection** | **조치 완료 (Secure)** | 조회수 기록 API(`/api/builderslog/:slug/view`·`/api/plannersview/:slug/view`)는 slug 를 **정규식**(`/^[a-zA-Z0-9-_]+$/`)과 **길이(100자)**로 검사하고, **발행 메타에 있는 slug 만** 기록한다(형식 오류 400, 없는 글 404). 임의의 문서 키 조작이나 비정상적인 파라미터 삽입 차단. |
 
 ---
 
@@ -344,6 +344,7 @@ v1.3 조사 중 "시크릿이 2026-04-21 생성 이래 깨져 있었으니 **그
 - SEC-1209-07 · Low · 어드민 API · 조치 완료(2026-12-10)
 - SEC-1210-01 · High · 관리자 계정 · 조치 완료(2026-12-10)
 - SEC-1210-04 · Medium · 구독 API · 조치 완료(2026-12-10)
+- SEC-1210-05 · Low · 조회수 API · 조치 완료(2026-12-10)
 
 ---
 
@@ -355,8 +356,9 @@ Pace Note 내 **'사색의 기록(Captain's Log, 주간 회고)'** 텍스트 박
 * **최종 보안 평정**: **Green (매우 안전 - 보안 결함 및 취약점 없음)**
 * **핵심 판정 이유**: 
   - 관계형 DB가 아닌 **Cloud Firestore (NoSQL)**를 사용하므로 SQL 주입은 논리적으로 불가능함.
-  - 전송 데이터에 대한 문자열 강제 강결합 캐스팅과 1,000자 길이 엄격 검증(Server-side Validation)이 이중으로 보호함.
+  - 전송 데이터에 대한 문자열 타입 검사와 1,000자 길이 엄격 검증(Server-side Validation)이 이중으로 보호함.
   - 리액트 자체의 **XSS 이스케이프 이중 래퍼** 및 **Bearer Token 기반의 헤더 인증(CSRF 원천 차단)**이 적용되어 전방위적 공격을 모두 방어함.
+* 2026-12 입력 상한 보강(SEC-1210-06·Low, 조치 완료)
 
 ### A.2 공격 벡터별 심층 진단 결과
 
@@ -372,12 +374,12 @@ Pace Note 내 **'사색의 기록(Captain's Log, 주간 회고)'** 텍스트 박
 * **취약점 개요**: MongoDB 등에서 악의적인 JSON 객체 페이로드(예: `{"$gt": ""}`)를 전송하여 인증을 우회하거나 타인의 데이터를 조회/변조하는 공격.
 * **진단 결과**: **매우 안전함 (NoSQL Injection 불가)**
 * **상세 분석**:
-  - `pacenote-api.mjs` 백엔드 컨트롤러 단에서 사용자가 입력한 `statement`를 가공할 때 다음과 같은 엄격한 전처리를 거칩니다.
+  - `pacenote-api.mjs` 백엔드 컨트롤러 단은 `statement`가 문자열이 아니면 저장 전에 400으로 거절합니다(2026-12 보강).
     ```javascript
-    const cleanStatement = statement ? statement.trim() : '';
+    if (statement != null && !isString(statement)) return res.status(400).json({ error: 'statement must be a string' });
     ```
-  - 만약 공격자가 JSON 객체 타입(예: `{ "$gt": "" }`)을 요청 본문으로 전송하더라도, 백엔드에서 삼항 연산자 분기와 `trim()` 연산 단계에서 문자열 형식으로 **강제 캐스팅 및 평탄화(Flattening)**되어 단순 텍스트 데이터(`"[object Object]"`)로 취급됩니다. 
-  - 이에 따라 Firestore에 저장될 때도 특수 필터 객체가 아닌 순수 단순 문자열로만 파인딩(Binding)되어 저장되므로 인젝션 유도가 불가능합니다.
+  - 따라서 공격자가 JSON 객체 타입(예: `{ "$gt": "" }`)을 요청 본문으로 전송하면 Firestore 쓰기에 닿기 전에 거절됩니다.
+  - 통과한 문자열만 `trim()` 뒤 Admin SDK의 필드 값으로 저장되므로 쿼리 연산자로 해석될 여지가 없습니다.
 
 #### 3) Stored XSS (저장형 크로스 사이트 스크립팅)
 * **취약점 개요**: 악성 스크립트 코드(예: `<script>alert('XSS')</script>`)를 텍스트 박스에 주입하여 DB에 저장한 뒤, 다른 사용자나 본인이 해당 내용을 열람할 때 브라우저에서 스크립트가 임의 실행되도록 만드는 공격.
