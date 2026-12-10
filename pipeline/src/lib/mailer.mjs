@@ -9,6 +9,7 @@
  *   SMTP_FROM_NAME, SMTP_FROM_EMAIL
  */
 import nodemailer from 'nodemailer';
+import { maskEmail } from './mask-email.mjs';
 
 // ─── 설정 ─────────────────────────────────────
 
@@ -82,12 +83,12 @@ export async function sendEmail(to, subject, html, maxRetries = 3) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const info = await transporter.sendMail(mailOptions);
-      console.log(`[Mailer] ✅ 발송 완료: ${to} (messageId: ${info.messageId})`);
+      console.log(`[Mailer] ✅ 발송 완료: ${maskEmail(to)} (messageId: ${info.messageId})`);
       return { success: true, messageId: info.messageId, to };
     } catch (err) {
-      console.warn(`[Mailer] ⚠️ 발송 시도 ${attempt}/${maxRetries} 실패: ${to} — ${err.message}`);
+      console.warn(`[Mailer] ⚠️ 발송 시도 ${attempt}/${maxRetries} 실패: ${maskEmail(to)} — ${err.code || err.responseCode || 'error'}`);
       if (attempt === maxRetries) {
-        console.error(`[Mailer] ❌ 최종 발송 실패: ${to}`);
+        console.error(`[Mailer] ❌ 최종 발송 실패: ${maskEmail(to)}`);
         return { success: false, error: err.message, to };
       }
       // 재시도 전 대기 (지수 백오프)
@@ -128,7 +129,7 @@ export async function sendToSubscribers(subject, htmlRenderer, subscribers) {
         failedCount++;
       }
     } catch (err) {
-      console.error(`[Mailer] ❌ 렌더링/발송 실패: ${email} — ${err.message}`);
+      console.error(`[Mailer] ❌ 렌더링/발송 실패: ${maskEmail(email)} — ${err.code || err.responseCode || 'error'}`);   // 오류 문장엔 수신 주소가 들어갈 수 있어 코드만
       results.push({ success: false, error: err.message, to: email });
       failedCount++;
     }
