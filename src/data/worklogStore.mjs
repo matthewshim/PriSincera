@@ -75,6 +75,9 @@ export async function patchItem(db, id, input, by) {
     if (to) {
       upd.status = to;
       history = pushHistory(history, { from: cur.status, to, at, by, note });
+    } else if (note.trim()) {
+      // 상태 유지 메모 — 전이 없이 한 줄(from=to). by 는 호출 쪽(서버 인증 사용자·CLI) 값, 본문 by 는 쓰지 않는다.
+      history = pushHistory(history, { from: cur.status, to: cur.status, at, by, note });
     }
     if (history !== cur.history) upd.history = history;
     tx.update(ref, upd);

@@ -13,6 +13,7 @@
  *        [--screen "라벨|https://www.prisincera.com/경로"]... [--note "출처·근거(1~200자, history 첫 줄)"]
  *   node ci/worklog.mjs status <id> <다음상태|-> [--sha …] [--branch …] [--revision prisincera-web-00985-cf7] \
  *        [--deployed-at 2026-12-08T09:12:00+09:00] [--date 2026-12-11] [--note "…"] [--delete]
+ *   node ci/worklog.mjs status <id> - --note "보안: 통과 SEC-… @sha"   # 상태 유지, 메모만 history 에 한 줄(1~200자)
  *      --date 는 예정일을 옮긴다(이월). history 에 날짜 이전값→새값이 남는다(같은 날짜면 남기지 않음).
  *      다음상태: planned in_progress deployed qc_passed on_hold rolled_back ('-' 는 상태 그대로 필드만)
  *      owner_confirmed 는 오너가 어드민 화면에서만 누른다.

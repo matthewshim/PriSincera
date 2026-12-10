@@ -185,7 +185,10 @@ export function validateNote(v) {
   return scrub(str(v, 200, 'note'));
 }
 
-/** 수정 입력 검증 → { fields, to }. status 는 전이표로 따로 검사한다. */
+/**
+ * 수정 입력 검증 → { fields, to }. status 는 전이표로 따로 검사한다.
+ * 필드도 전이도 없어도 note(공백만은 제외)가 있으면 허용한다 — 상태 유지 메모 한 줄(from=to, patchItem 이 기록).
+ */
 export function validatePatch(input = {}, current = {}) {
   const f = {};
   if ('date' in input) f.date = str(input.date, 10, 'date', DATE_RE);
@@ -212,7 +215,8 @@ export function validatePatch(input = {}, current = {}) {
     }
     if (to === current.status) to = null;
   }
-  if (!Object.keys(f).length && !to) throw new WorklogError('바꿀 필드가 없습니다');
+  const hasNote = input.note != null && String(input.note).trim() !== '';
+  if (!Object.keys(f).length && !to && !hasNote) throw new WorklogError('바꿀 필드가 없습니다');
   return { fields: f, to };
 }
 
