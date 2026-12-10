@@ -28,6 +28,7 @@
     "test:static-cache": "node --test ci/staticCache.test.mjs",
     "test:token-email": "node --test ci/tokenEmail.test.mjs",
     "test:input-guards": "node --test ci/inputGuards.test.mjs",
+    "test:ssr-meta": "node --test ci/ssrMeta.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
     "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs"

@@ -19,8 +19,9 @@ import adminRouter from './admin-api.mjs';
 import studyRouter from './study-api.mjs';
 import pacenoteRouter from './pacenote-api.mjs';
 import waymarkRouter from './waymark-api.mjs';
-import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags, cutDescription } from './src/data/seoMeta.mjs';
+import { resolveMeta, PAGE_META, cutDescription } from './src/data/seoMeta.mjs';
 import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs';
+import { buildMetaTags, injectBeforeHead } from './src/data/ssrMeta.mjs';
 import { staticCacheControl } from './src/data/staticCache.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
@@ -922,9 +923,6 @@ app.use(async (req, res) => {
   const keywords = meta.keywords;
   const image = meta.ogImage;
 
-  // Escape quotes
-  const safeDesc = description.replace(/"/g, '&quot;');
-  const safeKeywords = (keywords || '').replace(/"/g, '&quot;');
   /* canonical 은 **로케일 자기참조**여야 한다. resolveMeta 는 쿼리를 버리므로
      ?lang=en 페이지도 한국어 URL 을 지목했고, 그 결과 구글이 hreflang 주석을
      중복으로 간주해 영문·일문이 색인되지 않았다. 기본 로케일은 쿼리 없는 URL 을
@@ -935,27 +933,11 @@ app.use(async (req, res) => {
      canonical 은 자기참조 그대로 둔다(noindex 와 다른 URL 을 가리키는 canonical 을 섞으면 신호가 충돌한다). */
   const canonicalUrl = req.locale === 'ko' ? cleanCanonical : `${cleanCanonical}?lang=${req.locale}`;
 
-  const metaTags = `
-    <title>${title}</title>
-    <meta name="description" content="${safeDesc}">
-    <meta name="keywords" content="${safeKeywords}">
-    <link rel="canonical" href="${canonicalUrl}">
-    ${meta.noindex ? '<meta name="robots" content="noindex, follow">' : hreflangLinks(cleanCanonical)}
-    ${ogLocaleTags(req.locale)}
-    <meta property="og:title" content="${title}">
-    <meta property="og:description" content="${safeDesc}">
-    <meta property="og:image" content="${image}">
-    <meta property="og:url" content="${canonicalUrl}">
-    <meta property="og:type" content="${ogType}">
-    <meta property="og:site_name" content="PriSincera">
-    ${ogType === 'article' && articleDate ? `<meta property="article:published_time" content="${articleDate}">` : ''}
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="${canonicalUrl}">
-    <meta name="twitter:title" content="${title}">
-    <meta name="twitter:description" content="${safeDesc}">
-    <meta name="twitter:image" content="${image}">
-    ${mdAlt ? `<link rel="alternate" type="text/markdown" hreflang="${mdAlt.lang}" href="${mdAlt.href}">` : ''}
-  `;
+  // 보간값 전부 이스케이프·og:image https 판정은 buildMetaTags 한 곳에서(SEC-1210-15)
+  const metaTags = buildMetaTags({
+    title, description, keywords, image, canonicalUrl, cleanCanonical,
+    noindex: meta.noindex, locale: req.locale, ogType, articleDate, mdAlt,
+  });
 
   // Inject meta tags by replacing the static ones
   // <html lang> 동기화 — 정적 index.html 은 ko 고정이라 ?lang=en 응답도 ko 로 나갔다
@@ -1023,7 +1005,7 @@ app.use(async (req, res) => {
     ? `\n    <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`
     : '';
 
-  html = html.replace('</head>', `${metaTags}${ldTag}\n</head>`);
+  html = injectBeforeHead(html, `${metaTags}${ldTag}`);
 
   // SPA HTML은 절대 캐시 금지 — 헤더 부재 시 브라우저/CDN 휴리스틱 캐시로
   // 경로별(예: /relearn) 옛 번들 HTML이 고착되는 문제 방지 (express.static의
