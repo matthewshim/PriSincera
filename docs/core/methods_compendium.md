@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-27
-version: v1.2
+last_updated: 2026-12-10
+version: v1.3
 target_files:
   - server.mjs
   - admin-api.mjs
@@ -18,6 +18,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.3 | 2026-12-10 | 구독 등록·조회·해지(POST) API는 이메일 인증된 토큰만 받는다(미인증 403 `email_unverified`, SEC-1210-04 Medium). 검사는 `src/data/tokenEmail.mjs` | API |
 | v1.2 | 2026-11-27 | **Admin API 일람 현행화** — Builder's Log 발행 배관 5종 제거, 범용 `POST /ai/translate` 신설 등재(구 `/builderslog/translate` 개명 — 실소비자는 PaceNote 미션 풀) | methods_compendium §Admin API |
 | v1.0 | 2026-07-23 | 3층위(제품·운영 방법론 / 엔지니어링 기법 / API 엔드포인트) 최초 집약 정리 | Core |
 | v1.1 | 2026-11-04 | 구독 등록·조회·해지 API의 인증 요구 사항 반영 | API |
@@ -84,7 +85,7 @@ target_files:
 | :--- | :--- | :--- |
 | GET | `/api/daily/index`, `/api/daily/:date`, `/api/daily/:date/track/:track` | 다이제스트 조회 |
 | GET | `/api/archive`, `/api/archive/:id` | 아카이브 |
-| GET/POST | `/api/subscribe`, `/api/subscribe/check`, `/api/unsubscribe` | 구독 관리. `POST /api/subscribe`·`GET /api/subscribe/check`·`POST /api/unsubscribe`는 Bearer 토큰 필수(본인만), `GET /api/unsubscribe`는 메일 링크의 HMAC 토큰 |
+| GET/POST | `/api/subscribe`, `/api/subscribe/check`, `/api/unsubscribe` | 구독 관리. `POST /api/subscribe`·`GET /api/subscribe/check`·`POST /api/unsubscribe`는 Bearer 토큰 필수(본인만, 이메일 인증된 토큰만 — 미인증 403), `GET /api/unsubscribe`는 메일 링크의 HMAC 토큰 |
 | POST | `/api/builderslog/:slug/view` | 조회수 집계 |
 | GET | `/sitemap.xml` | 동적 사이트맵 |
 
