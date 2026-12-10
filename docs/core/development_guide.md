@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-10
-version: v2.6
+version: v2.7
 target_files:
   - server.mjs
   - src/data/staticCache.mjs
@@ -17,7 +17,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v2.6** | 2026-12-10 | **§7-4 캐시 정책 현행화(QC-1210-01)** — 1년 immutable은 Vite 해시 산출물(`assets/<이름>-<8자>.js·css`)만, 해시 없는 js·css(예: `firebase-messaging-sw.js`)는 `no-cache`(ETag 재검증), 해시 없는 텍스트(txt·md·json·webmanifest·xml·html)는 5분. 판정은 `src/data/staticCache.mjs`. 오디오 1년 행은 코드와 달라 정정(기본 1일) | server.mjs, src/data/staticCache.mjs |
+| **v2.7** | 2026-12-10 | **§6-3 수동 배포 사용 중지** — merge gate(Cloud Build 첫 스텝) 도입. `gcloud builds submit --tag`·새 이미지 `gcloud run deploy` 는 문을 거치지 않으므로 쓰지 않고, 긴급 시 §8-2 방법 1(트래픽 전환)으로 대응. 명령어 표 2행 갱신 | cloudbuild.yaml, ci/merge-gate.mjs |
+| v2.6 | 2026-12-10 | **§7-4 캐시 정책 현행화(QC-1210-01)** — 1년 immutable은 Vite 해시 산출물(`assets/<이름>-<8자>.js·css`)만, 해시 없는 js·css(예: `firebase-messaging-sw.js`)는 `no-cache`(ETag 재검증), 해시 없는 텍스트(txt·md·json·webmanifest·xml·html)는 5분. 판정은 `src/data/staticCache.mjs`. 오디오 1년 행은 코드와 달라 정정(기본 1일) | server.mjs, src/data/staticCache.mjs |
 | v2.5 | 2026-11-30 | **monitor 잡 제거** — 디렉터리 설명·잡 일람·`prisignal-monitor` 항목 삭제 | monitor 은퇴 |
 | v1.0 | 2026-04-30 | GCP Cloud Run 배포, CI/CD 및 DNS 관리 가이드 최초 구축 | Infrastructure |
 | v1.1 | 2026-05-21 | 도메인 중심(DDD) 폴더 구조 개편에 따른 표준 프론트매터 및 개정 내역 주입 | Documentation |
@@ -438,18 +439,13 @@ git push origin main
 > 푸시 후 약 **3~4분** 내에 프로덕션에 자동 반영됩니다.  
 > 빌드 상태는 [Cloud Build 콘솔](https://console.cloud.google.com/cloud-build/builds?project=prisincera)에서 확인 가능합니다.
 
-### 6-3. 수동 배포 (긴급 시)
+### 6-3. 수동 배포 — 사용하지 않는다 (merge gate 도입 후)
 
-Cloud Build 트리거 없이 수동으로 배포해야 하는 경우:
+main 배포는 Cloud Build 트리거만 거친다. 트리거의 첫 스텝([security_spec §3-10](security_spec.md))이 보안 판정 없는 머지와 직접 커밋을 막는다(fail-closed).
 
-```bash
-# gcloud CLI로 직접 빌드 & 배포
-gcloud builds submit --tag asia-northeast3-docker.pkg.dev/prisincera/prisincera-images/web:latest
-
-gcloud run deploy prisincera-web \
-    --image asia-northeast3-docker.pkg.dev/prisincera/prisincera-images/web:latest \
-    --region asia-northeast3
-```
+- `gcloud builds submit --tag …` 로 만든 이미지나 새 이미지를 `gcloud run deploy` 로 올리는 수동 배포는 **이 문을 거치지 않으므로 쓰지 않는다.**
+- `--tag` 없이 `gcloud builds submit` 으로 `cloudbuild.yaml` 을 수동 제출하면 커밋 SHA 가 없어 첫 스텝에서 차단된다.
+- 긴급 시에는 [§8-2](#82-롤백-이전-배포-버전으로-복원) 방법 1(이전 리비전으로 트래픽 전환)로 대응한다.
 
 ---
 
@@ -892,10 +888,10 @@ git push origin main
 | `gcloud auth login` | GCP 로그인 |
 | `gcloud config set project prisincera` | 프로젝트 설정 |
 | `gcloud run services list` | Cloud Run 서비스 목록 |
-| `gcloud run deploy prisincera-web --image <TAG>` | 수동 배포 |
+| `gcloud run deploy prisincera-web --image <TAG>` | 이전 이미지로 롤백할 때만(§8-2) — 새 이미지 수동 배포는 쓰지 않음(§6-3) |
 | `gcloud run revisions list --service=prisincera-web` | 리비전 이력 |
 | `gcloud builds list --limit=5` | 최근 빌드 이력 |
-| `gcloud builds submit --tag <TAG>` | 수동 빌드 |
+| `gcloud builds submit --tag <TAG>` | 사용하지 않음 — merge gate 를 거치지 않는다(§6-3) |
 | `gcloud compute ssl-certificates describe prisincera-cert --global` | SSL 상태 확인 |
 | `gcloud compute addresses describe prisincera-ip --global` | 고정 IP 확인 |
 
