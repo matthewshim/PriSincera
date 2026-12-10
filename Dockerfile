@@ -28,7 +28,7 @@ COPY pipeline/ ./pipeline/
 COPY src/data/ ./src/data/
 COPY public/content/ ./public/content/
 COPY package*.json ./
-RUN npm ci --omit=dev && npm install --prefix pipeline --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev && npm ci --prefix pipeline --omit=dev && npm cache clean --force
 
 # Run as non-root user for security
 RUN addgroup -g 1001 -S nodejs && \
