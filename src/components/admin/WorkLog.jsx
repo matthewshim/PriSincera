@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import './WorkLog.css';
-import { REPORT_DOC_URL_RE, REPORT_ID_RE, todayKST, isOverdue } from '../../data/worklogModel.mjs';
+import { REPORT_ID_RE, todayKST, isOverdue } from '../../data/worklogModel.mjs';
 import ReportViewer from './ReportViewer';
 
 /* 보고 문서 — 내부 보고서(id)는 어드민 안 뷰어(ReportViewer — 공용 SandboxDoc)로 연다(WL:iKmUh9WYZZ2IeKlZOvfH, R7).
-   이관 전 claude.ai 칸은 저장 때 검증했어도 같은 정규식으로 다시 보고 새 탭으로만 — 맞지 않으면 텍스트만. 이관 뒤 정리 커밋에서 지운다. */
-const isReportDoc = (u) => typeof u === 'string' && REPORT_DOC_URL_RE.test(u);
+   id 형식이 아닌 칸은 링크 없이 라벨 텍스트만(claude.ai 주소 칸은 2026-12-11 이관 뒤 지웠다). */
 
 /**
  * 작업 일지 — 주간(기본)·월간 달력 + 아래 전체 폭 목록 (시안 v1 개편, 오너 승인 2026-12-09 "인증 완료. 시안대로 진행.")
@@ -138,9 +137,7 @@ function Row({ x, open, onToggle, canQa, onQa, busy, today, onOpenReport }) {
             <dt>보고 문서</dt>
             <dd>{(x.reportDocs || []).length ? x.reportDocs.map((d, i) => (d && REPORT_ID_RE.test(String(d.id || ''))
               ? <button key={d.id} type="button" className="wl-link wl-link-btn" onClick={() => onOpenReport(d.id)}>{d.label}</button>
-              : isReportDoc(d && d.url)
-              ? <a key={d.url} className="wl-link" href={d.url} target="_blank" rel="noopener noreferrer">{d.label}</a>
-              : <span key={i} className="wl-link-text">{String((d && d.label) || '')} {String((d && d.url) || '')}</span>
+              : <span key={i} className="wl-link-text">{String((d && d.label) || '')}</span>
             )) : '—'}</dd>
           </dl>
           <div>

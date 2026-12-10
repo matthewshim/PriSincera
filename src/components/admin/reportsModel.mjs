@@ -23,7 +23,7 @@ export function recentMonths(today, n = REPORT_MONTHS) {
   });
 }
 
-/** 그 문서(내부 id 또는 이관 전 url)가 보고 문서 칸에 처음 들어간 history 시각 → KST 날짜. 없으면 '' */
+/** 그 문서(내부 id)가 보고 문서 칸에 처음 들어간 history 시각 → KST 날짜. 없으면 '' */
 function addedDate(item, key) {
   for (const h of item.history || []) {
     if (!h || h.field !== 'reportDocs' || !Array.isArray(h.next)) continue;
@@ -38,7 +38,7 @@ function addedDate(item, key) {
 
 /**
  * 항목 배열 → 보고서 줄 배열(최신순). 같은 항목이 여러 달 응답에 겹쳐 와도 id 로 한 번만 센다. 삭제 항목은 뺀다.
- * 줄: { key, date, reportId(내부) | url(이관 전), kind, label, url, itemId, itemTitle, product }
+ * 줄: { key, date, reportId(내부), kind, label, itemId, itemTitle, product }
  */
 export function collectReports(items) {
   const seen = new Map();
@@ -47,14 +47,12 @@ export function collectReports(items) {
   for (const x of seen.values()) {
     (x.reportDocs || []).forEach((d, i) => {
       if (!d) return;
-      const url = d.id ? '' : String(d.url || '');
       rows.push({
         key: `${x.id}:${i}`,
         date: addedDate(x, reportDocKey(d)) || String(x.date || ''),
         reportId: d.id ? String(d.id) : '',
         kind: reportDocKind(d),
         label: String(d.label || ''),
-        url,
         itemId: String(x.id),
         itemTitle: String(x.title || ''),
         product: String(x.product || ''),

@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-10
-version: v1.9
+last_updated: 2026-12-11
+version: v1.10
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -13,6 +13,8 @@ target_files:
   - pipeline/src/tech-composer.mjs
   - pipeline/src/lib/gemini.mjs
   - admin-api.mjs
+  - ci/worklog.mjs
+  - ci/report.mjs
 ---
 
 # 운영 런북 (Operations Runbook)
@@ -23,7 +25,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v1.9** | 2026-12-10 | **§2-2 작업 일지 날짜 이월·서식 문자** — `status <id> - --date YYYY-MM-DD`로 예정일을 옮기면 history에 날짜 이전값→새값이 남는다(같은 날짜면 기록 없음, 어드민 상세 「날짜 변경」). 어드민 화면은 지난 날짜인데 예정·진행인 항목에 「지난 날짜」·날짜 칸 「지남 N」 표시. 제목·담당·메모·라벨에 보이지 않는 서식 문자(방향 바꿈·폭 없는 문자 등)는 400 | Operations, Admin |
+| **v1.10** | 2026-12-11 | **§2-2 보고 문서 칸 = 내부 보고서 id** — 보고서 HTML은 `ci/report.mjs put`으로 어드민 저장소(admin_reports)에 저장하면 작업 일지 칸에 `{라벨, id, 종류}`가 함께 붙고, 어드민 안 뷰어로 열린다. 기존 보고서를 붙일 때는 `report <id> --add "라벨\|<보고서 id 20자>[\|종류]"`. claude.ai 주소 칸은 이관(12건)을 마치고 지웠다 — 주소를 넣으면 400 | Operations, Admin |
+| v1.9 | 2026-12-10 | **§2-2 작업 일지 날짜 이월·서식 문자** — `status <id> - --date YYYY-MM-DD`로 예정일을 옮기면 history에 날짜 이전값→새값이 남는다(같은 날짜면 기록 없음, 어드민 상세 「날짜 변경」). 어드민 화면은 지난 날짜인데 예정·진행인 항목에 「지난 날짜」·날짜 칸 「지남 N」 표시. 제목·담당·메모·라벨에 보이지 않는 서식 문자(방향 바꿈·폭 없는 문자 등)는 400 | Operations, Admin |
 | v1.8 | 2026-12-10 | **§2-2 작업 일지 보고 문서 칸** — `ci/worklog.mjs report <id> --add "라벨\|https://claude.ai/artifact/<id>" / --remove <URL\|라벨>`(상태 전이 없이 칸만 고침, history에 이전값→새값). claude.ai 아티팩트 주소만, 최대 10개 | Operations, Admin |
 | v1.7 | 2026-12-08 | **매일 밤 실제 파기 켜짐**(21:23, 되돌리기 `--remove-env-vars PURGE_DRY_RUN`, 1회 실행 방법) · **오너 확인은 PD 경유**(원문 인용 = 승인) · 작업 일지 기록 규칙(QC 대상 아닌 항목은 자체 검증 + PD 확인으로 `qc_passed`) · **§2-2 작업 일지·운영 체계 CLI 신설** — `ci/worklog.mjs`(등록·상태 전이·조회, 아침 점검 첫 항목 `list --qa`)와 `ci/opmodel.mjs`(운영 체계 문서 갱신·이력). 인증은 gcloud ADC | Operations, Admin |
 | v1.6 | 2026-12-08 | **§3-1 로컬 서버·프로세스 규칙 신설** — 프로세스 종료는 자기 PID·자기 포트만, 패턴 kill(`pkill -f`·`killall`) 금지, 세션별 포트 대역(QC 47xx · 운영 49xx · 개발 55xx). 2026-12-08 패턴 kill이 다른 세션의 로컬 서버를 함께 종료시킨 일 반영 | Operations, Local |
@@ -114,10 +117,12 @@ node ci/worklog.mjs status <id> - --note "메모만"                   # '-' = �
 node ci/worklog.mjs status <id> - --delete                          # 소프트 삭제
 node ci/worklog.mjs status <id> - --date YYYY-MM-DD                 # 예정일 이월 — history에 날짜 이전값→새값
 
-# 보고 문서 칸 — 상태 전이 없이 칸만 고친다(history에 이전값→새값). 최대 10개
-# 주소는 https://claude.ai/artifact/<id> 만(www·쿼리·해시·% 거절), 어드민 화면에서 새 탭 링크로 보인다
-node ci/worklog.mjs report <id> --add "라벨|https://claude.ai/artifact/<id>" [--add …]
-node ci/worklog.mjs report <id> --remove <URL|라벨>                  # 하나로 특정돼야 지운다
+# 보고 문서 칸 — 상태 전이 없이 칸만 고친다(history에 이전값→새값). 최대 10개, 내부 보고서 id(영숫자 20자)만
+# 새 보고서는 저장과 동시에 붙는다(검사 → admin_reports 저장 → 칸 추가, 한 트랜잭션). 어드민 화면에서는 어드민 안 뷰어로 열린다
+node ci/report.mjs put <file.html> --wl <작업일지 id> --kind plan|res|mock|sec|ops|other --label "…"   # sec 는 --iso-ok <sha256> 필수
+node ci/report.mjs check <file.html>                                  # 저장 없이 검사만
+node ci/worklog.mjs report <id> --add "라벨|<보고서 id>[|종류]" [--add …]   # 이미 저장된 보고서를 붙일 때
+node ci/worklog.mjs report <id> --remove <보고서 id|라벨>             # 하나로 특정돼야 지운다
 
 # 조회 — 탭 구분: id·날짜·시각·등급·종류·제품·상태·QA·담당·근거·리비전·제목
 node ci/worklog.mjs list [--month YYYY-MM]
