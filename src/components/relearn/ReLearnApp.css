@@ -95,6 +95,9 @@
 .rl-acct-mail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-xs); }
 .rl-acct-muted { color: var(--text-muted); font-size: var(--fs-xs); }
 .rl-acct-ok { color: var(--color-success); font-size: var(--fs-xs); font-weight: 600; }
+.rl-acct-note { margin: 0; padding: var(--space-sm) 0; border-bottom: 1px solid var(--glass-border); color: var(--text-muted); font-size: var(--fs-xs); line-height: var(--leading-normal); }
+.rl-acct-note a { color: var(--text-secondary); text-decoration: underline; }
+.rl-acct-note a:hover { color: var(--text-primary); }
 .rl-acct-confirm {
   margin: var(--space-sm) 0; padding: var(--space-12); border-radius: var(--radius-sm); font-size: var(--fs-sm);
   background: color-mix(in srgb, var(--color-danger) 6%, transparent); border: 1px solid color-mix(in srgb, var(--color-danger) 16%, transparent);

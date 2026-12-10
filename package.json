@@ -15,7 +15,7 @@
     "start": "node server.mjs",
     "test:secrets": "node --test ci/secretPatterns.test.mjs",
     "test:docs": "node --test ci/docStaleness.test.mjs",
-    "test:relearn": "node --test ci/relearnPicks.test.mjs",
+    "test:relearn": "node --test ci/relearnPicks.test.mjs ci/subNotice.test.mjs",
     "test:seo": "node --test ci/cutDescription.test.mjs",
     "test:worklog": "node --test ci/worklog.test.mjs",
     "test:opmodel": "node --test ci/opmodel.test.mjs",

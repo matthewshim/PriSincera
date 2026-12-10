@@ -239,7 +239,9 @@
       "unsubscribe": "Unsubscribe",
       "retry": "Subscribe failed — retry",
       "logout": "Sign out",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "notice": "If you subscribe, we’ll send a daily learning email to the address you signed in with. We use your email address only to send these emails. You can keep using the service without subscribing.",
+      "noticePrivacy": "Privacy Policy"
     },
     "orbit": {
       "restore": "Restore",
