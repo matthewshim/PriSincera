@@ -1,4 +1,14 @@
 steps:
+  # Step -1: merge gate (운영 체계 문 4) — main first-parent 의 머지마다 작업 일지 보안 판정 메모를 확인하고,
+  # 머지가 아닌 직접 커밋을 막는다. 실패하면 이후 모든 스텝(웹·파이프라인 빌드·배포)이 돌지 않는다(fail-closed).
+  # npm 설치 없음 — node 내장 모듈과 git 만. Firestore 는 이 스텝 안에서 받은 빌드 SA 토큰으로 GET 만 한다. 정본: ci/merge-gate.mjs
+  # 어떤 스텝에도 waitFor '-' 를 두지 않는다(게이트보다 먼저 시작한다) — ci/mergeGate.test.mjs 가 확인한다.
+  - name: 'node:20'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - 'git clone -q --filter=blob:none --no-checkout https://github.com/matthewshim/PriSincera.git /tmp/gate && node ci/merge-gate.mjs --server --repo /tmp/gate --sha $COMMIT_SHA'
+
   # ==========================================
   # [Part 1] Web Frontend (prisincera-web)
   # ==========================================

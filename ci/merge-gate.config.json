@@ -1,0 +1,6 @@
+{
+  "project": "prisincera",
+  "cutover": "58245dd9b15a7aac48854433d00d2b3cd084316b",
+  "rangeMax": 300,
+  "rollbackLookback": 20
+}

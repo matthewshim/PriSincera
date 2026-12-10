@@ -16,4 +16,8 @@ printf '%s\n' "$input" | node "$dir/secret-scan.mjs" --push || exit $?
 
 # 2) main 머지 커밋 WL 태그 — 경고만(운영 체계 6-1 문 2), 결과와 무관하게 통과
 printf '%s\n' "$input" | node "$dir/wl-tag-check.mjs" --push || true
+
+# 3) merge gate 형식 검사(문 4 보조) — main 으로 가는 push 만, git 만 쓴다(네트워크 없음). 걸리면 push 차단.
+#    권위 있는 판정은 Cloud Build Step -1 이 한다. 여기서의 통과는 「형식 통과(서버 확인 전)」 다.
+printf '%s\n' "$input" | node "$dir/merge-gate.mjs" --push || exit $?
 exit 0
