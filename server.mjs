@@ -21,6 +21,7 @@ import pacenoteRouter from './pacenote-api.mjs';
 import waymarkRouter from './waymark-api.mjs';
 import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags, cutDescription } from './src/data/seoMeta.mjs';
 import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs';
+import { staticCacheControl } from './src/data/staticCache.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -227,10 +228,10 @@ app.use(express.static(DIST_DIR, {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
-    } else if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    } else if (filePath.match(/\.(png|jpg|jpeg|gif|svg|webp|ico)$/)) {
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+    } else {
+      // 해시 산출물 1년 · 이미지 1일 · 해시 없는 js/css no-cache · 해시 없는 텍스트 5분 (src/data/staticCache.mjs, QC-1210-01)
+      const cc = staticCacheControl(filePath);
+      if (cc) res.setHeader('Cache-Control', cc);
     }
   }
 }));
