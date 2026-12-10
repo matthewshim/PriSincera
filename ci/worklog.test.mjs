@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import {
   validateNew, validateNote, validatePatch, canTransition, monthRange, matchDeploy, scrub, TRANSITIONS, STATUSES,
+  isOverdue, todayKST, assertNoFormatChars, memoText, reportDocs,
 } from '../src/data/worklogModel.mjs';
 import { createWorklogRouter } from '../worklog-api.mjs';
 import { runCli, parseArgs } from './worklog.mjs';
@@ -345,7 +346,7 @@ test('보고 문서 D3 — CLI report --add/--remove: 상태 그대로, history 
 
 test('보고 문서 D2 — 화면: 같은 정규식으로 재검사, 새 탭 noopener noreferrer, 미리보기·iframe·fetch 없음', () => {
   const src = fsRd.readFileSync(new URL('../src/components/admin/WorkLog.jsx', import.meta.url), 'utf8');
-  assert.match(src, /import \{ REPORT_DOC_URL_RE \} from '\.\.\/\.\.\/data\/worklogModel\.mjs'/);
+  assert.match(src, /import \{[^}]*\bREPORT_DOC_URL_RE\b[^}]*\} from '\.\.\/\.\.\/data\/worklogModel\.mjs'/);
   const block = src.slice(src.indexOf('<dt>보고 문서</dt>'), src.indexOf('</dl>', src.indexOf('<dt>보고 문서</dt>')));
   assert.ok(block.length > 0);
   assert.match(block, /isReportDoc\(d && d\.url\)/);
@@ -357,4 +358,84 @@ test('보고 문서 D2 — 화면: 같은 정규식으로 재검사, 새 탭 noo
   for (const u of [GOOD, `https://claude.ai/artifact/${AID}?x`, `javascript:${GOOD}`, `https://www.claude.ai/artifact/${AID}`, ` ${GOOD}`]) {
     assert.equal(REPORT_DOC_URL_RE.test(u), u === GOOD, u);
   }
+});
+
+// ── WL:vGe9 — 지난 날짜 미완료(V1)·날짜 변경 이력(V2)·서식 문자 거절 R-10(V3) ──
+test("V1 지난 날짜 미완료 — 예정·진행만, 오늘(KST)보다 앞 날짜만, 삭제 제외", () => {
+  const today = "2026-12-10";
+  for (const st of ["planned", "in_progress"]) assert.equal(isOverdue({ date: "2026-12-09", status: st }, today), true, st);
+  for (const st of ["deployed", "qc_passed", "owner_confirmed", "on_hold", "rolled_back"]) assert.equal(isOverdue({ date: "2026-12-09", status: st }, today), false, st);
+  assert.equal(isOverdue({ date: today, status: "planned" }, today), false);
+  assert.equal(isOverdue({ date: "2026-12-11", status: "planned" }, today), false);
+  assert.equal(isOverdue({ date: "2026-11-30", status: "planned", deleted: true }, today), false);
+  assert.equal(isOverdue(null, today), false);
+  // KST 경계: UTC 12/09 15:00 = KST 12/10 00:00
+  assert.equal(todayKST(new Date("2026-12-09T14:59:59Z")), "2026-12-09");
+  assert.equal(todayKST(new Date("2026-12-09T15:00:00Z")), "2026-12-10");
+});
+
+test("V1 화면 — 모델의 todayKST·isOverdue 를 쓰고 React 텍스트로만 렌더(새 API·dangerouslySetInnerHTML 없음)", () => {
+  const src = fsRd.readFileSync(new URL("../src/components/admin/WorkLog.jsx", import.meta.url), "utf8");
+  assert.match(src, /import \{[^}]*\btodayKST\b[^}]*\bisOverdue\b[^}]*\} from '\.\.\/\.\.\/data\/worklogModel\.mjs'/);
+  assert.doesNotMatch(src, /const todayKST\s*=/);
+  assert.doesNotMatch(src, /dangerouslySetInnerHTML|innerHTML/);
+  const urls = [...src.matchAll(/\/admin\/api\/[a-z-]+/g)].map((m) => m[0]);
+  assert.deepEqual([...new Set(urls)], ["/admin/api/worklog"]);
+});
+
+test("V2 날짜 변경 — API: history field:date prev→next, by 는 인증 사용자(본문 by 무시), 같은 값은 기록 안 함", async () => {
+  await withApi("admin", async (call) => {
+    const c = await call("POST", "/", { ...base, date: "2026-12-08" });
+    const id = c.body.id;
+    assert.equal((await call("PATCH", "/" + id, { date: "2026-12-09", by: "forged@evil" })).status, 200);
+    assert.equal((await call("PATCH", "/" + id, { date: "2026-12-09" })).status, 200);          // 같은 값
+    assert.equal((await call("PATCH", "/" + id, { date: "2026-12-32" })).status, 400);          // 기존 날짜 검증
+    assert.equal((await call("PATCH", "/" + id, { date: "2026-12-11", status: "in_progress" })).status, 200);
+    const it = (await call("GET", "/?month=2026-12")).body.items.find((x) => x.id === id);
+    assert.equal(it.date, "2026-12-11");
+    const dh = it.history.filter((h) => h.field === "date");
+    assert.deepEqual(dh.map((h) => [h.prev, h.next]), [["2026-12-08", "2026-12-09"], ["2026-12-09", "2026-12-11"]]);
+    assert.ok(dh.every((h) => h.by === "admin@test" && h.at && h.from === h.to));
+    assert.equal(dh[1].from, "planned");   // 전이 전 상태로 기록되고, 전이는 따로 한 줄
+    assert.deepEqual(it.history.filter((h) => !h.field).map((h) => h.to), ["planned", "in_progress"]);
+    assert.ok(!JSON.stringify(it).includes("forged"));
+  });
+});
+
+test("V2 날짜 변경 — CLI status --date 는 같은 저장소 함수로 기록", async () => {
+  const db = fakeDb(); const out = [];
+  const it = await runCli(["add", "--date", "2026-12-08", "--title", "이월", "--kind", "ops", "--product", "admin", "--grade", "P3", "--owner", "www-14"], { db, out: (l) => out.push(l), by: "cli:t" });
+  await runCli(["status", it.id, "-", "--date", "2026-12-10"], { db, out: (l) => out.push(l), by: "cli:t" });
+  const doc = db._cols.get("worklog_items").get(it.id);
+  assert.equal(doc.date, "2026-12-10"); assert.equal(doc.status, "planned");
+  const dh = doc.history.filter((h) => h.field === "date");
+  assert.deepEqual(dh.map((h) => [h.prev, h.next, h.by]), [["2026-12-08", "2026-12-10", "cli:t"]]);
+  await assert.rejects(runCli(["status", it.id, "-", "--date", "12/10"], { db, out: () => {}, by: "cli:t" }), /date/);
+});
+
+test("V3 R-10 — U+202E·U+2066·U+200B 등 \\p{Cf} 는 라벨·제목·메모·담당 모두 거절, 한글·영문 허용", async () => {
+  const bad = ["\u202E", "\u2066", "\u200B", "\u200D", "\uFEFF"];
+  for (const c of bad) {
+    assert.throws(() => assertNoFormatChars("a" + c + "b", "x"), /서식 문자/);
+    assert.throws(() => validateNew({ ...base, title: "제목" + c }), /title/);
+    assert.throws(() => validateNew({ ...base, owner: "www" + c + "14" }), /owner/);
+    assert.throws(() => validateNote("메모" + c), /note/);
+    assert.throws(() => validateNew({ ...base, screens: [{ label: "화면" + c, url: "https://www.prisincera.com/admin" }] }), /screens\.label/);
+    assert.throws(() => reportDocs([{ label: "문서" + c, url: "https://claude.ai/artifact/abcdefghij" }]), /reportDocs\.label/);
+    assert.throws(() => validatePatch({ title: c + "x" }, { status: "planned" }), /title/);
+    assert.throws(() => memoText("전이" + c, 200), /note/);
+  }
+  assert.equal(validateNew({ ...base, title: "운영 체계 Admin 화면 v2 — 목차(앵커)" }).title, "운영 체계 Admin 화면 v2 — 목차(앵커)");
+  assert.equal(reportDocs([{ label: "보고서 Report 1", url: "https://claude.ai/artifact/abcdefghij" }])[0].label, "보고서 Report 1");
+  assert.equal(memoText("", 200), ""); assert.equal(memoText("x".repeat(300), 200).length, 200);   // 기존 자르기 유지
+  // API·오너 QA 메모도 같은 함수
+  await withApi("super_admin", async (call) => {
+    assert.equal((await call("POST", "/", { ...base, title: "a\u202Eb" })).status, 400);
+    const id = (await call("POST", "/", base)).body.id;
+    assert.equal((await call("PATCH", "/" + id, { status: "in_progress", note: "x\u2066y" })).status, 400);
+    assert.equal((await call("PATCH", "/" + id, { status: "deployed", mergeSha: "ab4235d" })).status, 200);
+    assert.equal((await call("PATCH", "/" + id, { status: "qc_passed" })).status, 200);
+    assert.equal((await call("POST", "/" + id + "/owner-qa", { state: "issue", note: "z\u200Bz" })).status, 400);
+    assert.equal((await call("POST", "/" + id + "/owner-qa", { state: "issue", note: "화면 깨짐" })).status, 200);
+  });
 });

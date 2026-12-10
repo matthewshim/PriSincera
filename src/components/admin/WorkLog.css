@@ -104,6 +104,11 @@
 .wl-rh:hover { background: var(--admin-surface-hover); }
 .wl-st { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--afs-xs); color: var(--admin-text-dim); white-space: nowrap; }
 .wl-st i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+/* 지난 날짜 미완료 — 새 색 없이 글자 + 점선 테두리(예정 표시와 같은 무채 계열) */
+.wl-over {
+  margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-xs); font-style: normal;
+  font-size: var(--afs-xs); color: var(--admin-text); border: 1px dashed var(--admin-text-muted); white-space: nowrap;
+}
 .wl-grade {
   justify-self: start; padding: 0 var(--space-sm); border-radius: var(--radius-xs); font-size: var(--afs-xs);
   line-height: var(--leading-relaxed); box-shadow: inset 0 0 0 1px var(--admin-border-hover); color: var(--admin-text-muted);
@@ -128,7 +133,8 @@
 .wl-kv dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-sm); word-break: break-all; }
 .wl-link { color: var(--admin-accent); text-decoration: none; }
 .wl-link:hover { text-decoration: underline; }
-.wl-link-text { color: var(--admin-text-muted); } /* 보고 문서 주소가 화면 재검사에서 걸리면 링크 없이 */
+.wl-link-text { color: var(--admin-text-muted); }
+.wl-move { display: block; font-variant-numeric: tabular-nums; color: var(--admin-text-dim); } /* 보고 문서 주소가 화면 재검사에서 걸리면 링크 없이 */
 .wl-flow { list-style: none; margin: 0 0 var(--space-xs); padding: 0 0 0 var(--space-md); border-left: 1px solid var(--admin-border-hover); }
 .wl-flow li { position: relative; padding: 2px 0; font-size: var(--afs-xs); color: var(--admin-text-muted); }
 .wl-flow li::before {
@@ -161,6 +167,8 @@
   .wl-cell { padding: var(--space-xs) 2px; align-items: center; }
   .wl-cal.is-week .wl-cell { min-height: 64px; }
   .wl-cal.is-month .wl-cell { min-height: 50px; }
+  .wl-dn { display: flex; flex-direction: column; align-items: center; gap: 2px; }   /* 좁은 칸: 「지남 N」은 숫자 아래로 */
+  .wl-dn .wl-over { margin-left: 0; padding: 0 2px; }
   .wl-cnt, .wl-ti, .wl-more { display: none; }
   .wl-dots { display: flex; gap: var(--space-xs); margin-top: auto; }
   .wl-dots i { width: 6px; height: 6px; border-radius: 50%; }

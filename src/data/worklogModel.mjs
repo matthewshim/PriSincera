@@ -67,8 +67,36 @@ export function monthRange(month) {
   return { start: `${month}-01`, end: `${month}-${String(last).padStart(2, '0')}` };
 }
 
+/**
+ * R-10 서식 문자(\p{Cf}) 거절 — 한 곳. 방향 바꿈(U+202A~202E·U+2066~2069)·폭 없는 문자(U+200B~200D)·BOM 등은
+ * 화면·CLI 목록에서 보이는 글자와 실제 값을 어긋나게 한다. 문자열 입력 전부(str)와 메모가 이 함수를 거친다.
+ * 주의: 이모지 결합용 ZWJ(U+200D)도 Cf 라 결합 이모지는 거절된다.
+ */
+export function assertNoFormatChars(t, name) {
+  if (/\p{Cf}/u.test(t)) throw new WorklogError(`${name} 에 보이지 않는 서식 문자(방향 바꿈·폭 없는 문자 등)를 쓸 수 없습니다`);
+  return t;
+}
+
+/** 상태 전이·오너 QA 메모 — 기존처럼 상한까지 자르되 서식 문자는 거절한다. 없으면 ''. */
+export function memoText(v, max, name = 'note') {
+  if (v == null || v === '') return '';
+  return assertNoFormatChars(String(v).slice(0, max), name);
+}
+
+/** 지난 날짜인데 아직 끝나지 않은(예정·진행) 항목 — 화면 표시용 계산. today 는 KST 'YYYY-MM-DD'(todayKST). */
+export const OVERDUE_STATUSES = ['planned', 'in_progress'];
+export function isOverdue(item, today) {
+  return !!item && !item.deleted && OVERDUE_STATUSES.includes(item.status) && typeof item.date === 'string' && item.date < today;
+}
+
+/** 날짜 변경 이력 한 줄 — 상태는 그대로(from=to). by 는 호출 쪽(서버 인증 사용자·CLI)이 채운다. */
+export function dateHistoryEntry(status, prev, next, at, by) {
+  return { from: status, to: status, at, by, field: 'date', prev: prev || '', next, note: `날짜 ${prev || '-'} → ${next}` };
+}
+
 function str(v, max, name, re) {
   if (typeof v !== 'string') throw new WorklogError(`${name} 는 문자열입니다`);
+  assertNoFormatChars(v, name);   // trim 전에 — U+FEFF 는 trim 이 지워 버린다
   const t = v.trim();
   if (!t || t.length > max) throw new WorklogError(`${name} 길이는 1~${max}자입니다`);
   if (re && !re.test(t)) throw new WorklogError(`${name} 형식이 올바르지 않습니다`);
