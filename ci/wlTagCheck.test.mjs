@@ -37,32 +37,38 @@ test('머지 커밋만 본다 — 일반 커밋은 WL 없어도 경고 없음', 
   assert.equal(warnText([]), '');
 });
 
-test('실제 pre-push 훅 — 경고는 stderr, 종료 코드 0, 태그 있으면 조용', () => {
+// 훅 3단계(merge-gate 형식 검사)가 붙은 뒤: wl-tag-check 는 여전히 경고만 하고, 차단은 merge-gate 가 한다.
+test('실제 pre-push 훅 — wl-tag 경고는 stderr, 형식이 맞는 머지는 통과, WL 없는 머지는 merge-gate 가 차단', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const dir = mkdtempSync(join(tmpdir(), 'wltag-'));
   try {
     const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).trim();
     mkdirSync(join(dir, 'ci')); mkdirSync(join(dir, '.githooks')); mkdirSync(join(dir, 'src/data'), { recursive: true });
-    for (const f of ['ci/wl-tag-check.mjs', 'ci/secret-scan.mjs', 'src/data/secretPatterns.mjs', '.githooks/pre-push']) {
+    for (const f of ['ci/wl-tag-check.mjs', 'ci/merge-gate.mjs', 'ci/secret-scan.mjs', 'src/data/secretPatterns.mjs', '.githooks/pre-push']) {
       copyFileSync(join(root, f), join(dir, f));
     }
     chmodSync(join(dir, '.githooks/pre-push'), 0o755);
     g('init', '-q', '-b', 'main');
     writeFileSync(join(dir, 'a.txt'), '1'); g('add', 'a.txt'); g('commit', '-q', '-m', 'init');
     const base = g('rev-parse', 'HEAD');
-    const merge = (br, msg) => {
-      g('switch', '-q', '-c', br); writeFileSync(join(dir, `${br}.txt`), br); g('add', `${br}.txt`); g('commit', '-q', '-m', br);
+    // 게이트 설정은 첫 머지 브랜치에서 들어온다(기준 = init)
+    writeFileSync(join(dir, 'ci/merge-gate.config.json'), JSON.stringify({ project: 'prisincera', cutover: base, rangeMax: 300, rollbackLookback: 20 }));
+    writeFileSync(join(dir, 'ci/merge-gate-exceptions.json'), '[]');
+    const merge = (br, msgOf) => {
+      g('switch', '-q', '-c', br); writeFileSync(join(dir, `${br}.txt`), br); g('add', `${br}.txt`, 'ci/merge-gate.config.json', 'ci/merge-gate-exceptions.json'); g('commit', '-q', '-m', br);
+      const tip = g('rev-parse', 'HEAD'); const msg = msgOf(tip);
       g('switch', '-q', 'main'); g('merge', '-q', '--no-ff', '-m', msg, br); return g('rev-parse', 'HEAD');
     };
     const run = (local, remote) => spawnSync(join(dir, '.githooks/pre-push'), ['origin', 'x'], {
       cwd: dir, encoding: 'utf8', input: `refs/heads/main ${local} refs/heads/main ${remote}\n`,
     });
-    const tagged = merge('ok', 'merge: ok (ok)\n\nWL:h2J4OTWkdqPR2pVUCRJh');
+    const tagged = merge('ok', (tip) => `merge: ok (ok)\n\nWL:h2J4OTWkdqPR2pVUCRJh · 보안: 통과 SEC-1210-13 @${tip.slice(0, 7)}`);
     const r1 = run(tagged, base);
-    assert.equal(r1.status, 0); assert.doesNotMatch(r1.stderr, /wl-tag-check/);
-    const bare = merge('bare', 'merge: bare (bare)');
+    assert.equal(r1.status, 0, r1.stderr); assert.doesNotMatch(r1.stderr, /wl-tag-check/); assert.match(r1.stderr, /형식 통과\(서버 확인 전\)/);
+    const bare = merge('bare', () => 'merge: bare (bare)');
     const r2 = run(bare, base);
-    assert.equal(r2.status, 0, r2.stderr);
+    assert.equal(r2.status, 1, r2.stderr);
+    assert.match(r2.stderr, /\[merge-gate\] 차단 · [0-9a-f]{7} · no_wl/);
     assert.match(r2.stderr, /\[wl-tag-check\] 경고: main 머지 커밋 1건/);
     assert.match(r2.stderr, /merge: bare \(bare\)/);
     // main 이 아닌 브랜치 push 는 보지 않는다

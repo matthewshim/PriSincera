@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-27
-version: v2.2
+last_updated: 2026-12-10
+version: v2.3
 target_files:
   - .gitignore
   - .gitattributes
@@ -15,6 +15,8 @@ target_files:
   - server.mjs
   - admin-api.mjs
   - firestore.rules
+  - cloudbuild.yaml
+  - ci/merge-gate.mjs
 ---
 
 # 저장소 보안 규범 (Security Spec)
@@ -23,6 +25,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v2.3 | 2026-12-10 | **§3-10 merge gate 신설** — main 배포 전 Cloud Build 첫 스텝이 머지마다 작업 일지 보안 판정 메모를 확인하고 직접 커밋을 막는다(fail-closed). 로컬 pre-push 는 git 만으로 형식을 보는 보조. **§4 한계 4건 추가**(메모 위조 가능·게이트 자기 변경·빌드 SA 권한·수동 배포 우회) | cloudbuild.yaml, ci/merge-gate.mjs, .githooks/pre-push |
 | v2.2 | 2026-11-27 | **§3-4 현행 갱신** — `main`에 직접 커밋하는 어드민 경로가 `/docs/save`·`/builderslog/publish` 2개에서 **`/docs/save` 1개로** 축소(아티클 퍼블리싱 제거). 쓰기 권한을 가진 미사용 경로를 없앤 것이 요지. `DOC_SECRET_PATTERNS`·`DOC_PATH_DENYLIST`는 불변 | admin-api.mjs |
 | v1.0 | 2026-08-19 | 최초 정의 — 공개 저장소 전제 위험 분석, 즉시 조치 4건 반영, 절대 금지 규칙 확정 | .gitignore, settings.json, server.mjs, admin-api.mjs |
 | v1.1 | 2026-08-19 | §3-5~3-10 추가 — 스캐너 단일 소스화·3중 훅·훅 이동성(fail-closed)·라인엔딩·권한 정책 이동·알려진 한계·nginx.conf 삭제 | .githooks, ci/, .claude/settings.json, package.json |
@@ -134,6 +137,14 @@ prebuild 게이트는 최후 백스톱이다. 저장소를 통해 이동하고 �
 ### 3-9. `nginx.conf` 삭제
 프로덕션 컨테이너는 `node server.mjs`를 실행하며 Dockerfile이 `nginx.conf`를 COPY하지 않는다 — 즉 **가동에 관여하지 않는 죽은 파일**이었다. 그런데 내용은 위험했다: CSP 헤더가 없고(현행 `server.mjs`는 helmet으로 CSP·HSTS를 설정한다), `/api/subscribe`·`/api/archive`가 **인증 없이** 키를 주입했다. 되살아나면 보안 등급이 내려가고 "프록시에서 키 주입" 발상의 참조 구현으로 재사용될 위험이 있었다. 코드·빌드 참조 0건을 전수 확인한 뒤 삭제했다(git 히스토리가 아카이브 역할). **N-2는 유지된다 — 파일은 사라져도 발상은 사라지지 않는다.**
 
+### 3-10. merge gate — 판정 없는 머지는 배포되지 않는다
+
+- **권위 있는 문은 서버다.** `cloudbuild.yaml` 첫 스텝이 [`ci/merge-gate.mjs`](../../ci/merge-gate.mjs) `--server` 로 main 의 first-parent 선(기준 SHA 이후)을 검사한다. 실패하면 이후 스텝이 돌지 않는다.
+- **판정**: 머지마다 메시지의 `WL:<id>` 하나 → 작업 일지 항목의 메모 「보안: 통과 SEC-… @<sha>」 가 머지된 브랜치 head(둘째 부모)와 맞아야 한다. 머지가 아닌 커밋은 예외 목록·롤백(직전 20개 트리)·어드민 문서 저장(`docs(edit):` 1파일, `docs/core/security_*.md` 제외)만 통과한다. main 머지는 `--no-ff` 가 전제다.
+- **읽기만 한다**: Firestore REST GET 한 가지, 토큰은 그 스텝 안에서만 받는다. npm 설치 없이 node 내장 모듈과 git 만 쓴다.
+- **로컬 pre-push 는 보조**다 — git 만으로 형식을 보고(네트워크 0) 「형식 통과(서버 확인 전)」 로 알린다. main 으로 가는 push 만 검사한다.
+- **출력**은 통과/차단·WL·SHA·사유 코드뿐이다. 예외 목록·설정·이 파일의 변경은 관문 B 를 거친다.
+
 ## 4. 알려진 한계
 
 정직하게 기록한다. 이 층들은 위험을 낮추지 제거하지 않는다.
@@ -144,6 +155,10 @@ prebuild 게이트는 최후 백스톱이다. 저장소를 통해 이동하고 �
 | deny 규칙은 **접두어 매칭** — `--no-verify`처럼 옵션이 뒤에 붙으면 우회됨 | pre-commit 우회 가능 | **`pre-push` 훅**이 push 직전 범위를 재검사해 포착 |
 | `git -c core.hooksPath=... commit` 형태의 우회 | 훅 전체 무력화 | `pre-push`도 함께 우회되면 남는 건 GitHub 측 탐지뿐 |
 | GitHub Secret Scanning은 **알려진 제공자 형식만** 탐지 | `SMTP_PASS` 등 커스텀 키는 못 잡음 | 로컬 훅이 1차 방어선 |
+| merge gate 의 메모는 작업 일지에 쓰기 권한이 있는 누구나 쓸 수 있다 | 메모 위조로 문을 통과할 수 있다 | 배포 뒤 Service Operator 의 사후 대조 유지 |
+| merge gate 는 빌드되는 커밋 안의 게이트 코드·`cloudbuild.yaml` 을 실행한다(자기 변경) | 게이트를 약하게 고친 머지는 고친 판정으로 검사된다 | 「게이트 변경 포함」 출력 + 게이트 파일 변경은 관문 B |
+| 현재 빌드 SA 는 Firestore 쓰기 권한을 가진다 | 게이트 코드는 GET 만 하지만 권한 자체는 넓다 | 2026-12-15 읽기 전용 SA 로 분리 예정 |
+| 배포 권한이 있는 주체는 `gcloud builds submit --tag` 또는 `gcloud run deploy` 로 merge gate 를 거치지 않고 배포할 수 있다 | 문을 우회한 이미지가 라이브에 오를 수 있다 | ① [development_guide §6-3](development_guide.md) 에서 사용 중지 ② 2026-12-15 SA 분리 때 배포 권한 보유자 축소 ③ 라이브 리비전 이미지가 트리거 빌드 산출물인지 Service Operator 가 사후 대조 |
 
 ## 5. 사고 대응 — 퍼블릭 저장소에 시크릿 커밋
 
