@@ -1,5 +1,6 @@
 // 정적 파일 Cache-Control (QC-1210-01) — 판정 함수 + 실제 express.static 응답 헤더 + server.mjs 연결 확인.
 import { test } from 'node:test';
+import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -51,9 +52,11 @@ test('express.static — 실제 응답 헤더(index.html 처리는 server.mjs �
       else { const cc = staticCacheControl(filePath); if (cc) res.setHeader('Cache-Control', cc); }
     },
   }));
-  const srv = app.listen(0); const port = srv.address().port;
+  // 테스트 서버는 127.0.0.1 에만 연다 — 모든 주소(::)로 열면 같은 포트를 127.0.0.1 에 먼저 잡은 다른 프로세스로
+  // 요청이 가서 300초 멈춘다(EpuN 재현). 주소를 주면 바인드가 비동기라 'listening' 을 기다린다. 요청에는 10초 제한시간.
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening'); const port = srv.address().port;
   try {
-    const get = async (p, h = {}) => { const r = await fetch(`http://127.0.0.1:${port}/${p}`, { headers: h }); await r.arrayBuffer(); return r; };
+    const get = async (p, h = {}) => { const r = await fetch(`http://127.0.0.1:${port}/${p}`, { headers: h, signal: AbortSignal.timeout(10_000) }); await r.arrayBuffer(); return r; };
     const expect = { 'index.html': 'no-cache, no-store, must-revalidate', 'robots.txt': SHORT, 'content/logs/a.md': SHORT,
       'assets/index-AbCd1234.js': YEAR, 'firebase-messaging-sw.js': 'no-cache', 'og.png': DAY, 'audio/a.mp3': 'public, max-age=86400',
       'site.webmanifest': SHORT };
@@ -62,7 +65,7 @@ test('express.static — 실제 응답 헤더(index.html 처리는 server.mjs �
     const first = await get('firebase-messaging-sw.js');
     const etag = first.headers.get('etag'); assert.ok(etag);
     // fetch 는 조건부 요청에 자체 캐시 헤더를 붙이므로 http 로 직접 보낸다
-    const status = await new Promise((ok, ko) => http.get({ port, path: '/firebase-messaging-sw.js', headers: { 'if-none-match': etag } }, (r) => { r.resume(); ok(r.statusCode); }).on('error', ko));
+    const status = await new Promise((ok, ko) => http.get({ host: '127.0.0.1', port, path: '/firebase-messaging-sw.js', headers: { 'if-none-match': etag }, signal: AbortSignal.timeout(10_000) }, (r) => { r.resume(); ok(r.statusCode); }).on('error', ko));
     assert.equal(status, 304);
   } finally { srv.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });

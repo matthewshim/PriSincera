@@ -1,5 +1,6 @@
 // 운영 체계 — 저장소·API(권한·크기·이력)·CLI·보안 규칙 정적 검사 (가짜 Firestore, 실제 express 라우터)
 import { test } from 'node:test';
+import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import express from 'express';
@@ -78,9 +79,11 @@ async function withApi(role, fn, db = fakeDb()) {
   app.use(express.json({ limit: '1mb' }));
   app.use((req, _res, next) => { if (role) { req.adminUser = { email: `${role}@test` }; req.adminRole = role; } next(); });
   app.use('/opmodel', createOpmodelRouter({ getDb: async () => db }));
-  const srv = app.listen(0); const port = srv.address().port;
+  // 테스트 서버는 127.0.0.1 에만 연다 — 모든 주소(::)로 열면 같은 포트를 127.0.0.1 에 먼저 잡은 다른 프로세스로
+  // 요청이 가서 300초 멈춘다(EpuN 재현). 주소를 주면 바인드가 비동기라 'listening' 을 기다린다. 요청에는 10초 제한시간.
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening'); const port = srv.address().port;
   const call = async (method, body, type = 'text/html; charset=utf-8') => {
-    const r = await fetch(`http://127.0.0.1:${port}/opmodel`, { method, headers: body != null ? { 'content-type': type } : {}, body });
+    const r = await fetch(`http://127.0.0.1:${port}/opmodel`, { method, headers: body != null ? { 'content-type': type } : {}, body, signal: AbortSignal.timeout(10_000) });
     return { status: r.status, body: await r.json(), cache: r.headers.get('cache-control') };
   };
   try { return await fn(call, db); } finally { srv.close(); }
@@ -122,10 +125,10 @@ test('API — 비로그인은 실제 admin-api 의 requireAdmin 이 401', async 
   const { default: adminRouter } = await import('../admin-api.mjs');
   const app = express();
   app.use('/admin/api', express.json({ limit: '1mb' }), adminRouter);
-  const srv = app.listen(0); const port = srv.address().port;
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening'); const port = srv.address().port;
   try {
     for (const method of ['GET', 'PUT']) {
-      const r = await fetch(`http://127.0.0.1:${port}/admin/api/opmodel`, { method, headers: { 'content-type': 'text/html' }, body: method === 'PUT' ? doc() : undefined });
+      const r = await fetch(`http://127.0.0.1:${port}/admin/api/opmodel`, { method, headers: { 'content-type': 'text/html' }, body: method === 'PUT' ? doc() : undefined, signal: AbortSignal.timeout(10_000) });
       assert.equal(r.status, 401, method);
     }
   } finally { srv.close(); }

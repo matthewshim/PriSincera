@@ -1,5 +1,6 @@
 // 작업 일지 — 모델·저장소·API·CLI 검증 (가짜 Firestore, 실제 express 라우터)
 import { test } from 'node:test';
+import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import express from 'express';
 import {
@@ -100,9 +101,11 @@ async function withApi(role, fn, db = fakeDb()) {
   app.use(express.json());
   app.use((req, _res, next) => { req.adminUser = { email: `${role}@test` }; req.adminRole = role; next(); });
   app.use('/worklog', createWorklogRouter({ getDb: async () => db }));
-  const srv = app.listen(0); const port = srv.address().port;
+  // 테스트 서버는 127.0.0.1 에만 연다 — 모든 주소(::)로 열면 같은 포트를 127.0.0.1 에 먼저 잡은 다른 프로세스로
+  // 요청이 가서 300초 멈춘다(EpuN 재현). 주소를 주면 바인드가 비동기라 'listening' 을 기다린다. 요청에는 10초 제한시간.
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening'); const port = srv.address().port;
   const call = async (method, path, body) => {
-    const r = await fetch(`http://127.0.0.1:${port}/worklog${path}`, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(`http://127.0.0.1:${port}/worklog${path}`, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10_000) });
     return { status: r.status, body: await r.json() };
   };
   try { return await fn(call, db); } finally { srv.close(); }

@@ -1,5 +1,6 @@
 // 어드민 인증·권한 (SEC-1209-05·06·07) — 실제 admin-api 라우터에 가짜 Auth·Firestore 를 넣어 역할별 허용·거부를 본다.
 import { test } from 'node:test';
+import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createAdminRouter } from '../admin-api.mjs';
@@ -69,11 +70,13 @@ function world(extra = {}) {
 async function withApp(be, fn) {
   const app = express();
   app.use('/admin/api', express.json({ limit: '1mb' }), createAdminRouter({ loadFirestore: be.loadFirestore }));
-  const srv = app.listen(0); const port = srv.address().port;
+  // 테스트 서버는 127.0.0.1 에만 연다 — 모든 주소(::)로 열면 같은 포트를 127.0.0.1 에 먼저 잡은 다른 프로세스로
+  // 요청이 가서 300초 멈춘다(EpuN 재현). 주소를 주면 바인드가 비동기라 'listening' 을 기다린다. 요청에는 10초 제한시간.
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening'); const port = srv.address().port;
   const call = async (method, path, token, body) => {
     const headers = { 'content-type': 'application/json' };
     if (token) headers.authorization = `Bearer ${token}`;
-    const r = await fetch(`http://127.0.0.1:${port}/admin/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(`http://127.0.0.1:${port}/admin/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10_000) });
     return { status: r.status, body: await r.json().catch(() => null) };
   };
   try { await fn(call); } finally { srv.close(); }

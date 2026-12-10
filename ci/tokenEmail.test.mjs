@@ -1,5 +1,6 @@
 // 구독 API 본인 확인 (SEC-1210-04) — 미들웨어를 실제 express 에 붙여 거절·허용과 server.mjs 연결을 본다.
 import { test } from 'node:test';
+import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import express from 'express';
@@ -21,9 +22,11 @@ async function withApp(fn) {
   app.post('/api/subscribe', guard, h('subscribe'));
   app.get('/api/subscribe/check', guard, h('check'));
   app.post('/api/unsubscribe', guard, h('unsubscribe'));
-  const srv = app.listen(0); const port = srv.address().port;
+  // 테스트 서버는 127.0.0.1 에만 연다 — 모든 주소(::)로 열면 같은 포트를 127.0.0.1 에 먼저 잡은 다른 프로세스로
+  // 요청이 가서 300초 멈춘다(EpuN 재현). 주소를 주면 바인드가 비동기라 'listening' 을 기다린다. 요청에는 10초 제한시간.
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening'); const port = srv.address().port;
   const call = async (method, path, token) => {
-    const r = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: token ? { authorization: `Bearer ${token}` } : {} });
+    const r = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: token ? { authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(10_000) });
     return { status: r.status, body: await r.json() };
   };
   try { await fn(call, reached); } finally { srv.close(); }
