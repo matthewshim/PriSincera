@@ -3,50 +3,37 @@
  */
 import Parser from 'rss-parser';
 import { tallyFeedResults } from './rss-tally.mjs';
+import { fetchOgImage, guardedGet } from './og-fetch.mjs';
 
+// 파싱만 쓴다(parseString) — 네트워크는 fetchFeedXml. xml2js(sax) 는 외부 엔티티를 해석하지 않는다.
 const parser = new Parser({
-  timeout: 15000,
-  headers: { 'User-Agent': 'PriSignal/1.0 (https://www.prisincera.com)' },
   customFields: { item: [['dc:creator', 'creator'], ['content:encoded', 'contentEncoded']] },
 });
 
-/**
- * 아티클 URL에서 og:image 메타 태그를 추출합니다.
- * @param {string} url - 아티클 URL
- * @returns {Promise<string|null>} OG 이미지 URL 또는 null
- */
-export async function fetchOgImage(url) {
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+/* og:image·피드 GET 은 검사된 전송 계층(og-fetch.mjs) 하나로 한다 — SEC-1210-08.
+   fetchOgImage 는 backfill-og.mjs 가 이 모듈에서 import 하므로 이름을 유지해 다시 내보낸다. */
+export { fetchOgImage };
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'PriSignal/1.0 (https://www.prisincera.com)',
-        'Accept': 'text/html',
-      },
-      redirect: 'follow',
-    });
-    clearTimeout(timeout);
+/** 피드 본문 상한·제한시간 — 상한은 이 상수 하나로 바꾼다(현재 최대 피드 약 1.3MB, 2026-12-10 실측). */
+export const FEED_MAX_BYTES = 4 * 1024 * 1024;
+export const FEED_TIMEOUT_MS = 15000;
 
-    if (!res.ok) return null;
+/** content-type 의 charset 으로 디코딩(없거나 모르는 값이면 utf-8) — rss-parser parseURL 과 같은 기준 */
+function decodeFeed(buf, contentType) {
+  const cs = /charset=["']?([\w-]+)/i.exec(contentType || '')?.[1];
+  try { return new TextDecoder(cs || 'utf-8').decode(buf); } catch { return new TextDecoder('utf-8').decode(buf); }
+}
 
-    const html = await res.text();
-    const headEnd = html.indexOf('</head>');
-    const headHtml = headEnd > -1 ? html.slice(0, headEnd) : html.slice(0, 15000);
-
-    // og:image 추출 (property/content 순서 양방향 대응)
-    const ogMatch = headHtml.match(
-      /<meta\s+(?:property|name)=["']og:image["']\s+content=["']([^"']+)["']/i
-    ) || headHtml.match(
-      /<meta\s+content=["']([^"']+)["']\s+(?:property|name)=["']og:image["']/i
-    );
-
-    return ogMatch?.[1] || null;
-  } catch {
-    return null;
-  }
+/** 피드 XML 을 검사된 GET 으로 받아 파싱한다. 실패는 예외(호출부가 소스 실패로 센다). */
+export async function fetchFeedXml(url, deps = {}) {
+  let reason = 'error';
+  const r = await guardedGet(url, {
+    why: (w) => { reason = w; },
+    accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+    maxBytes: FEED_MAX_BYTES, timeoutMs: FEED_TIMEOUT_MS, ...deps,
+  });
+  if (!r) throw new Error(`피드 GET 실패: ${reason}`);
+  return parser.parseString(decodeFeed(r.body, r.headers['content-type']));
 }
 
 /**
@@ -67,7 +54,7 @@ export async function fetchFeed(source, maxPerSource = 5, maxAgeDays = 1, withOg
  */
 export async function fetchFeedResult(source, maxPerSource = 5, maxAgeDays = 1, withOgImage = true) {
   try {
-    const feed = await parser.parseURL(source.rss);
+    const feed = await fetchFeedXml(source.rss);
     const now = new Date();
     // 수집 윈도우 (기본 24시간). 테크 블로그처럼 발행 빈도가 낮은 소스는 넓혀서 사용.
     const cutoff = new Date(now.getTime() - maxAgeDays * 24 * 60 * 60 * 1000);
