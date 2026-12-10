@@ -4,10 +4,19 @@
  */
 import {
   COL, WorklogError, validateNew, validateNote, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
+  reportDocs, normalizeReportDocUrl,
 } from './worklogModel.mjs';
 
 const nowIso = () => new Date().toISOString();
 const docData = (d) => ({ id: d.id, ...d.data() });
+
+/* 보고 문서 칸의 설정·변경·삭제는 상태 전이와 별개로 history 에 '이전값→새값'을 남긴다.
+   상태는 그대로(from=to)라 진행 단계 표시에는 영향이 없다. */
+const sameDocs = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+const docsEntry = (status, prev, next, at, by) => ({
+  from: status, to: status, at, by, field: 'reportDocs',
+  prev: prev || [], next: next || [], note: `보고 문서 ${(prev || []).length}건 → ${(next || []).length}건`,
+});
 
 /** 월 조회 + 오늘·내일 + 육안 QA 대기(월과 무관하게 전부) */
 export async function listMonth(db, month, now = new Date()) {
@@ -36,7 +45,10 @@ export async function createItem(db, input, by) {
   const doc = {
     ...v,
     ownerQa: { state: 'pending', note: '', at: '' },
-    history: [{ from: '', to: v.status, at, by, ...(note ? { note } : {}) }],
+    history: [
+      { from: '', to: v.status, at, by, ...(note ? { note } : {}) },
+      ...(v.reportDocs.length ? [docsEntry(v.status, [], v.reportDocs, at, by)] : []),
+    ],
     createdAt: at, updatedAt: at, createdBy: by, deleted: false,
   };
   const ref = await db.collection(COL.ITEMS).add(doc);
@@ -52,12 +64,44 @@ export async function patchItem(db, id, input, by) {
     const { fields, to } = validatePatch(input, cur);
     const at = nowIso();
     const upd = { ...fields, updatedAt: at };
+    let history = cur.history;
+    if ('reportDocs' in fields && !sameDocs(cur.reportDocs, fields.reportDocs)) {
+      history = pushHistory(history, docsEntry(cur.status, cur.reportDocs, fields.reportDocs, at, by));
+    }
     if (to) {
       upd.status = to;
-      upd.history = pushHistory(cur.history, { from: cur.status, to, at, by, note: input.note ? String(input.note).slice(0, 200) : '' });
+      history = pushHistory(history, { from: cur.status, to, at, by, note: input.note ? String(input.note).slice(0, 200) : '' });
     }
+    if (history !== cur.history) upd.history = history;
     tx.update(ref, upd);
     return { id, changed: Object.keys(upd).filter((k) => k !== 'updatedAt'), status: to || cur.status };
+  });
+}
+
+/**
+ * 보고 문서 칸만 고친다(상태 전이 없음) — CLI 'report' 하위 명령용.
+ * add: [{label,url}] 뒤에 붙임, remove: [정본 URL 또는 라벨] 하나씩 정확히 일치해야 한다.
+ */
+export async function editReportDocs(db, id, { add = [], remove = [] } = {}, by) {
+  if (!add.length && !remove.length) throw new WorklogError('--add 또는 --remove 가 필요합니다');
+  const ref = db.collection(COL.ITEMS).doc(String(id));
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.data().deleted) throw new WorklogError('항목이 없습니다', 404);
+    const cur = snap.data();
+    let next = [...(cur.reportDocs || [])];
+    for (const key of remove) {
+      let canon = null;
+      try { canon = normalizeReportDocUrl(key); } catch { /* 라벨로 찾는다 */ }
+      const hits = next.filter((d) => (canon ? d.url === canon : d.label === key));
+      if (hits.length !== 1) throw new WorklogError(`지울 보고 문서를 하나로 특정할 수 없습니다: ${key} (${hits.length}건)`);
+      next = next.filter((d) => d !== hits[0]);
+    }
+    next = reportDocs([...next, ...add]);
+    if (sameDocs(cur.reportDocs, next)) throw new WorklogError('바뀐 것이 없습니다');
+    const at = nowIso();
+    tx.update(ref, { reportDocs: next, updatedAt: at, history: pushHistory(cur.history, docsEntry(cur.status, cur.reportDocs, next, at, by)) });
+    return { id, reportDocs: next, status: cur.status };
   });
 }
 

@@ -128,6 +128,7 @@
 .wl-kv dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-sm); word-break: break-all; }
 .wl-link { color: var(--admin-accent); text-decoration: none; }
 .wl-link:hover { text-decoration: underline; }
+.wl-link-text { color: var(--admin-text-muted); } /* 보고 문서 주소가 화면 재검사에서 걸리면 링크 없이 */
 .wl-flow { list-style: none; margin: 0 0 var(--space-xs); padding: 0 0 0 var(--space-md); border-left: 1px solid var(--admin-border-hover); }
 .wl-flow li { position: relative; padding: 2px 0; font-size: var(--afs-xs); color: var(--admin-text-muted); }
 .wl-flow li::before {
