@@ -83,12 +83,12 @@ export async function sendEmail(to, subject, html, maxRetries = 3) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const info = await transporter.sendMail(mailOptions);
-      console.log(`[Mailer] ✅ 발송 완료: ${to} (messageId: ${info.messageId})`);
+      console.log(`[Mailer] ✅ 발송 완료: ${maskEmail(to)} (messageId: ${info.messageId})`);
       return { success: true, messageId: info.messageId, to };
     } catch (err) {
-      console.warn(`[Mailer] ⚠️ 발송 시도 ${attempt}/${maxRetries} 실패: ${to} — ${err.message}`);
+      console.warn(`[Mailer] ⚠️ 발송 시도 ${attempt}/${maxRetries} 실패: ${maskEmail(to)} — ${err.code || err.responseCode || 'error'}`);
       if (attempt === maxRetries) {
-        console.error(`[Mailer] ❌ 최종 발송 실패: ${to}`);
+        console.error(`[Mailer] ❌ 최종 발송 실패: ${maskEmail(to)}`);
         return { success: false, error: err.message, to };
       }
       // 재시도 전 대기 (지수 백오프)

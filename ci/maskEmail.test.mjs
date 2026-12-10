@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { maskEmail } from '../pipeline/src/lib/mask-email.mjs';
-import { scan, scanSource } from './log-email-check.mjs';
+import { scan, scanSource, targets } from './log-email-check.mjs';
 
 test('maskEmail — 첫 글자 + *** + @도메인, 이메일이 아니면 ***, 제어 문자 제거', () => {
   assert.equal(maskEmail('alice@example.com'), 'a***@example.com');
@@ -28,18 +28,22 @@ test('정적 검사 — 원문 보간·원문 인자는 걸고, maskEmail() 은 
   for (const s of ok) assert.equal(scanSource(s).length, 0, s);
 });
 
-/* 기존 위반(이번 범위 밖, PD 판단 대기) — 줄 번호가 아니라 파일·식·개수로 고정. 늘거나 새 곳이 생기면 실패한다. */
-const BASELINE = { 'pipeline/src/lib/mailer.mjs|to': 3 };
 
-test('저장소 전수 — 4곳(subscribers 69·79·96, mailer 131)은 마스킹, 그 밖 위반은 기준선과 정확히 일치', () => {
-  const count = {};
-  for (const h of scan('.')) { const k = `${h.file}|${h.expr}`; count[k] = (count[k] || 0) + 1; }
-  for (const [k, n] of Object.entries(count)) assert.ok(n <= (BASELINE[k] || 0), `새 위반 ${k} ${n}건`);
-  // 기준선과 정확히 같아야 한다 — 검사 범위가 줄어 기존 위반을 못 보게 되는 것도 잡는다(기존 위반을 고치면 기준선을 함께 줄인다)
-  assert.deepEqual(count, BASELINE);
+test('저장소 전수 — subscribers 3곳·mailer 4곳 마스킹, 위반 0건(예외 목록 없음)', () => {
+  // 예외 목록 없음 — 위반이 하나라도 있으면 실패
+  assert.deepEqual(scan('.').map((h) => `${h.file}:${h.line} ${h.expr}`), []);
+  // 검사 범위 고정 — pipeline/src·src/data·루트 진입점을 실제로 훑는지
+  const t = targets('.');
+  for (const p of ['pipeline/src/lib/mailer.mjs', 'pipeline/src/lib/subscribers.mjs', 'src/data/tokenEmail.mjs', 'server.mjs']) assert.ok(t.includes(p), p);
+  assert.ok(!t.some((p) => p.includes('/tests/') || p.includes('node_modules')));
   const sub = fs.readFileSync('pipeline/src/lib/subscribers.mjs', 'utf8');
   assert.equal((sub.match(/\[Subscribers\] (재구독|구독 추가|구독 해지): \$\{maskEmail\(email\)\}/g) || []).length, 3);
   const mail = fs.readFileSync('pipeline/src/lib/mailer.mjs', 'utf8');
   assert.match(mail, /렌더링\/발송 실패: \$\{maskEmail\(email\)\} — \$\{err\.code \|\| err\.responseCode \|\| 'error'\}/);
   assert.ok(!/렌더링\/발송 실패:[^\n]*err\.message/.test(mail));
+  assert.equal((mail.match(/\$\{maskEmail\(to\)\}/g) || []).length, 3);
+  // 수신 주소가 붙는 발송 로그(완료·시도 실패·최종 실패·렌더링/발송 실패)에는 err.message 를 남기지 않는다
+  const sendLogs = mail.split('\n').filter((l) => /console\.\w+\(/.test(l) && /maskEmail\(/.test(l));
+  assert.equal(sendLogs.length, 4);
+  for (const l of sendLogs) assert.ok(!/err\.message/.test(l), l.trim());
 });
