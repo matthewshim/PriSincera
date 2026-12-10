@@ -861,7 +861,14 @@ test('SEC-1211-01 F1 — CSP meta 는 doctype 바로 뒤(없으면 맨 앞), hea
   assert.equal(withCsp('<!doctype html><html><head><title>t</title></head><body>x</body></html>'), `<!doctype html>${M}<html><head><title>t</title></head><body>x</body></html>`);
   assert.equal(withCsp('<!DOCTYPE html>\n<p>head 없음</p>'), `<!DOCTYPE html>${M}\n<p>head 없음</p>`);
   assert.equal(withCsp('<p>doctype 없음</p>'), `${M}<p>doctype 없음</p>`);
-  assert.equal(withCsp('﻿  <!-- 머리말 --><!DocType html><body>x'), `﻿  <!-- 머리말 --><!DocType html>${M}<body>x`);
+  assert.equal(withCsp('﻿  <!-- 머리말 --><!DocType html><body>x'), `  <!-- 머리말 --><!DocType html>${M}<body>x`);
+  // F1b — 맨 앞 BOM 은 지운다: 결과는 U+FEFF 없이 doctype + CSP meta 로 시작
+  for (const h of ['﻿<!doctype html><html><head></head><body><img src=x></body></html>', '﻿<!DOCTYPE html>\n<p>x</p>']) {
+    const out = withCsp(h);
+    assert.ok(!out.includes('\uFEFF'), 'BOM 남음');
+    assert.match(out, /^<!doctype [^>]*><meta http-equiv="Content-Security-Policy"/i);
+  }
+  assert.ok(withCsp('﻿<p>doctype 없음</p>').startsWith(M + '<p>'));
   assert.equal(withCsp('<!--><!doctype html><img src="data:image/png;base64,A">'), `<!--><!doctype html>${M}<img src="data:image/png;base64,A">`);
   assert.equal(withCsp(''), M);
   // meta 는 문서의 어떤 태그보다 앞(주입 위치 고정)

@@ -9,11 +9,10 @@
 export const SANDBOX_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
 export const SANDBOX_CSP_META = `<meta http-equiv="Content-Security-Policy" content="${SANDBOX_CSP}">`;
 
-// BOM·공백·주석(규격의 축약 주석 포함)에 이어지는 doctype — 길이를 묶지 않아도 선형(주석은 indexOf 로 끝을 찾는다)
+// 공백·주석(규격의 축약 주석 포함)에 이어지는 doctype — 길이를 묶지 않아도 선형(주석은 indexOf 로 끝을 찾는다)
 function doctypeEnd(html) {
   let i = 0;
   const n = html.length;
-  if (html.charCodeAt(0) === 0xfeff) i = 1;
   for (;;) {
     while (i < n && /\s/.test(html[i])) i++;
     if (html.startsWith('<!--', i)) {
@@ -34,7 +33,8 @@ function doctypeEnd(html) {
 
 /** html 에 CSP meta 를 넣은 문자열 — doctype 뒤, 없으면 맨 앞 */
 export function withCsp(html) {
-  const s = String(html ?? '');
+  // F1b: srcdoc 안의 맨 앞 U+FEFF 는 BOM 이 아니라 글자로 읽혀 body 가 먼저 열리고 meta 가 body 안에 놓인다(CSP 무효). 지우고 시작한다.
+  const s = String(html ?? '').replace(/^\uFEFF/, '');
   const e = doctypeEnd(s);
   return e < 0 ? SANDBOX_CSP_META + s : s.slice(0, e) + SANDBOX_CSP_META + s.slice(e);
 }
