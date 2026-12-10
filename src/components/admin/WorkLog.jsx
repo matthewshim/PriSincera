@@ -116,7 +116,7 @@ function Row({ x, open, onToggle, canQa, onQa, busy, today }) {
       <button type="button" className="wl-rh" onClick={onToggle} aria-expanded={open}>
         <span className={`wl-st is-${cat}`}><i aria-hidden="true" />{cat === 'bad' && x.status !== 'rolled_back' ? '이슈' : (STATUS[x.status] || x.status)}{over && <em className="wl-over">지난 날짜</em>}</span>
         <span className={`wl-grade is-${x.grade.toLowerCase()}`}>{x.grade}</span>
-        <span className="wl-t">{x.title}<small>{KIND[x.kind] || x.kind} · {PRODUCT[x.product] || x.product}</small></span>
+        <span className="wl-t">{x.title}<small>{KIND[x.kind] || x.kind} · {PRODUCT[x.product] || x.product}{(x.reportDocs || []).length > 0 && <em className="wl-docs">보고서 {x.reportDocs.length}</em>}</small></span>
         <span className="wl-ow">{x.owner}</span>
         <span className="wl-tm">{x.slot || '—'}</span>
         <span className="wl-chev" aria-hidden="true">›</span>

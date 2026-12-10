@@ -118,6 +118,8 @@
 .wl-grade.is-p2 { color: var(--admin-accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--admin-accent) 40%, transparent); }
 .wl-t { font-size: var(--afs-sm); color: var(--admin-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wl-t small { margin-left: var(--space-sm); font-size: var(--afs-xs); color: var(--admin-text-muted); }
+/* 보고서 N — 펼치지 않아도 보고 문서가 있는 줄을 알 수 있게(WL:sB12). 링크 색(accent)과 같은 뜻 */
+.wl-docs { margin-left: var(--space-sm); font-style: normal; color: var(--admin-accent); white-space: nowrap; }
 .wl-ow, .wl-tm { font-size: var(--afs-xs); color: var(--admin-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wl-tm { text-align: right; font-variant-numeric: tabular-nums; }
 .wl-chev { color: var(--admin-text-muted); transition: transform 0.2s; }

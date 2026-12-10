@@ -18,6 +18,7 @@ const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
 const WorkLog = lazy(() => import('../components/admin/WorkLog'));
 // 운영 체계 — PD 문서(HTML)를 sandbox iframe 으로 열람. 본문은 Firestore 에만, 레포에는 없다
 const OpModel = lazy(() => import('../components/admin/OpModel'));
+const Reports = lazy(() => import('../components/admin/Reports'));
 
 import { quotaFailState } from '../components/admin/quotaFail.mjs';
 
@@ -898,6 +899,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         { id: 'worklog', label: '작업 일지' },
         ...(canViewOpmodel(role) ? [{ id: 'opmodel', label: '운영 체계' }] : []),
         { id: 'docs', label: '서비스 문서' },
+        ...(canViewOpmodel(role) ? [{ id: 'reports', label: '보고서' }] : []),
         ...(isSuperAdmin ? [{ id: 'admins', label: '관리자' }] : [])
       ]
     },
@@ -1025,6 +1027,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
             <div className="admin-section-header"><h2>서비스 문서</h2></div>
             <Suspense fallback={<div className="admin-empty">문서 불러오는 중…</div>}>
               <ServiceDocs />
+            </Suspense>
+          </div>
+        )}
+
+        {activeTab === 'reports' && canViewOpmodel(role) && (
+          <div>
+            <div className="admin-section-header"><h2>보고서</h2></div>
+            <Suspense fallback={<div className="admin-empty">보고서 불러오는 중…</div>}>
+              <Reports />
             </Suspense>
           </div>
         )}

@@ -1,0 +1,54 @@
+/* 보고서 — 시안 v1(WL:sB12). 어드민 토큰만 쓴다(--admin-* · --afs-* · --space-* · --radius-*).
+   종류 배지는 새 색을 만들지 않고 무채 테두리 + 글자로 구분한다(어드민 상태 3색은 뜻이 정해져 있다).
+   선택한 종류 칩·새 창 표시만 어드민 accent(cyan). */
+
+.rp { display: flex; flex-direction: column; gap: var(--space-12); }
+.rp-sub { margin: 0; font-size: var(--afs-sm); color: var(--admin-text-muted); }
+
+.rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.rp-q, .rp-sel {
+  min-height: 36px; padding: 0 var(--space-12);
+  border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  background: var(--admin-surface); color: var(--admin-text); font-size: var(--afs-sm);
+}
+.rp-q { flex: 1 1 220px; }
+.rp-q:focus-visible, .rp-sel:focus-visible, .rp-chip:focus-visible, .rp-row:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 1px; }
+.rp-cnt { margin-left: auto; font-size: var(--afs-xs); color: var(--admin-text-muted); font-variant-numeric: tabular-nums; }
+
+.rp-chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.rp-chip {
+  display: inline-flex; align-items: center; gap: var(--space-xs);
+  min-height: 30px; padding: 0 var(--space-12);
+  border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  background: transparent; color: var(--admin-text-dim); font-size: var(--afs-sm);
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+.rp-chip small { font-size: var(--afs-xs); color: var(--admin-text-muted); font-variant-numeric: tabular-nums; }
+.rp-chip.is-on { border-color: var(--admin-accent); color: var(--admin-accent); background: var(--admin-accent-glow); }
+
+.rp-list { display: flex; flex-direction: column; gap: var(--space-xs); }
+.rp-day { margin: var(--space-md) 0 var(--space-xs); font-size: var(--afs-xs); font-weight: 600; color: var(--admin-text-muted); font-variant-numeric: tabular-nums; }
+.rp-list > div:first-child .rp-day { margin-top: 0; }
+.rp-row {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: var(--space-12);
+  padding: var(--space-12) var(--space-md);
+  border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  background: var(--admin-surface); color: inherit; text-decoration: none;
+  transition: border-color 0.2s;
+}
+a.rp-row:hover { border-color: var(--admin-border-hover); }
+.rp-kd {
+  justify-self: start; padding: 0 var(--space-sm); border-radius: var(--radius-xs);
+  font-size: var(--afs-xs); line-height: var(--leading-relaxed); white-space: nowrap;
+  color: var(--admin-text-dim); box-shadow: inset 0 0 0 1px var(--admin-border-hover);
+}
+.rp-main { display: flex; flex-direction: column; gap: 2px; }
+.rp-tt { font-size: var(--afs-sm); font-weight: 600; color: var(--admin-text); }
+.rp-wi { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.rp-pr { font-size: var(--afs-xs); color: var(--admin-text-muted); white-space: nowrap; }
+a.rp-row .rp-pr::after { content: "↗"; margin-left: var(--space-sm); color: var(--admin-accent); }
+.rp-bad { grid-column: 1 / -1; font-size: var(--afs-xs); color: var(--admin-text-muted); word-break: break-all; }
+
+@media (max-width: 768px) {
+  .rp-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+}
