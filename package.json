@@ -6,7 +6,7 @@
   "scripts": {
     "prepare": "node ci/install-hooks.mjs || exit 0",
     "dev": "vite",
-    "prebuild": "node ci/design-check.mjs && node ci/pattern-budget.mjs && node ci/doc-staleness.mjs",
+    "prebuild": "node ci/docker-copy-check.mjs && node ci/design-check.mjs && node ci/pattern-budget.mjs && node ci/doc-staleness.mjs",
     "metrics": "node ci/pattern-metrics.mjs",
     "budget": "node ci/pattern-budget.mjs --report",
     "budget:tighten": "node ci/pattern-budget.mjs --update",
@@ -31,6 +31,7 @@
     "test:ssr-meta": "node --test ci/ssrMeta.test.mjs",
     "test:og-fetch": "node --test ci/ogFetch.test.mjs",
     "test:merge-gate": "node --test ci/mergeGate.test.mjs",
+    "test:docker-copy": "node --test ci/dockerCopy.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
     "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs"
