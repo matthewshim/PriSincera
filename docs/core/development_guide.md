@@ -1,10 +1,11 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-30
-version: v2.5
+last_updated: 2026-12-10
+version: v2.6
 target_files:
   - server.mjs
+  - src/data/staticCache.mjs
   - Dockerfile
   - cloudbuild.yaml
   - package.json
@@ -16,7 +17,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v2.5** | 2026-11-30 | **monitor 잡 제거** — 디렉터리 설명·잡 일람·`prisignal-monitor` 항목 삭제 | monitor 은퇴 |
+| **v2.6** | 2026-12-10 | **§7-4 캐시 정책 현행화(QC-1210-01)** — 1년 immutable은 Vite 해시 산출물(`assets/<이름>-<8자>.js·css`)만, 해시 없는 js·css(예: `firebase-messaging-sw.js`)는 `no-cache`(ETag 재검증), 해시 없는 텍스트(txt·md·json·webmanifest·xml·html)는 5분. 판정은 `src/data/staticCache.mjs`. 오디오 1년 행은 코드와 달라 정정(기본 1일) | server.mjs, src/data/staticCache.mjs |
+| v2.5 | 2026-11-30 | **monitor 잡 제거** — 디렉터리 설명·잡 일람·`prisignal-monitor` 항목 삭제 | monitor 은퇴 |
 | v1.0 | 2026-04-30 | GCP Cloud Run 배포, CI/CD 및 DNS 관리 가이드 최초 구축 | Infrastructure |
 | v1.1 | 2026-05-21 | 도메인 중심(DDD) 폴더 구조 개편에 따른 표준 프론트매터 및 개정 내역 주입 | Documentation |
 | v1.2 | 2026-06-09 | Cloud Run Jobs 관리 및 CI/CD IAM 권한 위임(actAs) 설정 가이드 추가 | cloudbuild.yaml, Infrastructure |
@@ -527,10 +529,14 @@ CMD ["node", "server.mjs"]      # ← Nginx 아님: Express 서버가 dist 서�
 
 | 대상 | Cache-Control | TTL | 비고 |
 |------|---------------|-----|------|
-| JS / CSS | `public, max-age=31536000, immutable` | 1년 | Vite 해시 파일명 → 변경 시 새 URL |
-| 오디오 (`/audio/`) | `public, max-age=31536000` | 1년 | 용량이 큰 파일 장기 캐시 |
+| 해시 산출물 `assets/<이름>-<8자>.js·css` | `public, max-age=31536000, immutable` | 1년 | Vite 해시 파일명 → 변경 시 새 URL |
+| 해시 없는 JS·CSS (예: `firebase-messaging-sw.js`) | `no-cache` | 매번 재검증 | 이름이 그대로라 ETag로 304 |
+| 해시 없는 텍스트 (`robots.txt`·`llms.txt`·`content/**/*.md`·`*.webmanifest`·json·xml·검증·조각 html) | `public, max-age=300` | 5분 | 배포 뒤 5분 안에 새 내용 |
 | 이미지 | `public, max-age=86400` | 1일 | 로고 등 변경 가능성 고려 |
-| SPA 폴백 HTML | `no-cache` | — | 경로별 옛 번들 고착 방지 |
+| 그 밖 (폰트·오디오 등) | `public, max-age=86400` | 1일 | express.static `maxAge` 기본값 |
+| `index.html`·SPA 폴백 HTML | `no-cache, no-store, must-revalidate` | — | 경로별 옛 번들 고착 방지 |
+
+판정 정본은 `src/data/staticCache.mjs`(`index.html` 분기만 server.mjs). 테스트는 `npm run test:static-cache`.
 
 ### 7-5. 보안 헤더 (server.mjs `helmet`)
 

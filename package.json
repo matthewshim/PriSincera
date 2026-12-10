@@ -25,6 +25,7 @@
     "test:relearn-activity": "node --test ci/relearnActivity.test.mjs",
     "test:wltag": "node --test ci/wlTagCheck.test.mjs",
     "test:admin-authz": "node --test ci/adminAuthz.test.mjs",
+    "test:static-cache": "node --test ci/staticCache.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
     "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs"
