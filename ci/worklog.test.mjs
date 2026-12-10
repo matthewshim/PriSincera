@@ -490,3 +490,118 @@ test("s4NM 메모만 추가 — CLI status <id> - --note 는 상태 유지 1줄,
   await assert.rejects(runCli(["status", it.id, "-", "--note", "a​b"], { db, out: () => {}, by: "cli:t" }), /note/);
   assert.equal(db._cols.get("worklog_items").get(it.id).history.length, 2);
 });
+
+// ── WL:sB12oSiowiADQHEIOo7j — 어드민 '보고서' 메뉴: 보고 문서 종류(kind)·CLI 세 번째 값·목록 모으기·화면 (관문 A C1~C6) ──
+import { REPORT_DOC_KINDS, reportDocKind } from '../src/data/worklogModel.mjs';
+import { reportOf } from './worklog.mjs';
+import { collectReports, filterReports, recentMonths, REPORT_KIND_LABEL, REPORT_MONTHS } from '../src/components/admin/reportsModel.mjs';
+
+test('보고서 C3 — kind 허용 목록 6종(모델 한 곳), 목록 밖 400, 없으면 저장하지 않고 읽을 때 other', async () => {
+  assert.deepEqual(REPORT_DOC_KINDS, ['plan', 'res', 'mock', 'sec', 'ops', 'other']);
+  for (const k of REPORT_DOC_KINDS) assert.deepEqual(reportDocs([{ label: 'a', url: GOOD, kind: k }]), [{ label: 'a', url: GOOD, kind: k }]);
+  // 키가 없거나 null 이면 기존 모양 그대로({label,url}) — 기존 항목·기존 테스트와 같은 저장값
+  assert.deepEqual(reportDocs([{ label: 'a', url: GOOD }]), [{ label: 'a', url: GOOD }]);
+  assert.deepEqual(reportDocs([{ label: 'a', url: GOOD, kind: null }]), [{ label: 'a', url: GOOD }]);
+  for (const bad of ['', 'research', 'security', 'PLAN', ' plan', 'plan ', 'other\u0000', 0, true, ['plan'], { k: 1 }]) {
+    assert.throws(() => reportDocs([{ label: 'a', url: GOOD, kind: bad }]), /reportDocs\.kind/, JSON.stringify(bad));
+  }
+  assert.throws(() => validatePatch({ reportDocs: [{ label: 'a', url: GOOD, kind: 'x' }] }, { status: 'planned' }), /reportDocs\.kind/);
+  assert.equal(reportDocKind({ label: 'a', url: GOOD }), 'other');
+  assert.equal(reportDocKind({ kind: 'sec' }), 'sec');
+  assert.equal(reportDocKind({ kind: 'nope' }), 'other');
+  assert.equal(reportDocKind(null), 'other');
+  // API: 목록 밖 400, 허용값은 저장되고 history 에 이전값→새값(kind 포함)이 남는다
+  await withApi('admin', async (call) => {
+    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', url: GOOD }] });
+    const id = c.body.id;
+    assert.equal((await call('POST', '/', { ...base, reportDocs: [{ label: 'x', url: GOOD, kind: 'evil' }] })).status, 400);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', url: GOOD, kind: 'zzz' }] })).status, 400);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', url: GOOD, kind: 'mock' }] })).status, 200);
+    const it = (await call('GET', '/?month=2026-12')).body.items[0];
+    assert.deepEqual(it.reportDocs, [{ label: '시안', url: GOOD, kind: 'mock' }]);
+    const dh = it.history.filter((h) => h.field === 'reportDocs');
+    assert.equal(dh.length, 2);
+    assert.deepEqual([dh[1].prev, dh[1].next], [[{ label: '시안', url: GOOD }], [{ label: '시안', url: GOOD, kind: 'mock' }]]);
+  });
+});
+
+test('보고서 C4 — CLI --add 세 번째 값: 마지막 | 뒤가 종류, 없으면 지금과 같음, 빈 값·목록 밖은 거절', async () => {
+  assert.deepEqual(reportOf(`결과|${GOOD}`), { label: '결과', url: GOOD });
+  assert.deepEqual(reportOf(`결과|${GOOD}|sec`), { label: '결과', url: GOOD, kind: 'sec' });
+  assert.deepEqual(reportOf(`a|b|c|plan`), { label: 'a', url: 'b|c', kind: 'plan' });   // 마지막 | 기준
+  assert.throws(() => reportOf('URL만'), /라벨\|URL/);
+  const db = fakeDb();
+  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:test' });
+  const url2 = `https://claude.ai/artifact/${AID}Z`;
+  const out = [];
+  let r = await runCli(['report', it.id, '--add', `계획서|${GOOD}|plan`, '--add', `부록|${url2}`], { db, out: (s) => out.push(s), by: 'cli:test' });
+  assert.deepEqual(r.reportDocs, [{ label: '계획서', url: GOOD, kind: 'plan' }, { label: '부록', url: url2 }]);
+  assert.ok(out.some((l) => l.endsWith('\tplan')));
+  await assert.rejects(runCli(['report', it.id, '--add', `x|https://claude.ai/artifact/${AID}Q|`], { db, out: () => {} }), /reportDocs\.kind/);
+  await assert.rejects(runCli(['report', it.id, '--add', `x|https://claude.ai/artifact/${AID}Q|research`], { db, out: () => {} }), /reportDocs\.kind/);
+  await assert.rejects(runCli(['report', it.id, '--add', `x|https://www.claude.ai/artifact/${AID}Q|plan`], { db, out: () => {} }), /claude\.ai/);
+  // 실패한 호출은 아무것도 바꾸지 않는다(종전 2건 그대로), history 는 add 1줄만
+  const saved = db._cols.get('worklog_items').get(it.id);
+  assert.equal(saved.reportDocs.length, 2);
+  assert.equal(saved.history.filter((h) => h.field === 'reportDocs').length, 1);
+  r = await runCli(['report', it.id, '--remove', '계획서'], { db, out: () => {}, by: 'cli:test' });
+  assert.deepEqual(r.reportDocs, [{ label: '부록', url: url2 }]);
+});
+
+test('보고서 목록 — 보고서 한 건 = 한 줄, 날짜는 칸에 들어간 history 시각(KST), 최신순, 중복·삭제 제외, 필터', () => {
+  const u = (s) => `https://claude.ai/artifact/${AID}${s}`;
+  const h = (at, prev, next) => ({ field: 'reportDocs', from: 'deployed', to: 'deployed', at, prev, next });
+  const A = {
+    id: 'AAAAAAAAAAAA', date: '2026-12-01', title: 'BYOK 후보 조사', product: 'site',
+    reportDocs: [{ label: '조사 v1', url: u('1'), kind: 'res' }, { label: '조사 v2', url: u('2'), kind: 'res' }],
+    history: [h('2026-12-08T15:30:00Z', [], [{ url: u('1') }]), h('2026-12-09T01:00:00Z', [{ url: u('1') }], [{ url: u('1') }, { url: u('2') }])],
+  };
+  const B = { id: 'BBBBBBBBBBBB', date: '2026-12-10', title: '보안 건', product: 'admin', reportDocs: [{ label: '결과 보고', url: u('3') }], history: [] };
+  const D = { id: 'DDDDDDDDDDDD', date: '2026-12-10', title: '지운 항목', product: 'site', deleted: true, reportDocs: [{ label: '숨김', url: u('4') }] };
+  const rows = collectReports([A, B, D, A]);       // A 가 두 달 응답에 겹쳐 와도 한 번
+  assert.deepEqual(rows.map((r) => [r.date, r.label, r.kind]), [
+    ['2026-12-10', '결과 보고', 'other'],            // 종류 없음 → 기타, history 없음 → 항목 날짜
+    ['2026-12-09', '조사 v2', 'res'],               // 같은 날·같은 항목은 나중 칸 먼저(시안 순서)
+    ['2026-12-09', '조사 v1', 'res'],               // 12-08T15:30Z = KST 12-09 00:30
+  ]);
+  assert.equal(rows[1].itemId, 'AAAAAAAAAAAA');
+  assert.equal(REPORT_KIND_LABEL.other, '기타');
+  assert.deepEqual(filterReports(rows, { kind: 'res' }).length, 2);
+  assert.deepEqual(filterReports(rows, { product: 'admin' }).map((r) => r.label), ['결과 보고']);
+  assert.deepEqual(filterReports(rows, { q: ' byok ' }).map((r) => r.label), ['조사 v2', '조사 v1']);   // 작업 이름도 찾는다
+  assert.deepEqual(filterReports(rows, { q: 'V2' }).map((r) => r.label), ['조사 v2']);
+  assert.deepEqual(collectReports(null), []);
+  // C5 조회 범위 — 최근 3개월(해 넘김 포함)
+  assert.equal(REPORT_MONTHS, 3);
+  assert.deepEqual(recentMonths('2026-12-10'), ['2026-12', '2026-11', '2026-10']);
+  assert.deepEqual(recentMonths('2027-01-31'), ['2027-01', '2026-12', '2026-11']);
+});
+
+test('보고서 화면 C1·C2·C5·C6 — 메뉴 권한, 재검사 링크, 텍스트 노드만, 기존 월 API 만, 아티팩트 요청·iframe 없음', () => {
+  const rd = (p) => fsRd.readFileSync(new URL(p, import.meta.url), 'utf8');
+  const view = rd('../src/components/admin/Reports.jsx');
+  const model = rd('../src/components/admin/reportsModel.mjs');
+  const dash = rd('../src/pages/AdminDashboard.jsx');
+  // C1 메뉴·본문 모두 canViewOpmodel(서버는 작업 일지 GET 과 같은 requireAdmin)
+  assert.match(dash, /\.\.\.\(canViewOpmodel\(role\) \? \[\{ id: 'reports', label: '보고서' \}\] : \[\]\)/);
+  assert.match(dash, /activeTab === 'reports' && canViewOpmodel\(role\) &&/);
+  assert.ok(dash.indexOf("id: 'docs'") < dash.indexOf("id: 'reports'"));
+  // C2 정규식 재검사 → 맞을 때만 새 창 noopener noreferrer, 아니면 텍스트
+  assert.match(view, /import \{[^}]*\bREPORT_DOC_URL_RE\b[^}]*\} from '\.\.\/\.\.\/data\/worklogModel\.mjs'/);
+  assert.match(view, /return isReportDoc\(r\.url\)\n\s+\? <a className="rp-row" href=\{r\.url\} target="_blank" rel="noopener noreferrer">/);
+  assert.equal((view.match(/href=/g) || []).length, 1);
+  assert.equal((view.match(/target="_blank"/g) || []).length, 1);
+  // C5 기존 월 조회 API 만, 검색어는 서버로 가지 않는다
+  const urls = [...view.matchAll(/`(\/admin\/api\/[^`]*)`/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(urls)], ['/admin/api/worklog?month=${ym}']);
+  assert.doesNotMatch(view, /month=\$\{[^}]*\bq\b|encodeURIComponent\(q\)|[?&]q=/);
+  // C2·C6 — 두 새 파일과 작업 일지 화면 모두: innerHTML·iframe 없음, 아티팩트 주소로 fetch 없음
+  for (const [name, src] of [['Reports.jsx', view], ['reportsModel.mjs', model], ['WorkLog.jsx', rd('../src/components/admin/WorkLog.jsx')]]) {
+    assert.doesNotMatch(src, /dangerouslySetInnerHTML|innerHTML/, name);
+    assert.doesNotMatch(src, /<iframe|<embed|<object/i, name);
+    assert.doesNotMatch(src, /reportDocs[^\n]*fetch|fetch[^\n]*(artifact|\.url\b|r\.url)/i, name);
+  }
+  assert.doesNotMatch(model, /fetch\(/);
+  // 작업 일지 줄 「보고서 N」 — 텍스트만
+  assert.match(rd('../src/components/admin/WorkLog.jsx'), /<em className="wl-docs">보고서 \{x\.reportDocs\.length\}<\/em>/);
+});

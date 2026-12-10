@@ -17,7 +17,8 @@
  *      --date 는 예정일을 옮긴다(이월). history 에 날짜 이전값→새값이 남는다(같은 날짜면 남기지 않음).
  *      다음상태: planned in_progress deployed qc_passed on_hold rolled_back ('-' 는 상태 그대로 필드만)
  *      owner_confirmed 는 오너가 어드민 화면에서만 누른다.
- *   node ci/worklog.mjs report <id> [--add "라벨|https://claude.ai/artifact/<id>"]... [--remove <URL|라벨>]...
+ *   node ci/worklog.mjs report <id> [--add "라벨|https://claude.ai/artifact/<id>[|종류]"]... [--remove <URL|라벨>]...
+ *      종류(선택): plan res mock sec ops other — 없으면 지금처럼 종류 없이 저장되고 보고서 메뉴에서 '기타'로 보인다.
  *      보고 문서 칸만 고친다(상태 전이 없음, history 에 이전값→새값). claude.ai 아티팩트 주소만 받는다.
  */
 import { createItem, patchItem, listMonth, editReportDocs } from '../src/data/worklogStore.mjs';
@@ -40,7 +41,13 @@ export function parseArgs(argv) {
 
 const pairOf = (flag) => (s) => { const i = s.indexOf('|'); if (i < 1) throw new WorklogError(`--${flag} 은 "라벨|URL" 형식입니다`); return { label: s.slice(0, i), url: s.slice(i + 1) }; };
 const screenOf = pairOf('screen');
-const reportOf = pairOf('add');
+/* --add "라벨|URL" 또는 "라벨|URL|종류" — 첫 '|' 앞이 라벨, 나머지에 '|' 가 더 있으면 마지막 '|' 뒤가 종류(관문 A C4).
+   종류 값 검증(허용 목록·빈 값 거절)은 모델(reportDocs)이 한다. */
+export const reportOf = (s) => {
+  const d = pairOf('add')(s);
+  const j = d.url.lastIndexOf('|');
+  return j < 0 ? d : { label: d.label, url: d.url.slice(0, j), kind: d.url.slice(j + 1) };
+};
 const line = (x) => [
   x.id, x.date, x.slot || '-', x.grade, x.kind, x.product, x.status,
   `QA:${(x.ownerQa && x.ownerQa.state) || '-'}`, x.owner,
@@ -89,7 +96,7 @@ export async function runCli(argv, { db, out = console.log, by = 'cli' }) {
     if (!id) throw new WorklogError('report <id> --add "라벨|URL" | --remove <URL|라벨> 형식입니다');
     const r = await editReportDocs(db, id, { add: adds.map(reportOf), remove: removes }, by);
     out(`보고 문서: ${r.id} → ${r.reportDocs.length}건`);
-    r.reportDocs.forEach((d) => out(`  ${d.label}\t${d.url}`));
+    r.reportDocs.forEach((d) => out(`  ${d.label}\t${d.url}${d.kind ? `\t${d.kind}` : ''}`));
     return r;
   }
   throw new WorklogError('명령: list | add | status | report (파일 머리말의 사용법 참조)');

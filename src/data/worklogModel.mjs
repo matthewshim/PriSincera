@@ -45,6 +45,10 @@ export const REPORT_DOCS_MAX = 10;   // screens 와 같은 상한
 export const REPORT_DOC_PATH_RE = /^\/artifact\/[A-Za-z0-9_-]{10,64}$/;
 export const REPORT_DOC_URL_RE = /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{10,64}$/;
 const REPORT_DOC_BASE = 'https://claude.ai/artifact/';
+/* 보고 문서 종류(선택) — 허용 목록은 여기 한 곳(관문 A C3). 목록 밖 값은 400.
+   종류가 없는 기존 항목은 저장값을 바꾸지 않고, 읽을 때 reportDocKind() 로 'other'(기타)로 본다. */
+export const REPORT_DOC_KINDS = ['plan', 'res', 'mock', 'sec', 'ops', 'other'];
+export const reportDocKind = (d) => (d && REPORT_DOC_KINDS.includes(d.kind) ? d.kind : 'other');
 
 export class WorklogError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -148,7 +152,12 @@ function reportLabel(v) {
 export function reportDocs(v) {
   if (v == null) return [];
   if (!Array.isArray(v) || v.length > REPORT_DOCS_MAX) throw new WorklogError(`reportDocs 는 최대 ${REPORT_DOCS_MAX}개 배열입니다`);
-  const out = v.map((d) => ({ label: reportLabel(d && d.label), url: normalizeReportDocUrl(d && d.url) }));
+  const out = v.map((d) => {
+    const doc = { label: reportLabel(d && d.label), url: normalizeReportDocUrl(d && d.url) };
+    // kind 는 선택 — 키가 없거나 null 이면 저장하지 않는다(기존 항목과 같은 모양). 있으면 허용 목록만.
+    if (d && d.kind != null) doc.kind = oneOf(d.kind, REPORT_DOC_KINDS, 'reportDocs.kind');
+    return doc;
+  });
   if (new Set(out.map((d) => d.url)).size !== out.length) throw new WorklogError('reportDocs 에 같은 주소가 두 번 있습니다');
   return out;
 }
