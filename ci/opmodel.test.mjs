@@ -185,8 +185,13 @@ test('이탈 복원: srcdoc 를 벗어나면 최대 ${MAX_RESTORES}회 다시 �
   assert.equal(shouldRestore('about:blank', MAX_RESTORES - 1), true);
   assert.equal(shouldRestore('about:blank', MAX_RESTORES), false);
 });
-test('OpModel iframe: sandbox 는 allow-same-origin 하나뿐(allow-scripts 금지), 링크 가로채기 연결', () => {
-  const src = fs.readFileSync(new URL('../src/components/admin/OpModel.jsx', import.meta.url), 'utf8');
+test('OpModel iframe: sandbox 는 allow-same-origin 하나뿐(allow-scripts 금지), 링크 가로채기 연결 — 공용 SandboxDoc(R6)', () => {
+  const op = fs.readFileSync(new URL('../src/components/admin/OpModel.jsx', import.meta.url), 'utf8');
+  // OpModel 은 자체 iframe 없이 공용 뷰어만 쓴다(보고서 뷰어와 같은 코드, 복사 금지)
+  assert.match(op, /import SandboxDoc from '\.\/SandboxDoc'/);
+  assert.match(op, /<SandboxDoc html=\{page\.html\}/);
+  assert.doesNotMatch(op, /<iframe|sandbox=|linkAction|shouldRestore/);
+  const src = fs.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');
   const code = src.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, '');   // 주석 줄 제외
   const sb = [...code.matchAll(/sandbox="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(sb, ['allow-same-origin']);

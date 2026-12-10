@@ -69,5 +69,8 @@ service cloud.firestore {
       allow read, write: if false;
       match /history/{rev} { allow read, write: if false; }
     }
+
+    // 내부 보고서 — 계획서·조사·시안·보안 요약 원문. admin-api(Admin SDK)로만 읽고, CLI(ci/report.mjs)로만 쓴다.
+    match /admin_reports/{id} { allow read, write: if false; }
   }
 }

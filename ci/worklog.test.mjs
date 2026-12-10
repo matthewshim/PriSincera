@@ -28,29 +28,37 @@ function fakeDb() {
     id,
     get: async () => { const d = col(n).get(id); return { id, exists: !!d, data: () => structuredClone(d) }; },
     update: async (u) => { if (!col(n).has(id)) throw new Error('NOT_FOUND'); col(n).set(id, applyUpdate(col(n).get(id), u)); },
+    set: async (d) => { col(n).set(id, structuredClone(d)); },
   });
-  const query = (n, filters = []) => ({
-    where: (f, op, v) => query(n, [...filters, [f, op, v]]),
-    get: async () => ({
-      docs: [...col(n).entries()]
+  const query = (n, filters = [], o = {}) => ({
+    where: (f, op, v) => query(n, [...filters, [f, op, v]], o),
+    select: (...fields) => query(n, filters, { ...o, fields }),
+    orderBy: (f, dir = 'asc') => query(n, filters, { ...o, order: [f, dir] }),
+    limit: (k) => query(n, filters, { ...o, limit: k }),
+    get: async () => {
+      let rows = [...col(n).entries()]
         .filter(([, d]) => filters.every(([f, op, v]) => {
           const x = get(d, f);
           return op === '==' ? x === v : op === '>=' ? x >= v : op === '<=' ? x <= v : false;
-        }))
-        .map(([id, d]) => ({ id, data: () => structuredClone(d) })),
-    }),
+        }));
+      if (o.order) { const [f, dir] = o.order; rows.sort((a, b) => (get(a[1], f) < get(b[1], f) ? -1 : 1) * (dir === 'desc' ? -1 : 1)); }
+      if (o.limit) rows = rows.slice(0, o.limit);
+      const pick = (d) => (o.fields ? Object.fromEntries(o.fields.filter((f) => f in d).map((f) => [f, d[f]])) : d);
+      if (o.fields) query.lastSelect = o.fields;
+      return { docs: rows.map(([id, d]) => ({ id, data: () => structuredClone(pick(d)) })) };
+    },
   });
   return {
     _cols: cols,
     collection: (n) => ({
       ...query(n),
       doc: (id) => docRef(n, id),
-      add: async (d) => { const id = `id${++seq}`; col(n).set(id, structuredClone(d)); return { id }; },
+      add: async (d) => { const id = `WlItem${String(++seq).padStart(14, '0')}`; /* 운영과 같은 20자 영숫자 */ col(n).set(id, structuredClone(d)); return { id }; },
     }),
     runTransaction: async (fn) => {
       const writes = [];
-      const r = await fn({ get: (ref) => ref.get(), update: (ref, u) => writes.push([ref, u]) });
-      for (const [ref, u] of writes) await ref.update(u);
+      const r = await fn({ get: (ref) => ref.get(), update: (ref, u) => writes.push(['u', ref, u]), set: (ref, d) => writes.push(['s', ref, d]) });
+      for (const [k, ref, u] of writes) await (k === 's' ? ref.set(u) : ref.update(u));
       return r;
     },
   };
@@ -277,17 +285,31 @@ test('보고 문서 D5 — 거절 목록(14종+보강)은 모두 400', () => {
   }
 });
 
-test('보고 문서 D1 — 대문자 호스트·스킴은 정규화해 허용, 저장값은 정본 재조립', () => {
+// 내부 보고서 id(WL:iKmUh9WYZZ2IeKlZOvfH) — 형식만 맞는 가짜 id, 존재는 admin_reports 에 심어 둔다
+const RID = (i) => `RptAbcdefghij${String(i).padStart(7, '0')}`;
+const seedReports = (db, ...ids) => {
+  const m = db._cols.get('admin_reports') || new Map();
+  ids.forEach((id) => m.set(id, { title: 't', html: '<html></html>' }));
+  db._cols.set('admin_reports', m);
+  return db;
+};
+
+test('보고 문서 D1·R7 — claude.ai 주소는 새로 받지 않고, 이미 있는 항목의 재저장만 통과(정본 재조립)', () => {
   assert.equal(normalizeReportDocUrl(GOOD), GOOD);
   assert.equal(normalizeReportDocUrl(`HTTPS://Claude.AI/artifact/${AID}`), GOOD);
-  const v = validateNew({ ...base, reportDocs: [{ label: ' 결과 보고 ', url: `https://CLAUDE.ai/artifact/${AID}` }] });
-  assert.deepEqual(v.reportDocs, [{ label: '결과 보고', url: GOOD }]);
+  assert.throws(() => validateNew({ ...base, reportDocs: [{ label: '결과', url: GOOD }] }), /내부 보고서 id 만/);
+  assert.throws(() => validatePatch({ reportDocs: [{ label: 'x', url: GOOD }] }, { status: 'planned', reportDocs: [] }), /내부 보고서 id 만/);
+  // 병행 기간: 이미 저장된 주소는 다시 저장해도 통과(대문자 표기도 정본으로)
+  const prev = [{ label: '결과 보고', url: GOOD }];
+  assert.deepEqual(reportDocs([{ label: ' 결과 보고 ', url: `https://CLAUDE.ai/artifact/${AID}` }], prev), [{ label: '결과 보고', url: GOOD }]);
+  assert.deepEqual(validatePatch({ reportDocs: [...prev, { label: '새 판', id: RID(1) }] }, { status: 'deployed', reportDocs: prev }).fields.reportDocs,
+    [{ label: '결과 보고', url: GOOD }, { label: '새 판', id: RID(1) }]);
   assert.ok(REPORT_DOC_URL_RE.test(GOOD));
   assert.deepEqual(validateNew(base).reportDocs, []);
 });
 
-test('보고 문서 D1 — 라벨 1~40자 평문, 개수 상한 = screens(10), 같은 주소 중복 거절', () => {
-  const doc = (i, label = `문서${i}`) => ({ label, url: `https://claude.ai/artifact/${AID}${String(i).padStart(2, '0')}` });
+test('보고 문서 D1·R7 — id 형식(영숫자 20자), id·url 동시 금지, 라벨 1~40자, 개수 상한 10, 같은 문서 중복 거절', () => {
+  const doc = (i, label = `문서${i}`) => ({ label, id: RID(i) });
   assert.equal(REPORT_DOCS_MAX, 10);
   assert.equal(validateNew({ ...base, reportDocs: Array.from({ length: 10 }, (_, i) => doc(i)) }).reportDocs.length, 10);
   assert.throws(() => validateNew({ ...base, reportDocs: Array.from({ length: 11 }, (_, i) => doc(i)) }), /최대 10개/);
@@ -296,55 +318,61 @@ test('보고 문서 D1 — 라벨 1~40자 평문, 개수 상한 = screens(10), �
   assert.throws(() => validateNew({ ...base, reportDocs: [doc(1, 'a\u0007b')] }), /제어문자/);
   assert.throws(() => validateNew({ ...base, reportDocs: [doc(1), doc(1, '다른 라벨')] }), /두 번/);
   assert.throws(() => validateNew({ ...base, reportDocs: 'x' }), /배열/);
-  // 화이트리스트: validatePatch 도 같은 검사
-  assert.throws(() => validatePatch({ reportDocs: [{ label: 'x', url: `https://www.claude.ai/artifact/${AID}` }] }, { status: 'planned' }));
+  for (const bad of ['', 'short', RID(1) + 'x', 'Rpt-bcdefghij0000001', 'Rpt_bcdefghij0000001', '../../admin_pages/x', GOOD, 12345678901234567890, null]) {
+    if (bad === null) continue;
+    assert.throws(() => reportDocs([{ label: 'a', id: bad }]), /reportDocs\.id/, String(bad));
+  }
+  assert.throws(() => reportDocs([{ label: 'a', id: RID(1), url: GOOD }]), /함께/);
   assert.deepEqual(validatePatch({ reportDocs: [] }, { status: 'deployed' }), { fields: { reportDocs: [] }, to: null });
 });
 
-test('보고 문서 D3 — API: 전이 없이 설정·변경·삭제, 매번 history 에 이전값→새값, 상태 그대로', async () => {
+test('보고 문서 D3·R7 — API: id 로 설정·변경·삭제, 없는 보고서 404, claude.ai 400, history 이전값→새값, 상태 그대로', async () => {
+  const db = seedReports(fakeDb(), RID(1), RID(2));
   await withApi('admin', async (call) => {
-    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', url: GOOD }] });
+    assert.equal((await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: RID(9) }] })).status, 404);   // 없는 보고서
+    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: RID(1) }] });
     assert.equal(c.status, 201); const id = c.body.id;
     assert.equal((await call('PATCH', `/${id}`, { status: 'deployed', mergeSha: 'ab4235d' })).status, 200);
-    const url2 = `https://claude.ai/artifact/${AID}X`;
-    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', url: GOOD }, { label: '결과', url: url2 }] })).status, 200);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: RID(1) }, { label: '결과', id: RID(2) }] })).status, 200);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: RID(1) }, { label: '없음', id: RID(8) }] })).status, 404);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: 'x', url: GOOD }] })).status, 400);
     assert.equal((await call('PATCH', `/${id}`, { reportDocs: [] })).status, 200);
-    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: 'x', url: `http://claude.ai/artifact/${AID}` }] })).status, 400);
     const it = (await call('GET', '/?month=2026-12')).body.items[0];
     assert.equal(it.status, 'deployed');
     assert.deepEqual(it.reportDocs, []);
     const docsH = it.history.filter((h) => h.field === 'reportDocs');
     assert.deepEqual(docsH.map((h) => [h.prev.length, h.next.length]), [[0, 1], [1, 2], [2, 0]]);
     assert.ok(docsH.every((h) => h.from === h.to && h.by === 'admin@test' && h.at));
-    assert.deepEqual(docsH[1].prev, [{ label: '시안', url: GOOD }]);
-    // 진행 단계 이력은 그대로(보고 문서 항목은 from=to)
+    assert.deepEqual(docsH[1].prev, [{ label: '시안', id: RID(1) }]);
     assert.deepEqual(it.history.filter((h) => !h.field).map((h) => h.to), ['planned', 'deployed']);
-    // 같은 값으로 PATCH 하면 history 를 늘리지 않는다
-    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [] })).status, 200);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [] })).status, 200);       // 같은 값 — history 그대로
     assert.equal((await call('GET', '/?month=2026-12')).body.items[0].history.filter((h) => h.field).length, 3);
-  });
+  }, db);
 });
 
-test('보고 문서 D3 — CLI report --add/--remove: 상태 그대로, history 기록, 잘못된 주소 거절', async () => {
-  const db = fakeDb(); const out = [];
+test('보고 문서 D3·R7 — CLI report --add 는 id 만(문서 있어야), --remove 는 id·라벨·옛 URL, 상태 그대로', async () => {
+  const db = seedReports(fakeDb(), RID(1), RID(2)); const out = [];
   const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: (s) => out.push(s), by: 'cli:test' });
   await runCli(['status', it.id, 'in_progress'], { db, out: () => {}, by: 'cli:test' });
-  const url2 = `https://claude.ai/artifact/${AID}Y`;
-  let r = await runCli(['report', it.id, '--add', `결과 보고|${GOOD}`, '--add', `부록|${url2}`], { db, out: (s) => out.push(s), by: 'cli:test' });
+  let r = await runCli(['report', it.id, '--add', `결과 보고|${RID(1)}`, '--add', `부록|${RID(2)}`], { db, out: (s) => out.push(s), by: 'cli:test' });
   assert.equal(r.reportDocs.length, 2); assert.equal(r.status, 'in_progress');
   r = await runCli(['report', it.id, '--remove', '부록'], { db, out: () => {}, by: 'cli:test' });
-  assert.deepEqual(r.reportDocs, [{ label: '결과 보고', url: GOOD }]);
-  r = await runCli(['report', it.id, '--remove', `HTTPS://CLAUDE.AI/artifact/${AID}`], { db, out: () => {}, by: 'cli:test' });
+  assert.deepEqual(r.reportDocs, [{ label: '결과 보고', id: RID(1) }]);
+  r = await runCli(['report', it.id, '--remove', RID(1)], { db, out: () => {}, by: 'cli:test' });
   assert.deepEqual(r.reportDocs, []);
-  await assert.rejects(runCli(['report', it.id, '--add', `x|https://www.claude.ai/artifact/${AID}`], { db, out: () => {} }), /claude\.ai/);
-  await assert.rejects(runCli(['report', it.id, '--add', 'URL만'], { db, out: () => {} }), /라벨\|URL/);
+  await assert.rejects(runCli(['report', it.id, '--add', `x|${GOOD}`], { db, out: () => {} }), /reportDocs\.id/);       // claude.ai 주소 거절
+  await assert.rejects(runCli(['report', it.id, '--add', `x|${RID(7)}`], { db, out: () => {} }), /보고서가 없습니다/);
+  await assert.rejects(runCli(['report', it.id, '--add', 'id만'], { db, out: () => {} }), /라벨\|보고서id/);
   await assert.rejects(runCli(['report', it.id, '--remove', '없는 라벨'], { db, out: () => {} }), /특정/);
   await assert.rejects(runCli(['report', it.id], { db, out: () => {} }), /--add 또는 --remove/);
-  await assert.rejects(runCli(['report', 'nope', '--add', `a|${GOOD}`], { db, out: () => {} }), /항목이 없습니다/);
+  await assert.rejects(runCli(['report', 'nope', '--add', `a|${RID(1)}`], { db, out: () => {} }), /항목이 없습니다/);
+  // 이관 전 claude.ai 칸은 --remove(URL·라벨)로 뺄 수 있다
+  db._cols.get('worklog_items').get(it.id).reportDocs = [{ label: '옛 시안', url: GOOD }];
+  r = await runCli(['report', it.id, '--remove', `HTTPS://CLAUDE.AI/artifact/${AID}`], { db, out: () => {}, by: 'cli:test' });
+  assert.deepEqual(r.reportDocs, []);
   const saved = (await runCli(['list', '--month', '2026-12'], { db, out: () => {} })).items[0];
   assert.equal(saved.status, 'in_progress');
-  assert.deepEqual(saved.history.filter((h) => h.field === 'reportDocs').map((h) => [h.prev.length, h.next.length]), [[0, 2], [2, 1], [1, 0]]);
-  assert.ok(out.some((l) => l.includes(GOOD)));
+  assert.ok(out.some((l) => l.includes(RID(1))));
 });
 
 test('보고 문서 D2 — 화면: 같은 정규식으로 재검사, 새 탭 noopener noreferrer, 미리보기·iframe·fetch 없음', () => {
@@ -424,12 +452,12 @@ test("V3 R-10 — U+202E·U+2066·U+200B 등 \\p{Cf} 는 라벨·제목·메모�
     assert.throws(() => validateNew({ ...base, owner: "www" + c + "14" }), /owner/);
     assert.throws(() => validateNote("메모" + c), /note/);
     assert.throws(() => validateNew({ ...base, screens: [{ label: "화면" + c, url: "https://www.prisincera.com/admin" }] }), /screens\.label/);
-    assert.throws(() => reportDocs([{ label: "문서" + c, url: "https://claude.ai/artifact/abcdefghij" }]), /reportDocs\.label/);
+    assert.throws(() => reportDocs([{ label: "문서" + c, id: "RptAbcdefghij0000001" }]), /reportDocs\.label/);
     assert.throws(() => validatePatch({ title: c + "x" }, { status: "planned" }), /title/);
     assert.throws(() => memoText("전이" + c, 200), /note/);
   }
   assert.equal(validateNew({ ...base, title: "운영 체계 Admin 화면 v2 — 목차(앵커)" }).title, "운영 체계 Admin 화면 v2 — 목차(앵커)");
-  assert.equal(reportDocs([{ label: "보고서 Report 1", url: "https://claude.ai/artifact/abcdefghij" }])[0].label, "보고서 Report 1");
+  assert.equal(reportDocs([{ label: "보고서 Report 1", id: "RptAbcdefghij0000001" }])[0].label, "보고서 Report 1");
   assert.equal(memoText("", 200), ""); assert.equal(memoText("x".repeat(300), 200).length, 200);   // 기존 자르기 유지
   // API·오너 QA 메모도 같은 함수
   await withApi("super_admin", async (call) => {
@@ -497,55 +525,55 @@ import { reportOf } from './worklog.mjs';
 import { collectReports, filterReports, recentMonths, REPORT_KIND_LABEL, REPORT_MONTHS } from '../src/components/admin/reportsModel.mjs';
 
 test('보고서 C3 — kind 허용 목록 6종(모델 한 곳), 목록 밖 400, 없으면 저장하지 않고 읽을 때 other', async () => {
+  const ID = RID(1);
   assert.deepEqual(REPORT_DOC_KINDS, ['plan', 'res', 'mock', 'sec', 'ops', 'other']);
-  for (const k of REPORT_DOC_KINDS) assert.deepEqual(reportDocs([{ label: 'a', url: GOOD, kind: k }]), [{ label: 'a', url: GOOD, kind: k }]);
-  // 키가 없거나 null 이면 기존 모양 그대로({label,url}) — 기존 항목·기존 테스트와 같은 저장값
-  assert.deepEqual(reportDocs([{ label: 'a', url: GOOD }]), [{ label: 'a', url: GOOD }]);
-  assert.deepEqual(reportDocs([{ label: 'a', url: GOOD, kind: null }]), [{ label: 'a', url: GOOD }]);
+  for (const k of REPORT_DOC_KINDS) assert.deepEqual(reportDocs([{ label: 'a', id: ID, kind: k }]), [{ label: 'a', id: ID, kind: k }]);
+  assert.deepEqual(reportDocs([{ label: 'a', id: ID }]), [{ label: 'a', id: ID }]);
+  assert.deepEqual(reportDocs([{ label: 'a', id: ID, kind: null }]), [{ label: 'a', id: ID }]);
   for (const bad of ['', 'research', 'security', 'PLAN', ' plan', 'plan ', 'other\u0000', 0, true, ['plan'], { k: 1 }]) {
-    assert.throws(() => reportDocs([{ label: 'a', url: GOOD, kind: bad }]), /reportDocs\.kind/, JSON.stringify(bad));
+    assert.throws(() => reportDocs([{ label: 'a', id: ID, kind: bad }]), /reportDocs\.kind/, JSON.stringify(bad));
   }
-  assert.throws(() => validatePatch({ reportDocs: [{ label: 'a', url: GOOD, kind: 'x' }] }, { status: 'planned' }), /reportDocs\.kind/);
-  assert.equal(reportDocKind({ label: 'a', url: GOOD }), 'other');
+  assert.throws(() => validatePatch({ reportDocs: [{ label: 'a', id: ID, kind: 'x' }] }, { status: 'planned' }), /reportDocs\.kind/);
+  assert.equal(reportDocKind({ label: 'a', id: ID }), 'other');
   assert.equal(reportDocKind({ kind: 'sec' }), 'sec');
   assert.equal(reportDocKind({ kind: 'nope' }), 'other');
   assert.equal(reportDocKind(null), 'other');
-  // API: 목록 밖 400, 허용값은 저장되고 history 에 이전값→새값(kind 포함)이 남는다
+  // 이관 전 claude.ai 칸도 kind 는 같은 규칙(재저장 경로)
+  assert.deepEqual(reportDocs([{ label: 'a', url: GOOD, kind: 'mock' }], [{ label: 'a', url: GOOD }]), [{ label: 'a', url: GOOD, kind: 'mock' }]);
+  const db = seedReports(fakeDb(), ID);
   await withApi('admin', async (call) => {
-    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', url: GOOD }] });
+    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: ID }] });
     const id = c.body.id;
-    assert.equal((await call('POST', '/', { ...base, reportDocs: [{ label: 'x', url: GOOD, kind: 'evil' }] })).status, 400);
-    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', url: GOOD, kind: 'zzz' }] })).status, 400);
-    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', url: GOOD, kind: 'mock' }] })).status, 200);
+    assert.equal((await call('POST', '/', { ...base, reportDocs: [{ label: 'x', id: ID, kind: 'evil' }] })).status, 400);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: ID, kind: 'zzz' }] })).status, 400);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: ID, kind: 'mock' }] })).status, 200);
     const it = (await call('GET', '/?month=2026-12')).body.items[0];
-    assert.deepEqual(it.reportDocs, [{ label: '시안', url: GOOD, kind: 'mock' }]);
+    assert.deepEqual(it.reportDocs, [{ label: '시안', id: ID, kind: 'mock' }]);
     const dh = it.history.filter((h) => h.field === 'reportDocs');
     assert.equal(dh.length, 2);
-    assert.deepEqual([dh[1].prev, dh[1].next], [[{ label: '시안', url: GOOD }], [{ label: '시안', url: GOOD, kind: 'mock' }]]);
-  });
+    assert.deepEqual([dh[1].prev, dh[1].next], [[{ label: '시안', id: ID }], [{ label: '시안', id: ID, kind: 'mock' }]]);
+  }, db);
 });
 
-test('보고서 C4 — CLI --add 세 번째 값: 마지막 | 뒤가 종류, 없으면 지금과 같음, 빈 값·목록 밖은 거절', async () => {
-  assert.deepEqual(reportOf(`결과|${GOOD}`), { label: '결과', url: GOOD });
-  assert.deepEqual(reportOf(`결과|${GOOD}|sec`), { label: '결과', url: GOOD, kind: 'sec' });
-  assert.deepEqual(reportOf(`a|b|c|plan`), { label: 'a', url: 'b|c', kind: 'plan' });   // 마지막 | 기준
-  assert.throws(() => reportOf('URL만'), /라벨\|URL/);
-  const db = fakeDb();
+test('보고서 C4 — CLI --add 세 번째 값: 마지막 | 뒤가 종류, 없으면 종류 없음, 빈 값·목록 밖은 거절', async () => {
+  assert.deepEqual(reportOf(`결과|${RID(1)}`), { label: '결과', id: RID(1) });
+  assert.deepEqual(reportOf(`결과|${RID(1)}|sec`), { label: '결과', id: RID(1), kind: 'sec' });
+  assert.deepEqual(reportOf('a|b|c|plan'), { label: 'a', id: 'b|c', kind: 'plan' });   // 마지막 | 기준(id 형식에서 거절됨)
+  assert.throws(() => reportOf('id만'), /라벨\|보고서id/);
+  const db = seedReports(fakeDb(), RID(1), RID(2), RID(3));
   const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:test' });
-  const url2 = `https://claude.ai/artifact/${AID}Z`;
   const out = [];
-  let r = await runCli(['report', it.id, '--add', `계획서|${GOOD}|plan`, '--add', `부록|${url2}`], { db, out: (s) => out.push(s), by: 'cli:test' });
-  assert.deepEqual(r.reportDocs, [{ label: '계획서', url: GOOD, kind: 'plan' }, { label: '부록', url: url2 }]);
+  let r = await runCli(['report', it.id, '--add', `계획서|${RID(1)}|plan`, '--add', `부록|${RID(2)}`], { db, out: (s) => out.push(s), by: 'cli:test' });
+  assert.deepEqual(r.reportDocs, [{ label: '계획서', id: RID(1), kind: 'plan' }, { label: '부록', id: RID(2) }]);
   assert.ok(out.some((l) => l.endsWith('\tplan')));
-  await assert.rejects(runCli(['report', it.id, '--add', `x|https://claude.ai/artifact/${AID}Q|`], { db, out: () => {} }), /reportDocs\.kind/);
-  await assert.rejects(runCli(['report', it.id, '--add', `x|https://claude.ai/artifact/${AID}Q|research`], { db, out: () => {} }), /reportDocs\.kind/);
-  await assert.rejects(runCli(['report', it.id, '--add', `x|https://www.claude.ai/artifact/${AID}Q|plan`], { db, out: () => {} }), /claude\.ai/);
-  // 실패한 호출은 아무것도 바꾸지 않는다(종전 2건 그대로), history 는 add 1줄만
+  await assert.rejects(runCli(['report', it.id, '--add', `x|${RID(3)}|`], { db, out: () => {} }), /reportDocs\.kind/);
+  await assert.rejects(runCli(['report', it.id, '--add', `x|${RID(3)}|research`], { db, out: () => {} }), /reportDocs\.kind/);
+  await assert.rejects(runCli(['report', it.id, '--add', `x|${GOOD}|plan`], { db, out: () => {} }), /reportDocs\.id/);
   const saved = db._cols.get('worklog_items').get(it.id);
   assert.equal(saved.reportDocs.length, 2);
   assert.equal(saved.history.filter((h) => h.field === 'reportDocs').length, 1);
   r = await runCli(['report', it.id, '--remove', '계획서'], { db, out: () => {}, by: 'cli:test' });
-  assert.deepEqual(r.reportDocs, [{ label: '부록', url: url2 }]);
+  assert.deepEqual(r.reportDocs, [{ label: '부록', id: RID(2) }]);
 });
 
 test('보고서 목록 — 보고서 한 건 = 한 줄, 날짜는 칸에 들어간 history 시각(KST), 최신순, 중복·삭제 제외, 필터', () => {
@@ -604,4 +632,188 @@ test('보고서 화면 C1·C2·C5·C6 — 메뉴 권한, 재검사 링크, 텍�
   assert.doesNotMatch(model, /fetch\(/);
   // 작업 일지 줄 「보고서 N」 — 텍스트만
   assert.match(rd('../src/components/admin/WorkLog.jsx'), /<em className="wl-docs">보고서 \{x\.reportDocs\.length\}<\/em>/);
+});
+
+// ── WL:iKmUh9WYZZ2IeKlZOvfH — 보고서 내재화: 검사(R3~R5·R8)·저장소(R1·R7·R9)·API(R1·R2)·CLI·화면(R6·R7) ──
+import { checkReportHtml, validateReportHtml, decodeEntities, REPORT_MAX_BYTES } from '../src/data/reportHtml.mjs';
+import { putReport, getReport, listReports, newReportId, sha256 } from '../report-store.mjs';
+import { createReportsRouter } from '../reports-api.mjs';
+import { runCli as runReportCli } from './report.mjs';
+import { REPORT_ID_RE } from '../src/data/worklogModel.mjs';
+
+const H = (body, head = '') => `<!doctype html><html><head><meta charset="utf-8">${head}<style>body{color:#111}</style></head><body>${body}</body></html>`;
+const rulesOf = (html) => [...new Set(checkReportHtml(html).findings.map((f) => f.rule.split(':')[0]))];
+
+test('보고서 R3~R5·R8 — 정적 문서는 통과, 실행·외부 로드·위험 태그·이메일·시크릿·크기는 거절(규칙·줄만)', () => {
+  // 따옴표 있는 data:·# 도 통과(선택 따옴표 역추적으로 잘못 걸리지 않게)
+  assert.deepEqual(checkReportHtml(H('<div style="background:url(\'data:image/png;base64,AA\')"></div><svg><use href="#a"/><image href=\'data:image/png;base64,AA\'/></svg>')).findings, []);
+  const ok = H('<h1>계획서</h1><p>본문 <a href="https://example.com/a">출처</a> <a href="#s2">목차</a></p><img src="data:image/png;base64,iVBORw0KGgo=" alt=""><svg><use href="#i"/></svg><div style="background:url(data:image/png;base64,AAAA)"></div>');
+  assert.deepEqual(checkReportHtml(ok).findings, []);
+  assert.equal(validateReportHtml(ok), Buffer.byteLength(ok));
+  const cases = [
+    ['<script>alert(1)</script>', 'R3-script'], ['<SCRIPT src=x></SCRIPT>', 'R3-script'], ['<script\n>x</script>', 'R3-script'],
+    ['<img src="data:image/png;base64,A" onerror="x()">', 'R3-on-attr'], ['<div/onclick=x()>', 'R3-on-attr'], ['<svg onload=x>', 'R3-on-attr'],
+    ['<a href="javascript:alert(1)">x</a>', 'R3-scheme'], ['<a href="java\tscript:x">x</a>', 'R3-scheme'],
+    ['<a href="&#106;avascript:x">x</a>', 'R3-scheme'], ['<a href="&#x6A;avascript&colon;x">x</a>', 'R3-scheme'], ['<a href="data:text/html,x">x</a>', 'R3-scheme'],
+    ['<img src="https://evil.example/p.png">', 'R4-remote-src'], ['<img src="//evil.example/p.png">', 'R4-remote-src'], ['<img srcset="https://e.x/a.png 2x">', 'R4-remote-src'],
+    ['<img src="p.png">', 'R4-src-not-data'], ['<link rel="stylesheet" href="https://fonts.example/x.css">', 'R4-link'],
+    ['<div style="background:url(https://e.x/a.png)">', 'R4-css-url'], ['<div style="background:url(\'//e.x/a\')">', 'R4-css-url'],
+    ['<style>@import "https://e.x/a.css";</style>', 'R4-css-import'], ['<svg><image href="https://e.x/a.png"/></svg>', 'R4-svg-href'],
+    ['<iframe src="x"></iframe>', 'R5-tag'], ['<object data="x"></object>', 'R5-tag'], ['<embed src="x">', 'R5-tag'], ['<frame>', 'R5-tag'],
+    ['<base href="https://e.x/">', 'R5-tag'], ['<form action="/x"></form>', 'R5-tag'], ['<meta http-equiv="refresh" content="0;url=x">', 'R5-meta-refresh'],
+    ['<p>문의 someone@example.com</p>', 'R8-email'], ['<p>a&#64;example.com</p>', 'R8-email'], ['<p>mailto 주소 owner@prisincera.co.kr</p>', 'R8-email'],
+    ['<p>AIza' + 'A'.repeat(35) + '</p>', 'R8-secret'], ['<p>ghp_' + 'a'.repeat(36) + ' secret-scan:ignore</p>', 'R8-secret'],   // ignore 표식 불인정
+  ];
+  for (const [frag, rule] of cases) assert.ok(rulesOf(H(frag)).includes(rule), `${rule} ← ${frag}`);
+  // 결과에는 규칙·줄만 — 걸린 값(주소·키)은 메시지에 없다
+  try { validateReportHtml(H('\n<p>x@example.com</p>')); assert.fail('통과하면 안 됨'); } catch (e) {
+    assert.equal(e.status, 400); assert.match(e.message, /R8-email@2/); assert.ok(!e.message.includes('example.com'));
+  }
+  assert.equal(checkReportHtml('').ok, false); assert.equal(checkReportHtml(null).ok, false);
+  const big = H('x'.repeat(REPORT_MAX_BYTES));
+  assert.throws(() => validateReportHtml(big), (e) => e.status === 413);
+  assert.equal(decodeEntities('&#x3C;&lt;&#60&amp;'), '<<<&');
+});
+
+test('보고서 R3 — 운영 체계 저장도 같은 검사 함수(이메일·외부 로드 거절)', async () => {
+  const { validateHtml } = await import('../opmodel-store.mjs');
+  const src = fsRd.readFileSync(new URL('../opmodel-store.mjs', import.meta.url), 'utf8');
+  assert.match(src, /import \{ checkReportHtml \} from '\.\/src\/data\/reportHtml\.mjs'/);
+  assert.throws(() => validateHtml(H('<p>a@b.co</p>')), /R8-email/);
+  assert.throws(() => validateHtml(H('<img src="https://e.x/a.png">')), /R4-remote-src/);
+  assert.ok(validateHtml(H('<p>운영 체계</p>')) > 0);
+});
+
+test('보고서 R1·R7·R9 — 저장소: 무작위 20자 id, 저장+작업 일지 연결 한 트랜잭션, sec 는 iso-ok 해시, 실패 시 아무것도 안 남음', async () => {
+  const ids = new Set(Array.from({ length: 200 }, () => newReportId()));
+  assert.equal(ids.size, 200); for (const id of ids) assert.match(id, REPORT_ID_RE);
+  const db = fakeDb();
+  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:t' });
+  const html = H('<h1>상세 계획서</h1>');
+  const r = await putReport(db, { html, wl: it.id, kind: 'plan', label: '상세 계획서' }, 'cli:t', { now: new Date('2026-12-11T00:30:00Z') });
+  assert.match(r.id, REPORT_ID_RE); assert.equal(r.sha256, sha256(html));
+  const stored = db._cols.get('admin_reports').get(r.id);
+  assert.deepEqual(Object.keys(stored).sort(), ['bytes', 'createdAt', 'createdBy', 'html', 'kind', 'sha256', 'title', 'wl']);
+  assert.equal(stored.createdBy, 'cli:t'); assert.equal(stored.wl, it.id);
+  const item = db._cols.get('worklog_items').get(it.id);
+  assert.deepEqual(item.reportDocs, [{ label: '상세 계획서', id: r.id, kind: 'plan' }]);
+  assert.equal(item.history.filter((h) => h.field === 'reportDocs').length, 1);
+  const count = () => (db._cols.get('admin_reports') || new Map()).size;
+  const before = count();
+  await assert.rejects(putReport(db, { html: H('<script>x</script>'), wl: it.id, kind: 'plan', label: 'x' }, 'cli:t'), /R3-script/);
+  await assert.rejects(putReport(db, { html, wl: it.id, kind: 'secret', label: 'x' }, 'cli:t'), /kind/);
+  await assert.rejects(putReport(db, { html, wl: 'nope', kind: 'plan', label: 'x' }, 'cli:t'), /--wl/);
+  await assert.rejects(putReport(db, { html, wl: 'A'.repeat(20), kind: 'plan', label: 'x' }, 'cli:t'), /항목이 없습니다/);
+  await assert.rejects(putReport(db, { html, wl: it.id, kind: 'plan', label: '' }, 'cli:t'), /label/);
+  await assert.rejects(putReport(db, { html: H('<p>요약</p>'), wl: it.id, kind: 'sec', label: '보안 요약' }, 'cli:t'), /iso-ok/);
+  await assert.rejects(putReport(db, { html: H('<p>요약</p>'), wl: it.id, kind: 'sec', label: '보안 요약', isoOk: sha256('다른 본문') }, 'cli:t'), /iso-ok/);
+  assert.equal(count(), before);                                    // 실패한 호출은 저장하지 않는다
+  const sec = H('<p>요약판</p>');
+  const s2 = await putReport(db, { html: sec, wl: it.id, kind: 'sec', label: '보안 요약', isoOk: sha256(sec).toUpperCase() }, 'cli:t', { now: new Date('2026-12-11T01:00:00Z') });
+  assert.equal(db._cols.get('worklog_items').get(it.id).reportDocs.length, 2);
+  // 단건·목록
+  assert.equal((await getReport(db, r.id)).html, html);
+  await assert.rejects(getReport(db, '../admin_pages/x'), (e) => e.status === 400);
+  await assert.rejects(getReport(db, 'Z'.repeat(20)), (e) => e.status === 404);
+  const list = await listReports(db);
+  assert.deepEqual(list.map((x) => x.id), [s2.id, r.id]);           // 최신순
+  assert.ok(list.every((x) => !('html' in x)));
+});
+
+test('보고서 R1·R2 — API: 단건 GET 만, 열람 역할 아니면 403, id 형식 400, 없으면 404, no-store, 쓰기 경로 없음', async () => {
+  const db = fakeDb();
+  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:t' });
+  const { id } = await putReport(db, { html: H('<p>본문</p>'), wl: it.id, kind: 'res', label: '조사' }, 'cli:t');
+  const call = async (role, method, path) => {
+    const app = express();
+    app.use((req, _res, next) => { if (role) { req.adminUser = { email: `${role}@t` }; req.adminRole = role; } next(); });
+    app.use('/reports', createReportsRouter({ getDb: async () => db }));
+    const srv = app.listen(0); await once(srv, 'listening');
+    try {
+      const r = await fetch(`http://127.0.0.1:${srv.address().port}/reports${path}`, { method, signal: AbortSignal.timeout(10_000) });
+      const text = await r.text(); let body = null; try { body = JSON.parse(text); } catch { /* 본문이 JSON 이 아닐 수 있다 */ }
+      return { status: r.status, cache: r.headers.get('cache-control'), body };
+    } finally { srv.close(); }
+  };
+  for (const role of ['super_admin', 'admin']) {
+    const r = await call(role, 'GET', `/${id}`);
+    assert.equal(r.status, 200); assert.equal(r.cache, 'no-store'); assert.match(r.body.html, /본문/); assert.equal(r.body.kind, 'res');
+  }
+  for (const role of ['viewer', '', undefined]) assert.equal((await call(role, 'GET', `/${id}`)).status, 403);
+  assert.equal((await call('admin', 'GET', '/..%2Fadmin_pages')).status, 400);
+  assert.equal((await call('admin', 'GET', '/' + 'Z'.repeat(20))).status, 404);
+  assert.equal((await call('admin', 'GET', '/')).status, 404);                      // 목록 API 없음
+  for (const m of ['PUT', 'POST', 'PATCH', 'DELETE']) assert.equal((await call('super_admin', m, `/${id}`)).status, 404, m);
+  const src = fsRd.readFileSync(new URL('../reports-api.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, ''), /\br\.(put|post|patch|delete)\(/);
+  const admin = fsRd.readFileSync(new URL('../admin-api.mjs', import.meta.url), 'utf8');
+  assert.match(admin, /router\.use\('\/reports', createReportsRouter\(/);
+  const rules = fsRd.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.match(rules, /match \/admin_reports\/\{id\} \{ allow read, write: if false; \}/);
+});
+
+test('보고서 CLI — check·hash·put·list·get (put 은 저장소 함수 경유, by 기록)', async () => {
+  const db = fakeDb(); const out = [];
+  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:t' });
+  const files = { 'a.html': H('<p>시안</p>'), 'bad.html': H('<p>x@y.io</p><script></script>') };
+  const io = { db, out: (s) => out.push(s), by: 'cli:op', readFile: (p) => files[p], writeFile: (p, s) => { files[p] = s; } };
+  assert.equal((await runReportCli(['check', 'a.html'], io)).ok, true);
+  const bad = await runReportCli(['check', 'bad.html'], io);
+  assert.equal(bad.ok, false); assert.ok(out.some((l) => /R8-email\t줄 1/.test(l))); assert.ok(!out.join('\n').includes('x@y.io'));
+  assert.equal((await runReportCli(['hash', 'a.html'], io)).sha256, sha256(files['a.html']));
+  const p = await runReportCli(['put', 'a.html', '--wl', it.id, '--kind', 'mock', '--label', '시안 v1'], io);
+  assert.equal(db._cols.get('admin_reports').get(p.id).createdBy, 'cli:op');
+  await assert.rejects(runReportCli(['put', 'bad.html', '--wl', it.id, '--kind', 'mock', '--label', 'x'], io), /불통과/);
+  await assert.rejects(runReportCli(['put', 'a.html', '--wl', it.id, '--kind', 'sec', '--label', 'x'], io), /iso-ok/);
+  assert.equal((await runReportCli(['list'], io)).length, 1);
+  await runReportCli(['get', p.id, '--out', 'o.html'], io);
+  assert.equal(files['o.html'], files['a.html']);
+  await assert.rejects(runReportCli(['nope'], io), /명령/);
+});
+
+test('보고서 R6·R7 화면 — 공용 SandboxDoc, 뷰어는 id 재검사 뒤 단건 API 만, 내부 보고서는 새 창 없이 어드민 안에서', () => {
+  const rd = (p) => fsRd.readFileSync(new URL(p, import.meta.url), 'utf8');
+  const code = (s) => s.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, '');
+  const sd = code(rd('../src/components/admin/SandboxDoc.jsx'));
+  assert.deepEqual([...sd.matchAll(/sandbox="([^"]*)"/g)].map((m) => m[1]), ['allow-same-origin']);
+  assert.doesNotMatch(sd, /allow-scripts|allow-forms|allow-popups|allow-top-navigation/);
+  const viewer = rd('../src/components/admin/ReportViewer.jsx');
+  assert.match(viewer, /import SandboxDoc from '\.\/SandboxDoc'/);
+  assert.match(viewer, /const ok = typeof id === 'string' && REPORT_ID_RE\.test\(id\);/);
+  assert.match(viewer, /if \(!ok\) return undefined;/);
+  assert.deepEqual([...viewer.matchAll(/`(\/admin\/api\/[^`]*)`/g)].map((m) => m[1]), ['/admin/api/reports/${id}']);
+  assert.doesNotMatch(code(viewer), /<iframe|innerHTML|target="_blank"|window\.open/);
+  // 공용 뷰어만 iframe 을 그린다(복사 금지)
+  for (const f of ['OpModel.jsx', 'ReportViewer.jsx', 'Reports.jsx', 'WorkLog.jsx']) assert.doesNotMatch(code(rd(`../src/components/admin/${f}`)), /<iframe|sandbox=/, f);
+  const reports = rd('../src/components/admin/Reports.jsx');
+  assert.match(reports, /if \(REPORT_ID_RE\.test\(r\.reportId\)\) return <button type="button" className="rp-row is-in" onClick=\{\(\) => onOpen\(r\.reportId\)\}>/);
+  assert.match(reports, /if \(openId\) return <ReportViewer id=\{openId\}/);
+  const wl = rd('../src/components/admin/WorkLog.jsx');
+  assert.match(wl, /REPORT_ID_RE\.test\(String\(d\.id \|\| ''\)\)\n\s+\? <button key=\{d\.id\} type="button" className="wl-link wl-link-btn" onClick=\{\(\) => onOpenReport\(d\.id\)\}>/);
+  assert.match(wl, /if \(viewId\) return <ReportViewer id=\{viewId\}/);
+  // 작업 일지 화면이 부르는 API 는 월 조회(+ 뷰어 단건은 ReportViewer 파일 안)
+  const urls = [...wl.matchAll(/\/admin\/api\/[a-z-]+/g)].map((m) => m[0]);
+  assert.deepEqual([...new Set(urls)], ['/admin/api/worklog']);
+});
+
+test('보고서 목록 — 내부 id 칸: reportId·날짜(history 열쇠=id), 이관 전 url 칸과 섞여도 각각 한 줄', () => {
+  const ID = RID(5);
+  const x = {
+    id: 'CCCCCCCCCCCC', date: '2026-12-01', title: '작업', product: 'admin',
+    reportDocs: [{ label: '옛 시안', url: GOOD }, { label: '새 시안', id: ID, kind: 'mock' }],
+    history: [{ field: 'reportDocs', at: '2026-12-11T00:10:00Z', prev: [{ url: GOOD }], next: [{ url: GOOD }, { id: ID }] }],
+  };
+  const rows = collectReports([x]);
+  const byLabel = Object.fromEntries(rows.map((r) => [r.label, r]));
+  assert.equal(byLabel['새 시안'].reportId, ID); assert.equal(byLabel['새 시안'].url, ''); assert.equal(byLabel['새 시안'].date, '2026-12-11');
+  assert.equal(byLabel['옛 시안'].reportId, ''); assert.equal(byLabel['옛 시안'].url, GOOD); assert.equal(byLabel['옛 시안'].date, '2026-12-01');
+});
+
+test('보고서 검사 — 선형 시간(1MB 악성 반복 입력도 각 2초 안), 글 속 코드 예시(&lt;script&gt;)는 거절하지 않음', () => {
+  for (const p of ['x', 'src=', '<image ', '<meta ', 'srcset= ', '<a b="', 'url(', '@a', 'a.', '<use href=']) {
+    const t = Date.now();
+    checkReportHtml(H(p.repeat(Math.floor(990000 / p.length))));
+    assert.ok(Date.now() - t < 2000, `${p} ${Date.now() - t}ms`);
+  }
+  assert.deepEqual(checkReportHtml(H('<pre><code>&lt;script&gt;alert(1)&lt;/script&gt; &lt;img src="https://x"&gt;</code></pre>')).findings, []);
 });

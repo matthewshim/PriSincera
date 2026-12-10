@@ -6,6 +6,8 @@
  *   admin_pages/operating_model          { html, version, updatedAt, updatedBy, bytes, note? }
  *   admin_pages/operating_model/history/v{N}   이전 판 그대로 + archivedAt
  */
+import { checkReportHtml } from './src/data/reportHtml.mjs';
+
 export const PAGE = { COL: 'admin_pages', ID: 'operating_model', HISTORY: 'history' };
 // Firestore 문서 한도가 1 MiB(필드명·메타 포함)라 본문은 그보다 작게 — "1MiB 미만"(PD 지시)을 문서 한도 안에서 지킨다.
 export const MAX_BYTES = 1_000_000;
@@ -19,8 +21,10 @@ export function validateHtml(html) {
   const bytes = Buffer.byteLength(html, 'utf8');
   if (bytes >= MAX_BYTES) throw new OpmodelError(`html 이 너무 큽니다(${bytes} bytes, 상한 ${MAX_BYTES} 미만)`, 413);
   if (!/<html[\s>]/i.test(html)) throw new OpmodelError('완전한 HTML 문서가 아닙니다(<html> 없음)');
-  // 화면은 sandbox(스크립트 금지) iframe 이라 실행되지는 않지만, 스크립트가 든 문서는 애초에 받지 않는다.
-  if (/<script[\s>]/i.test(html)) throw new OpmodelError('<script> 가 든 문서는 받지 않습니다');
+  // 화면은 sandbox(스크립트 금지) iframe 이라 실행되지는 않지만, 실행·외부 로드·위험 태그·이메일·시크릿이 든 문서는
+  // 애초에 받지 않는다 — 내부 보고서와 같은 검사 함수(src/data/reportHtml.mjs, 관문 A R3~R5·R8). 결과는 규칙·줄만.
+  const chk = checkReportHtml(html);
+  if (!chk.ok) throw new OpmodelError(`문서 검사 불통과 ${chk.findings.length}건: ${chk.findings.slice(0, 20).map((f) => `${f.rule}@${f.line}`).join(', ')}`);
   return bytes;
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import './Reports.css';
-import { REPORT_DOC_URL_RE, todayKST } from '../../data/worklogModel.mjs';
+import { REPORT_DOC_URL_RE, REPORT_ID_RE, todayKST } from '../../data/worklogModel.mjs';
+import ReportViewer from './ReportViewer';
 import { collectReports, filterReports, recentMonths, REPORT_KIND_LABEL, REPORT_KIND_ORDER, REPORT_MONTHS } from './reportsModel.mjs';
 
 /**
@@ -8,13 +9,14 @@ import { collectReports, filterReports, recentMonths, REPORT_KIND_LABEL, REPORT_
  *
  * 데이터: 기존 GET /admin/api/worklog?month=YYYY-MM 를 최근 REPORT_MONTHS(3)개월 달마다 한 번 부른다. 새 API·저장소 없음.
  *   열람 권한은 메뉴(canViewOpmodel)와 서버(requireAdmin — 작업 일지 GET 과 같음)가 건다.
- * 링크: 작업 일지와 같은 정규식으로 다시 검사해 맞는 것만 새 창(noopener noreferrer)으로 연다. 맞지 않으면 텍스트만.
- *   미리보기·iframe·아티팩트 주소 요청 없음. 모든 값은 React 텍스트 노드로만 그린다.
+ * 열기: 내부 보고서(id)는 어드민 안 뷰어(ReportViewer — 공용 SandboxDoc)로 연다. 새 창 없음(WL:iKmUh9WYZZ2IeKlZOvfH, R7).
+ *   이관 전 claude.ai 칸만 예전처럼 같은 정규식으로 다시 검사해 맞는 것만 새 창(noopener noreferrer) — 이관 뒤 정리 커밋에서 지운다.
+ *   아티팩트 주소 요청 없음. 모든 값은 React 텍스트 노드로만 그린다.
  */
 const isReportDoc = (u) => typeof u === 'string' && REPORT_DOC_URL_RE.test(u);
 const PRODUCT = { relearn: 'ReLearn', waymark: 'Waymark', sylphio: 'Sylphio', pv: "Planner's View", bl: "Builder's Log", site: '사이트', admin: '어드민', pipeline: '파이프라인' };
 
-function ReportRow({ r }) {
+function ReportRow({ r, onOpen }) {
   const body = (
     <>
       <span className="rp-kd">{REPORT_KIND_LABEL[r.kind]}</span>
@@ -25,18 +27,20 @@ function ReportRow({ r }) {
       <span className="rp-pr">{PRODUCT[r.product] || r.product}</span>
     </>
   );
+  if (REPORT_ID_RE.test(r.reportId)) return <button type="button" className="rp-row is-in" onClick={() => onOpen(r.reportId)}>{body}</button>;
   return isReportDoc(r.url)
     ? <a className="rp-row" href={r.url} target="_blank" rel="noopener noreferrer">{body}</a>
     : <div className="rp-row is-text">{body}<span className="rp-bad">{r.url}</span></div>;
 }
 
-export default function Reports({ fetchImpl }) {
+export default function Reports({ fetchImpl, initialId }) {
   const doFetch = fetchImpl || ((...a) => fetch(...a));
   const [items, setItems] = useState(null);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const [product, setProduct] = useState('');
   const [kind, setKind] = useState('');
+  const [openId, setOpenId] = useState(initialId || '');
 
   useEffect(() => {
     let alive = true;
@@ -63,12 +67,13 @@ export default function Reports({ fetchImpl }) {
   const shown = useMemo(() => filterReports(rows, { q, product, kind }), [rows, q, product, kind]);
   const countOf = (k) => rows.filter((r) => !k || r.kind === k).length;
 
+  if (openId) return <ReportViewer id={openId} onClose={() => setOpenId('')} fetchImpl={fetchImpl} />;
   if (!items) return <div className="admin-empty">{err || '보고서 불러오는 중…'}</div>;
 
   let last = '';
   return (
     <div className="rp">
-      <p className="rp-sub">작업 일지 '보고 문서' 칸에 연결된 문서를 최신순으로 모읍니다(최근 {REPORT_MONTHS}개월). 누르면 새 창에서 열립니다.</p>
+      <p className="rp-sub">작업 일지 '보고 문서' 칸에 연결된 문서를 최신순으로 모읍니다(최근 {REPORT_MONTHS}개월). 누르면 이 화면 안에서 열립니다.</p>
       <div className="rp-bar">
         <input type="search" className="rp-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="보고서·작업 이름 검색" aria-label="검색" maxLength={100} />
         <select className="rp-sel" value={product} onChange={(e) => setProduct(e.target.value)} aria-label="제품">
@@ -91,7 +96,7 @@ export default function Reports({ fetchImpl }) {
             {shown.map((r) => {
               const head = r.date !== last ? <div className="rp-day">{r.date}</div> : null;
               last = r.date;
-              return <div key={r.key}>{head}<ReportRow r={r} /></div>;
+              return <div key={r.key}>{head}<ReportRow r={r} onOpen={setOpenId} /></div>;
             })}
           </div>
         )}
