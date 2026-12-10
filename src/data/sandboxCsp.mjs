@@ -1,0 +1,40 @@
+/**
+ * 샌드박스 문서 CSP — SandboxDoc(운영 체계·내부 보고서 공용 뷰어)이 srcdoc 문서 맨 앞에 넣는다 (SEC-1211-01, 관문 B F1)
+ *
+ * 저장 전 검사(reportHtml.mjs)를 빠져나간 외부 로드가 있어도 브라우저가 막게 하는 심층 방어다.
+ * 위치: doctype(과 그 앞 공백·주석) 바로 뒤, 문서 내용보다 앞. doctype 앞에 넣으면 quirks 모드가 되므로 넣지 않는다.
+ *   doctype 이 없으면 맨 앞. <head> 가 없어도 파서가 meta 를 head 로 옮기므로 그대로 동작한다.
+ * 원문에 같은 meta 가 이미 있어도 CSP 는 겹칠수록 좁아지기만 하므로 그대로 둔다.
+ */
+export const SANDBOX_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
+export const SANDBOX_CSP_META = `<meta http-equiv="Content-Security-Policy" content="${SANDBOX_CSP}">`;
+
+// BOM·공백·주석(규격의 축약 주석 포함)에 이어지는 doctype — 길이를 묶지 않아도 선형(주석은 indexOf 로 끝을 찾는다)
+function doctypeEnd(html) {
+  let i = 0;
+  const n = html.length;
+  if (html.charCodeAt(0) === 0xfeff) i = 1;
+  for (;;) {
+    while (i < n && /\s/.test(html[i])) i++;
+    if (html.startsWith('<!--', i)) {
+      if (html[i + 4] === '>') { i += 5; continue; }
+      if (html[i + 4] === '-' && html[i + 5] === '>') { i += 6; continue; }
+      const a = html.indexOf('-->', i + 4);
+      const b = html.indexOf('--!>', i + 4);
+      if (a < 0 && b < 0) return -1;
+      i = (b < 0 || (a >= 0 && a < b)) ? a + 3 : b + 4;
+      continue;
+    }
+    break;
+  }
+  if (html.slice(i, i + 9).toLowerCase() !== '<!doctype') return -1;
+  const e = html.indexOf('>', i);
+  return e < 0 ? -1 : e + 1;
+}
+
+/** html 에 CSP meta 를 넣은 문자열 — doctype 뒤, 없으면 맨 앞 */
+export function withCsp(html) {
+  const s = String(html ?? '');
+  const e = doctypeEnd(s);
+  return e < 0 ? SANDBOX_CSP_META + s : s.slice(0, e) + SANDBOX_CSP_META + s.slice(e);
+}

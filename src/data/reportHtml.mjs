@@ -7,8 +7,12 @@
  * 글 속 &lt;script&gt; 같은 코드 예시는 태그가 아니므로 거절하지 않는다(보안 요약에 코드가 들어갈 수 있다).
  * 모든 검사는 선형이다(1MB 문서도 수백 ms) — 앞으로 무제한 훑는 정규식을 넣지 않는다.
  *  R3 실행: <script, on*= 이벤트 속성, javascript:/vbscript:/data:text/html URL
- *  R4 외부 로드: src·srcset·poster·background 등 로드 속성은 data:image/ 만, <link>, CSS url(원격)·@import,
- *     SVG image/use/feImage 의 href 는 # · data:image/ 만. 본문 <a href> 는 허용(뷰어가 새 창으로만 연다).
+ *  R4 외부 로드: src·srcset·poster·background 등 로드 속성은 data:image/ 만, <link>, CSS url(원격)·@import·image-set(),
+ *     CSS 역슬래시 이스케이프(u\72l · @\69mport 우회), SVG set·animate 계열(href 를 나중에 바꿈),
+ *     SVG image/use/feImage 의 href 는 # · data:image/ 만. CSS 규칙은 엔티티를 푼 속성 값에도 건다(u&#114;l 우회).
+ *     본문 <a href> 는 허용(뷰어가 새 창으로만 연다).
+ *     주석은 HTML 규격대로 끝낸다(<!--> · <!---> 은 그 자리에서 닫힌 빈 주석, --!> 도 끝) — 주석 안에 숨긴 태그 우회 차단.
+ *  심층 방어: 뷰어(SandboxDoc)가 문서 맨 앞에 CSP meta(default-src 'none')를 넣어 검사를 빠져나간 로드도 막는다(SEC-1211-01).
  *  R5 태그: iframe frame frameset object embed applet portal base form, <meta http-equiv>
  *  R8 개인정보·시크릿: 이메일 1건이라도, 레포 시크릿 스캐너 패턴(secretPatterns.mjs — ignore 표식은 여기서 인정하지 않는다)
  * 크기: 1,000,000 bytes 미만(Firestore 문서 1MiB 안쪽).
@@ -35,7 +39,16 @@ const RAW_RULES = [
   ['R4-css-url', /url\(\s*(?!["']?\s*(?:data:image\/|#))[^)\s]/i],
   ['R4-css-import', /@import\b/i],
   ['R5-tag', /<(?:iframe|frame|frameset|object|embed|applet|portal|base|form)\b/i],
+  ['R4-css-image-set', /image-set\s*\(/i],
+  ['R4-svg-anim', /<(?:set|animate[a-z]*|discard)\b/i],
 ];
+/* 속성 값(엔티티를 푼 뒤)에 거는 CSS 규칙 — style 속성·SVG 표현 속성(fill="url(...)") 모두 */
+const ATTR_CSS_RULES = [
+  ['R4-css-url', /url\(\s*(?!["']?\s*(?:data:image\/|#))[^)\s]/i],
+  ['R4-css-import', /@import\b/i],
+  ['R4-css-image-set', /image-set\s*\(/i],
+];
+const SVG_ANIM_TAGS = new Set(['set', 'animate', 'animatemotion', 'animatetransform', 'animatecolor', 'discard']);
 /* 원문과 엔티티를 푼 글 둘 다에 거는 규칙(a&#64;b.com 은 화면에 이메일로 보인다).
    길이를 묶는다(로컬 1~64·라벨 1~63·라벨 10개) — 무제한 + 는 긴 영숫자 줄에서 O(n²) 이 되어 1MB 문서에서 멈춘다. */
 const TEXT_RULES = [
@@ -55,16 +68,43 @@ function lineIndex(text) {
   return (idx) => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= idx) lo = m; else hi = m - 1; } return lo + 1; };
 }
 
+/** 주석의 끝(닫는 표식 바로 뒤 위치) — HTML 규격: <!--> · <!---> 는 그 자리에서 끝, 아니면 --> 또는 --!> 중 먼저. 없으면 -1 */
+export function commentEnd(html, i) {
+  if (html[i + 4] === '>') return i + 5;
+  if (html[i + 4] === '-' && html[i + 5] === '>') return i + 6;
+  const a = html.indexOf('-->', i + 4);
+  const b = html.indexOf('--!>', i + 4);
+  if (a < 0 && b < 0) return -1;
+  if (b < 0 || (a >= 0 && a < b)) return a + 3;
+  return b + 4;
+}
+
+/** <style> 블록 안의 글(선형) — CSS 역슬래시 검사용. → [{text, at}] */
+export function styleBlocks(html) {
+  const out = [];
+  const lower = html.toLowerCase();
+  let i = lower.indexOf('<style');
+  while (i >= 0) {
+    const open = lower.indexOf('>', i);
+    if (open < 0) break;
+    const close = lower.indexOf('</style', open + 1);
+    out.push({ text: html.slice(open + 1, close < 0 ? html.length : close), at: open + 1 });
+    if (close < 0) break;
+    i = lower.indexOf('<style', close + 7);
+  }
+  return out;
+}
+
 /**
  * 태그·속성을 한 번 훑는다(선형 — indexOf·문자 단위, 되짚기 없음). → [{tag, name, value, at}]
- * 주석(<!-- -->)은 건너뛴다. 닫히지 않은 따옴표는 문서 끝까지를 값으로 본다.
+ * 주석은 규격대로 끝낸다(commentEnd). 닫히지 않은 따옴표는 문서 끝까지를 값으로 본다.
  */
 export function scanAttributes(html) {
   const out = [];
   const n = html.length;
   let i = html.indexOf('<');
   while (i >= 0 && i < n) {
-    if (html.startsWith('<!--', i)) { const e = html.indexOf('-->', i + 4); if (e < 0) break; i = html.indexOf('<', e + 3); continue; }
+    if (html.startsWith('<!--', i)) { const e = commentEnd(html, i); if (e < 0) break; i = html.indexOf('<', e); continue; }
     let j = i + 1;
     if (html[j] === '/') j++;
     if (!/[A-Za-z]/.test(html[j] || '')) { i = html.indexOf('<', i + 1); continue; }
@@ -107,8 +147,14 @@ export function checkReportHtml(html) {
   };
   const rawLine = lineIndex(html);
   each(html, RAW_RULES, rawLine);
+  // <style> 안 CSS 역슬래시 이스케이프(u\72l · @\69mport) — CSS 는 엔티티는 풀지 않지만 역슬래시는 푼다
+  for (const b of styleBlocks(html)) { const k = b.text.indexOf('\\'); if (k >= 0) add('R4-css-escape', rawLine(b.at + k)); }
   // 속성 — 값은 엔티티를 푼 뒤 본다(브라우저가 속성 값의 엔티티를 풀기 때문)
   for (const { tag, name, value, at } of scanAttributes(html)) {
+    if (SVG_ANIM_TAGS.has(tag)) add('R4-svg-anim', rawLine(at));
+    const dv = value == null ? '' : decodeEntities(value);
+    for (const [rule, re] of ATTR_CSS_RULES) if (re.test(dv)) add(rule, rawLine(at));
+    if (name === 'style' && dv.includes('\\')) add('R4-css-escape', rawLine(at));
     const v = value == null ? '' : decodeEntities(value).replace(/[\u0000- ]/g, '');
     if (tag === 'meta' && name === 'http-equiv') add('R5-meta-refresh', rawLine(at));
     if (value != null && SCHEME_RE.test(v)) add('R3-scheme', rawLine(at));

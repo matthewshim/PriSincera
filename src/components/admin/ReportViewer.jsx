@@ -33,7 +33,7 @@ export default function ReportViewer({ id, onClose, fetchImpl }) {
   return (
     <div className="rp-view">
       <div className="rp-view-bar">
-        <button type="button" className="rp-back" onClick={onClose}>← 목록으로</button>
+        <button type="button" className="rp-back" onClick={onClose}>목록으로</button>
         {doc && <span className="rp-view-meta"><span className="rp-kd">{REPORT_KIND_LABEL[doc.kind] || REPORT_KIND_LABEL.other}</span><span className="rp-tt">{doc.title}</span><span className="adm-mono">{String(doc.createdAt || '').slice(0, 10)}</span></span>}
       </div>
       {!ok ? <p className="admin-empty">보고서 id 형식이 아닙니다.</p>

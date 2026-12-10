@@ -369,7 +369,9 @@
    버튼은 index.css 버튼 골격을 쓰지 않는 캘린더 셀·필터·항목이다. 이 그룹에는 cursor 만 둔다 —
    `.wl button:not(:disabled)` 의 명시도가 .wl-* 개별 규칙보다 높아 다른 속성을 두면 덮어쓴다. */
 .admin-sidebar-header.clickable,
-.wl button:not(:disabled) {
+.wl button:not(:disabled),
+button.rp-row,
+.rp-back {
   cursor: pointer;
 }
 .admin-sidebar-header.clickable {

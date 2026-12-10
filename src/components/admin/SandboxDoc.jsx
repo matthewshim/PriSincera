@@ -9,13 +9,17 @@
  *   iframe 은 문서 높이만큼 늘어나 자체 스크롤이 없으므로 움직일 것은 창이고, 고정 헤더 높이만큼 위를 띄운다.
  *   #가 아닌 링크도 iframe 안에서는 열지 않는다(http/https 만 새 탭, noopener). 그래도 가로채지 못한 경로로
  *   iframe 이 about:srcdoc 를 벗어나면 load 때 알아채 문서를 다시 넣는다(문서가 사라지지 않게).
+ * CSP: 넣는 문서마다 doctype 바로 뒤에 CSP meta(default-src 'none' · 이미지·글꼴은 data: · 인라인 style 만)를 붙인다(withCsp).
+ *   저장 전 검사를 빠져나간 외부 로드가 있어도 브라우저가 막는다(SEC-1211-01 심층 방어). 다시 넣을 때도 같은 문자열.
  */
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import './OpModel.css';
 import { linkAction, anchorScrollTop, shouldRestore } from '../../data/opmodelNav.mjs';
+import { withCsp } from '../../data/sandboxCsp.mjs';
 
 export default function SandboxDoc({ html, title }) {
   const frame = useRef(null);
+  const doc = useMemo(() => (html == null ? null : withCsp(html)), [html]);
 
   // 문서 높이 = iframe 높이. 2px 미만 차이는 무시해 되먹임 진동을 막는다.
   const measure = useCallback(() => {
@@ -51,7 +55,7 @@ export default function SandboxDoc({ html, title }) {
   }, []);
 
   useEffect(() => {
-    if (html == null) return undefined;
+    if (doc == null) return undefined;
     const el = frame.current;
     let ro = null;
     let doc = null;
@@ -60,7 +64,7 @@ export default function SandboxDoc({ html, title }) {
     const onLoad = () => {
       const d = el.contentDocument;
       // 가로채지 못한 경로로 iframe 이 다른 주소로 갔다면 문서를 다시 넣는다(무한 반복 방지 3회)
-      if (d && shouldRestore(d.URL, restores)) { restores += 1; detach(); el.setAttribute('srcdoc', html); return; }
+      if (d && shouldRestore(d.URL, restores)) { restores += 1; detach(); el.setAttribute('srcdoc', doc); return; }
       measure();
       if (doc !== d) { detach(); doc = d; if (d) { d.addEventListener('click', onDocClick); d.addEventListener('auxclick', onDocClick); } }
       if (d && d.body && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(measure); ro.observe(d.body); }
@@ -74,7 +78,7 @@ export default function SandboxDoc({ html, title }) {
       el.removeEventListener('load', onLoad); window.removeEventListener('resize', measure); if (ro) ro.disconnect();
       detach();
     };
-  }, [html, measure, onDocClick]);
+  }, [doc, measure, onDocClick]);
 
   return (
     <iframe
@@ -82,7 +86,7 @@ export default function SandboxDoc({ html, title }) {
       className="opm-frame"
       title={title}
       sandbox="allow-same-origin"
-      srcDoc={html}
+      srcDoc={doc}
     />
   );
 }

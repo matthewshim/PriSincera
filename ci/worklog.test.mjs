@@ -817,3 +817,66 @@ test('보고서 검사 — 선형 시간(1MB 악성 반복 입력도 각 2초 �
   }
   assert.deepEqual(checkReportHtml(H('<pre><code>&lt;script&gt;alert(1)&lt;/script&gt; &lt;img src="https://x"&gt;</code></pre>')).findings, []);
 });
+
+// ── SEC-1211-01 (관문 B 수정 필요 @34fc029) — F2 검사 보강 회귀 9종 · F1 CSP meta 주입 ──
+import { withCsp, SANDBOX_CSP, SANDBOX_CSP_META } from '../src/data/sandboxCsp.mjs';
+import { commentEnd } from '../src/data/reportHtml.mjs';
+
+test('SEC-1211-01 F2 — ISO 재현 9종을 모두 거절(축약 주석·image-set·CSS 역슬래시·SVG set/animate·속성 값 엔티티)', () => {
+  const HOST = 'https://evil.example';
+  const nine = [
+    [`<!--> <img src=${HOST}/a.png> -->`, 'R4-remote-src'],
+    [`<!---> <img src=${HOST}/a.png> -->`, 'R4-remote-src'],
+    [`<style>body{background-image:image-set("${HOST}/a.png" 1x)}</style>`, 'R4-css-image-set'],
+    [`<div style="background-image:-webkit-image-set('${HOST}/a.png' 1x)">x</div>`, 'R4-css-image-set'],
+    [`<style>body{background:u\\72l(${HOST}/a.png)}</style>`, 'R4-css-escape'],
+    [`<style>@\\69mport "${HOST}/a.css";</style>`, 'R4-css-escape'],
+    [`<div style="background:u&#114;l(${HOST}/a.png)">x</div>`, 'R4-css-url'],
+    [`<svg><image width="10" height="10"><set attributeName="href" to="${HOST}/a.png"/></image></svg>`, 'R4-svg-anim'],
+    [`<svg><image width="10" height="10"><animate attributeName="href" values="${HOST}/a.png" dur="1s"/></image></svg>`, 'R4-svg-anim'],
+  ];
+  for (const [frag, rule] of nine) {
+    const r = checkReportHtml(H(frag));
+    assert.equal(r.ok, false, frag);
+    assert.ok(r.findings.some((f) => f.rule === rule), `${rule} ← ${frag} (${r.findings.map((f) => f.rule)})`);
+  }
+  // 주석 끝 — 규격: <!--> · <!---> 는 그 자리에서, --!> 도 끝
+  assert.equal(commentEnd('<!-->x', 0), 5);
+  assert.equal(commentEnd('<!--->x', 0), 6);
+  assert.equal(commentEnd('<!-- a --!> b -->', 0), 11);
+  assert.equal(commentEnd('<!-- a --> b --!>', 0), 10);
+  assert.equal(commentEnd('<!-- 끝없음', 0), -1);
+  // 진짜 주석 안의 태그 예시는 여전히 무시(규격대로 닫힌 뒤만 본다)
+  assert.deepEqual(checkReportHtml(H('<!-- <p>메모</p> -->')).findings, []);
+  // SVG 표현 속성·대문자·animateTransform 도
+  assert.ok(rulesOf(H('<svg><rect fill="u&#82;L(https://e.x/#a)"/></svg>')).includes('R4-css-url'));
+  assert.ok(rulesOf(H('<svg><animateTransform attributeName="x"/></svg>')).includes('R4-svg-anim'));
+  assert.ok(rulesOf(H('<p style="color:\\72 ed">x</p>')).includes('R4-css-escape'));
+});
+
+test('SEC-1211-01 F1 — CSP meta 는 doctype 바로 뒤(없으면 맨 앞), head 없음·BOM·주석·대문자도, 내용보다 앞', () => {
+  assert.equal(SANDBOX_CSP, "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:");
+  assert.equal(SANDBOX_CSP_META, `<meta http-equiv="Content-Security-Policy" content="${SANDBOX_CSP}">`);
+  const M = SANDBOX_CSP_META;
+  assert.equal(withCsp('<!doctype html><html><head><title>t</title></head><body>x</body></html>'), `<!doctype html>${M}<html><head><title>t</title></head><body>x</body></html>`);
+  assert.equal(withCsp('<!DOCTYPE html>\n<p>head 없음</p>'), `<!DOCTYPE html>${M}\n<p>head 없음</p>`);
+  assert.equal(withCsp('<p>doctype 없음</p>'), `${M}<p>doctype 없음</p>`);
+  assert.equal(withCsp('﻿  <!-- 머리말 --><!DocType html><body>x'), `﻿  <!-- 머리말 --><!DocType html>${M}<body>x`);
+  assert.equal(withCsp('<!--><!doctype html><img src="data:image/png;base64,A">'), `<!--><!doctype html>${M}<img src="data:image/png;base64,A">`);
+  assert.equal(withCsp(''), M);
+  // meta 는 문서의 어떤 태그보다 앞(주입 위치 고정)
+  for (const h of ['<!doctype html><html><head><link rel=x></head>', '<html><head><style>x</style></head>', '<body><img src=x>']) {
+    const out = withCsp(h);
+    const metaAt = out.indexOf(M);
+    const firstTag = out.slice(metaAt + M.length).search(/<(?!!)/);
+    assert.ok(metaAt >= 0 && firstTag >= 0, h);
+    assert.ok(!/<(?!!doctype|!--)[a-z]/i.test(out.slice(0, metaAt)), `meta 앞에 태그 없음: ${h}`);
+  }
+  // 공용 뷰어가 모든 넣기 경로(처음 srcDoc·이탈 복원)에 같은 CSP 문서를 쓴다
+  const sd = fsRd.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');
+  assert.match(sd, /import \{ withCsp \} from '\.\.\/\.\.\/data\/sandboxCsp\.mjs';/);
+  assert.match(sd, /const doc = useMemo\(\(\) => \(html == null \? null : withCsp\(html\)\), \[html\]\);/);
+  assert.match(sd, /srcDoc=\{doc\}/);
+  assert.match(sd, /el\.setAttribute\('srcdoc', doc\)/);
+  assert.doesNotMatch(sd.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, ''), /srcDoc=\{html\}|'srcdoc', html\)/);
+});
