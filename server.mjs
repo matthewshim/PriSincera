@@ -22,6 +22,7 @@ import waymarkRouter from './waymark-api.mjs';
 import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags, cutDescription } from './src/data/seoMeta.mjs';
 import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs';
 import { staticCacheControl } from './src/data/staticCache.mjs';
+import { sendUnsubPage } from './src/data/unsubPage.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 
@@ -310,25 +311,26 @@ app.get('/api/unsubscribe', async (req, res) => {
     const { email, token } = req.query;
 
     if (typeof email !== 'string' || typeof token !== 'string' || !email || !token) {
-      return res.status(400).send(renderUnsubPage('잘못된 요청입니다.', false));
+      return sendUnsubPage(res, 400, 'bad_request');
     }
 
     const { verifyUnsubToken, removeSubscriber } = await import('./pipeline/src/lib/subscribers.mjs');
 
+    // 토큰 검증 실패는 구독 여부와 관계없이 한 문구(403) — 구독 상태를 드러내는 문구는 토큰이 유효할 때만
     if (!verifyUnsubToken(email, token)) {
-      return res.status(403).send(renderUnsubPage('유효하지 않은 요청입니다.', false));
+      return sendUnsubPage(res, 403, 'invalid');
     }
 
     const result = await removeSubscriber(email);
 
     if (result.code === 'unsubscribed') {
-      return res.status(200).send(renderUnsubPage('구독이 성공적으로 해지되었습니다.', true));
+      return sendUnsubPage(res, 200, 'done');
     }
 
-    return res.status(200).send(renderUnsubPage('이미 해지된 이메일이거나 존재하지 않는 이메일입니다.', true));
+    return sendUnsubPage(res, 200, 'already');
   } catch (err) {
     console.error('[Unsubscribe] Error:', err.message);
-    res.status(500).send(renderUnsubPage('처리 중 오류가 발생했습니다.', false));
+    sendUnsubPage(res, 500, 'error');
   }
 });
 
@@ -347,34 +349,7 @@ app.post('/api/unsubscribe', subscribeLimiter, requireTokenEmail, async (req, re
   }
 });
 
-/** 구독 해지 결과 페이지 HTML */
-function renderUnsubPage(message, success) {
-  const icon = success ? '✅' : '❌';
-  const color = success ? '#22D3EE' : '#EF4444';
-  return `<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ReLearn — 구독 해지</title>
-  <style>
-    body { margin:0; padding:0; background:#0A0714; display:flex; justify-content:center; align-items:center; min-height:100vh; font-family:'Noto Sans KR',-apple-system,sans-serif; }
-    .card { background:#1A1035; border:1px solid rgba(196,181,253,0.08); border-radius:16px; padding:48px; text-align:center; max-width:400px; }
-    .icon { font-size:48px; margin-bottom:16px; }
-    .msg { color:#E9D5FF; font-size:16px; line-height:1.6; margin-bottom:24px; }
-    .link { color:#C084FC; text-decoration:none; font-size:14px; }
-    .link:hover { text-decoration:underline; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="icon">${icon}</div>
-    <p class="msg" style="color:${color};">${message}</p>
-    <a href="https://www.prisincera.com/relearn" class="link">← ReLearn으로 돌아가기</a>
-  </div>
-</body>
-</html>`;
-}
+/* 구독 해지 결과 화면은 src/data/unsubPage.mjs(고정 문구·대체 해지 안내·Referrer/캐시 차단 헤더) */
 
 // --- Archive redirect (기존 /api/archive → /api/daily/index 사용 안내) ---
 app.get('/api/archive', (req, res) => {

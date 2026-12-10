@@ -26,7 +26,7 @@
     "test:wltag": "node --test ci/wlTagCheck.test.mjs",
     "test:admin-authz": "node --test ci/adminAuthz.test.mjs",
     "test:static-cache": "node --test ci/staticCache.test.mjs",
-    "test:token-email": "node --test ci/tokenEmail.test.mjs",
+    "test:token-email": "node --test ci/tokenEmail.test.mjs ci/unsubPage.test.mjs",
     "test:input-guards": "node --test ci/inputGuards.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
