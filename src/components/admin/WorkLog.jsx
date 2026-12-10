@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import './WorkLog.css';
-import { REPORT_DOC_URL_RE } from '../../data/worklogModel.mjs';
+import { REPORT_DOC_URL_RE, todayKST, isOverdue } from '../../data/worklogModel.mjs';
 
 /* 보고 문서 — 저장 때 검증했어도 화면에서 같은 정규식으로 다시 본다. 맞지 않으면 링크 없이 텍스트만.
    미리보기·펼침·iframe·서버 fetch 없이 새 탭 링크로만 연다. */
@@ -18,6 +18,9 @@ const isReportDoc = (u) => typeof u === 'string' && REPORT_DOC_URL_RE.test(u);
  * 표시 분류(날짜 칸 배지·점 색)는 저장 상태를 넷으로 묶는다 — 색마다 뜻 하나:
  *   예정(테두리) planned·in_progress·on_hold / 완료(초록) deployed·owner_confirmed
  *   QA 대기(주황) qc_passed + 오너 미확인 / 이슈(빨강) 오너 이슈·rolled_back
+ * 지난 날짜 미완료: 날짜가 오늘(KST, 서버 today)보다 앞인데 예정·진행인 항목 — 화면에서 계산만 하고(isOverdue)
+ *   새 색 없이 글자 표시(「지난 날짜」)로 보인다. 날짜 칸에는 「지남 N」, 목록 행에는 상태 옆에 붙는다.
+ * 날짜 변경 이력: history 의 field:'date' 줄을 상세에 텍스트로만 보인다.
  */
 const CAT_LABEL = { plan: '예정', done: '완료', qa: 'QA 대기', bad: '이슈' };
 const FILTERS = [
@@ -50,7 +53,6 @@ const shiftMonth = (ym, k) => {
   const d = new Date(Date.UTC(y, m - 1 + k, 1));
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
 };
-const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
 /** 보기에 필요한 달 — 주간은 주의 첫날·끝날이 속한 달(1~2개), 월간은 그 달 */
 export function monthsFor(view, anchor) {
@@ -93,8 +95,10 @@ function Badges({ c }) {
   ));
 }
 
-function Row({ x, open, onToggle, canQa, onQa, busy }) {
+function Row({ x, open, onToggle, canQa, onQa, busy, today }) {
   const cat = categoryOf(x);
+  const over = isOverdue(x, today);
+  const moves = (x.history || []).filter((h) => h && h.field === 'date');
   // 건너뛴 단계(예: 진행 없이 바로 배포)도 지나온 것으로 칠한다 — 현재 단계까지 완료.
   // 보류·롤백은 단계 밖이라 이력에서 가장 멀리 간 단계를 쓴다(롤백 후 재예정이면 현재 단계가 기준).
   const idx = (k) => STEPS.findIndex(([s]) => s === k);
@@ -110,7 +114,7 @@ function Row({ x, open, onToggle, canQa, onQa, busy }) {
   return (
     <div className={`wl-row${open ? ' is-open' : ''}`}>
       <button type="button" className="wl-rh" onClick={onToggle} aria-expanded={open}>
-        <span className={`wl-st is-${cat}`}><i aria-hidden="true" />{cat === 'bad' && x.status !== 'rolled_back' ? '이슈' : (STATUS[x.status] || x.status)}</span>
+        <span className={`wl-st is-${cat}`}><i aria-hidden="true" />{cat === 'bad' && x.status !== 'rolled_back' ? '이슈' : (STATUS[x.status] || x.status)}{over && <em className="wl-over">지난 날짜</em>}</span>
         <span className={`wl-grade is-${x.grade.toLowerCase()}`}>{x.grade}</span>
         <span className="wl-t">{x.title}<small>{KIND[x.kind] || x.kind} · {PRODUCT[x.product] || x.product}</small></span>
         <span className="wl-ow">{x.owner}</span>
@@ -121,6 +125,9 @@ function Row({ x, open, onToggle, canQa, onQa, busy }) {
         <div className="wl-det">
           <dl className="wl-kv">
             <dt>담당</dt><dd>{x.owner}</dd>
+            {moves.length > 0 && <><dt>날짜 변경</dt><dd>{moves.map((h, i) => (
+              <span key={i} className="wl-move">{String(h.prev || '-')}에서 {String(h.next || '')}로</span>
+            ))}</dd></>}
             <dt>근거</dt><dd className="adm-mono">{ref || '—'}</dd>
             <dt>리비전</dt><dd className="adm-mono">{(x.links && x.links.revision) || '—'}</dd>
             <dt>확인 화면</dt>
@@ -253,7 +260,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
   const perCell = view === 'week' ? 4 : 1;
   const row = (x) => (
     <Row key={x.id} x={x} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)}
-      canQa={isSuperAdmin} onQa={onQa} busy={busy} />
+      canQa={isSuperAdmin} onQa={onQa} busy={busy} today={today} />
   );
 
   let list;
@@ -325,14 +332,15 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
           const all = c.inMonth ? (byDate[c.key] || []) : [];
           const l = all.filter(pass);
           const cnt = countOf(all);
+          const overN = all.filter((x) => isOverdue(x, today)).length;
           const dim = filter !== 'all' && !l.length;
           const isSel = c.key === sel && filter !== 'qa';
           return (
             <button key={c.key} type="button" role="gridcell"
               className={`wl-cell${c.inMonth ? '' : ' is-out'}${isSel ? ' is-sel' : ''}${c.key === today ? ' is-now' : ''}${dim ? ' is-dim' : ''}`}
-              aria-selected={isSel} aria-label={`${labelOf(c.key)} ${all.length}건`}
+              aria-selected={isSel} aria-label={`${labelOf(c.key)} ${all.length}건${overN ? `, 지난 날짜 미완료 ${overN}건` : ''}`}
               onClick={() => pick(c.key)}>
-              <span className="wl-dn"><b>{c.day}</b></span>
+              <span className="wl-dn"><b>{c.day}</b>{overN > 0 && <em className="wl-over">지남 {overN}</em>}</span>
               {!dim && view === 'week' && <span className="wl-cnt"><Badges c={cnt} /></span>}
               {!dim && l.slice(0, perCell).map((x) => <span key={x.id} className={`wl-ti is-${categoryOf(x)}`}>{x.title}</span>)}
               {!dim && l.length > perCell && <span className="wl-more">+ {l.length - perCell}건 더</span>}

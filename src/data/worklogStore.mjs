@@ -4,7 +4,7 @@
  */
 import {
   COL, WorklogError, validateNew, validateNote, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
-  reportDocs, normalizeReportDocUrl,
+  reportDocs, normalizeReportDocUrl, memoText, dateHistoryEntry,
 } from './worklogModel.mjs';
 
 const nowIso = () => new Date().toISOString();
@@ -62,15 +62,19 @@ export async function patchItem(db, id, input, by) {
     if (!snap.exists || snap.data().deleted) throw new WorklogError('항목이 없습니다', 404);
     const cur = snap.data();
     const { fields, to } = validatePatch(input, cur);
+    const note = memoText(input.note, 200);
     const at = nowIso();
     const upd = { ...fields, updatedAt: at };
     let history = cur.history;
+    if ('date' in fields && fields.date !== cur.date) {
+      history = pushHistory(history, dateHistoryEntry(cur.status, cur.date, fields.date, at, by));
+    }
     if ('reportDocs' in fields && !sameDocs(cur.reportDocs, fields.reportDocs)) {
       history = pushHistory(history, docsEntry(cur.status, cur.reportDocs, fields.reportDocs, at, by));
     }
     if (to) {
       upd.status = to;
-      history = pushHistory(history, { from: cur.status, to, at, by, note: input.note ? String(input.note).slice(0, 200) : '' });
+      history = pushHistory(history, { from: cur.status, to, at, by, note });
     }
     if (history !== cur.history) upd.history = history;
     tx.update(ref, upd);
@@ -115,7 +119,7 @@ export async function ownerQa(db, id, { state, note } = {}, by) {
     const cur = snap.data();
     if (cur.status !== 'qc_passed') throw new WorklogError('오너 QA 는 QC 통과 뒤에만 누를 수 있습니다', 409);
     const at = nowIso();
-    const n = note ? String(note).slice(0, 500) : '';
+    const n = memoText(note, 500);
     const upd = { ownerQa: { state, note: n, at, by }, updatedAt: at };
     if (state === 'pass') {
       upd.status = 'owner_confirmed';
