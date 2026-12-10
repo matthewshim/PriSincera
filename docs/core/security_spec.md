@@ -25,7 +25,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| v2.3 | 2026-12-10 | **§3-10 merge gate 신설** — main 배포 전 Cloud Build 첫 스텝이 머지마다 작업 일지 보안 판정 메모를 확인하고 직접 커밋을 막는다(fail-closed). 로컬 pre-push 는 git 만으로 형식을 보는 보조. **§4 한계 3건 추가**(메모 위조 가능·게이트 자기 변경·빌드 SA 권한) | cloudbuild.yaml, ci/merge-gate.mjs, .githooks/pre-push |
+| v2.3 | 2026-12-10 | **§3-10 merge gate 신설** — main 배포 전 Cloud Build 첫 스텝이 머지마다 작업 일지 보안 판정 메모를 확인하고 직접 커밋을 막는다(fail-closed). 로컬 pre-push 는 git 만으로 형식을 보는 보조. **§4 한계 4건 추가**(메모 위조 가능·게이트 자기 변경·빌드 SA 권한·수동 배포 우회) | cloudbuild.yaml, ci/merge-gate.mjs, .githooks/pre-push |
 | v2.2 | 2026-11-27 | **§3-4 현행 갱신** — `main`에 직접 커밋하는 어드민 경로가 `/docs/save`·`/builderslog/publish` 2개에서 **`/docs/save` 1개로** 축소(아티클 퍼블리싱 제거). 쓰기 권한을 가진 미사용 경로를 없앤 것이 요지. `DOC_SECRET_PATTERNS`·`DOC_PATH_DENYLIST`는 불변 | admin-api.mjs |
 | v1.0 | 2026-08-19 | 최초 정의 — 공개 저장소 전제 위험 분석, 즉시 조치 4건 반영, 절대 금지 규칙 확정 | .gitignore, settings.json, server.mjs, admin-api.mjs |
 | v1.1 | 2026-08-19 | §3-5~3-10 추가 — 스캐너 단일 소스화·3중 훅·훅 이동성(fail-closed)·라인엔딩·권한 정책 이동·알려진 한계·nginx.conf 삭제 | .githooks, ci/, .claude/settings.json, package.json |
@@ -158,6 +158,7 @@ prebuild 게이트는 최후 백스톱이다. 저장소를 통해 이동하고 �
 | merge gate 의 메모는 작업 일지에 쓰기 권한이 있는 누구나 쓸 수 있다 | 메모 위조로 문을 통과할 수 있다 | 배포 뒤 Service Operator 의 사후 대조 유지 |
 | merge gate 는 빌드되는 커밋 안의 게이트 코드·`cloudbuild.yaml` 을 실행한다(자기 변경) | 게이트를 약하게 고친 머지는 고친 판정으로 검사된다 | 「게이트 변경 포함」 출력 + 게이트 파일 변경은 관문 B |
 | 현재 빌드 SA 는 Firestore 쓰기 권한을 가진다 | 게이트 코드는 GET 만 하지만 권한 자체는 넓다 | 2026-12-15 읽기 전용 SA 로 분리 예정 |
+| 배포 권한이 있는 주체는 `gcloud builds submit --tag` 또는 `gcloud run deploy` 로 merge gate 를 거치지 않고 배포할 수 있다 | 문을 우회한 이미지가 라이브에 오를 수 있다 | ① [development_guide §6-3](development_guide.md) 에서 사용 중지 ② 2026-12-15 SA 분리 때 배포 권한 보유자 축소 ③ 라이브 리비전 이미지가 트리거 빌드 산출물인지 Service Operator 가 사후 대조 |
 
 ## 5. 사고 대응 — 퍼블릭 저장소에 시크릿 커밋
 
