@@ -442,3 +442,51 @@ test("V3 R-10 — U+202E·U+2066·U+200B 등 \\p{Cf} 는 라벨·제목·메모�
     assert.equal((await call("POST", "/" + id + "/owner-qa", { state: "issue", note: "화면 깨짐" })).status, 200);
   });
 });
+
+test("s4NM 메모만 추가 — 모델: 필드·전이 없이 note 만 허용, 빈 패치·빈 note·공백 note 는 거부", () => {
+  assert.deepEqual(validatePatch({ note: "보안: 통과 SEC-1210-14 @7e1c96b" }, { status: "in_progress" }), { fields: {}, to: null });
+  assert.deepEqual(validatePatch({ status: "in_progress", note: "x" }, { status: "in_progress" }), { fields: {}, to: null });   // 같은 상태 = 메모만
+  assert.throws(() => validatePatch({}, { status: "in_progress" }), /바꿀/);
+  for (const n of ["", "   ", null, undefined]) assert.throws(() => validatePatch({ note: n }, { status: "in_progress" }), /바꿀/, String(n));
+});
+
+test("s4NM 메모만 추가 — API: history 1줄(from=to)·상태 유지, by 는 인증 사용자(본문 by 무시), Cf·빈 note 거부", async () => {
+  await withApi("admin", async (call, db) => {
+    const id = (await call("POST", "/", base)).body.id;
+    assert.equal((await call("PATCH", "/" + id, { status: "in_progress" })).status, 200);
+    const before = db._cols.get("worklog_items").get(id).history.length;
+    const r = await call("PATCH", "/" + id, { note: "보안: 통과 SEC-1210-14 @7e1c96b", by: "forged@evil" });
+    assert.equal(r.status, 200); assert.equal(r.body.status, "in_progress");
+    const doc = db._cols.get("worklog_items").get(id);
+    assert.equal(doc.status, "in_progress");
+    assert.equal(doc.history.length, before + 1);
+    const h = doc.history.at(-1);
+    assert.deepEqual([h.from, h.to, h.by, h.note], ["in_progress", "in_progress", "admin@test", "보안: 통과 SEC-1210-14 @7e1c96b"]);
+    assert.ok(h.at && !h.field);
+    assert.ok(!JSON.stringify(doc).includes("forged"));
+    assert.equal((await call("PATCH", "/" + id, { note: "x‮y" })).status, 400);
+    assert.equal((await call("PATCH", "/" + id, { note: "" })).status, 400);
+    assert.equal((await call("PATCH", "/" + id, { note: "  " })).status, 400);
+    assert.equal((await call("PATCH", "/" + id, {})).status, 400);
+    assert.equal(db._cols.get("worklog_items").get(id).history.length, before + 1);   // 거부된 요청은 기록 없음
+    // 전이에 붙은 메모는 기존대로 전이 한 줄에만 — 메모 줄을 따로 더하지 않는다
+    assert.equal((await call("PATCH", "/" + id, { status: "deployed", mergeSha: "ab4235d", note: "머지" })).status, 200);
+    const after = db._cols.get("worklog_items").get(id).history;
+    assert.equal(after.length, before + 2);
+    assert.deepEqual([after.at(-1).from, after.at(-1).to, after.at(-1).note], ["in_progress", "deployed", "머지"]);
+  });
+});
+
+test("s4NM 메모만 추가 — CLI status <id> - --note 는 상태 유지 1줄, --note 없음·빈 값은 거부", async () => {
+  const db = fakeDb(); const out = [];
+  const it = await runCli(["add", "--date", "2026-12-11", "--title", "게이트", "--kind", "ops", "--product", "admin", "--grade", "P1", "--owner", "www-14"], { db, out: (l) => out.push(l), by: "cli:t" });
+  const r = await runCli(["status", it.id, "-", "--note", "보안: 해당 없음"], { db, out: (l) => out.push(l), by: "cli:t" });
+  assert.equal(r.status, "planned");
+  const doc = db._cols.get("worklog_items").get(it.id);
+  assert.equal(doc.status, "planned"); assert.equal(doc.history.length, 2);
+  assert.deepEqual([doc.history[1].from, doc.history[1].to, doc.history[1].by, doc.history[1].note], ["planned", "planned", "cli:t", "보안: 해당 없음"]);
+  await assert.rejects(runCli(["status", it.id, "-"], { db, out: () => {}, by: "cli:t" }), /바꿀/);
+  await assert.rejects(runCli(["status", it.id, "-", "--note", ""], { db, out: () => {}, by: "cli:t" }), /바꿀/);
+  await assert.rejects(runCli(["status", it.id, "-", "--note", "a​b"], { db, out: () => {}, by: "cli:t" }), /note/);
+  assert.equal(db._cols.get("worklog_items").get(it.id).history.length, 2);
+});
