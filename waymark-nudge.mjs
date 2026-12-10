@@ -5,42 +5,10 @@
 import { db, auth, FieldValue, messaging } from './pipeline/src/lib/firestore.mjs';
 import { sendEmail } from './pipeline/src/lib/mailer.mjs';
 import { COLLECTIONS } from './src/data/waymarkModel.mjs';
+import { EMAIL, renderHtml, pushBody } from './src/data/waymarkNudgeMail.mjs';
 import { withJobRun } from './pipeline/src/lib/job-run.mjs';
 
 const APP_BASE = 'https://www.prisincera.com/waymark/app';
-
-// 이메일 카피 (type × locale). {title} 치환. 서버 렌더(이메일은 React 클라가 아님).
-const EMAIL = {
-  ko: {
-    checkin: { subject: '그 결정, 어떻게 지내고 있어요?', line: '"{title}", 그 결정 이후 어떻게 지내고 있어요? 잠깐 안부가 궁금했어요.' },
-    midterm: { subject: '그 결정, 중간쯤 왔어요', line: '"{title}", 중간쯤 왔습니다. 지금 마음은 어떤가요?' },
-    retro:   { subject: '한 달 전 그 갈림길, 지금 돌아보면 어때요?', line: '"{title}" — 한 달쯤 지났어요. 지금 돌아보면 어떤가요?' },
-    cta: '앱에서 이어서 이야기하기', foot: 'Waymark은 대신 결정하지 않아요. 곁에서 함께 돌아볼 뿐이에요.',
-  },
-  en: {
-    checkin: { subject: 'How are you doing with that decision?', line: '"{title}" — how have you been since that decision? Just wanted to check in.' },
-    midterm: { subject: "You're about halfway", line: '"{title}" — you’re about halfway. How does it feel now?' },
-    retro:   { subject: 'Looking back a month later', line: '"{title}" — it’s been about a month. How do you see it now?' },
-    cta: 'Continue in the app', foot: 'Waymark never decides for you. It just looks back with you.',
-  },
-  ja: {
-    checkin: { subject: 'あの決断、その後どうですか？', line: '「{title}」、あの決断の後どうしていますか？ 少し気になりました。' },
-    midterm: { subject: 'あの決断、半ばまで来ました', line: '「{title}」、半ばまで来ました。今の気持ちはどうですか？' },
-    retro:   { subject: '一ヶ月前のあの分かれ道、振り返ってどうですか？', line: '「{title}」— 一ヶ月ほど経ちました。今振り返ってどうですか？' },
-    cta: 'アプリで続ける', foot: 'Waymarkは代わりに決めません。そばで一緒に振り返るだけです。',
-  },
-};
-
-function renderHtml(locale, type, title, href) {
-  const L = (EMAIL[locale] || EMAIL.ko);
-  const line = L[type].line.replace('{title}', title);
-  return `<div style="max-width:480px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a2e;line-height:1.6;padding:24px">
-  <div style="font-size:18px;font-weight:600;color:#6366f1;margin-bottom:16px">Waymark</div>
-  <p style="font-size:16px;margin:0 0 24px">${line}</p>
-  <a href="${href}" style="display:inline-block;background:#6366f1;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:6px">${L.cta} &rarr;</a>
-  <p style="font-size:12px;color:#8a8aa0;margin:28px 0 0">${L.foot}</p>
-</div>`;
-}
 
 // 조용시간(HH:MM, 기본 Asia/Seoul). 자정 넘김(22:00~08:00) 처리.
 function inQuietHours(now, quietStart, quietEnd, tz = 'Asia/Seoul') {
@@ -94,7 +62,7 @@ async function run() {
         const LT = (EMAIL[locale] || EMAIL.ko)[ev.type];
         const resp = await messaging.sendEachForMulticast({
           tokens: st.fcmTokens,
-          data: { decisionId: String(ev.decisionId), type: String(ev.type), title: LT.subject, body: LT.line.replace('{title}', dec.title), link: APP_BASE + '/d/' + ev.decisionId },
+          data: { decisionId: String(ev.decisionId), type: String(ev.type), title: LT.subject, body: pushBody(locale, ev.type, dec.title), link: APP_BASE + '/d/' + ev.decisionId },
         });
         const bad = [];
         resp.responses.forEach((r, i) => { const c = r.success ? null : (r.error && r.error.code); if (c === 'messaging/registration-token-not-registered' || c === 'messaging/invalid-registration-token' || c === 'messaging/invalid-argument') bad.push(st.fcmTokens[i]); });
