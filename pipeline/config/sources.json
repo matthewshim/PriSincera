@@ -16,12 +16,12 @@
     "alertEmail": "matthew.shim@prisincera.com"
   },
   "sources": [
-    { "name": "Harvard Business Review", "rss": "https://hbr.org/feed", "category": "attitude", "tier": 1, "lang": "en", "active": true },
-    { "name": "First Round Review", "rss": "https://review.firstround.com/feed.xml", "category": "attitude", "tier": 2, "lang": "en", "active": true },
+    { "name": "Harvard Business Review", "rss": "https://hbr.org/feed", "category": "attitude", "tier": 1, "lang": "en", "active": false },
+    { "name": "First Round Review", "rss": "https://review.firstround.com/feed.xml", "category": "attitude", "tier": 2, "lang": "en", "active": false },
     { "name": "McKinsey Insights", "rss": "https://www.mckinsey.com/insights/rss", "category": "attitude", "tier": 1, "lang": "en", "active": true },
-    { "name": "Gallup Workplace", "rss": "https://www.gallup.com/workplace/feed", "category": "attitude", "tier": 2, "lang": "en", "active": true },
+    { "name": "Gallup Workplace", "rss": "https://www.gallup.com/workplace/feed", "category": "attitude", "tier": 2, "lang": "en", "active": false },
     { "name": "Charter", "rss": "https://www.charterworks.com/feed/", "category": "attitude", "tier": 2, "lang": "en", "active": true },
-    { "name": "eo planet", "rss": "https://www.eonetwork.org/blog/feed/", "category": "attitude", "tier": 3, "lang": "en", "active": true },
+    { "name": "eo planet", "rss": "https://www.eonetwork.org/blog/feed/", "category": "attitude", "tier": 3, "lang": "en", "active": false },
 
     { "name": "Farnam Street", "rss": "https://fs.blog/feed/", "category": "priority", "tier": 2, "lang": "en", "active": true },
     { "name": "Sahil Bloom", "rss": "https://sahilbloom.substack.com/feed", "category": "priority", "tier": 2, "lang": "en", "active": true },
@@ -29,11 +29,11 @@
     { "name": "Stratechery", "rss": "https://stratechery.com/feed/", "category": "priority", "tier": 1, "lang": "en", "active": true },
     { "name": "The Profile", "rss": "https://theprofile.substack.com/feed", "category": "priority", "tier": 3, "lang": "en", "active": true },
 
-    { "name": "TLDR AI", "rss": "https://tldr.tech/ai/rss", "category": "ai", "tier": 2, "lang": "en", "active": true },
+    { "name": "TLDR AI", "rss": "https://tldr.tech/api/rss/ai", "category": "ai", "tier": 2, "lang": "en", "active": true },
     { "name": "AI Snake Oil", "rss": "https://www.aisnakeoil.com/feed", "category": "ai", "tier": 2, "lang": "en", "active": true },
     { "name": "Import AI", "rss": "https://importai.substack.com/feed", "category": "ai", "tier": 2, "lang": "en", "active": true },
-    { "name": "Anthropic Blog", "rss": "https://www.anthropic.com/feed.xml", "category": "ai", "tier": 1, "lang": "en", "active": true },
-    { "name": "Superhuman AI", "rss": "https://superhumanai.beehiiv.com/feed", "category": "ai", "tier": 3, "lang": "en", "active": true },
+    { "name": "Anthropic Blog", "rss": "https://www.anthropic.com/feed.xml", "category": "ai", "tier": 1, "lang": "en", "active": false },
+    { "name": "Superhuman AI", "rss": "https://superhumanai.beehiiv.com/feed", "category": "ai", "tier": 3, "lang": "en", "active": false },
     { "name": "MIT Tech Review AI", "rss": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "category": "ai", "tier": 1, "lang": "en", "active": true },
     { "name": "OpenAI Blog", "rss": "https://openai.com/blog/rss.xml", "category": "ai", "tier": 1, "lang": "en", "active": true },
     { "name": "Google DeepMind Blog", "rss": "https://deepmind.google/blog/rss.xml", "category": "ai", "tier": 1, "lang": "en", "active": true },
@@ -52,8 +52,8 @@
     { "name": "Product Growth", "rss": "https://productgrowth.substack.com/feed", "category": "product", "tier": 2, "lang": "en", "active": true },
     { "name": "The Beautiful Mess", "rss": "https://cutlefish.substack.com/feed", "category": "product", "tier": 2, "lang": "en", "active": true },
     { "name": "Product Talk", "rss": "https://www.producttalk.org/feed/", "category": "product", "tier": 2, "lang": "en", "active": true },
-    { "name": "Mind the Product", "rss": "https://www.mindtheproduct.com/blog/feed/", "category": "product", "tier": 2, "lang": "en", "active": true },
-    { "name": "Reforge", "rss": "https://www.reforge.com/blog/rss.xml", "category": "product", "tier": 2, "lang": "en", "active": true },
+    { "name": "Mind the Product", "rss": "https://www.mindtheproduct.com/blog/feed/", "category": "product", "tier": 2, "lang": "en", "active": false },
+    { "name": "Reforge", "rss": "https://www.reforge.com/blog/rss.xml", "category": "product", "tier": 2, "lang": "en", "active": false },
     { "name": "Nielsen Norman Group", "rss": "https://www.nngroup.com/feed/rss/", "category": "product", "tier": 1, "lang": "en", "active": true }
   ]
 }
