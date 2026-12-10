@@ -240,7 +240,7 @@
       "retry": "Subscribe failed — retry",
       "logout": "Sign out",
       "cancel": "Cancel",
-      "notice": "If you subscribe, we’ll send a daily learning email to the address you signed in with. We use your email address only to send these emails. You can keep using the service without subscribing.",
+      "notice": "If you subscribe, we’ll send a daily learning email to the address you signed in with. We use your email address only to send these emails. If you unsubscribe, emails stop right away and your address is deleted after 30 days. You can keep using the service without subscribing.",
       "noticePrivacy": "Privacy Policy"
     },
     "orbit": {

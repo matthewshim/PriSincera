@@ -6,12 +6,15 @@ import fs from 'node:fs';
 const L = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(fs.readFileSync(`src/locales/${l}.json`, 'utf8'))]));
 const SRC = fs.readFileSync('src/components/relearn/AppHeader.jsx', 'utf8');
 
-test('문구 — 3로케일 키 존재, ko 는 기준안 그대로, 해지 시 삭제·보관 약속 없음', () => {
-  assert.equal(L.ko.relearn.sub.notice, '구독하면 로그인한 이메일 주소로 매일 학습 메일을 보내 드립니다. 이메일 주소는 메일 발송에만 씁니다. 구독하지 않아도 서비스는 그대로 이용할 수 있습니다.');
+test('문구 — 3로케일 키 존재, ko 는 기준안 그대로(오너 결정 30일 삭제 문장 포함), 즉시 삭제 약속 없음', () => {
+  assert.equal(L.ko.relearn.sub.notice, '구독하면 로그인한 이메일 주소로 매일 학습 메일을 보내 드립니다. 이메일 주소는 메일 발송에만 씁니다. 해지하면 메일 발송은 바로 멈추고, 이메일 주소는 30일 뒤 삭제합니다. 구독하지 않아도 서비스는 그대로 이용할 수 있습니다.');
+  assert.equal(L.en.relearn.sub.notice, 'If you subscribe, we’ll send a daily learning email to the address you signed in with. We use your email address only to send these emails. If you unsubscribe, emails stop right away and your address is deleted after 30 days. You can keep using the service without subscribing.');
+  assert.equal(L.ja.relearn.sub.notice, '購読すると、ログインしたメールアドレスに毎日学習メールをお送りします。メールアドレスはメール送信にのみ使います。購読を解除するとメール送信はすぐに止まり、メールアドレスは30日後に削除します。購読しなくてもサービスはそのままご利用いただけます。');
   for (const l of ['ko', 'en', 'ja']) {
     const { notice, noticePrivacy } = L[l].relearn.sub;
     assert.ok(notice && noticePrivacy, l);
-    assert.ok(!/지웁|삭제|파기|즉시|delete|erase|remov|削除|消去/i.test(notice), `${l}: 삭제 약속`);
+    // 삭제는 「보존 기간 뒤」로만 — 즉시·바로 삭제 약속은 실제 처리(purge 30일)와 다르다
+    assert.ok(!/(즉시|바로|곧바로)\s*(삭제|지웁|파기)|delete[sd]?\s+(immediately|right away|at once)|(immediately|right away)\s+delete|(すぐ|直ちに|即時)に?(削除|消去)/i.test(notice), `${l}: 즉시 삭제 약속`);
     assert.equal(noticePrivacy, L[l].footer.privacy, `${l}: 푸터 처리방침 라벨과 같은 이름`);
   }
 });
@@ -30,4 +33,19 @@ test('화면 — 구독 버튼(미구독·재시도)일 때만, t() 텍스트 + 
 test('범위 — 체크박스·새 요청 없음', () => {
   assert.ok(!/type="checkbox"/.test(SRC));
   assert.ok(!/\bfetch\(|axios|\/api\//.test(SRC));
+});
+
+test('보존 기간 — 문구 속 숫자 = purge.mjs UNSUBSCRIBED_RETENTION_DAYS, 발송은 active 구독자만', async () => {
+  const { UNSUBSCRIBED_RETENTION_DAYS } = await import('../pipeline/src/lib/purge.mjs');
+  const pat = { ko: /(\d+)일 뒤 삭제/, en: /deleted after (\d+) days/, ja: /(\d+)日後に削除/ };
+  for (const l of ['ko', 'en', 'ja']) {
+    const m = pat[l].exec(L[l].relearn.sub.notice);
+    assert.ok(m, l); assert.equal(Number(m[1]), UNSUBSCRIBED_RETENTION_DAYS, l);
+  }
+  // 「해지하면 발송은 바로 멈춘다」의 근거 — 데일리 발송은 composer 가 status=='active' 만 읽어 보낸다
+  const sub = fs.readFileSync('pipeline/src/lib/subscribers.mjs', 'utf8');
+  assert.match(sub, /export async function getActiveSubscribers\(\) \{\s*const snap = await db\.collection\(COLLECTIONS\.SUBSCRIBERS\)\s*\.where\('status', '==', 'active'\)/);
+  const comp = fs.readFileSync('pipeline/src/composer.mjs', 'utf8');
+  assert.match(comp, /const subscribers = await getActiveSubscribers\(\);/);
+  assert.match(comp, /dispatchDailyEmail\(todayStr, finalArticles, subscribers,/);
 });
