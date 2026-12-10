@@ -4,7 +4,7 @@
  */
 import {
   COL, WorklogError, validateNew, validateNote, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
-  reportDocs, normalizeReportDocUrl, memoText, dateHistoryEntry,
+  reportDocs, normalizeReportDocUrl, memoText, dateHistoryEntry, reportDocKey,
 } from './worklogModel.mjs';
 
 const nowIso = () => new Date().toISOString();
@@ -13,10 +13,22 @@ const docData = (d) => ({ id: d.id, ...d.data() });
 /* 보고 문서 칸의 설정·변경·삭제는 상태 전이와 별개로 history 에 '이전값→새값'을 남긴다.
    상태는 그대로(from=to)라 진행 단계 표시에는 영향이 없다. */
 const sameDocs = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
-const docsEntry = (status, prev, next, at, by) => ({
+export const docsEntry = (status, prev, next, at, by) => ({
   from: status, to: status, at, by, field: 'reportDocs',
   prev: prev || [], next: next || [], note: `보고 문서 ${(prev || []).length}건 → ${(next || []).length}건`,
 });
+
+/* 새로 붙는 내부 보고서 id 는 admin_reports 에 실제로 있어야 한다(관문 A R7). get = tx.get 또는 (ref)=>ref.get() */
+const newReportIds = (prev, next) => {
+  const had = new Set((prev || []).map(reportDocKey));
+  return (next || []).filter((d) => d.id && !had.has(d.id)).map((d) => d.id);
+};
+async function assertReportsExist(db, ids, get = (ref) => ref.get()) {
+  for (const id of ids) {
+    const s = await get(db.collection(COL.REPORTS).doc(id));
+    if (!s.exists) throw new WorklogError(`보고서가 없습니다: ${id}`, 404);
+  }
+}
 
 /** 월 조회 + 오늘·내일 + 육안 QA 대기(월과 무관하게 전부) */
 export async function listMonth(db, month, now = new Date()) {
@@ -41,6 +53,7 @@ export async function listMonth(db, month, now = new Date()) {
 export async function createItem(db, input, by) {
   const v = validateNew(input);
   const note = validateNote(input.note);
+  await assertReportsExist(db, newReportIds([], v.reportDocs));
   const at = nowIso();
   const doc = {
     ...v,
@@ -63,6 +76,7 @@ export async function patchItem(db, id, input, by) {
     const cur = snap.data();
     const { fields, to } = validatePatch(input, cur);
     const note = memoText(input.note, 200);
+    if ('reportDocs' in fields) await assertReportsExist(db, newReportIds(cur.reportDocs, fields.reportDocs), (r) => tx.get(r));
     const at = nowIso();
     const upd = { ...fields, updatedAt: at };
     let history = cur.history;
@@ -87,7 +101,8 @@ export async function patchItem(db, id, input, by) {
 
 /**
  * 보고 문서 칸만 고친다(상태 전이 없음) — CLI 'report' 하위 명령용.
- * add: [{label,url}] 뒤에 붙임, remove: [정본 URL 또는 라벨] 하나씩 정확히 일치해야 한다.
+ * add: [{label, id, kind?}] 뒤에 붙임(내부 보고서 id 만, 문서가 있어야 한다),
+ * remove: [내부 id · 정본 URL · 라벨] 하나씩 정확히 일치해야 한다.
  */
 export async function editReportDocs(db, id, { add = [], remove = [] } = {}, by) {
   if (!add.length && !remove.length) throw new WorklogError('--add 또는 --remove 가 필요합니다');
@@ -99,13 +114,14 @@ export async function editReportDocs(db, id, { add = [], remove = [] } = {}, by)
     let next = [...(cur.reportDocs || [])];
     for (const key of remove) {
       let canon = null;
-      try { canon = normalizeReportDocUrl(key); } catch { /* 라벨로 찾는다 */ }
-      const hits = next.filter((d) => (canon ? d.url === canon : d.label === key));
+      try { canon = normalizeReportDocUrl(key); } catch { /* id·라벨로 찾는다 */ }
+      const hits = next.filter((d) => (canon ? d.url === canon : (d.id === key || d.label === key)));
       if (hits.length !== 1) throw new WorklogError(`지울 보고 문서를 하나로 특정할 수 없습니다: ${key} (${hits.length}건)`);
       next = next.filter((d) => d !== hits[0]);
     }
-    next = reportDocs([...next, ...add]);
+    next = reportDocs([...next, ...add], cur.reportDocs);
     if (sameDocs(cur.reportDocs, next)) throw new WorklogError('바뀐 것이 없습니다');
+    await assertReportsExist(db, newReportIds(cur.reportDocs, next), (r) => tx.get(r));
     const at = nowIso();
     tx.update(ref, { reportDocs: next, updatedAt: at, history: pushHistory(cur.history, docsEntry(cur.status, cur.reportDocs, next, at, by)) });
     return { id, reportDocs: next, status: cur.status };

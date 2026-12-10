@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import './WorkLog.css';
-import { REPORT_DOC_URL_RE, todayKST, isOverdue } from '../../data/worklogModel.mjs';
+import { REPORT_DOC_URL_RE, REPORT_ID_RE, todayKST, isOverdue } from '../../data/worklogModel.mjs';
+import ReportViewer from './ReportViewer';
 
-/* 보고 문서 — 저장 때 검증했어도 화면에서 같은 정규식으로 다시 본다. 맞지 않으면 링크 없이 텍스트만.
-   미리보기·펼침·iframe·서버 fetch 없이 새 탭 링크로만 연다. */
+/* 보고 문서 — 내부 보고서(id)는 어드민 안 뷰어(ReportViewer — 공용 SandboxDoc)로 연다(WL:iKmUh9WYZZ2IeKlZOvfH, R7).
+   이관 전 claude.ai 칸은 저장 때 검증했어도 같은 정규식으로 다시 보고 새 탭으로만 — 맞지 않으면 텍스트만. 이관 뒤 정리 커밋에서 지운다. */
 const isReportDoc = (u) => typeof u === 'string' && REPORT_DOC_URL_RE.test(u);
 
 /**
@@ -95,7 +96,7 @@ function Badges({ c }) {
   ));
 }
 
-function Row({ x, open, onToggle, canQa, onQa, busy, today }) {
+function Row({ x, open, onToggle, canQa, onQa, busy, today, onOpenReport }) {
   const cat = categoryOf(x);
   const over = isOverdue(x, today);
   const moves = (x.history || []).filter((h) => h && h.field === 'date');
@@ -135,7 +136,9 @@ function Row({ x, open, onToggle, canQa, onQa, busy, today }) {
               <a key={s.url} className="wl-link" href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>
             )) : '—'}</dd>
             <dt>보고 문서</dt>
-            <dd>{(x.reportDocs || []).length ? x.reportDocs.map((d, i) => (isReportDoc(d && d.url)
+            <dd>{(x.reportDocs || []).length ? x.reportDocs.map((d, i) => (d && REPORT_ID_RE.test(String(d.id || ''))
+              ? <button key={d.id} type="button" className="wl-link wl-link-btn" onClick={() => onOpenReport(d.id)}>{d.label}</button>
+              : isReportDoc(d && d.url)
               ? <a key={d.url} className="wl-link" href={d.url} target="_blank" rel="noopener noreferrer">{d.label}</a>
               : <span key={i} className="wl-link-text">{String((d && d.label) || '')} {String((d && d.url) || '')}</span>
             )) : '—'}</dd>
@@ -173,6 +176,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
   const [open, setOpen] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [viewId, setViewId] = useState('');      // 내부 보고서 뷰어(어드민 안) — 닫으면 목록·펼친 줄 그대로
   const [tick, setTick] = useState(0);             // ‹ › · 오늘 · 보기 전환마다 올려 보이는 달을 다시 받는다
   const first = useRef(true);
   const token = () => sessionStorage.getItem('admin_token');
@@ -237,6 +241,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
     finally { setBusy(false); }
   };
 
+  if (viewId) return <ReportViewer id={viewId} onClose={() => setViewId('')} fetchImpl={fetchImpl} />;
   if (!meta) return <div className="admin-empty">{err || '작업 일지 불러오는 중…'}</div>;
 
   const today = meta.today;
@@ -260,7 +265,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
   const perCell = view === 'week' ? 4 : 1;
   const row = (x) => (
     <Row key={x.id} x={x} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)}
-      canQa={isSuperAdmin} onQa={onQa} busy={busy} today={today} />
+      canQa={isSuperAdmin} onQa={onQa} busy={busy} today={today} onOpenReport={setViewId} />
   );
 
   let list;

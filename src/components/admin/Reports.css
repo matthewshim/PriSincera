@@ -52,3 +52,21 @@ a.rp-row .rp-pr::after { content: "↗"; margin-left: var(--space-sm); color: va
 @media (max-width: 768px) {
   .rp-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
 }
+
+/* 내부 보고서 — 줄 전체가 버튼(어드민 안 뷰어로 연다). a.rp-row 와 같은 모양, 새 창 표시(↗) 대신 → */
+button.rp-row { width: 100%; text-align: left; font: inherit; }
+button.rp-row:hover { border-color: var(--admin-border-hover); }
+button.rp-row .rp-pr::after { content: "→"; margin-left: var(--space-sm); color: var(--admin-accent); }
+
+/* 뷰어 — 위 한 줄(목록으로 · 종류 · 제목 · 날짜) + 공용 SandboxDoc */
+.rp-view { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+.rp-view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+.rp-back {
+  min-height: 32px; padding: 0 var(--space-12);
+  border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  background: var(--admin-surface); color: var(--admin-text); font-size: var(--afs-sm);
+}
+.rp-back::before { content: "←"; margin-right: var(--space-xs); }
+.rp-back:hover { border-color: var(--admin-border-hover); color: var(--admin-accent); }
+.rp-back:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 1px; }
+.rp-view-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); font-size: var(--afs-xs); color: var(--admin-text-muted); }

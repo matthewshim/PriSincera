@@ -182,3 +182,7 @@
   .wl-det { display: block; padding: 0 var(--space-md) var(--space-md); }
   .wl-det > div { margin-top: var(--space-12); }
 }
+/* 내부 보고서 — 링크와 같은 모양의 버튼(어드민 안 뷰어로 연다) */
+.wl-link-btn { padding: 0; border: 0; background: transparent; font: inherit; text-align: left; } /* 포인터는 .wl button 그룹 */
+.wl-link-btn:hover { text-decoration: underline; }
+.wl-link-btn:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 1px; }

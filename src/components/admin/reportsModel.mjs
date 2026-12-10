@@ -5,7 +5,7 @@
  * 저장소를 새로 만들지 않는다. 종류는 worklogModel 의 허용 목록 하나만 쓴다(없거나 목록 밖이면 '기타').
  * 날짜 = 그 주소가 보고 문서 칸에 처음 들어간 history 시각(KST). history 에서 못 찾으면 항목 날짜.
  */
-import { REPORT_DOC_KINDS, reportDocKind, todayKST } from '../../data/worklogModel.mjs';
+import { REPORT_DOC_KINDS, reportDocKind, reportDocKey, todayKST } from '../../data/worklogModel.mjs';
 
 export const REPORT_KIND_LABEL = { plan: '계획서', res: '조사', mock: '시안', sec: '보안 보고', ops: '운영 체계', other: '기타' };
 export const REPORT_KIND_ORDER = REPORT_DOC_KINDS;
@@ -23,12 +23,12 @@ export function recentMonths(today, n = REPORT_MONTHS) {
   });
 }
 
-/** url 이 보고 문서 칸에 처음 들어간 history 시각 → KST 날짜. 없으면 '' */
-function addedDate(item, url) {
+/** 그 문서(내부 id 또는 이관 전 url)가 보고 문서 칸에 처음 들어간 history 시각 → KST 날짜. 없으면 '' */
+function addedDate(item, key) {
   for (const h of item.history || []) {
     if (!h || h.field !== 'reportDocs' || !Array.isArray(h.next)) continue;
-    const inPrev = Array.isArray(h.prev) && h.prev.some((d) => d && d.url === url);
-    if (!inPrev && h.next.some((d) => d && d.url === url)) {
+    const inPrev = Array.isArray(h.prev) && h.prev.some((d) => reportDocKey(d) === key);
+    if (!inPrev && h.next.some((d) => reportDocKey(d) === key)) {
       const t = Date.parse(h.at);
       if (Number.isFinite(t)) return todayKST(new Date(t));
     }
@@ -38,7 +38,7 @@ function addedDate(item, url) {
 
 /**
  * 항목 배열 → 보고서 줄 배열(최신순). 같은 항목이 여러 달 응답에 겹쳐 와도 id 로 한 번만 센다. 삭제 항목은 뺀다.
- * 줄: { key, date, kind, label, url, itemId, itemTitle, product }
+ * 줄: { key, date, reportId(내부) | url(이관 전), kind, label, url, itemId, itemTitle, product }
  */
 export function collectReports(items) {
   const seen = new Map();
@@ -47,10 +47,11 @@ export function collectReports(items) {
   for (const x of seen.values()) {
     (x.reportDocs || []).forEach((d, i) => {
       if (!d) return;
-      const url = String(d.url || '');
+      const url = d.id ? '' : String(d.url || '');
       rows.push({
         key: `${x.id}:${i}`,
-        date: addedDate(x, url) || String(x.date || ''),
+        date: addedDate(x, reportDocKey(d)) || String(x.date || ''),
+        reportId: d.id ? String(d.id) : '',
         kind: reportDocKind(d),
         label: String(d.label || ''),
         url,
