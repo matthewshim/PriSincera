@@ -15,6 +15,7 @@
  */
 import { createHmac, createHash } from 'crypto';
 import { db, COLLECTIONS } from './firestore.mjs';
+import { maskEmail } from './mask-email.mjs';
 
 function getUnsubSecret() {
   return process.env.UNSUBSCRIBE_SECRET || '';
@@ -66,7 +67,7 @@ export async function addSubscriber(email, source = 'website') {
       subscribedAt: new Date(),
       unsubscribedAt: null,
     });
-    console.log(`[Subscribers] 재구독: ${email}`);
+    console.log(`[Subscribers] 재구독: ${maskEmail(email)}`);
     return { code: 'resubscribed', email };
   }
 
@@ -76,7 +77,7 @@ export async function addSubscriber(email, source = 'website') {
     subscribedAt: new Date(),
     source,
   });
-  console.log(`[Subscribers] 구독 추가: ${email} (${source})`);
+  console.log(`[Subscribers] 구독 추가: ${maskEmail(email)} (${source})`);
   return { code: 'subscribed', email };
 }
 
@@ -93,7 +94,7 @@ export async function removeSubscriber(email) {
     status: 'unsubscribed',
     unsubscribedAt: new Date(),
   });
-  console.log(`[Subscribers] 구독 해지: ${email}`);
+  console.log(`[Subscribers] 구독 해지: ${maskEmail(email)}`);
   return { code: 'unsubscribed', email };
 }
 
