@@ -7,9 +7,9 @@ const L = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(fs.rea
 const SRC = fs.readFileSync('src/components/relearn/AppHeader.jsx', 'utf8');
 
 test('문구 — 3로케일 키 존재, ko 는 기준안 그대로(오너 결정 30일 삭제 문장 포함), 즉시 삭제 약속 없음', () => {
-  assert.equal(L.ko.relearn.sub.notice, '구독하면 로그인한 이메일 주소로 매일 학습 메일을 보내 드립니다. 이메일 주소는 메일 발송에만 씁니다. 해지하면 메일 발송은 바로 멈추고, 이메일 주소는 30일 뒤 삭제합니다. 구독하지 않아도 서비스는 그대로 이용할 수 있습니다.');
-  assert.equal(L.en.relearn.sub.notice, 'If you subscribe, we’ll send a daily learning email to the address you signed in with. We use your email address only to send these emails. If you unsubscribe, emails stop right away and your address is deleted after 30 days. You can keep using the service without subscribing.');
-  assert.equal(L.ja.relearn.sub.notice, '購読すると、ログインしたメールアドレスに毎日学習メールをお送りします。メールアドレスはメール送信にのみ使います。購読を解除するとメール送信はすぐに止まり、メールアドレスは30日後に削除します。購読しなくてもサービスはそのままご利用いただけます。');
+  assert.equal(L.ko.relearn.sub.notice, '구독하면 로그인한 이메일 주소로 매일 학습 메일을 보내 드립니다. 이메일 주소는 메일 발송에만 씁니다. 해지하면 메일 발송은 바로 멈추고, 구독 정보는 30일 뒤 삭제합니다(발송 기록은 90일 보관). 구독하지 않아도 서비스는 그대로 이용할 수 있습니다.');
+  assert.equal(L.en.relearn.sub.notice, 'If you subscribe, we’ll send a daily learning email to the address you signed in with. We use your email address only to send these emails. If you unsubscribe, emails stop right away; your subscription record is deleted after 30 days (sending logs are kept for 90 days). You can keep using the service without subscribing.');
+  assert.equal(L.ja.relearn.sub.notice, '購読すると、ログインしたメールアドレスに毎日学習メールをお送りします。メールアドレスはメール送信にのみ使います。購読を解除するとメール送信はすぐに止まり、購読情報は30日後に削除します(送信記録は90日間保管)。購読しなくてもサービスはそのままご利用いただけます。');
   for (const l of ['ko', 'en', 'ja']) {
     const { notice, noticePrivacy } = L[l].relearn.sub;
     assert.ok(notice && noticePrivacy, l);
@@ -35,12 +35,28 @@ test('범위 — 체크박스·새 요청 없음', () => {
   assert.ok(!/\bfetch\(|axios|\/api\//.test(SRC));
 });
 
-test('보존 기간 — 문구 속 숫자 = purge.mjs UNSUBSCRIBED_RETENTION_DAYS, 발송은 active 구독자만', async () => {
-  const { UNSUBSCRIBED_RETENTION_DAYS } = await import('../pipeline/src/lib/purge.mjs');
-  const pat = { ko: /(\d+)일 뒤 삭제/, en: /deleted after (\d+) days/, ja: /(\d+)日後に削除/ };
+test('보존 기간 — 문구의 30·90 = purge.mjs 상수 = 처리방침 2항, 삭제 대상은 「구독 정보」, 발송은 active 구독자만', async () => {
+  const { UNSUBSCRIBED_RETENTION_DAYS, EMAIL_LOG_RETENTION_DAYS } = await import('../pipeline/src/lib/purge.mjs');
+  const pat = {
+    ko: [/구독 정보는 (\d+)일 뒤 삭제/, /발송 기록은 (\d+)일 보관/],
+    en: [/subscription record is deleted after (\d+) days/, /sending logs are kept for (\d+) days/],
+    ja: [/購読情報は(\d+)日後に削除/, /送信記録は(\d+)日間保管/],
+  };
+  // 처리방침 2항의 같은 두 줄(해지한 구독 이메일 / 발송 기록 수신 주소)
+  const policy = {
+    ko: [/해지한 구독 이메일: 해지 후 (\d+)일/, /메일 발송 기록의 수신 주소, 발송 실패 기록: (\d+)일/],
+    en: [/Unsubscribed email: (\d+) days after unsubscribing/, /Recipient addresses in send logs, failed-send records: (\d+) days/],
+    ja: [/購読を解除したメールアドレス: 解除後(\d+)日/, /メール送信記録の送信先アドレス、送信失敗の記録: (\d+)日/],
+  };
   for (const l of ['ko', 'en', 'ja']) {
-    const m = pat[l].exec(L[l].relearn.sub.notice);
-    assert.ok(m, l); assert.equal(Number(m[1]), UNSUBSCRIBED_RETENTION_DAYS, l);
+    const n = L[l].relearn.sub.notice, p = L[l].sitePrivacy.sections[1].body;
+    const [sub, log] = pat[l].map((re) => re.exec(n));
+    const [psub, plog] = policy[l].map((re) => re.exec(p));
+    assert.ok(sub && log && psub && plog, l);
+    assert.equal(Number(sub[1]), UNSUBSCRIBED_RETENTION_DAYS, `${l}: 30`); assert.equal(Number(psub[1]), UNSUBSCRIBED_RETENTION_DAYS, `${l}: 처리방침 30`);
+    assert.equal(Number(log[1]), EMAIL_LOG_RETENTION_DAYS, `${l}: 90`); assert.equal(Number(plog[1]), EMAIL_LOG_RETENTION_DAYS, `${l}: 처리방침 90`);
+    // 이메일 주소 전체를 지운다는 약속은 하지 않는다(발송 기록·로그인 계정에 남는다)
+    assert.ok(!/이메일 주소는 \d+일 뒤 삭제|address is deleted|メールアドレスは\d+日後に削除/.test(n), `${l}: 범위 과대`);
   }
   // 「해지하면 발송은 바로 멈춘다」의 근거 — 데일리 발송은 composer 가 status=='active' 만 읽어 보낸다
   const sub = fs.readFileSync('pipeline/src/lib/subscribers.mjs', 'utf8');
