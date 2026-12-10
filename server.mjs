@@ -22,6 +22,7 @@ import waymarkRouter from './waymark-api.mjs';
 import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags, cutDescription } from './src/data/seoMeta.mjs';
 import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs';
 import { staticCacheControl } from './src/data/staticCache.mjs';
+import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -297,24 +298,8 @@ app.post('/api/plannersview/:slug/view', apiLimiter, express.json(), (req, res) 
 
 // --- Subscriber Management (GCS JSON / Firestore) ---
 
-// 로그인 사용자 본인 확인 — 이메일은 요청 값이 아니라 검증된 토큰에서만 읽는다
-async function requireTokenEmail(req, res, next) {
-  const header = req.headers.authorization || '';
-  if (!header.startsWith('Bearer ')) {
-    return res.status(401).json({ code: 'unauthorized', error: 'Unauthorized' });
-  }
-  try {
-    const { auth } = await import('./pipeline/src/lib/firestore.mjs');
-    const decoded = await auth.verifyIdToken(header.slice('Bearer '.length));
-    if (!decoded.email) {
-      return res.status(403).json({ code: 'email_required', error: 'Token has no email' });
-    }
-    req.tokenEmail = decoded.email;
-    next();
-  } catch {
-    res.status(401).json({ code: 'unauthorized', error: 'Invalid or expired token' });
-  }
-}
+// 로그인 사용자 본인 확인 — 이메일은 검증된 토큰에서만 읽고, 이메일 인증된 토큰만 받는다(src/data/tokenEmail.mjs, SEC-1210-04)
+const requireTokenEmail = createRequireTokenEmail({ loadAuth: async () => (await import('./pipeline/src/lib/firestore.mjs')).auth });
 
 // Subscribe — 로그인 사용자 본인 이메일만 등록
 app.post('/api/subscribe', subscribeLimiter, requireTokenEmail, async (req, res) => {
