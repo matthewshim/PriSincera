@@ -128,6 +128,13 @@ export default function AppHeader({
                       <button type="button" className="rl-abtn haptic-trigger" onClick={onSubscribe}>{t('relearn.sub.retry')}</button>
                     )}
                   </div>
+                  {(subState === 'unsubscribed' || subState === 'error') && (
+                    /* 구독 고지(고지형, 체크박스 없음) — 문구는 처리방침 1·2항과 맞춘다. 해지 시 삭제 약속은 쓰지 않는다 */
+                    <p className="rl-acct-note">
+                      {t('relearn.sub.notice')}{' '}
+                      <Link to="/privacy" onClick={() => setPop(null)}>{t('relearn.sub.noticePrivacy')}</Link>
+                    </p>
+                  )}
                   {subscribed && (confirmUnsub ? (
                     <div className="rl-acct-confirm" role="group" aria-label={t('relearn.sub.unsubscribe')}>
                       <p>{t('relearn.sub.confirmUnsub')}</p>
