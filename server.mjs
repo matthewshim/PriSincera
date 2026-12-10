@@ -23,6 +23,7 @@ import { resolveMeta, PAGE_META, hreflangLinks, ogLocaleTags, cutDescription } f
 import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs';
 import { staticCacheControl } from './src/data/staticCache.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
+import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -250,51 +251,16 @@ app.use('/api/pacenote', apiLimiter, express.json({ limit: '5kb' }), pacenoteRou
 app.use('/api/waymark', apiLimiter, express.json({ limit: '32kb' }), waymarkRouter);
 
 // --- 콘텐츠 조회수 집계 ---
-/* 섹션 → Firestore 컬렉션. **새 발행 섹션이 생기면 여기에 한 줄 추가한다.**
-   이 핸들러가 Builder's Log 전용으로 박혀 있던 탓에 Planner's View 30편이
-   3개월간 집계 밖에 있었고, 그 사실이 어디에도 적히지 않아 대시보드에서
-   조용히 사라져 있었다(admin_redesign_plan G1, 2026-11-27 해소). */
-const VIEW_COLLECTIONS = {
-  builderslog: 'builderslog_stats',
-  plannersview: 'plannersview_stats',
-};
-
-async function recordContentView(section, req, res) {
-  try {
-    const slug = req.params.slug;
-    if (!slug || !/^[a-zA-Z0-9-_]+$/.test(slug)) {
-      return res.status(400).json({ error: 'Invalid slug format' });
-    }
-    const collection = VIEW_COLLECTIONS[section];
-    if (!collection) return res.status(400).json({ error: 'Unknown section' });
-
-    /* FieldValue 도 **같은 모듈에서** 받는다 — firebase-admin 을 직접 집으면
-       컨테이너의 다른 node_modules 복사본이 잡혀 sentinel 이 거부된다(2026-11-30). */
-    const { db, FieldValue } = await import('./pipeline/src/lib/firestore.mjs');
-
-    const kstDate = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const docRef = db.collection(collection).doc(slug);
-    /* **중첩 맵으로 쓴다.** 구현은 `[\`dailyViews.${kstDate}\`]` 였는데,
-       set({merge:true}) 는 점을 **필드명의 일부**로 본다(점 경로는 update() 에서만
-       중첩으로 해석된다). 그래서 Firestore 에 "dailyViews.2026-11-16" 이라는
-       평면 필드가 생겼고, 읽기 쪽 data.dailyViews[date] 는 **항상 undefined** 였다
-       — 일일 조회수가 구조적으로 0 이었다(2026-11-29 발견, Builder's Log 도 동일). */
-    await docRef.set({
-      totalViews: FieldValue.increment(1),
-      dailyViews: { [kstDate]: FieldValue.increment(1) }
-    }, { merge: true });
-
-    res.json({ success: true });
-  } catch (err) {
-    /* 원본 핸들러는 err 을 삼켰다 — 조회 기록이 깨져도 로그에 아무것도 남지 않아
-       "집계가 0인 것"과 "집계가 고장난 것"을 구별할 수 없었다. */
-    console.warn(`[view] ${section}/${req.params.slug} 기록 실패:`, err.message);
-    res.status(500).json({ error: 'View record failed' });
-  }
-}
-
-app.post('/api/builderslog/:slug/view', apiLimiter, express.json(), (req, res) => recordContentView('builderslog', req, res));
-app.post('/api/plannersview/:slug/view', apiLimiter, express.json(), (req, res) => recordContentView('plannersview', req, res));
+/* 판정·기록은 src/data/contentViews.mjs(테스트: ci/views.test.mjs). 발행 메타에 있는 slug 만 기록하고
+   모르는 slug 는 404 — 형식만 맞으면 *_stats 문서를 무제한 만들던 것을 막는다(SEC-1210-05).
+   요청 한도는 위 app.use('/api/', apiLimiter) 하나로 센다. 라우트에 같은 apiLimiter 를 또 걸면
+   요청 1건이 2로 세져 실질 한도가 절반이 된다(정리 전 실측: RateLimit-Remaining 118→116→114). */
+const recordContentView = createViewRecorder({
+  loadFirestore: () => import('./pipeline/src/lib/firestore.mjs'),
+  known: { builderslog: slugSet(buildersLog), plannersview: slugSet(plannersView) },
+});
+app.post('/api/builderslog/:slug/view', express.json(), recordContentView('builderslog'));
+app.post('/api/plannersview/:slug/view', express.json(), recordContentView('plannersview'));
 
 // --- Subscriber Management (GCS JSON / Firestore) ---
 

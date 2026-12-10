@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import { kstDate, kstDates, viewsOn, viewSeries } from '../src/data/viewSeries.mjs';
+import express from 'express';
+import { once } from 'node:events';
+import { createViewRecorder, slugSet, checkView, SLUG_MAX, VIEW_COLLECTIONS } from '../src/data/contentViews.mjs';
 
 test('viewsOn: 중첩만 · 평면만 · 둘 다(합산) · 없음(0)', () => {
   const doc = {
@@ -90,4 +93,63 @@ test('대시보드 집계 호출은 서로 독립 — /pristudy/stats 실패가 
   assert.doesNotMatch(fn, /await fetchApi\('\/pristudy\/stats'\)/);
   const settled = fn.slice(fn.indexOf('Promise.allSettled(['), fn.indexOf(']);'));
   for (const p of ['/pristudy/stats', '/builderslog/stats', '/plannersview/stats']) assert.ok(settled.includes(`'${p}'`), p);
+});
+
+// ── SEC-1210-05: 조회수 기록은 발행 메타 slug 만, limiter 는 전역 하나 ──
+
+const BL = JSON.parse(fs.readFileSync(new URL('../src/data/buildersLogMeta.json', import.meta.url), 'utf8'));
+const PV = JSON.parse(fs.readFileSync(new URL('../src/data/plannersViewMeta.json', import.meta.url), 'utf8'));
+
+test('checkView: 메타 slug 전부 통과 · 모르는 slug 404 · 형식·길이 400 · 섹션 400', () => {
+  const known = { builderslog: slugSet(BL), plannersview: slugSet(PV) };
+  assert.ok(BL.length > 0 && PV.length > 0);
+  for (const x of BL) assert.deepEqual(checkView('builderslog', x.slug, known), { ok: true }, x.slug);
+  for (const x of PV) assert.deepEqual(checkView('plannersview', x.slug, known), { ok: true }, x.slug);
+  assert.equal(checkView('builderslog', 'no-such-article', known).status, 404);
+  assert.equal(checkView('plannersview', BL[0].slug, known).status, 404);        // 다른 섹션의 slug
+  for (const bad of ['', 'a.b', 'a/b', '../x', 'a b', 'x'.repeat(SLUG_MAX + 1), null, undefined, 5]) {
+    assert.equal(checkView('builderslog', bad, known).status, 400, String(bad));
+  }
+  assert.equal(checkView('nope', BL[0].slug, known).status, 400);
+  assert.equal(checkView('builderslog', BL[0].slug, {}).status, 404);           // 목록 없음 = 기록 안 함
+  assert.deepEqual(slugSet([{ slug: 'a' }, { slug: '' }, {}, null, { slug: 3 }]), new Set(['a']));
+});
+
+test('createViewRecorder: 실제 express — 알려진 slug 만 increment, 모르는 slug 는 Firestore 를 부르지 않는다', async () => {
+  const writes = []; let loads = 0;
+  const FieldValue = { increment: (n) => ({ inc: n }) };
+  const db = { collection: (c) => ({ doc: (id) => ({ set: async (d, o) => { writes.push([c, id, d, o]); } }) }) };
+  const rec = createViewRecorder({
+    loadFirestore: async () => { loads++; return { db, FieldValue }; },
+    known: { builderslog: new Set(['known-a']), plannersview: new Set(['known-b']) },
+    now: () => Date.UTC(2026, 11, 9, 15, 0, 0),   // KST 2026-12-10 00:00
+  });
+  const app = express();
+  app.post('/api/builderslog/:slug/view', rec('builderslog'));
+  app.post('/api/plannersview/:slug/view', rec('plannersview'));
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening'); const port = srv.address().port;
+  const post = async (p) => { const r = await fetch(`http://127.0.0.1:${port}${p}`, { method: 'POST', signal: AbortSignal.timeout(10_000) }); return { status: r.status, body: await r.json() }; };
+  try {
+    assert.deepEqual(await post('/api/builderslog/known-a/view'), { status: 200, body: { success: true } });
+    assert.equal((await post('/api/plannersview/known-b/view')).status, 200);
+    assert.equal((await post('/api/builderslog/known-b/view')).status, 404);
+    assert.equal((await post('/api/builderslog/random-slug-123/view')).status, 404);
+    assert.equal((await post(`/api/builderslog/${'x'.repeat(SLUG_MAX + 1)}/view`)).status, 400);
+    assert.equal((await post('/api/builderslog/a.b/view')).status, 400);
+    assert.equal(loads, 2);                                                         // 거절 4건은 Firestore 를 안 불렀다
+    assert.deepEqual(writes.map((w) => [w[0], w[1]]), [[VIEW_COLLECTIONS.builderslog, 'known-a'], [VIEW_COLLECTIONS.plannersview, 'known-b']]);
+    assert.deepEqual(writes[0][2], { totalViews: { inc: 1 }, dailyViews: { '2026-12-10': { inc: 1 } } });
+    assert.deepEqual(writes[0][3], { merge: true });
+  } finally { srv.close(); }
+});
+
+test('server.mjs: view 라우트가 contentViews 를 쓰고 메타로 허용 목록을 만들며 apiLimiter 를 다시 걸지 않는다', () => {
+  const src = fs.readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+  assert.match(src, /import \{ createViewRecorder, slugSet \} from '\.\/src\/data\/contentViews\.mjs';/);
+  assert.match(src, /known: \{ builderslog: slugSet\(buildersLog\), plannersview: slugSet\(plannersView\) \}/);
+  const routes = src.split('\n').filter((l) => /^app\.post\('\/api\/(builderslog|plannersview)\/:slug\/view'/.test(l));
+  assert.equal(routes.length, 2);
+  for (const l of routes) assert.doesNotMatch(l, /apiLimiter/, l);
+  assert.match(src, /app\.use\('\/api\/', apiLimiter\);/);                          // 전역 한도는 그대로
+  assert.doesNotMatch(src, /async function recordContentView/);                     // 옛 핸들러 제거
 });
