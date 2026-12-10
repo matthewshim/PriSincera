@@ -7,6 +7,7 @@ import { validateHtml, putPage, getPage, listHistory, MAX_BYTES, PAGE } from '..
 import { OPMODEL_VIEW_ROLES, canViewOpmodel } from '../src/data/opmodelAccess.mjs';
 import { createOpmodelRouter } from '../opmodel-api.mjs';
 import { runCli } from './opmodel.mjs';
+import { linkAction, anchorScrollTop, shouldRestore, MAX_RESTORES } from '../src/data/opmodelNav.mjs';
 
 // ── 가짜 Firestore: 경로 문자열 → 문서 ──
 function fakeDb() {
@@ -153,4 +154,41 @@ test('보안 규칙 — admin_pages·history 는 읽기·쓰기 모두 false, �
   assert.match(rules, /match \/\{document=\*\*\} \{\s*allow read, write: if false;/);
   // admin_pages 경로를 여는 다른 규칙이 없어야 한다(규칙은 OR 로 합쳐진다)
   assert.equal((rules.match(/admin_pages/g) || []).length, 1);
+});
+
+// ── 문서 안 링크(목차 앵커) — Qv6Y ──
+test('링크 판단: #앵커는 클릭만 스크롤, 가운데 클릭은 막기만', () => {
+  assert.deepEqual(linkAction('#start', 'click'), { kind: 'anchor', id: 'start' });
+  assert.deepEqual(linkAction('#%EC%9A%B4%EC%98%81', 'click'), { kind: 'anchor', id: '운영' });
+  assert.deepEqual(linkAction('#%E0%A4', 'click'), { kind: 'anchor', id: '%E0%A4' });
+  assert.deepEqual(linkAction('#', 'click'), { kind: 'anchor', id: '' });
+  assert.deepEqual(linkAction('#start', 'auxclick'), { kind: 'none' });
+});
+test('링크 판단: http/https 만 새 탭, 나머지는 아무것도 안 함', () => {
+  assert.deepEqual(linkAction('https://example.com/a', 'click'), { kind: 'open', url: 'https://example.com/a' });
+  assert.deepEqual(linkAction('HTTP://example.com', 'click'), { kind: 'open', url: 'HTTP://example.com' });
+  for (const h of ['javascript:alert(1)', 'data:text/html,x', '/admin', 'docs/x.md', '//evil.example', 'mailto:a@b.c', '', null])
+    assert.deepEqual(linkAction(h, 'click'), { kind: 'none' }, String(h));
+  assert.deepEqual(linkAction('https://example.com', 'auxclick'), { kind: 'none' });
+});
+test('앵커 위치: 고정 헤더 + 12px 만큼 위를 띄우고 0 아래로 내려가지 않는다', () => {
+  assert.equal(anchorScrollTop({ frameTop: 120, targetTop: 900, scrollY: 0, headerHeight: 71 }), 120 + 900 - 71 - 12);
+  assert.equal(anchorScrollTop({ frameTop: -400, targetTop: 300, scrollY: 1000, headerHeight: 60 }), 828);
+  assert.equal(anchorScrollTop({ frameTop: 10, targetTop: 0, scrollY: 0, headerHeight: 71 }), 0);
+});
+test('이탈 복원: srcdoc 를 벗어나면 최대 ${MAX_RESTORES}회 다시 넣는다', () => {
+  assert.equal(shouldRestore('about:srcdoc', 0), false);
+  assert.equal(shouldRestore('https://www.prisincera.com/admin#start', 0), true);
+  assert.equal(shouldRestore('about:blank', MAX_RESTORES - 1), true);
+  assert.equal(shouldRestore('about:blank', MAX_RESTORES), false);
+});
+test('OpModel iframe: sandbox 는 allow-same-origin 하나뿐(allow-scripts 금지), 링크 가로채기 연결', () => {
+  const src = fs.readFileSync(new URL('../src/components/admin/OpModel.jsx', import.meta.url), 'utf8');
+  const code = src.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, '');   // 주석 줄 제외
+  const sb = [...code.matchAll(/sandbox="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(sb, ['allow-same-origin']);
+  assert.doesNotMatch(code, /allow-scripts/);
+  assert.match(src, /addEventListener\('click', onDocClick\)/);
+  assert.match(src, /addEventListener\('auxclick', onDocClick\)/);
+  assert.match(src, /shouldRestore\(d\.URL, restores\)/);
 });
