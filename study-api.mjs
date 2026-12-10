@@ -1,6 +1,7 @@
 import express from 'express';
 import { db, auth, COLLECTIONS } from './pipeline/src/lib/firestore.mjs';
 import { getStudyContent } from './pipeline/src/repositories/StudyRepository.mjs';
+import { isCalendarDate, isStudyDate } from './src/data/inputGuards.mjs';
 
 const studyRouter = express.Router();
 
@@ -52,6 +53,8 @@ async function verifyUser(req, res, next) {
 studyRouter.get('/daily/:date', async (req, res) => {
   try {
     const { date } = req.params;
+    // 실제 날짜만 — '/' 가 섞이면 하위 경로를 읽으려 했다. 거절은 Firestore 를 부르지 않는다(SEC-1210-06)
+    if (!isCalendarDate(date)) return res.status(400).json({ error: 'Invalid date' });
     const content = await getStudyContent(date);
     if (!content) {
       return res.status(404).json({ error: 'Content not found for this date' });
@@ -108,7 +111,9 @@ studyRouter.post('/progress/:date', verifyUser, async (req, res) => {
   try {
     const uid = req.user.uid;
     const { date } = req.params; // "YYYY-MM-DD"
-    
+    // 실제 날짜이고 KST 오늘+1일 이하만 기록한다(SEC-1210-06) — 거절은 Firestore 를 부르지 않는다
+    if (!isStudyDate(date)) return res.status(400).json({ error: 'Invalid date' });
+
     const docRef = db.collection(COLLECTIONS.STUDY_PROGRESS).doc(uid);
     const doc = await docRef.get();
     

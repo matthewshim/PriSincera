@@ -1,5 +1,6 @@
 import express from 'express';
 import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
+import { isString, orbitInputError, orbitText } from './src/data/inputGuards.mjs';
 
 const pacenoteRouter = express.Router();
 
@@ -337,7 +338,7 @@ export function buildOrbitTasks(actionChallenge, domain) {
   const rawTasks = Array.isArray(ac.tasks) ? ac.tasks : [];
   const items = rawTasks
     // 끝 마침표/말줄임표 제거 — 기존 궤도 톤('~하기')과 일관되게
-    .map(t => (typeof t === 'object' ? (t.text || '') : t).toString().trim().replace(/[.。…]+$/u, '').trim())
+    .map(orbitText)   // inputGuards 와 같은 정규화
     .filter(Boolean);
   if (items.length === 0) throw new Error('action_challenge.tasks is required');
 
@@ -594,6 +595,7 @@ pacenoteRouter.post('/add', verifyUser, async (req, res) => {
   try {
     const uid = req.user.uid;
     const { title } = req.body;
+    if (title != null && !isString(title)) return res.status(400).json({ error: 'title must be a string' });
     if (!title || !title.trim()) return res.status(400).json({ error: 'title is required' });
     if (title.trim().length > 100) return res.status(400).json({ error: 'Title must be 100 characters or less' });
 
@@ -629,9 +631,9 @@ pacenoteRouter.post('/add-orbit', verifyUser, async (req, res) => {
   try {
     const uid = req.user.uid;
     const { action_challenge, domain } = req.body;
-    if (!action_challenge || !Array.isArray(action_challenge.tasks) || action_challenge.tasks.length === 0) {
-      return res.status(400).json({ error: 'action_challenge with tasks is required' });
-    }
+    // 개수 1~10·텍스트 1~100자·id·domain 상한(SEC-1210-06) — 거절은 Firestore 를 부르지 않는다
+    const inputErr = orbitInputError(action_challenge, domain, TRACK_DOMAIN_META);
+    if (inputErr) return res.status(400).json({ error: inputErr });
 
     let orbits;
     try {
@@ -833,6 +835,7 @@ pacenoteRouter.post('/diary', verifyUser, async (req, res) => {
   try {
     const uid = req.user.uid;
     const { statement } = req.body;
+    if (statement != null && !isString(statement)) return res.status(400).json({ error: 'statement must be a string' });
     
     if (statement && statement.length > 1000) {
       return res.status(400).json({ error: 'Diary entry must be 1000 characters or less' });
