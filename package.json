@@ -34,7 +34,7 @@
     "test:docker-copy": "node --test ci/dockerCopy.test.mjs",
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
-    "postbuild": "node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs"
+    "postbuild": "node ci/bundle-check.mjs && node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.14.0",
