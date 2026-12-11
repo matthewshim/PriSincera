@@ -59,3 +59,12 @@ test('잘못된 Content-Type·Content-Encoding(지원 안 하는 charset·인코
     for (const x of LEAKS) assert.ok(!t2.includes(x));
   }
 });
+
+test('깨진 퍼센트 인코딩 GET(경로 파라미터 해석 실패) → 400 고정 JSON — 수정 전에는 GET 으로도 경로가 노출됐다(ISO 관문 B 권고)', async () => {
+  const r = await fetch(base + '/api/study/daily/%E0%A4%A');
+  const text = await r.text();
+  for (const s of LEAKS) assert.ok(!text.includes(s), `응답에 '${s === ROOT ? '<레포 경로>' : s}'`);
+  assert.equal(r.status, 400);
+  assert.match(r.headers.get('content-type') || '', /^application\/json/);
+  assert.deepEqual(JSON.parse(text), { error: ERROR_TEXT.badRequest });
+});
