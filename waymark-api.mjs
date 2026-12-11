@@ -5,6 +5,7 @@
 import express from 'express';
 import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
 import { recordAiCall, recordAiFailure } from './pipeline/src/lib/ai-usage.mjs';
+import { redactSecrets } from './src/data/errorResponse.mjs';
 import {
   COLLECTIONS, DOMAINS, EMOTIONS, OUTCOMES, DECISION_STATUS, TONES,
   CADENCE_FACTORS, BASE_SCHEDULE_DAYS, LIMITS, AI_TRIAL,
@@ -439,7 +440,7 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
       });
     } catch (e) {
       console.error('[Waymark] groq fetch:', e.message);
-      await recordAiFailure('groq', { model: GROQ_MODEL, reason: e.message });
+      await recordAiFailure('groq', { model: GROQ_MODEL, reason: redactSecrets(e.message) });   // 어드민 화면에 표시되는 저장 문구 — 키 형태 제거
       return res.status(502).json({ code: 'ai_error' });
     }
     if (!gr.ok) {
