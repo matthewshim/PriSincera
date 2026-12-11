@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import './Reports.css';
-import { REPORT_DOC_URL_RE, REPORT_ID_RE, todayKST } from '../../data/worklogModel.mjs';
+import { REPORT_ID_RE, todayKST } from '../../data/worklogModel.mjs';
 import ReportViewer from './ReportViewer';
 import { collectReports, filterReports, recentMonths, REPORT_KIND_LABEL, REPORT_KIND_ORDER, REPORT_MONTHS } from './reportsModel.mjs';
 
@@ -10,10 +10,9 @@ import { collectReports, filterReports, recentMonths, REPORT_KIND_LABEL, REPORT_
  * 데이터: 기존 GET /admin/api/worklog?month=YYYY-MM 를 최근 REPORT_MONTHS(3)개월 달마다 한 번 부른다. 새 API·저장소 없음.
  *   열람 권한은 메뉴(canViewOpmodel)와 서버(requireAdmin — 작업 일지 GET 과 같음)가 건다.
  * 열기: 내부 보고서(id)는 어드민 안 뷰어(ReportViewer — 공용 SandboxDoc)로 연다. 새 창 없음(WL:iKmUh9WYZZ2IeKlZOvfH, R7).
- *   이관 전 claude.ai 칸만 예전처럼 같은 정규식으로 다시 검사해 맞는 것만 새 창(noopener noreferrer) — 이관 뒤 정리 커밋에서 지운다.
+ *   id 형식이 아닌 칸은 링크 없이 라벨 텍스트만(claude.ai 주소 칸은 2026-12-11 이관 뒤 지웠다).
  *   아티팩트 주소 요청 없음. 모든 값은 React 텍스트 노드로만 그린다.
  */
-const isReportDoc = (u) => typeof u === 'string' && REPORT_DOC_URL_RE.test(u);
 const PRODUCT = { relearn: 'ReLearn', waymark: 'Waymark', sylphio: 'Sylphio', pv: "Planner's View", bl: "Builder's Log", site: '사이트', admin: '어드민', pipeline: '파이프라인' };
 
 function ReportRow({ r, onOpen }) {
@@ -28,9 +27,7 @@ function ReportRow({ r, onOpen }) {
     </>
   );
   if (REPORT_ID_RE.test(r.reportId)) return <button type="button" className="rp-row is-in" onClick={() => onOpen(r.reportId)}>{body}</button>;
-  return isReportDoc(r.url)
-    ? <a className="rp-row" href={r.url} target="_blank" rel="noopener noreferrer">{body}</a>
-    : <div className="rp-row is-text">{body}<span className="rp-bad">{r.url}</span></div>;
+  return <div className="rp-row is-text">{body}</div>;
 }
 
 export default function Reports({ fetchImpl, initialId }) {

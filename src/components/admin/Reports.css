@@ -36,7 +36,6 @@
   background: var(--admin-surface); color: inherit; text-decoration: none;
   transition: border-color 0.2s;
 }
-a.rp-row:hover { border-color: var(--admin-border-hover); }
 .rp-kd {
   justify-self: start; padding: 0 var(--space-sm); border-radius: var(--radius-xs);
   font-size: var(--afs-xs); line-height: var(--leading-relaxed); white-space: nowrap;
@@ -46,14 +45,12 @@ a.rp-row:hover { border-color: var(--admin-border-hover); }
 .rp-tt { font-size: var(--afs-sm); font-weight: 600; color: var(--admin-text); }
 .rp-wi { font-size: var(--afs-xs); color: var(--admin-text-muted); }
 .rp-pr { font-size: var(--afs-xs); color: var(--admin-text-muted); white-space: nowrap; }
-a.rp-row .rp-pr::after { content: "↗"; margin-left: var(--space-sm); color: var(--admin-accent); }
-.rp-bad { grid-column: 1 / -1; font-size: var(--afs-xs); color: var(--admin-text-muted); word-break: break-all; }
 
 @media (max-width: 768px) {
   .rp-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
 }
 
-/* 내부 보고서 — 줄 전체가 버튼(어드민 안 뷰어로 연다). a.rp-row 와 같은 모양, 새 창 표시(↗) 대신 → */
+/* 내부 보고서 — 줄 전체가 버튼(어드민 안 뷰어로 연다), 끝에 → */
 button.rp-row { width: 100%; text-align: left; font: inherit; }
 button.rp-row:hover { border-color: var(--admin-border-hover); }
 button.rp-row .rp-pr::after { content: "→"; margin-left: var(--space-sm); color: var(--admin-accent); }

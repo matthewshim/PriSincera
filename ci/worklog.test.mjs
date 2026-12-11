@@ -251,37 +251,16 @@ test('API — POST note 는 history 첫 줄, 초과는 400', async () => {
 });
 
 // ── 보고 문서 칸 (WL:BtIs — ISO 관문 A 조건 D1~D6) ──
-import { normalizeReportDocUrl, REPORT_DOC_URL_RE, REPORT_DOCS_MAX } from '../src/data/worklogModel.mjs';
+import { REPORT_DOCS_MAX } from '../src/data/worklogModel.mjs';
 import fsRd from 'node:fs';
 const AID = 'AbC_dEf-1234567890';
 const GOOD = `https://claude.ai/artifact/${AID}`;
 
-test('보고 문서 D5 — 거절 목록(14종+보강)은 모두 400', () => {
-  const bad = [
-    `http://claude.ai/artifact/${AID}`,                       // http:
-    `https://claude.ai.evil.com/artifact/${AID}`,             // claude.ai.evil.com
-    `https://evil.com/claude.ai/artifact/${AID}`,             // evil.com/claude.ai/artifact/x
-    `https://claude.ai@evil.com/artifact/${AID}`,             // claude.ai@evil.com
-    `https://claude.ai:444/artifact/${AID}`,                  // 포트
-    `https://claude.ai/artifact/../${AID}`,                   // /artifact/../x
-    `https://claude.ai/artifact/abc%2f${AID}`,                // %2f
-    `https://claude.ai/artifact/${AID}?query=1`,              // ?query
-    `https://claude.ai/artifact/${AID}#hash`,                 // #hash
-    'javascript:alert(1)',                                    // javascript:
-    'data:text/html,<b>x</b>',                                // data:
-    `https://claude.ai/artifact/${AID} `, `https://claude.ai/artifact/${AID}\n`, `https://claude.ai/arti fact/${AID}`, // 공백·개행
-    `https://xn--claude-9ya.ai/artifact/${AID}`, `https://xn--claude.ai/artifact/${AID}`,                             // xn-- 호스트
-    `https://www.claude.ai/artifact/${AID}`,                  // www.claude.ai
-    // 보강
-    `https://claude.ai/artifact/${AID}?`, `https://claude.ai/artifact/${AID}#`, // 빈 쿼리·해시
-    `https://u:p@claude.ai/artifact/${AID}`, `https://claude.ai:443/artifact/${AID}`,
-    `https://claude.ai/artifact/./${AID}`, `https://claude.ai\\artifact\\${AID}`, `https://claude.ai./artifact/${AID}`,
-    'https://claude.ai/artifact/short', `https://claude.ai/artifact/${'a'.repeat(65)}`, `https://claude.ai/artifacts/${AID}`,
-    `https://claude.ai/artifact/${AID}/`, `https://claude.ai/artifact/${AID}\u0000`, '', null, 42,
-  ];
-  for (const u of bad) {
-    assert.throws(() => normalizeReportDocUrl(u), (e) => e.status === 400, JSON.stringify(u));
-    assert.throws(() => validateNew({ ...base, reportDocs: [{ label: '보고', url: u }] }), JSON.stringify(u));
+test('보고 문서 D5 — url 칸은 어떤 주소든 400(정본 claude.ai 주소 포함, 이관 뒤 정리)', () => {
+  const urls = [GOOD, `HTTPS://Claude.AI/artifact/${AID}`, `http://claude.ai/artifact/${AID}`, `https://claude.ai.evil.com/artifact/${AID}`,
+    'javascript:alert(1)', 'data:text/html,<b>x</b>', `https://www.claude.ai/artifact/${AID}`, `https://claude.ai/artifact/${AID}#h`, '', 42];
+  for (const u of urls) {
+    assert.throws(() => validateNew({ ...base, reportDocs: [{ label: '보고', url: u }] }), (e) => e.status === 400, JSON.stringify(u));
   }
 });
 
@@ -294,17 +273,13 @@ const seedReports = (db, ...ids) => {
   return db;
 };
 
-test('보고 문서 D1·R7 — claude.ai 주소는 새로 받지 않고, 이미 있는 항목의 재저장만 통과(정본 재조립)', () => {
-  assert.equal(normalizeReportDocUrl(GOOD), GOOD);
-  assert.equal(normalizeReportDocUrl(`HTTPS://Claude.AI/artifact/${AID}`), GOOD);
-  assert.throws(() => validateNew({ ...base, reportDocs: [{ label: '결과', url: GOOD }] }), /내부 보고서 id 만/);
-  assert.throws(() => validatePatch({ reportDocs: [{ label: 'x', url: GOOD }] }, { status: 'planned', reportDocs: [] }), /내부 보고서 id 만/);
-  // 병행 기간: 이미 저장된 주소는 다시 저장해도 통과(대문자 표기도 정본으로)
+test('보고 문서 D1·R7 — url 칸은 이미 저장돼 있던 주소라도 거절(이관 뒤 정리), id 만 통과', () => {
+  assert.throws(() => validateNew({ ...base, reportDocs: [{ label: '결과', url: GOOD }] }), /url 칸 없음/);
   const prev = [{ label: '결과 보고', url: GOOD }];
-  assert.deepEqual(reportDocs([{ label: ' 결과 보고 ', url: `https://CLAUDE.ai/artifact/${AID}` }], prev), [{ label: '결과 보고', url: GOOD }]);
-  assert.deepEqual(validatePatch({ reportDocs: [...prev, { label: '새 판', id: RID(1) }] }, { status: 'deployed', reportDocs: prev }).fields.reportDocs,
-    [{ label: '결과 보고', url: GOOD }, { label: '새 판', id: RID(1) }]);
-  assert.ok(REPORT_DOC_URL_RE.test(GOOD));
+  assert.throws(() => validatePatch({ reportDocs: prev }, { status: 'deployed', reportDocs: prev }), /url 칸 없음/);
+  assert.throws(() => reportDocs([{ label: 'x', url: GOOD }]), /url 칸 없음/);
+  assert.deepEqual(validatePatch({ reportDocs: [{ label: '새 판', id: RID(1) }] }, { status: 'deployed', reportDocs: prev }).fields.reportDocs,
+    [{ label: '새 판', id: RID(1) }]);
   assert.deepEqual(validateNew(base).reportDocs, []);
 });
 
@@ -322,7 +297,7 @@ test('보고 문서 D1·R7 — id 형식(영숫자 20자), id·url 동시 금지
     if (bad === null) continue;
     assert.throws(() => reportDocs([{ label: 'a', id: bad }]), /reportDocs\.id/, String(bad));
   }
-  assert.throws(() => reportDocs([{ label: 'a', id: RID(1), url: GOOD }]), /함께/);
+  assert.throws(() => reportDocs([{ label: 'a', id: RID(1), url: GOOD }]), /url 칸 없음/);
   assert.deepEqual(validatePatch({ reportDocs: [] }, { status: 'deployed' }), { fields: { reportDocs: [] }, to: null });
 });
 
@@ -350,7 +325,7 @@ test('보고 문서 D3·R7 — API: id 로 설정·변경·삭제, 없는 보고
   }, db);
 });
 
-test('보고 문서 D3·R7 — CLI report --add 는 id 만(문서 있어야), --remove 는 id·라벨·옛 URL, 상태 그대로', async () => {
+test('보고 문서 D3·R7 — CLI report --add 는 id 만(문서 있어야), --remove 는 id·라벨, 상태 그대로', async () => {
   const db = seedReports(fakeDb(), RID(1), RID(2)); const out = [];
   const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: (s) => out.push(s), by: 'cli:test' });
   await runCli(['status', it.id, 'in_progress'], { db, out: () => {}, by: 'cli:test' });
@@ -366,29 +341,24 @@ test('보고 문서 D3·R7 — CLI report --add 는 id 만(문서 있어야), --
   await assert.rejects(runCli(['report', it.id, '--remove', '없는 라벨'], { db, out: () => {} }), /특정/);
   await assert.rejects(runCli(['report', it.id], { db, out: () => {} }), /--add 또는 --remove/);
   await assert.rejects(runCli(['report', 'nope', '--add', `a|${RID(1)}`], { db, out: () => {} }), /항목이 없습니다/);
-  // 이관 전 claude.ai 칸은 --remove(URL·라벨)로 뺄 수 있다
-  db._cols.get('worklog_items').get(it.id).reportDocs = [{ label: '옛 시안', url: GOOD }];
-  r = await runCli(['report', it.id, '--remove', `HTTPS://CLAUDE.AI/artifact/${AID}`], { db, out: () => {}, by: 'cli:test' });
-  assert.deepEqual(r.reportDocs, []);
+  // 옛 URL 로는 지울 수 없다(id·라벨만)
+  await assert.rejects(runCli(['report', it.id, '--remove', GOOD], { db, out: () => {} }), /특정/);
   const saved = (await runCli(['list', '--month', '2026-12'], { db, out: () => {} })).items[0];
   assert.equal(saved.status, 'in_progress');
   assert.ok(out.some((l) => l.includes(RID(1))));
 });
 
-test('보고 문서 D2 — 화면: 같은 정규식으로 재검사, 새 탭 noopener noreferrer, 미리보기·iframe·fetch 없음', () => {
+test('보고 문서 D2 — 화면: 내부 보고서만 버튼(어드민 안 뷰어), 그 밖은 라벨 텍스트, 새 탭·미리보기·iframe·fetch 없음', () => {
   const src = fsRd.readFileSync(new URL('../src/components/admin/WorkLog.jsx', import.meta.url), 'utf8');
-  assert.match(src, /import \{[^}]*\bREPORT_DOC_URL_RE\b[^}]*\} from '\.\.\/\.\.\/data\/worklogModel\.mjs'/);
+  assert.doesNotMatch(src, /REPORT_DOC_URL_RE|isReportDoc/);
   const block = src.slice(src.indexOf('<dt>보고 문서</dt>'), src.indexOf('</dl>', src.indexOf('<dt>보고 문서</dt>')));
   assert.ok(block.length > 0);
-  assert.match(block, /isReportDoc\(d && d\.url\)/);
-  assert.match(block, /target="_blank" rel="noopener noreferrer"/);
-  assert.match(block, /: <span key=\{i\} className="wl-link-text">/);   // 불일치는 텍스트
+  assert.match(block, /REPORT_ID_RE\.test\(String\(d\.id \|\| ''\)\)/);
+  assert.match(block, /onClick=\{\(\) => onOpenReport\(d\.id\)\}/);
+  assert.doesNotMatch(block, /href=|target="_blank"|d\.url/);
+  assert.match(block, /: <span key=\{i\} className="wl-link-text">\{String\(\(d && d\.label\) \|\| ''\)\}<\/span>/);
   assert.doesNotMatch(src, /<iframe|<embed|<object/i);
   assert.doesNotMatch(src, /reportDocs[^\n]*fetch|fetch[^\n]*artifact/i);
-  // 화면 재검사 정규식은 저장 정본과 정확히 같은 모양만 통과
-  for (const u of [GOOD, `https://claude.ai/artifact/${AID}?x`, `javascript:${GOOD}`, `https://www.claude.ai/artifact/${AID}`, ` ${GOOD}`]) {
-    assert.equal(REPORT_DOC_URL_RE.test(u), u === GOOD, u);
-  }
 });
 
 // ── WL:vGe9 — 지난 날짜 미완료(V1)·날짜 변경 이력(V2)·서식 문자 거절 R-10(V3) ──
@@ -538,8 +508,8 @@ test('보고서 C3 — kind 허용 목록 6종(모델 한 곳), 목록 밖 400, 
   assert.equal(reportDocKind({ kind: 'sec' }), 'sec');
   assert.equal(reportDocKind({ kind: 'nope' }), 'other');
   assert.equal(reportDocKind(null), 'other');
-  // 이관 전 claude.ai 칸도 kind 는 같은 규칙(재저장 경로)
-  assert.deepEqual(reportDocs([{ label: 'a', url: GOOD, kind: 'mock' }], [{ label: 'a', url: GOOD }]), [{ label: 'a', url: GOOD, kind: 'mock' }]);
+  // url 칸은 kind 가 맞아도 거절(이관 뒤 정리)
+  assert.throws(() => reportDocs([{ label: 'a', url: GOOD, kind: 'mock' }]), /url 칸 없음/);
   const db = seedReports(fakeDb(), ID);
   await withApi('admin', async (call) => {
     const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: ID }] });
@@ -577,15 +547,15 @@ test('보고서 C4 — CLI --add 세 번째 값: 마지막 | 뒤가 종류, 없�
 });
 
 test('보고서 목록 — 보고서 한 건 = 한 줄, 날짜는 칸에 들어간 history 시각(KST), 최신순, 중복·삭제 제외, 필터', () => {
-  const u = (s) => `https://claude.ai/artifact/${AID}${s}`;
+  const u = (s) => RID(Number(s));
   const h = (at, prev, next) => ({ field: 'reportDocs', from: 'deployed', to: 'deployed', at, prev, next });
   const A = {
     id: 'AAAAAAAAAAAA', date: '2026-12-01', title: 'BYOK 후보 조사', product: 'site',
-    reportDocs: [{ label: '조사 v1', url: u('1'), kind: 'res' }, { label: '조사 v2', url: u('2'), kind: 'res' }],
-    history: [h('2026-12-08T15:30:00Z', [], [{ url: u('1') }]), h('2026-12-09T01:00:00Z', [{ url: u('1') }], [{ url: u('1') }, { url: u('2') }])],
+    reportDocs: [{ label: '조사 v1', id: u('1'), kind: 'res' }, { label: '조사 v2', id: u('2'), kind: 'res' }],
+    history: [h('2026-12-08T15:30:00Z', [], [{ id: u('1') }]), h('2026-12-09T01:00:00Z', [{ id: u('1') }], [{ id: u('1') }, { id: u('2') }])],
   };
-  const B = { id: 'BBBBBBBBBBBB', date: '2026-12-10', title: '보안 건', product: 'admin', reportDocs: [{ label: '결과 보고', url: u('3') }], history: [] };
-  const D = { id: 'DDDDDDDDDDDD', date: '2026-12-10', title: '지운 항목', product: 'site', deleted: true, reportDocs: [{ label: '숨김', url: u('4') }] };
+  const B = { id: 'BBBBBBBBBBBB', date: '2026-12-10', title: '보안 건', product: 'admin', reportDocs: [{ label: '결과 보고', id: u('3') }], history: [] };
+  const D = { id: 'DDDDDDDDDDDD', date: '2026-12-10', title: '지운 항목', product: 'site', deleted: true, reportDocs: [{ label: '숨김', id: u('4') }] };
   const rows = collectReports([A, B, D, A]);       // A 가 두 달 응답에 겹쳐 와도 한 번
   assert.deepEqual(rows.map((r) => [r.date, r.label, r.kind]), [
     ['2026-12-10', '결과 보고', 'other'],            // 종류 없음 → 기타, history 없음 → 항목 날짜
@@ -614,11 +584,11 @@ test('보고서 화면 C1·C2·C5·C6 — 메뉴 권한, 재검사 링크, 텍�
   assert.match(dash, /\.\.\.\(canViewOpmodel\(role\) \? \[\{ id: 'reports', label: '보고서' \}\] : \[\]\)/);
   assert.match(dash, /activeTab === 'reports' && canViewOpmodel\(role\) &&/);
   assert.ok(dash.indexOf("id: 'docs'") < dash.indexOf("id: 'reports'"));
-  // C2 정규식 재검사 → 맞을 때만 새 창 noopener noreferrer, 아니면 텍스트
-  assert.match(view, /import \{[^}]*\bREPORT_DOC_URL_RE\b[^}]*\} from '\.\.\/\.\.\/data\/worklogModel\.mjs'/);
-  assert.match(view, /return isReportDoc\(r\.url\)\n\s+\? <a className="rp-row" href=\{r\.url\} target="_blank" rel="noopener noreferrer">/);
-  assert.equal((view.match(/href=/g) || []).length, 1);
-  assert.equal((view.match(/target="_blank"/g) || []).length, 1);
+  // C2 — 내부 보고서만 버튼(어드민 안 뷰어), 그 밖은 텍스트. 새 창·외부 링크 없음(claude.ai 칸은 2026-12-11 이관 뒤 삭제)
+  assert.doesNotMatch(view, /REPORT_DOC_URL_RE|isReportDoc|claude\.ai\/artifact/);
+  assert.match(view, /return <div className="rp-row is-text">\{body\}<\/div>;/);
+  assert.equal((view.match(/href=/g) || []).length, 0);
+  assert.equal((view.match(/target="_blank"/g) || []).length, 0);
   // C5 기존 월 조회 API 만, 검색어는 서버로 가지 않는다
   const urls = [...view.matchAll(/`(\/admin\/api\/[^`]*)`/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(urls)], ['/admin/api/worklog?month=${ym}']);
@@ -796,7 +766,7 @@ test('보고서 R6·R7 화면 — 공용 SandboxDoc, 뷰어는 id 재검사 뒤 
   assert.deepEqual([...new Set(urls)], ['/admin/api/worklog']);
 });
 
-test('보고서 목록 — 내부 id 칸: reportId·날짜(history 열쇠=id), 이관 전 url 칸과 섞여도 각각 한 줄', () => {
+test('보고서 목록 — 내부 id 칸: reportId·날짜(history 열쇠=id), id 없는 칸은 reportId·url 없이 한 줄(화면은 텍스트)', () => {
   const ID = RID(5);
   const x = {
     id: 'CCCCCCCCCCCC', date: '2026-12-01', title: '작업', product: 'admin',
@@ -805,8 +775,9 @@ test('보고서 목록 — 내부 id 칸: reportId·날짜(history 열쇠=id), �
   };
   const rows = collectReports([x]);
   const byLabel = Object.fromEntries(rows.map((r) => [r.label, r]));
-  assert.equal(byLabel['새 시안'].reportId, ID); assert.equal(byLabel['새 시안'].url, ''); assert.equal(byLabel['새 시안'].date, '2026-12-11');
-  assert.equal(byLabel['옛 시안'].reportId, ''); assert.equal(byLabel['옛 시안'].url, GOOD); assert.equal(byLabel['옛 시안'].date, '2026-12-01');
+  assert.equal(byLabel['새 시안'].reportId, ID); assert.equal(byLabel['새 시안'].date, '2026-12-11');
+  assert.equal(byLabel['옛 시안'].reportId, ''); assert.equal(byLabel['옛 시안'].date, '2026-12-01');
+  assert.ok(rows.every((r) => !('url' in r)), '줄에 url 칸 없음');
 });
 
 test('보고서 검사 — 선형 시간(1MB 악성 반복 입력도 각 2초 안), 글 속 코드 예시(&lt;script&gt;)는 거절하지 않음', () => {

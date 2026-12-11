@@ -4,7 +4,7 @@
  */
 import {
   COL, WorklogError, validateNew, validateNote, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
-  reportDocs, normalizeReportDocUrl, memoText, dateHistoryEntry, reportDocKey,
+  reportDocs, memoText, dateHistoryEntry, reportDocKey,
 } from './worklogModel.mjs';
 
 const nowIso = () => new Date().toISOString();
@@ -102,7 +102,7 @@ export async function patchItem(db, id, input, by) {
 /**
  * 보고 문서 칸만 고친다(상태 전이 없음) — CLI 'report' 하위 명령용.
  * add: [{label, id, kind?}] 뒤에 붙임(내부 보고서 id 만, 문서가 있어야 한다),
- * remove: [내부 id · 정본 URL · 라벨] 하나씩 정확히 일치해야 한다.
+ * remove: [내부 id · 라벨] 하나씩 정확히 일치해야 한다.
  */
 export async function editReportDocs(db, id, { add = [], remove = [] } = {}, by) {
   if (!add.length && !remove.length) throw new WorklogError('--add 또는 --remove 가 필요합니다');
@@ -113,13 +113,11 @@ export async function editReportDocs(db, id, { add = [], remove = [] } = {}, by)
     const cur = snap.data();
     let next = [...(cur.reportDocs || [])];
     for (const key of remove) {
-      let canon = null;
-      try { canon = normalizeReportDocUrl(key); } catch { /* id·라벨로 찾는다 */ }
-      const hits = next.filter((d) => (canon ? d.url === canon : (d.id === key || d.label === key)));
+      const hits = next.filter((d) => d.id === key || d.label === key);
       if (hits.length !== 1) throw new WorklogError(`지울 보고 문서를 하나로 특정할 수 없습니다: ${key} (${hits.length}건)`);
       next = next.filter((d) => d !== hits[0]);
     }
-    next = reportDocs([...next, ...add], cur.reportDocs);
+    next = reportDocs([...next, ...add]);
     if (sameDocs(cur.reportDocs, next)) throw new WorklogError('바뀐 것이 없습니다');
     await assertReportsExist(db, newReportIds(cur.reportDocs, next), (r) => tx.get(r));
     const at = nowIso();

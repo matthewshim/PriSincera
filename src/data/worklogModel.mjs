@@ -41,16 +41,10 @@ const AT_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\
 const OWNER_RE = /^[A-Za-z0-9가-힣 ._-]{1,30}$/;
 const SCREEN_ORIGIN = 'https://www.prisincera.com';
 export const REPORT_DOCS_MAX = 10;   // screens 와 같은 상한
-/* 보고 문서 — claude.ai 아티팩트 주소만. 저장값은 아래 정본형으로 다시 조립한다.
-   화면(WorkLog.jsx)도 같은 정규식으로 다시 검사하고, 맞지 않으면 텍스트로만 보인다. */
-export const REPORT_DOC_PATH_RE = /^\/artifact\/[A-Za-z0-9_-]{10,64}$/;
-export const REPORT_DOC_URL_RE = /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{10,64}$/;
-const REPORT_DOC_BASE = 'https://claude.ai/artifact/';
 /* 보고 문서 종류(선택) — 허용 목록은 여기 한 곳(관문 A C3). 목록 밖 값은 400.
    종류가 없는 기존 항목은 저장값을 바꾸지 않고, 읽을 때 reportDocKind() 로 'other'(기타)로 본다. */
 /* 내부 보고서(admin_reports/<id>) id — 서버(report-store)가 만드는 무작위 20자. 라벨·날짜에서 만들지 않는다(관문 A R1).
-   reportDocs 는 이제 {label, id, kind?} 를 받는다(R7). claude.ai 주소({label, url})는 새로 받지 않고,
-   이미 저장된 항목을 그대로 다시 저장하는 경우(이관 전 병행 기간)만 통과시킨다 — 이관이 끝나면 정리 커밋에서 url 경로를 지운다. */
+   reportDocs 는 {label, id, kind?} 만 받는다(R7). claude.ai 주소 칸은 2026-12-11 이관을 마치고 지웠다. */
 export const REPORT_ID_RE = /^[A-Za-z0-9]{20}$/;
 export const REPORT_DOC_KINDS = ['plan', 'res', 'mock', 'sec', 'ops', 'other'];
 export const reportDocKind = (d) => (d && REPORT_DOC_KINDS.includes(d.kind) ? d.kind : 'other');
@@ -126,27 +120,6 @@ function screens(v) {
   });
 }
 
-/**
- * 보고 문서 주소 1개 → 정본 'https://claude.ai/artifact/<id>'. 아니면 WorklogError(400).
- *  - https: 이고 hostname 이 정확히 claude.ai (www. 등 하위 호스트·xn-- 거절, 대문자 호스트는 정규화해 허용)
- *  - port·username·password 없음, ?·# 없음(빈 쿼리·해시 포함), '%'·역슬래시·공백·제어문자 없음
- *  - pathname 이 /artifact/<10~64자 [A-Za-z0-9_-]> 와 정확히 일치하고, 원문 경로가 정규화 결과와 같다(점 구간 거절)
- */
-export function normalizeReportDocUrl(raw) {
-  const bad = (why) => new WorklogError(`reportDocs.url ${why}`);
-  if (typeof raw !== 'string' || !raw || raw.length > 300) throw bad('는 1~300자 문자열입니다');
-  if (/[\s\p{Cc}%\\?#]/u.test(raw)) throw bad('에 공백·제어문자·%·역슬래시·?·# 를 쓸 수 없습니다');
-  let u;
-  try { u = new URL(raw); } catch { throw bad('이 URL 이 아닙니다'); }
-  if (u.protocol !== 'https:') throw bad('은 https 만 허용합니다');
-  if (u.hostname !== 'claude.ai') throw bad('은 claude.ai 만 허용합니다');
-  if (u.port || u.username || u.password || u.search || u.hash) throw bad('에 포트·계정·쿼리·해시를 쓸 수 없습니다');
-  if (!REPORT_DOC_PATH_RE.test(u.pathname)) throw bad('은 /artifact/<id> 형식만 허용합니다');
-  const prefix = 'https://claude.ai';
-  if (raw.slice(0, prefix.length).toLowerCase() !== prefix || raw.slice(prefix.length) !== u.pathname) throw bad('은 정규화 전후 경로가 같아야 합니다');
-  return REPORT_DOC_BASE + u.pathname.slice('/artifact/'.length);
-}
-
 /** 라벨 1~40자 평문(제어문자 없음) */
 function reportLabel(v) {
   const t = str(v, 40, 'reportDocs.label');
@@ -154,28 +127,19 @@ function reportLabel(v) {
   return t;
 }
 
-/** 보고 문서 한 칸의 열쇠 — 내부 id 또는(이관 전) 정본 url */
-export const reportDocKey = (d) => (d && (d.id || d.url)) || '';
+/** 보고 문서 한 칸의 열쇠 — 내부 id */
+export const reportDocKey = (d) => (d && d.id) || '';
 
 /**
- * prev = 지금 저장된 reportDocs. url 칸은 prev 에 같은 정본 주소가 있을 때만 통과(새 claude.ai 주소 거절).
  * id 칸은 형식만 여기서 보고, 문서가 실제로 있는지는 저장소(worklogStore)가 트랜잭션 안에서 확인한다.
  */
-export function reportDocs(v, prev = []) {
+export function reportDocs(v) {
   if (v == null) return [];
   if (!Array.isArray(v) || v.length > REPORT_DOCS_MAX) throw new WorklogError(`reportDocs 는 최대 ${REPORT_DOCS_MAX}개 배열입니다`);
-  const prevUrls = new Set((Array.isArray(prev) ? prev : []).filter((d) => d && d.url && !d.id).map((d) => d.url));
   const out = v.map((d) => {
-    let doc;
-    if (d && d.id != null) {
-      if (d.url != null) throw new WorklogError('reportDocs 칸에는 id 와 url 을 함께 쓸 수 없습니다');
-      if (typeof d.id !== 'string' || !REPORT_ID_RE.test(d.id)) throw new WorklogError('reportDocs.id 는 내부 보고서 id(영숫자 20자)입니다');
-      doc = { label: reportLabel(d.label), id: d.id };
-    } else {
-      const url = normalizeReportDocUrl(d && d.url);
-      if (!prevUrls.has(url)) throw new WorklogError('reportDocs 는 이제 내부 보고서 id 만 받습니다(claude.ai 주소는 새로 붙일 수 없음)');
-      doc = { label: reportLabel(d && d.label), url };
-    }
+    if (d && d.url != null) throw new WorklogError('reportDocs 는 내부 보고서 id 만 받습니다(url 칸 없음)');
+    if (!d || typeof d.id !== 'string' || !REPORT_ID_RE.test(d.id)) throw new WorklogError('reportDocs.id 는 내부 보고서 id(영숫자 20자)입니다');
+    const doc = { label: reportLabel(d.label), id: d.id };
     // kind 는 선택 — 키가 없거나 null 이면 저장하지 않는다(기존 항목과 같은 모양). 있으면 허용 목록만.
     if (d && d.kind != null) doc.kind = oneOf(d.kind, REPORT_DOC_KINDS, 'reportDocs.kind');
     return doc;
@@ -230,7 +194,7 @@ export function validatePatch(input = {}, current = {}) {
   if ('grade' in input) f.grade = oneOf(input.grade, GRADES, 'grade');
   if ('owner' in input) f.owner = str(input.owner, 30, 'owner', OWNER_RE);
   if ('screens' in input) f.screens = screens(input.screens);
-  if ('reportDocs' in input) f.reportDocs = reportDocs(input.reportDocs, current.reportDocs);
+  if ('reportDocs' in input) f.reportDocs = reportDocs(input.reportDocs);
   if ('branch' in input) f['links.branch'] = input.branch ? str(input.branch, 100, 'branch', BRANCH_RE) : '';
   if ('mergeSha' in input) f['links.mergeSha'] = input.mergeSha ? str(String(input.mergeSha).toLowerCase(), 40, 'mergeSha', SHA_RE) : '';
   // MVP: 커밋·리비전·배포 시각은 CLI status 로 사람이 입력한다(자동 연결은 후속 배포)

@@ -59,7 +59,7 @@ export async function putReport(db, input = {}, by, { now = new Date(), makeId =
     if (clash.exists) throw new WorklogError('보고서 id 충돌 — 다시 실행해 주세요', 409);
     const cur = snap.data();
     // 라벨·kind 검증과 개수 상한·중복은 작업 일지 모델이 한다(같은 규칙)
-    const next = reportDocs([...(cur.reportDocs || []), { label: input.label, id, kind: input.kind }], cur.reportDocs);
+    const next = reportDocs([...(cur.reportDocs || []), { label: input.label, id, kind: input.kind }]);
     const label = next[next.length - 1].label;
     tx.set(repRef, { title: label, kind: input.kind, wl, html, bytes, sha256: hash, createdAt: at, createdBy: String(by || 'unknown') });
     tx.update(itemRef, { reportDocs: next, updatedAt: at, history: pushHistory(cur.history, docsEntry(cur.status, cur.reportDocs, next, at, by)) });
