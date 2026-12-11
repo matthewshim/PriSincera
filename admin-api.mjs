@@ -28,6 +28,7 @@ import { createWorklogRouter } from './worklog-api.mjs';
 import { createReportsRouter } from './reports-api.mjs';
 import { createOpmodelRouter } from './opmodel-api.mjs';
 import { createAdminAuth, requireSuperAdmin, emailToKey, parseListLimit } from './admin-authz.mjs';
+import { redactSecrets } from './src/data/errorResponse.mjs';   // 응답엔 고정 문구, 원인은 로그에만(R-7)
 
 const router = Router();
 
@@ -207,7 +208,7 @@ router.post('/email/send-test', async (req, res) => {
     res.json({ success: true, messageId: result.messageId });
   } catch (err) {
     console.error('[Admin Email]', err.message);
-    res.status(500).json({ error: `이메일 발송 실패: ${err.message}` });
+    res.status(500).json({ error: '이메일 발송 실패' });
   }
 });
 
@@ -271,7 +272,7 @@ router.get('/pipeline/status', async (req, res) => {
       collector: { status: 'pending', lastRun: null },
       totalDates: 0,
       recentDates: [],
-      error: err.message
+      error: '파이프라인 상태 조회 실패'
     });
   }
 });
@@ -446,7 +447,7 @@ router.get('/daily/tracks/status', async (req, res) => {
     });
   } catch (err) {
     console.error('[Admin] 트랙 상태 조회 실패:', err.message);
-    res.status(500).json({ error: err.message || '트랙 상태 조회 실패' });
+    res.status(500).json({ error: '트랙 상태 조회 실패' });
   }
 });
 
@@ -475,7 +476,7 @@ router.get('/daily/tracks/job-status', async (req, res) => {
     });
   } catch (err) {
     console.error('[Admin] 잡 상태 조회 실패:', err.message);
-    res.status(500).json({ error: err.message || '잡 상태 조회 실패' });
+    res.status(500).json({ error: '잡 상태 조회 실패' });
   }
 });
 
@@ -506,7 +507,7 @@ router.get('/daily/tracks/:date', async (req, res) => {
     res.json({ date, junior, senior });
   } catch (err) {
     console.error('[Admin] 트랙 상세 조회 실패:', err.message);
-    res.status(500).json({ error: err.message || '트랙 상세 조회 실패' });
+    res.status(500).json({ error: '트랙 상세 조회 실패' });
   }
 });
 
@@ -550,7 +551,8 @@ router.get('/pacenotes/users', async (req, res) => {
                   const userRec = await auth.getUser(uid);
                   email = userRec.email || '이메일 정보 없음';
                 } catch (e) {
-                  email = `DB 기록 없음 (에러: ${e.code || e.message})`;
+                  console.warn(`[Admin API] auth.getUser failed for uid ${uid}:`, e.code || e.message);
+                  email = 'DB 기록 없음 (조회 실패)';
                 }
               }
               
@@ -564,7 +566,7 @@ router.get('/pacenotes/users', async (req, res) => {
             }
           } catch (e) {
             console.error(`Error fetching for uid ${docRef.id}:`, e);
-            debugErrors.push({ uid: docRef.id, error: e.message });
+            debugErrors.push({ uid: docRef.id });   // 원인은 위 console.error 에만(R-7)
           }
           return null;
         })
@@ -587,7 +589,7 @@ router.get('/pacenotes/users', async (req, res) => {
     res.json({ pacers, debug: { totalDocs: userDocs.length, innerErrors: debugErrors } });
   } catch (err) {
     console.error('[Admin API] Pacers Fetch Error:', err);
-    res.status(500).json({ error: `Pace Note 사용자 조회 실패: ${err.message}` });
+    res.status(500).json({ error: 'Pace Note 사용자 조회 실패' });
   }
 });
 
@@ -634,7 +636,7 @@ router.get('/pacenotes/insights', async (req, res) => {
             });
           } catch (e) {
             console.error(`Error fetching insights for uid ${docRef.id}:`, e);
-            debugErrors.push({ uid: docRef.id, error: e.message });
+            debugErrors.push({ uid: docRef.id });   // 원인은 위 console.error 에만(R-7)
           }
           return { userTasks, poolPicks };
         })
@@ -874,7 +876,7 @@ router.get('/docs/history', async (req, res) => {
     res.json({ history });
   } catch (err) {
     console.error('[ServiceDocs] history error:', err);
-    res.status(500).json({ error: `이력 조회 중 오류가 발생했습니다: ${err.message}` });
+    res.status(500).json({ error: '이력 조회 중 오류가 발생했습니다.' });
   }
 });
 
@@ -948,13 +950,14 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
         if (resultText) break;
       } catch (err) {
         console.warn(`[AI Translate] Model ${modelName} failed:`, err.message);
-        errors.push(`[${modelName}]: ${err.message}`);
-        await recordAiFailure('gemini', { model: modelName, reason: err.message });
+        errors.push(`[${modelName}]: ${redactSecrets(err.message)}`);   // 로그 전용 — 응답에는 싣지 않는다
+        await recordAiFailure('gemini', { model: modelName, reason: redactSecrets(err.message) });
       }
     }
 
     if (!resultText) {
-      return res.status(500).json({ error: `AI 완역 호출에 실패했습니다: ${errors.join(', ')}` });
+      console.error('[AI Translate] all models failed:', errors.join(' | '));
+      return res.status(500).json({ error: 'AI 완역 호출에 실패했습니다.' });
     }
 
     resultText = resultText.replace(/^```(json)?\n?/i, '').replace(/```$/i, '').trim();
@@ -969,12 +972,13 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
         res.json(parsed);
       } catch (recoveryError) {
         console.error('[BuildersLog Translate] JSON parse failed:', resultText);
-        res.status(500).json({ error: `JSON 파싱에 실패했습니다: ${parseError.message}` });
+        console.error('[BuildersLog Translate] parse error:', parseError.message);
+        res.status(500).json({ error: 'AI 응답을 해석하지 못했습니다.' });
       }
     }
   } catch (err) {
     console.error('[BuildersLog Translate] Error:', err);
-    res.status(500).json({ error: `서버 내부 에러: ${err.message}` });
+    res.status(500).json({ error: '서버 내부 오류가 발생했습니다.' });
   }
 });
 
@@ -1060,7 +1064,7 @@ router.get('/jobs/runs', async (req, res) => {
     console.error('[Admin API] job runs fetch error:', err);
     /* 조회 실패와 '기록 없음'은 다르다 — 화면이 둘을 구별할 수 있게 플래그를 준다. */
     res.status(200).json({
-      days: dates, unavailable: true, error: err.message,
+      days: dates, unavailable: true, error: '조회 실패',
       jobs: KNOWN_JOBS.map(({ job, label }) => ({
         job, label, cells: dates.map((date) => ({ date, status: 'none' })), last: null, everRan: false,
       })),
@@ -1170,7 +1174,7 @@ router.get('/quota/usage', async (req, res) => {
   } catch (err) {
     console.error('[Admin API] ai usage fetch error:', err);
     /* 조회 실패와 '호출 없음'은 다르다 — /jobs/runs 와 같은 규약(플래그) */
-    res.status(200).json({ days: dates, unavailable: true, error: err.message, providers: empty, trial: null, firestore: null });
+    res.status(200).json({ days: dates, unavailable: true, error: '조회 실패', providers: empty, trial: null, firestore: null });
   }
 });
 
@@ -1219,7 +1223,7 @@ router.get('/metrics/series', async (req, res) => {
   } catch (err) {
     console.error('[Admin API] metrics series error:', err);
     /* 조회 실패와 '데이터 없음' 은 다르다 — 화면이 구별할 수 있게 플래그를 준다 */
-    res.status(200).json({ days: 30, traffic: { label: '웹 요청수', points: [] }, firestoreRead: { label: 'Firestore 읽기', points: [] }, unavailable: true, error: err.message });
+    res.status(200).json({ days: 30, traffic: { label: '웹 요청수', points: [] }, firestoreRead: { label: 'Firestore 읽기', points: [] }, unavailable: true, error: '조회 실패' });
   }
 });
 

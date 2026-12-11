@@ -333,6 +333,9 @@ const TRACK_DOMAIN_META = {
 
 // Click-to-Orbit: action_challenge의 각 항목(N개)을 각각 1개의 궤도(flat task)로 변환.
 // 카테고리/색상은 테크 트랙 도메인에 맞춘다. (subtask 체크리스트 정책 폐지)
+/** buildOrbitTasks 의 입력 검증 오류 — 이 클래스만 문구를 그대로 응답한다(R-7). 그 밖의 오류는 고정 문구. */
+export class OrbitInputError extends Error {}
+
 export function buildOrbitTasks(actionChallenge, domain) {
   const ac = actionChallenge || {};
   const rawTasks = Array.isArray(ac.tasks) ? ac.tasks : [];
@@ -340,7 +343,7 @@ export function buildOrbitTasks(actionChallenge, domain) {
     // 끝 마침표/말줄임표 제거 — 기존 궤도 톤('~하기')과 일관되게
     .map(orbitText)   // inputGuards 와 같은 정규화
     .filter(Boolean);
-  if (items.length === 0) throw new Error('action_challenge.tasks is required');
+  if (items.length === 0) throw new OrbitInputError('action_challenge.tasks is required');
 
   const meta = TRACK_DOMAIN_META[domain] || { category: 'Tech Track', color: '#A5B4FC' };
   const base = ac.id ? `orbit-${ac.id}` : `orbit-${Date.now()}`;
@@ -639,7 +642,9 @@ pacenoteRouter.post('/add-orbit', verifyUser, async (req, res) => {
     try {
       orbits = buildOrbitTasks(action_challenge, domain);  // N개 flat task (도메인 카테고리)
     } catch (e) {
-      return res.status(400).json({ error: e.message });
+      if (e instanceof OrbitInputError) return res.status(400).json({ error: e.message });
+      console.warn('[PaceNote] add-orbit build failed:', e && e.message);
+      return res.status(400).json({ error: '요청 형식이 올바르지 않습니다.' });
     }
 
     const { dayId, docRef } = todayActivityRef(uid);

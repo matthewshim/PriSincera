@@ -26,6 +26,7 @@ import { staticCacheControl } from './src/data/staticCache.mjs';
 import { sendUnsubPage } from './src/data/unsubPage.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
+import { finalErrorHandler } from './src/data/errorResponse.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -990,6 +991,10 @@ app.use(async (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.send(html);
 });
+
+// --- 마지막 오류 처리기 (SEC-1211-07) — 모든 라우터 뒤. Express 기본 처리기는 NODE_ENV 가 production 이 아니면
+//     스택·서버 경로를 HTML 로 낸다(깨진 JSON 본문 하나로 /admin/api 인증 전에도 닿았다). NODE_ENV 와 무관하게 JSON 고정 문구.
+app.use(finalErrorHandler);
 
 // --- Start server ---
 app.listen(PORT, () => {
