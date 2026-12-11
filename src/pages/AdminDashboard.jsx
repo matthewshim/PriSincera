@@ -2040,7 +2040,7 @@ function AdminModal({ mode, form, setForm, action, onSubmit, onClose, showRole }
               이메일
               <input type="email" value={form.email}
                 onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                required placeholder="admin@prisincera.com" />
+                required placeholder="name@example.com" />
             </label>
             <label className="admin-form-label">
               {mode === 'create' ? '비밀번호' : '새 비밀번호 (변경 시에만)'}
