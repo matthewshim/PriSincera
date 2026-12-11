@@ -208,21 +208,29 @@ test('OpModel iframe: sandbox 는 allow-same-origin 하나뿐(allow-scripts 금�
 import { checkSandboxChunk, SANDBOX_MARKERS } from './bundle-check.mjs';
 test('SandboxDoc — 효과 안에서 바깥 doc 을 다시 선언하지 않고, 복원은 CSP 를 거친 doc 문자열을 넣는다', () => {
   const src = fs.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');
-  const eff = src.slice(src.indexOf('useEffect(() => {'), src.indexOf('}, [doc, measure, onDocClick]);'));
+  const eff = src.slice(src.indexOf('useEffect(() => {'), src.indexOf('}, [doc, measure, sizer, onDocClick]);'));
   assert.ok(eff.length > 100);
   assert.match(eff, /^useEffect\(\(\) => \{\n\s+if \(doc == null\) return undefined;/);
   assert.doesNotMatch(eff, /\b(?:let|const|var)\s+doc\b/);
   assert.match(eff, /el\.setAttribute\('srcdoc', doc\)/);
 });
-test('nty3 B — 높이 측정: 커질 때 허용 오차 없음, max(html 상자·html scrollHeight·body scrollHeight) 올림, 안쪽 높이 기준', () => {
-  const src = fs.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');
-  const m = src.slice(src.indexOf('const measure = useCallback'), src.indexOf('}, []);', src.indexOf('const measure = useCallback')));
-  assert.match(m, /Math\.ceil\(Math\.max\(de\.getBoundingClientRect\(\)\.height, de\.scrollHeight, body\)\)/);
-  assert.match(m, /const body = d\.body \? d\.body\.scrollHeight : 0;/);
-  assert.match(m, /if \(need > cur\) \{ set\(need\); return; \}/);   // 커질 때는 바로
-  assert.match(m, /if \(cur - fit > 2\)/);                              // 줄 때만 허용 오차
-  assert.match(m, /const cur = el\.clientHeight;/);                      // 테두리 뺀 안쪽 높이와 비교
-  assert.doesNotMatch(m, /Math\.abs\(cur - h\) > 2/);                   // 예전 양방향 허용 오차는 없음
+test('nty3 B — 높이 측정: 커질 때 허용 오차 없음, max(html 상자·html scrollHeight·body scrollHeight) 올림, 안쪽 높이 기준, 상한(SEC-1211-08)', async () => {
+  const src = fs.readFileSync(new URL('../src/data/sandboxMeasure.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const need = Math\.ceil\(Math\.max\(box, de\.scrollHeight, body\)\);/);
+  assert.match(src, /const box = de\.getBoundingClientRect\(\)\.height;/);
+  assert.match(src, /const body = d\.body \? d\.body\.scrollHeight : 0;/);
+  assert.match(src, /if \(need > cur\) target = clamp\(need\);/);   // 커질 때는 바로
+  assert.match(src, /if \(cur - fit > 2\) target = clamp\(fit\);/);  // 줄 때만 허용 오차
+  assert.match(src, /const cur = el\.clientHeight;/);                 // 테두리 뺀 안쪽 높이와 비교
+  const { FRAME_MAX_H, FRAME_MIN_H, FRAME_CHANGE_LIMIT } = await import('../src/data/sandboxMeasure.mjs');
+  assert.ok(FRAME_MAX_H >= 24984 * 2, '가장 긴 실문서를 자르지 않음');
+  assert.ok(FRAME_MIN_H > 0 && FRAME_CHANGE_LIMIT > 0 && FRAME_CHANGE_LIMIT <= 50);
+  // SandboxDoc 은 이 모듈만 쓰고, 로드·창 크기 변경 때 횟수를 초기화한다
+  const sd = fs.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');
+  assert.match(sd, /const sizer = useMemo\(\(\) => createFrameSizer\(\(\) => frame\.current\), \[\]\);/);
+  assert.match(sd, /sizer\.reset\(\); measure\(\);/);
+  assert.match(sd, /const onResize = \(\) => \{ sizer\.reset\(\); measure\(\); \};/);
+  assert.doesNotMatch(sd, /el\.style\.height\s*=/);                  // 높이 지정은 모듈에서만
 });
 
 test('bundle-check — 빈 효과(12/11 운영 산출물 모양)는 실패, 표지가 다 있으면 통과', () => {

@@ -35,6 +35,7 @@
     "docs:staleness": "node ci/doc-staleness.mjs --verbose",
     "scan:staged": "node ci/secret-scan.mjs --staged",
     "postbuild": "node ci/bundle-check.mjs && node ci/prerender-fallback.mjs && node ci/docs-html.mjs && node ci/llms-txt.mjs && node ci/prerender-articles.mjs",
+    "test:sandbox-measure": "node --test ci/sandboxMeasure.headless.test.mjs",
     "test:error-response": "node --test ci/errorLeak.test.mjs ci/errorHandler.test.mjs"
   },
   "dependencies": {
