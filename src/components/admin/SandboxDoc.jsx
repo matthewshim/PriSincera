@@ -58,15 +58,15 @@ export default function SandboxDoc({ html, title }) {
     if (doc == null) return undefined;
     const el = frame.current;
     let ro = null;
-    let doc = null;
+    let attached = null;   // 클릭 리스너를 붙인 iframe 문서 — 바깥 doc(넣을 HTML)과 이름이 겹치면 안 된다(아래 guard 가 TDZ 로 죽는다)
     let restores = 0;
-    const detach = () => { if (doc) { doc.removeEventListener('click', onDocClick); doc.removeEventListener('auxclick', onDocClick); } doc = null; };
+    const detach = () => { if (attached) { attached.removeEventListener('click', onDocClick); attached.removeEventListener('auxclick', onDocClick); } attached = null; };
     const onLoad = () => {
       const d = el.contentDocument;
       // 가로채지 못한 경로로 iframe 이 다른 주소로 갔다면 문서를 다시 넣는다(무한 반복 방지 3회)
       if (d && shouldRestore(d.URL, restores)) { restores += 1; detach(); el.setAttribute('srcdoc', doc); return; }
       measure();
-      if (doc !== d) { detach(); doc = d; if (d) { d.addEventListener('click', onDocClick); d.addEventListener('auxclick', onDocClick); } }
+      if (attached !== d) { detach(); attached = d; if (d) { d.addEventListener('click', onDocClick); d.addEventListener('auxclick', onDocClick); } }
       if (d && d.body && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(measure); ro.observe(d.body); }
       if (d && d.fonts && d.fonts.ready) d.fonts.ready.then(measure).catch(() => {});
     };

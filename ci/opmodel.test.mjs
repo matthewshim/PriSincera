@@ -200,3 +200,25 @@ test('OpModel iframe: sandbox 는 allow-same-origin 하나뿐(allow-scripts 금�
   assert.match(src, /addEventListener\('auxclick', onDocClick\)/);
   assert.match(src, /shouldRestore\(d\.URL, restores\)/);
 });
+
+// ── 2026-12-11 라이브 결함(운영 체계·보고서 화면 아래쪽 잘림) 회귀 ──
+// 원인: 효과 안 `let doc = null` 이 바깥 doc(넣을 HTML)을 가려 첫 줄 guard `doc == null` 이 TDZ 를 가리켰고,
+// 앱 전체 빌드의 minifier 가 이를 상수로 접어 효과 본문(높이 측정·ResizeObserver·링크 가로채기·복원)을 지웠다.
+// 단독 빌드로는 재현되지 않아, 산출물 검사(ci/bundle-check.mjs, postbuild)와 소스 검사를 둘 다 둔다.
+import { checkSandboxChunk, SANDBOX_MARKERS } from './bundle-check.mjs';
+test('SandboxDoc — 효과 안에서 바깥 doc 을 다시 선언하지 않고, 복원은 CSP 를 거친 doc 문자열을 넣는다', () => {
+  const src = fs.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');
+  const eff = src.slice(src.indexOf('useEffect(() => {'), src.indexOf('}, [doc, measure, onDocClick]);'));
+  assert.ok(eff.length > 100);
+  assert.match(eff, /^useEffect\(\(\) => \{\n\s+if \(doc == null\) return undefined;/);
+  assert.doesNotMatch(eff, /\b(?:let|const|var)\s+doc\b/);
+  assert.match(eff, /el\.setAttribute\('srcdoc', doc\)/);
+});
+test('bundle-check — 빈 효과(12/11 운영 산출물 모양)는 실패, 표지가 다 있으면 통과', () => {
+  const prod1211 = 'return d.useEffect(()=>{},[o,i,s]),k.jsx("iframe",{ref:n,className:"opm-frame",sandbox:"allow-same-origin",srcDoc:o})';
+  const miss = checkSandboxChunk(prod1211);
+  assert.ok(miss.includes('ResizeObserver') && miss.includes('빈 useEffect'), miss.join());
+  const good = 'd.useEffect(()=>{if(o==null)return;new ResizeObserver(i);r.addEventListener("auxclick",s);c.setAttribute("srcdoc",o);l.fonts.ready.then(i)},[o,i,s])';
+  assert.deepEqual(checkSandboxChunk(good), []);
+  assert.equal(SANDBOX_MARKERS.length, 4);
+});
