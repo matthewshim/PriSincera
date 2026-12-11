@@ -223,7 +223,8 @@ test('nty3 B — 높이 측정: 커질 때 허용 오차 없음, max(html 상자
   assert.match(src, /if \(cur - fit > 2\) target = clamp\(fit\);/);  // 줄 때만 허용 오차
   assert.match(src, /const cur = el\.clientHeight;/);                 // 테두리 뺀 안쪽 높이와 비교
   const { FRAME_MAX_H, FRAME_MIN_H, FRAME_CHANGE_LIMIT } = await import('../src/data/sandboxMeasure.mjs');
-  assert.ok(FRAME_MAX_H >= 24984 * 2, '가장 긴 실문서를 자르지 않음');
+  assert.ok(FRAME_MAX_H >= 200000, '1MB 보고서 규모(약 19만px)를 자르지 않음');
+  assert.ok(FRAME_MAX_H < 33554400, 'Chrome 레이아웃 한도보다 작음');
   assert.ok(FRAME_MIN_H > 0 && FRAME_CHANGE_LIMIT > 0 && FRAME_CHANGE_LIMIT <= 50);
   // SandboxDoc 은 이 모듈만 쓰고, 로드·창 크기 변경 때 횟수를 초기화한다
   const sd = fs.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');

@@ -18,7 +18,7 @@ const root = new URL('..', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// 6종 + 실제 길이 문서(가장 긴 실문서 24,984px 보다 긴 30,000px — 상한에 잘리지 않아야 한다)
+// 6종 + 실제 길이 문서 2종(30,000px · 1MB 보고서 규모 200,000px — 상한에 잘리지 않아야 한다)
 export const CASES = {
   vh100: '<div style="height:100vh">a</div>',
   vh100p1: '<div style="height:calc(100vh + 1px)">a</div>',
@@ -27,6 +27,7 @@ export const CASES = {
   vh50_60: '<div style="height:50vh">a</div><div style="height:60vh">b</div>',
   plain: '<h1>제목</h1><p>보통 문서 본문입니다.</p><p>둘째 문단.</p>',
   long30k: '<div style="height:30000px">긴 문서</div><p>끝</p>',
+  long200k: '<div style="height:200000px">1MB 규모 문서</div><p>끝</p>',
 };
 const WAIT_MS = 4000;
 
@@ -102,10 +103,12 @@ test('SEC-1211-08 — vh 문서 6종·실길이 문서에서 측정이 수렴하
     assert.ok(r.clientH <= FRAME_MAX_H, `${k}: 높이 ${r.clientH} ≤ ${FRAME_MAX_H}`);
   }
   // 정상 문서는 몇 번 안에 끝나고 안쪽 스크롤이 없다
-  for (const k of ['vh100', 'plain', 'long30k']) {
+  for (const k of ['vh100', 'plain', 'long30k', 'long200k']) {
     assert.ok(b[k].changes <= 3, `${k}: 변경 ${b[k].changes} ≤ 3`);
     assert.equal(b[k].scrollH, b[k].clientH, `${k}: scrollHeight = clientHeight`);
   }
   assert.equal(b.long30k.clientH, Math.ceil(b.long30k.scrollH), 'long30k: 실길이 문서는 잘리지 않음');
   assert.ok(b.long30k.clientH >= 30000);
+  assert.equal(b.long200k.clientH, Math.ceil(b.long200k.scrollH), 'long200k: 1MB 규모 문서도 잘리지 않음');
+  assert.ok(b.long200k.clientH >= 200000);
 });
