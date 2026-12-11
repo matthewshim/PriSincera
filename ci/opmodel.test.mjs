@@ -214,11 +214,24 @@ test('SandboxDoc — 효과 안에서 바깥 doc 을 다시 선언하지 않고,
   assert.doesNotMatch(eff, /\b(?:let|const|var)\s+doc\b/);
   assert.match(eff, /el\.setAttribute\('srcdoc', doc\)/);
 });
+test('nty3 B — 높이 측정: 커질 때 허용 오차 없음, max(html 상자·html scrollHeight·body scrollHeight) 올림, 안쪽 높이 기준', () => {
+  const src = fs.readFileSync(new URL('../src/components/admin/SandboxDoc.jsx', import.meta.url), 'utf8');
+  const m = src.slice(src.indexOf('const measure = useCallback'), src.indexOf('}, []);', src.indexOf('const measure = useCallback')));
+  assert.match(m, /Math\.ceil\(Math\.max\(de\.getBoundingClientRect\(\)\.height, de\.scrollHeight, body\)\)/);
+  assert.match(m, /const body = d\.body \? d\.body\.scrollHeight : 0;/);
+  assert.match(m, /if \(need > cur\) \{ set\(need\); return; \}/);   // 커질 때는 바로
+  assert.match(m, /if \(cur - fit > 2\)/);                              // 줄 때만 허용 오차
+  assert.match(m, /const cur = el\.clientHeight;/);                      // 테두리 뺀 안쪽 높이와 비교
+  assert.doesNotMatch(m, /Math\.abs\(cur - h\) > 2/);                   // 예전 양방향 허용 오차는 없음
+});
+
 test('bundle-check — 빈 효과(12/11 운영 산출물 모양)는 실패, 표지가 다 있으면 통과', () => {
   const prod1211 = 'return d.useEffect(()=>{},[o,i,s]),k.jsx("iframe",{ref:n,className:"opm-frame",sandbox:"allow-same-origin",srcDoc:o})';
   const miss = checkSandboxChunk(prod1211);
   assert.ok(miss.includes('ResizeObserver') && miss.includes('빈 useEffect'), miss.join());
-  const good = 'd.useEffect(()=>{if(o==null)return;new ResizeObserver(i);r.addEventListener("auxclick",s);c.setAttribute("srcdoc",o);l.fonts.ready.then(i)},[o,i,s])';
+  const good = 'const H="<style>html,body{overflow:hidden!important}</style>";d.useEffect(()=>{if(o==null)return;new ResizeObserver(i);r.addEventListener("auxclick",s);c.setAttribute("srcdoc",o);l.fonts.ready.then(i)},[o,i,s])';
   assert.deepEqual(checkSandboxChunk(good), []);
-  assert.equal(SANDBOX_MARKERS.length, 4);
+  assert.equal(SANDBOX_MARKERS.length, 5);
+  // 스크롤 차단 style 이 번들에서 빠지면 실패(WL:nty3y4vmrhpNmDxyPGLO)
+  assert.deepEqual(checkSandboxChunk(good.replace('overflow:hidden!important', 'overflow:auto')), ['overflow:hidden!important']);
 });

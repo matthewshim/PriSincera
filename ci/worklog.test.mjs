@@ -790,7 +790,7 @@ test('보고서 검사 — 선형 시간(1MB 악성 반복 입력도 각 2초 �
 });
 
 // ── SEC-1211-01 (관문 B 수정 필요 @34fc029) — F2 검사 보강 회귀 9종 · F1 CSP meta 주입 ──
-import { withCsp, SANDBOX_CSP, SANDBOX_CSP_META } from '../src/data/sandboxCsp.mjs';
+import { withCsp, SANDBOX_CSP, SANDBOX_CSP_META, SANDBOX_NOSCROLL_STYLE, SANDBOX_HEAD } from '../src/data/sandboxCsp.mjs';
 import { commentEnd } from '../src/data/reportHtml.mjs';
 
 test('SEC-1211-01 F2 — ISO 재현 9종을 모두 거절(축약 주석·image-set·CSS 역슬래시·SVG set/animate·속성 값 엔티티)', () => {
@@ -828,7 +828,7 @@ test('SEC-1211-01 F2 — ISO 재현 9종을 모두 거절(축약 주석·image-s
 test('SEC-1211-01 F1 — CSP meta 는 doctype 바로 뒤(없으면 맨 앞), head 없음·BOM·주석·대문자도, 내용보다 앞', () => {
   assert.equal(SANDBOX_CSP, "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:");
   assert.equal(SANDBOX_CSP_META, `<meta http-equiv="Content-Security-Policy" content="${SANDBOX_CSP}">`);
-  const M = SANDBOX_CSP_META;
+  const M = SANDBOX_HEAD;   // CSP meta + 스크롤 차단 style(WL:nty3y4vmrhpNmDxyPGLO) — 넣는 위치는 그대로
   assert.equal(withCsp('<!doctype html><html><head><title>t</title></head><body>x</body></html>'), `<!doctype html>${M}<html><head><title>t</title></head><body>x</body></html>`);
   assert.equal(withCsp('<!DOCTYPE html>\n<p>head 없음</p>'), `<!DOCTYPE html>${M}\n<p>head 없음</p>`);
   assert.equal(withCsp('<p>doctype 없음</p>'), `${M}<p>doctype 없음</p>`);
@@ -857,4 +857,33 @@ test('SEC-1211-01 F1 — CSP meta 는 doctype 바로 뒤(없으면 맨 앞), hea
   assert.match(sd, /srcDoc=\{doc\}/);
   assert.match(sd, /el\.setAttribute\('srcdoc', doc\)/);
   assert.doesNotMatch(sd.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, ''), /srcDoc=\{html\}|'srcdoc', html\)/);
+});
+
+// ── WL:nty3y4vmrhpNmDxyPGLO — 문서 뷰어 안쪽 스크롤 차단(C): CSP meta 바로 뒤 html,body overflow:hidden ──
+test('nty3 C — withCsp 는 CSP meta 바로 뒤에 overflow:hidden style 을 넣는다(doctype·BOM·doctype 없음·주석 앞머리)', () => {
+  assert.equal(SANDBOX_NOSCROLL_STYLE, '<style>html,body{overflow:hidden!important}</style>');
+  assert.equal(SANDBOX_HEAD, SANDBOX_CSP_META + SANDBOX_NOSCROLL_STYLE);
+  const cases = [
+    '<!doctype html><html><head><title>t</title></head><body style="overflow:auto">x</body></html>',
+    '\uFEFF<!doctype html><html><head></head><body>x</body></html>',   // BOM + doctype
+    '\uFEFF<p>BOM, doctype 없음</p>',                                  // BOM + doctype 없음
+    '<p>doctype 없음</p>',
+    '  <!-- 머리말 --><!DOCTYPE html>\n<body>x',
+    '',
+  ];
+  for (const h of cases) {
+    const out = withCsp(h);
+    assert.ok(!out.includes('\uFEFF'), `BOM 남음: ${JSON.stringify(h)}`);
+    const at = out.indexOf(SANDBOX_CSP_META);
+    assert.ok(at >= 0, `CSP meta 없음: ${JSON.stringify(h)}`);
+    // style 은 meta 바로 뒤(사이에 아무것도 없음), 한 번만
+    assert.equal(out.slice(at + SANDBOX_CSP_META.length, at + SANDBOX_HEAD.length), SANDBOX_NOSCROLL_STYLE, JSON.stringify(h));
+    assert.equal(out.split('overflow:hidden!important').length - 1, 1, JSON.stringify(h));
+    // 문서 내용보다 앞(앞쪽엔 공백·주석·doctype 뿐)
+    assert.ok(!/<(?!!doctype|!--)[a-z]/i.test(out.slice(0, at)), `style 앞에 태그: ${JSON.stringify(h)}`);
+  }
+  // doctype 없는 BOM 문서는 맨 앞이 바로 머리 조각
+  assert.ok(withCsp('\uFEFF<p>x</p>').startsWith(SANDBOX_HEAD + '<p>'));
+  // CSP 가 이 인라인 style 을 막지 않는다(style-src 'unsafe-inline')
+  assert.match(SANDBOX_CSP, /style-src 'unsafe-inline'/);
 });
