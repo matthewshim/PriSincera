@@ -1096,7 +1096,7 @@
       "geminiStep4": "Instantly copy the unique key string (starting with AIzaSy...) using the provided button and save it securely.",
       "geminiPriceHeader": "Gemini Pricing & Free Tier",
       "geminiFreeTitle": "Free Tier",
-      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary after a session, and running '정밀 회의록' (Enhanced Minutes) (recording re-analysis). Live caption translation doesn't use your API key; it runs on Apple on-device translation (Google web translation is used as a fallback only if you turn it on in Settings).\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Try '정밀 재생성' (Regenerate) once your quota resets.\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key.",
+      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn't use your API key; it runs on Apple on-device translation (Google web translation is used as a fallback only if you turn it on in Settings).\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Try '정밀 재생성' (Regenerate) once your quota resets.\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key.",
       "geminiPayTitle": "Pay-as-you-go Tier",
       "geminiPayDesc": "To remove the daily cap, you can register billing. Input costs about $0.075 per 1M tokens.",
       "openaiTitle": "Get an OpenAI API Key",
@@ -1116,7 +1116,7 @@
       "appStep4": "Turn on 'AI 요약 보고서에 외부 전문 AI 엔진 사용 (BYOK)' (Use an external AI engine for AI summary reports). Before turning it on, read the on-screen notice: caption text is sent directly to the AI provider you choose for summaries, and if you selected Google Gemini and turned on recording, the recording and captions are sent to Google automatically for Enhanced Minutes.",
       "appStep5": "Choose a model in '대상 AI 모델 선택' (Select AI model): OpenAI GPT-4o-mini, Gemini 2.5 Flash, or Gemini 2.5 Pro.",
       "appStep6": "Paste your copied API key into the field (⌘ + V).",
-      "appStep7": "Click '유효성 검사' (Validate) and confirm '연결 성공' (Connected). From then on, an AI summary is created when a meeting ends, and running Enhanced Minutes produces high-quality Gemini minutes. (All 12 languages are unlocked by purchasing Pro.)",
+      "appStep7": "Click '유효성 검사' (Validate) and confirm '연결 성공' (Connected). From then on, an AI summary is created when a meeting ends, and if you selected Google Gemini and turned on recording, high-quality Gemini minutes are also created automatically. (All 12 languages are unlocked by purchasing Pro.)",
       "faqHeader": "Troubleshooting",
       "faq1Q": "Q1. '유효성 검사' (Validate) shows '연결 실패' (Connection failed).",
       "faq1A": "Cause: Whitespace or a line break got into the API key you entered, or the key itself is invalid.\nFix: Clear the input completely, paste your key into a plain text editor to check for spaces, then copy and paste it again.\nNote: The app verifies your key with the actual provider and shows the reason if it fails.",
@@ -1126,7 +1126,7 @@
       "verified": "Last verified {date} · Google and OpenAI screens and pricing may change.",
       "uiLangNotice": "The app interface is currently available in Korean only. Screen names below are shown in Korean as they appear in the app, with English in parentheses.",
       "chooseOne": "You only need one key — Google Gemini or OpenAI. If this is your first time, we recommend Gemini, which has a free tier.",
-      "geminiUsage": "When your key is used: Generating the meeting summary after a session, and running Enhanced Minutes (recording re-analysis). Live caption translation doesn’t use your API key; it runs on Apple on-device translation.\nIf you hit the cap: Enhanced Minutes uploads audio, a large call, so repeating it many times a day can reach the daily cap. Try Regenerate once your quota resets.",
+      "geminiUsage": "When your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn’t use your API key; it runs on Apple on-device translation.\nIf you hit the cap: Enhanced Minutes uploads audio, a large call, so repeating it many times a day can reach the daily cap. Try Regenerate once your quota resets.",
       "openaiUsage": "When your key is used: Generating the meeting text summary after a session. Live caption translation runs on Apple on-device translation, so it incurs no API cost.\nNote: Enhanced Minutes (audio re-analysis) is Google Gemini only."
     },
     "privacy": {
