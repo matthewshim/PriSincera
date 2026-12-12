@@ -39,7 +39,7 @@ When scoring and translating collected news articles, the previous code split th
 
 ---
 
-## 2. Solution: Four Tech Prescriptions to Freeze Costs to $0
+## 2. Solution: Four Prescriptions for Fewer Calls
 
 To resolve these issues, we executed a refactoring that drastically lowered the number of API calls and token unit prices without sacrificing the system's intelligence.
 
@@ -50,7 +50,7 @@ graph TD
     B --> D[2. Single-Model Sequential Retry]
     B --> E[3. Expand Batch Size 5->12]
     B --> F[4. 4s Throttle to Bypass Free RPM]
-    C & D & E & F --> G[Safe Return to $0 Free Tier]
+    C & D & E & F --> G[Run within the Free Tier]
 ```
 
 ### Prescription 1: Complete Pro Model Exclusion and Flash Enforcement
@@ -105,13 +105,13 @@ if (i + batchSize < articles.length) {
   await new Promise(r => setTimeout(r, 4000)); // 4-second cooltime
 }
 ```
-Through this, while keeping billing costs at zero, the pipeline smoothly glides through the free quota restrictions to process the daily compose build stably.
+This made it less likely that we would hit the per-minute limit.
 
 ---
 
-## 3. Results: $0 Bill and Enhanced Stability
+## 3. Results: How Much the Calls Went Down
 
-The results of immediately applying these refactoring measures to the pipeline and backend were remarkable.
+These are the results of applying the changes to the pipeline and backend.
 
 - **API cost:** We moved the pipeline to run within the Free Tier. Calls beyond the free limit are rejected.
 - **API calls in the scoring stage:** from 12 to 5 for 60 articles, a **58% reduction**

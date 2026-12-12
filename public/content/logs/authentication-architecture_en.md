@@ -4,7 +4,7 @@ If you sign in to a service and to its admin page with different accounts in the
 
 ---
 
-## The Problem Encountered: A Power Struggle in LocalStorage
+## The Problem Encountered: Two Logins Push Each Other Out
 
 During the process of unifying our authentication system, our architectural Achilles' heel emerged as the **Admin Backend (`AdminDashboard`)**.
 
@@ -15,7 +15,7 @@ However, Firebase Auth keeps only **one** signed-in user per app instance. With 
 This led to a peculiar bug:
 1. A regular user completes Google login with their own account.
 2. While in this state, they attempt to access the administrator (admin) dashboard and log in with an admin account via email.
-3. The Google session token in local storage is forcibly overwritten by the admin session token.
+3. The Google session token in the browser's storage is forcibly overwritten by the admin session token.
 4. Upon returning to the user's browser tab, sessions became corrupted, leading to the account being mistakenly recognized with admin privileges, or frequent forced logouts (kicks) due to lack of authorization.
 
 This was a severe session entanglement where two completely distinct roles, 'regular user' and 'secure administrator,' could not coexist in isolation within a single browser.
@@ -83,6 +83,6 @@ req.user = { uid: decodedToken.uid };
 
 ## Lesson Learned: Session Design from a Builder's Perspective
 
-Simply "using the default login functions supported by a library" is very easy. However, as service architectures gradually evolve and various permission levels become intertwined – such as **back-office, cron pipelines, and third-party integrations** – the security responsibility to deeply control even a single local session storage follows.
+Simply "using the default login functions supported by a library" is very easy. However, as service architectures gradually evolve and various permission levels become intertwined – such as **back-office, cron pipelines, and third-party integrations** – the security responsibility to deeply control even the browser's storage follows.
 
 The core of this design is that AuthContext manages Google login for users in one place, while admin login lives in a separate Firebase app.

@@ -134,7 +134,7 @@ When background automated collection/Composer pipelines, which handle large-scal
 
 To resolve this, we **physically separated the Google Cloud Platform (GCP) projects** of these two core services and assigned each independent API quotas, thereby doubling the overall AI computation capacity of the system and completely eliminating interference.
 
-### 3. Overcoming Read-Only File System Limitations in Cloud Environments (`EACCES` Error Resolution)
+### 3. Files Saved on the Server Do Not Persist (`EACCES` Error Resolution)
 
 The file system of a Cloud Run container is writable by default. But it lives in memory, so the data disappears when the instance stops. The container for this service was running as a regular user rather than root, and attempts to save files temporarily on the backend server before committing failed with `EACCES: permission denied`.
 

@@ -74,7 +74,7 @@ Before sending the `index.html` responded by the Single Page Application (SPA), 
   }
 }
 ```
-This allows crawlers to accurately index **perfectly complete individual meta tags** by reading raw HTML, without the need for complex JavaScript parsing and execution.
+This allows crawlers to read the **meta tags** specific to each post from the raw HTML, without the need for complex JavaScript parsing and execution.
 
 ---
 
