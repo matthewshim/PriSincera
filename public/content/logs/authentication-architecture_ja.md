@@ -71,8 +71,8 @@ setPersistence(adminAuth, browserSessionPersistence);
 *   **ユーザー専用ルーター（`pacenote-api.mjs`、`study-api.mjs`）：**
     フロントエンドAPI呼び出し時、ヘッダーに流入したGoogle認証ベースのFirebase ID Tokenの整合性を`verifyIdToken()`でリアルタイムに検証します。
     ```javascript
-const decodedToken = await admin.auth().verifyIdToken(idToken);
-req.user = { uid: decodedToken.uid };
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    req.user = { uid: decodedToken.uid };
     ```
     この検証を通じて取得した固有の`uid`以外のユーザーデータにはクエリが流入しないよう、データ隔離を保証します。
 

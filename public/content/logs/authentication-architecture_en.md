@@ -71,8 +71,8 @@ With authentication sessions intricately isolated on the client side, the backen
 *   **User-Specific Routers (`pacenote-api.mjs`, `study-api.mjs`):**
     When frontend API calls are made, the integrity of the Google authentication-based Firebase ID Token received in the header is verified in real-time using `verifyIdToken()`.
     ```javascript
-const decodedToken = await admin.auth().verifyIdToken(idToken);
-req.user = { uid: decodedToken.uid };
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    req.user = { uid: decodedToken.uid };
     ```
     This verification ensures data isolation, preventing queries from accessing user data other than the unique `uid` obtained.
 
