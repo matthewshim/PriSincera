@@ -8,7 +8,8 @@ import { exitAfter } from './lib/exit-after.mjs';
 /**
  * Gemini 503(구글 측 과부하) 장기 재시도의 시간 상한. 이 잡의 Gemini 호출은 추천 궤도 생성 1건뿐이다.
  * 근거: 2026-12-12 00:00 실행이 상한 0(기본값)이라 503 에서 5회 시도(백오프 합 약 30초)를 다 쓰고 실패했다.
- * 예산: 잡 taskTimeout 1800초·maxRetries 0(cloudbuild.yaml Step 10).
+ * 예산: 잡 taskTimeout 1800초·maxRetries 0 — 운영 실측(2026-12-12 gcloud run jobs describe).
+ *   저장소에서는 pipeline/setup-infra.sh(생성 시)와 cloudbuild.yaml Step 10(배포마다 jobs update 로 다시 지정)이 같은 값을 정한다.
  *   - 503 구간 최악 ≈ 600초(마지막 대기는 상한 안에서 끝난다) + 마지막 1사이클(백오프 최대 34초 + 5회 호출 응답)
  *     ≈ 600 + 34 + 5×30 ≈ 785초. 503 응답이 30초를 넘게 끄는 경우는 2026-12-01 실측에서 지금 쓰지 않는 모델에서만 나왔다.
  *   - 앞 단계(사용자 프로필 재계산)와 뒤 단계(purge, 1회 쓰기 상한 500건)에 남는 몫 ≈ 1800 − 785 = 1015초.
