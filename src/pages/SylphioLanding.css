@@ -186,6 +186,9 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
   background: color-mix(in srgb, var(--accent-sylphio) 5%, transparent);
 }
 
+/* 문장 한가운데 링크라 화살표를 두지 않는다(조사가 떨어져 읽힌다) — 대신 밑줄로 링크임을 보인다 */
+.sylphio-privacy-line .sylphio-inline-link { text-decoration: underline; }
+
 /* 페이지의 마지막 섹션 — 카드가 푸터 경계선에 붙지 않게 아래 여백을 섹션 리듬(2xl)만큼 둔다 */
 .sylphio-support-section { margin-bottom: var(--space-2xl); }
 
