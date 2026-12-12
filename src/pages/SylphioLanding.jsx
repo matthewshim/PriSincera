@@ -101,13 +101,6 @@ export default function SylphioLanding() {
   const [showTranslated, setShowTranslated] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   
-  // Pro 라이선스 구매 여부 모의 제어
-  const [isProUnlocked, setIsProUnlocked] = useState(false);
-  const [showMockPaywall, setShowMockPaywall] = useState(false);
-  const [isPurchasing, setIsPurchasing] = useState(false);
-  const [purchaseStatus, setPurchaseStatus] = useState("");
-  const [showSuccessCheck, setShowSuccessCheck] = useState(false);
-  
   // Refs for simulator timers
   const typingTimerRef = useRef(null);
   const translateDelayTimerRef = useRef(null);
@@ -124,12 +117,6 @@ export default function SylphioLanding() {
   
   // Run Interactive Demo Scenario
   const handlePlayScenario = (key) => {
-    // 일본어 시나리오 클릭 시 Pro 라이선스가 잠겨있다면 결제 모달 팝업 가동
-    if (key === 'jp' && !isProUnlocked) {
-      setShowMockPaywall(true);
-      return;
-    }
-
     if (typingTimerRef.current) clearInterval(typingTimerRef.current);
     if (translateDelayTimerRef.current) clearTimeout(translateDelayTimerRef.current);
     if (translateTypingTimerRef.current) clearInterval(translateTypingTimerRef.current);
@@ -145,8 +132,7 @@ export default function SylphioLanding() {
     
     typingTimerRef.current = setInterval(() => {
       if (sourceIdx < scenario.source.length) {
-        setDisplayedSource((prev) => prev + scenario.source[sourceIdx]);
-        sourceIdx++;
+        setDisplayedSource(scenario.source.slice(0, ++sourceIdx));
       } else {
         clearInterval(typingTimerRef.current);
       }
@@ -158,8 +144,7 @@ export default function SylphioLanding() {
       
       translateTypingTimerRef.current = setInterval(() => {
         if (transIdx < scenario.translated.length) {
-          setDisplayedTranslated((prev) => prev + scenario.translated[transIdx]);
-          transIdx++;
+          setDisplayedTranslated(scenario.translated.slice(0, ++transIdx));
         } else {
           clearInterval(translateTypingTimerRef.current);
           setIsPlaying(false);
@@ -168,26 +153,6 @@ export default function SylphioLanding() {
     }, 1200);
   };
 
-  // 결제 모사 핸들러 (StoreKit 2 구매 트랜잭션 흉내내기)
-  const handlePurchasePro = () => {
-    setIsPurchasing(true);
-    setPurchaseStatus(d.purchaseComm);
-    
-    setTimeout(() => {
-      setPurchaseStatus(d.purchaseOk);
-      setIsPurchasing(false);
-      setShowSuccessCheck(true);
-      
-      setTimeout(() => {
-        setIsProUnlocked(true);
-        setShowMockPaywall(false);
-        setShowSuccessCheck(false);
-        // 구매 즉시 잠겨있던 일본어 시나리오 자동 재생 가동
-        handlePlayScenario('jp');
-      }, 1500);
-    }, 1500);
-  };
-  
   return (
     <div className="sylphio-landing">
       {/* --- HERO SECTION --- */}
@@ -262,7 +227,7 @@ export default function SylphioLanding() {
         </div>
         
         <div className="sylphio-simulator-box">
-          {/* 상단 시나리오 버튼 제어부 (PRO 뱃지 보강) */}
+          {/* 상단 시나리오 버튼 제어부 */}
           <div className="sylphio-simulator-controls">
             <button 
               className={`btn-simulator ${activeScenario === 'en' ? 'active' : ''}`}
@@ -287,7 +252,6 @@ export default function SylphioLanding() {
               id="btn-sim-japanese"
             >
               🇯🇵 Japanese Seminar ( Kenji )
-              {!isProUnlocked && <span className="btn-sim-pro-badge">PRO</span>}
             </button>
           </div>
           
@@ -301,9 +265,6 @@ export default function SylphioLanding() {
               </div>
               <div className="sylphio-window-title">Sylphio Live Translator</div>
               <div className="sylphio-window-badges">
-                <span className={`badge-tier ${isProUnlocked ? 'pro' : 'free'}`}>
-                  {isProUnlocked ? 'PRO' : 'FREE'}
-                </span>
                 <span className="badge-source"><Icon name="mic" /> {d.micSource}</span>
               </div>
             </div>
@@ -344,61 +305,6 @@ export default function SylphioLanding() {
           </div>
         </div>
 
-        {/* 모의 결제 모달 Paywall */}
-        {showMockPaywall && (
-          <div className="sylphio-mock-paywall-overlay">
-            {/* 목업 헤딩이 지면 개요에 끼어 h2 뒤에 h3가 역순으로 섞였다(WCAG 1.3.1).
-                레벨을 올리는 대신 개요에서 빼고, 창의 이름을 role+aria-label로 준다. */}
-            <div
-              className="sylphio-mock-paywall-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Sylphio Pro Lifetime"
-            >
-              {/* 시맨틱 교정 — div+onClick은 키보드로 도달·실행할 수 없다 (ai_pattern_audit §2-5 G10) */}
-              <button
-                type="button"
-                className="paywall-close"
-                onClick={() => setShowMockPaywall(false)}
-                aria-label={d.closeLabel}
-              ><Icon name="close" size={18} /></button>
-              
-              {showSuccessCheck ? (
-                <div className="paywall-success-screen">
-                  <div className="success-checkmark"><Icon name="check" size={40} /></div>
-                  <p className="paywall-success-text">{purchaseStatus}</p>
-                </div>
-              ) : (
-                <>
-                  <div className="paywall-header">
-                    <p className="paywall-title">Sylphio Pro Lifetime</p>
-                    <p>{d.paywallDesc}</p>
-                  </div>
-                  
-                  <div className="paywall-grid">
-                    <div className="paywall-item"><Icon name="unlock" /> {d.paywallLang}</div>
-                    <div className="paywall-item"><Icon name="palette" /> {d.paywallCaption}</div>
-                    <div className="paywall-item"><Icon name="chart" /> {d.paywallSummary}</div>
-                    <div className="paywall-item"><Icon name="core" /> {d.paywallEngine}</div>
-                  </div>
-                  
-                  <button 
-                    className="btn-paywall-purchase" 
-                    onClick={handlePurchasePro} 
-                    disabled={isPurchasing}
-                  >
-                    {isPurchasing ? (
-                      <span className="spinner"></span>
-                    ) : (
-                      <span>{d.paywallBuy}</span>
-                    )}
-                  </button>
-                  {isPurchasing && <p className="paywall-status">{purchaseStatus}</p>}
-                </>
-              )}
-            </div>
-          </div>
-        )}
       </section>
       
       {/* --- PRICING SECTION --- */}
@@ -409,68 +315,43 @@ export default function SylphioLanding() {
           <p>{d.pricingSub}</p>
         </div>
         
-        <div className="sylphio-pricing-cards">
-          {/* Free Tier */}
-          <div className="sylphio-pricing-card premium-card">
-            <h3>{d.freeTitle}</h3>
-            <div className="sylphio-price">{d.freePrice} <span>{d.freePricePeriod}</span></div>
-            <p className="sylphio-price-desc">
-              {d.priceFreeDesc}
-            </p>
-            <ul className="sylphio-pricing-features">
-              <li>{d.freeFeature1}</li>
-              <li>{d.freeFeature2}</li>
-              <li>{d.freeFeature3}</li>
-              <li>{d.freeFeature4}</li>
-              <li>{d.freeFeature5}</li>
-              <li>{d.freeFeature6}</li>
-            </ul>
-            <a 
-              href="#" 
-              onClick={handleAlert} 
-              className="btn-secondary"
-             
+        {/* 1.0은 전부 무료다 — 카드는 하나. 돈이 드는 곳은 AI 업체뿐이라 그 사실을 키가 필요한 기능 바로 위에 둔다 */}
+        <div className="sylphio-pricing-card premium-card">
+          <div className="sylphio-pricing-head">
+            <div>
+              <h3>{d.freeTitle}</h3>
+              <div className="sylphio-price">{d.freePrice}</div>
+            </div>
+            <a
+              href="#"
+              onClick={handleAlert}
+              className="btn-primary"
               id="btn-pricing-free"
             >
               {d.btnFreeCta}
             </a>
           </div>
-          
-          {/* Pro Lifetime Tier */}
-          <div className="sylphio-pricing-card premium-card premium">
-            <div className="sylphio-pricing-badge">POPULAR</div>
-            <h3>{d.proTitle}</h3>
-            <div className="sylphio-price">{d.proPrice} <span>{d.proPricePeriod}</span></div>
-            <p className="sylphio-price-desc">
-              {d.priceProDesc}
-            </p>
-            <ul className="sylphio-pricing-features">
-              <li>{d.proFeature1}</li>
-              <li>{d.proFeature2}</li>
-              <li>{d.proFeature3}</li>
-              <li>{d.proFeature4}</li>
-              <li>{d.proFeature5}</li>
-              <li>{d.proFeature6}</li>
-              <li>{d.proFeature7}</li>
-            </ul>
-            {/* Pro 기능은 본인 키를 전제로 한다 — 구매 버튼 바로 위에서 키 발급 경로를 알린다 */}
-            <Link to={GUIDE_PATH} className="sylphio-inline-link sylphio-pro-guide">{d.proGuideNote} <Icon name="arrowRight" /></Link>
-            <a 
-              href="#" 
-              onClick={handleAlert} 
-              className="btn-primary"
-             
-              id="btn-pricing-pro"
-            >
-              {d.btnProCta}
-            </a>
+          <div className="sylphio-pricing-groups">
+            <div>
+              <h4>{d.freeGroupTitle}</h4>
+              <p className="sylphio-price-desc">{d.priceFreeDesc}</p>
+              <ul className="sylphio-pricing-features">
+                {d.freeFeatures.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+            <div>
+              <h4>{d.keyGroupTitle}</h4>
+              <p className="sylphio-price-desc">{d.keyGroupDesc}</p>
+              <ul className="sylphio-pricing-features">
+                {d.keyFeatures.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+              <Link to={GUIDE_PATH} className="sylphio-inline-link">{d.keyGuideNote} <Icon name="arrowRight" /></Link>
+            </div>
           </div>
         </div>
-        {/* App Store는 지역별 통화로 표시한다 — 웹의 $ 표기가 실제 결제가와 다를 수 있음을 알린다 */}
-        <p className="u-fineprint">{d.priceNote}</p>
-        {/* 앱 1.0은 한국어 화면 전용 — en·ja에만 키가 있고 ko는 렌더하지 않는다 (히어로는 수정 금지라 다운로드 버튼 인근인 이곳에 둔다) */}
+        {/* 앱 1.0은 한국에만 먼저 내고 화면도 한국어 전용 — en·ja에만 키가 있고 ko는 렌더하지 않는다 (히어로는 수정 금지라 다운로드 버튼 인근인 이곳에 둔다) */}
+        {d.krStoreNotice && <p className="u-fineprint">{d.krStoreNotice}</p>}
         {d.uiLangNotice && <p className="u-fineprint">{d.uiLangNotice}</p>}
-        {d.freeScopeNote && <p className="u-fineprint">{d.freeScopeNote}</p>}
       </section>
 
       {/* --- SUPPORT SECTION (페이지 끝) — 문의 메일을 가장 크게, 가이드·처리방침을 옆에 --- */}
