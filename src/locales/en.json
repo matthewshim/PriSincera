@@ -1014,13 +1014,13 @@
       "f3Title": "Three-Source Separated Audio Capture",
       "f3Desc": "Uses the next-gen ScreenCaptureKit API to cleanly separate three audio sources — built-in mic, AirPods (Bluetooth), and system sound — without mixing. Captures Zoom, Teams, and YouTube audio losslessly; system-sound capture uses the macOS screen-recording permission.",
       "f4Title": "External AI & Secure Keychain",
-      "f4Desc": "Your personal API key is stored in the macOS Keychain. AI processing never passes through our servers — data goes directly from your device to Google Gemini (2.5 Flash/Pro) or OpenAI. (Only when BYOK is on in Pro: caption text for post-meeting summaries, and the recording and captions for Enhanced Minutes, are sent with your own key. If you selected Google Gemini and turned on recording, they are sent automatically after the meeting ends. Live captions never use your key.)",
+      "f4Desc": "Your personal API key is stored in the macOS Keychain. AI processing never passes through our servers — data goes directly from your device to Google Gemini (2.5 Flash/Pro) or OpenAI. (Only when BYOK is on: caption text for post-meeting summaries, and the recording and captions for Enhanced Minutes, are sent with your own key. If you selected Google Gemini and turned on recording, they are sent automatically after the meeting ends. Live captions never use your key.)",
       "f5Title": "AI Meeting Minutes & Two Modes",
-      "f5Desc": "When a meeting ends, Sylphio organizes the full conversation transcript into Markdown (.md) minutes. Connect your own API key in Pro and it also writes a key summary and an Action Items checklist. Supports both real-time interpretation mode and a minutes-only mode that records without translation.",
+      "f5Desc": "When a meeting ends, Sylphio organizes the full conversation transcript into Markdown (.md) minutes. Connect your own API key and it also writes a key summary and an Action Items checklist. Supports both real-time interpretation mode and a minutes-only mode that records without translation.",
       "f6Title": "Desktop Native Premium UI",
       "f6Desc": "Features a unified 720x700 spacious layout and dynamic subtitle font scaling controlled via an intuitive slider, offering optimal readability and native macOS experience.",
       "f7Title": "Enhanced Minutes (Recording Re-analysis)",
-      "f7Desc": "After a session, Sylphio re-analyzes the recording (.m4a) to produce minutes more accurate than the live captions. By default it transcribes for free and offline with on-device speech recognition (Whisper) on your Mac (one-time ~1.6 GB model download). Connect your own Gemini API key in Pro and Google Gemini 2.5 produces high-quality transcription, summary, and translation (in this case the recording and captions are sent to Google automatically when the meeting ends). Sessions that switched audio sources are merged into one for analysis and download, and you can '정밀 재생성' (Regenerate) at any time.",
+      "f7Desc": "After a session, Sylphio re-analyzes the recording (.m4a) to produce minutes more accurate than the live captions. By default it transcribes for free and offline with on-device speech recognition (Whisper) on your Mac (one-time ~1.6 GB model download). Connect your own Gemini API key and Google Gemini 2.5 produces high-quality transcription, summary, and translation (in this case the recording and captions are sent to Google automatically when the meeting ends). Sessions that switched audio sources are merged into one for analysis and download, and you can '정밀 재생성' (Regenerate) at any time.",
       "simTitle": "Experience the Virtual Subtitle Bar in Real-Time",
       "simSub": "Get a sneak peek at how the real Sylphio app captures and translates dialogue in real-time through this web simulator.",
       "simPlaceholder": "Click the scenario buttons above to run the AI real-time subtitle simulation.",
@@ -1067,7 +1067,7 @@
       "supportPrivacyTitle": "Privacy Policy",
       "supportPrivacyDesc": "What stays on your device, and what is sent where.",
       "supportPrivacyGo": "Read the policy",
-      "krStoreNotice": "For now, Sylphio is available only on the App Store in South Korea."
+      "krStoreNotice": "Sylphio 1.0 launches first on the App Store in South Korea."
     },
     "guide": {
       "heroTitle": "Sylphio",
