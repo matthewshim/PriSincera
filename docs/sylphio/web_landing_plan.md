@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-08-05
-version: v1.3
+last_updated: 2026-12-12
+version: v1.4
 target_files:
   - src/pages/SylphioLanding.jsx
   - server.mjs
@@ -18,6 +18,7 @@ target_files:
 | v1.1 | 2026-06-16 | 영어/한국어 무료 지원 및 타 다국어 Pro 라이선스 잠금 정책 반영 | docs/sylphio/ |
 | v1.2 | 2026-07-13 | 7대 무기(정밀 회의록 추가)·하이브리드 STT·3소스·Gemini 2.5·SEO 메타 최신화(라이브 정합) | src/pages/SylphioLanding.jsx, server.mjs |
 | v1.3 | 2026-08-05 | §4 히어로 헤드카피를 라이브 정본("듣는 순간 자막이 되는…")으로 현행화 — 구 기획 카피 폐기(랜딩·가이드·개인정보 전 페이지 정합) | 문서 정합 |
+| v1.4 | 2026-12-12 | 정밀 회의록 전송 설명 정정 — 녹음과 함께 자막도 전송되고, Google Gemini를 선택하고 녹음을 켜면 자동 전송된다는 점을 4·7번 항목에 반영 | docs/sylphio/, src/locales/*.json |
 
 ---
 
@@ -97,13 +98,13 @@ graph TD
 3. **3종 오디오 소스 분리 캡처**
    - ScreenCaptureKit 아키텍처로 내장 마이크·에어팟(블루투스)·시스템 사운드 3가지 소스를 혼선 없이 분리 수집합니다. (시스템 사운드 캡처에는 macOS 화면 녹화 권한 사용)
 4. **AI PRO 엔진 & Keychain 보안 저장소**
-   - 유저가 발급한 API Key를 macOS Secure Keychain에 암호화 보관합니다. 실시간 자막은 무료·온디바이스로 동작하고, 요약·정밀 회의록은 Google Gemini(2.5 Flash/Pro) 등 선택한 제공사로 직접 전송됩니다.
+   - 유저가 발급한 API Key를 macOS Secure Keychain에 암호화 보관합니다. 실시간 자막은 무료·온디바이스로 동작하고, 요약용 자막은 선택한 제공사(Google Gemini 2.5 Flash/Pro 또는 OpenAI)로, 정밀 회의록용 녹음과 자막은 Google로 직접 전송됩니다.
 5. **AI 회의록 자동 생성 & 2가지 모드**
    - 대화 로그를 Action Items 체크리스트가 결합된 마크다운(.md) 보고서로 즉시 요약합니다. 실시간 통역 모드와, 번역 없이 전사·요약만 하는 회의록 전용 모드를 함께 지원합니다.
 6. **데스크톱 네이티브 프리미엄 UI**
    - 일원화된 레이아웃, 자막 뷰어 내 동적 폰트 스케일업(슬라이더), 대기 인디케이터·회의 제목 입력 등 네이티브 사용성을 제공합니다.
 7. **정밀 회의록 (녹음 재분석)**
-   - 세션 종료 후 녹음된 오디오(.m4a)를 Google Gemini 2.5 멀티모달로 재분석하여 실시간 자막보다 훨씬 정밀한 전사·요약(통역 모드는 번역까지)을 생성합니다. 다중 구간 병합·정밀 재생성 지원. (BYOK Pro · 오디오가 본인 API로 Google에 업로드)
+   - 세션 종료 후 녹음된 오디오(.m4a)를 Google Gemini 2.5 멀티모달로 재분석하여 실시간 자막보다 훨씬 정밀한 전사·요약(통역 모드는 번역까지)을 생성합니다. 다중 구간 병합·정밀 재생성 지원. (BYOK Pro · Google Gemini를 선택하고 녹음을 켰다면 회의가 끝난 뒤 녹음과 자막이 본인 API로 Google에 자동 전송)
 
 ### ❖ Section 3: Interactive Web Simulator (가상 데모)
 * **인터랙션 기획**: 
