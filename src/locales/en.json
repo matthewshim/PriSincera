@@ -1150,7 +1150,7 @@
             "Microphone & system audio: Captured to generate live captions. System audio uses the macOS \"Screen & System Audio Recording\" permission (ScreenCaptureKit); screen video is never stored or transmitted. Nothing is stored when recording is off.",
             "Meeting recordings (.m4a): Recorded only with your consent, for enhanced meeting notes. Stored in the App sandbox container; delete them individually or all at once from the \"History\" tab. They are removed when the App is deleted.",
             "Captions & notes (.md, .txt): Stored in the App container and deletable from the \"History\" tab. Files you export are saved where you choose.",
-            "Local enhanced notes: Without an API key, recordings are transcribed on-device by a Whisper model and never transmitted.",
+            "Local enhanced notes: When notes are not created with Google Gemini, recordings are transcribed on-device by a Whisper model and never transmitted.",
             "API key: Used for the optional BYOK feature and stored in the macOS Keychain.",
             "Settings & diagnostic log: Stored in the App container. The log does not contain conversation content, is reset on every launch, and is never transmitted."
           ]
@@ -1170,9 +1170,10 @@
         {
           "title": "5. Optional: Pro BYOK (your own API key)",
           "bullets": [
-            "The transfers below happen only if you are a Pro user, enter your own API key, and turn on BYOK.",
-            "Meeting summaries: caption text is sent to the AI provider you selected (Google Gemini or OpenAI) after a session. Live caption translation never uses your API key.",
-            "Enhanced notes: the meeting recording (.m4a) is uploaded to the Google Gemini API. Large files are temporarily stored by the Gemini Files API and deleted automatically per Google's policy (currently 48 hours).",
+            "In Pro, when you enter your own API key and turn on BYOK, meeting content is sent to the AI provider to create AI summaries and enhanced notes.",
+            "When a meeting ends, caption text is sent to the provider you selected (Google or OpenAI) to create a summary. If you selected Google Gemini and turned on recording, the recording and captions are sent to Google automatically to create enhanced notes. The same applies when you recreate meeting notes or enhanced notes from saved records. Data goes directly from this Mac to that provider and does not pass through PriSincera servers.",
+            "Meeting summaries: caption text is sent to the AI provider you selected (Google Gemini or OpenAI) after a session. It is also sent when you recreate a summary from saved captions. Live caption translation never uses your API key.",
+            "Enhanced notes: the meeting recording (.m4a) and caption text are sent to the Google Gemini API. The same applies when you create them from a saved recording. Large recording files are temporarily stored by the Gemini Files API and deleted automatically per Google's policy (currently 48 hours).",
             "Data goes directly from your device to the provider, never through our servers, and is governed by your API account terms and the provider's policies. (Google: https://policies.google.com/privacy, https://ai.google.dev/gemini-api/terms · OpenAI: https://openai.com/policies/privacy-policy)",
             "Note: On the Gemini API free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key."
           ]
