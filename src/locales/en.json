@@ -55,7 +55,12 @@
       "onThisPage": "On this page",
       "otherChapters": "Other chapters",
       "tocAria": "Table of contents",
-      "otherChaptersAria": "Other chapters"
+      "otherChaptersAria": "Other chapters",
+      "chapterNavAria": "Chapter navigation",
+      "prevChapter": "Previous chapter",
+      "nextChapter": "Next chapter",
+      "firstChapter": "First chapter",
+      "latestChapter": "Latest chapter"
     },
     "heroParagraph": "A record of every moment an idea becomes a product.\nFrom first commit to launch.",
     "seoDescription": "A tech blog recording PriSincera's product making and business building journey.",

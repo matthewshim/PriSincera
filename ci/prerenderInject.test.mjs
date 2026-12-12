@@ -6,7 +6,7 @@ import { stripLeadingTitle } from '../src/lib/mdTitle.js';
 import { readdirSync, readFileSync as rf } from 'node:fs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { seriesNavOf, otherChaptersOf } from '../src/lib/articleNav.js';
+import { seriesNavOf, otherChaptersOf, chapterNavOf } from '../src/lib/articleNav.js';
 import { normalizePath, pickFragmentFile, injectFragment } from '../src/data/prerenderInject.mjs';
 
 const SHELL = '<html><body><div id="root"></div><script src="/a.js"></script></body></html>';
@@ -131,6 +131,16 @@ test('otherChaptersOf — 배열 순서 그대로, 현재 글을 뺀 앞 6편', 
   assert.deepEqual(otherChaptersOf('c8', logs).map((m) => m.slug), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
 });
 
+test('chapterNavOf — 배열 순서와 무관하게 챕터 번호 순, 첫·마지막 챕터와 없는 글은 null', () => {
+  const logs = ['10', '09', '2', '01'].map((c) => ({ slug: `c${Number(c)}`, chapterNo: c }));
+  const at = (slug) => { const r = chapterNavOf(slug, logs); return [r.prev && r.prev.slug, r.next && r.next.slug]; };
+  assert.deepEqual(at('c1'), [null, 'c2']);
+  assert.deepEqual(at('c9'), ['c2', 'c10']);
+  assert.deepEqual(at('c10'), ['c9', null]);
+  assert.deepEqual(at('none'), [null, null]);
+  assert.deepEqual(logs.map((m) => m.slug), ['c10', 'c9', 'c2', 'c1']); // 원본 배열은 그대로
+});
+
 test('글 조각 전수 — 이전·다음·다른 글 링크가 규칙대로 있고, 모두 실제 글을 가리킨다', { skip: !hasDist && 'dist 없음' }, () => {
   const manifest = json(join(DIST, 'prerender', 'manifest.json'));
   const cut = (h, from, to) => { const i = h.indexOf(from); return i < 0 ? '' : h.slice(i, h.indexOf(to, i)); };
@@ -151,6 +161,8 @@ test('글 조각 전수 — 이전·다음·다른 글 링크가 규칙대로 �
       const body = read(`/builders-log/${a.slug}`);
       const links = hrefs(cut(body, '<nav class="detail-other"', '</nav>'));
       assert.deepEqual(links, otherChaptersOf(a.slug, BL).map((x) => `/builders-log/${x.slug}`), `${a.slug} ${l}`);
+      const nav = chapterNavOf(a.slug, BL);
+      assert.deepEqual(hrefs(cut(body, '<section class="article-nav"', '</section>')), [nav.prev, nav.next].filter(Boolean).map((x) => `/builders-log/${x.slug}`), `${a.slug} ${l}`);
       assert.ok(links.length > 0 && links.every((x) => manifest[x]), `${a.slug} ${l}`);
     }
   }

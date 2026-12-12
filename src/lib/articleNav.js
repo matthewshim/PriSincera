@@ -23,3 +23,13 @@ export function seriesNavOf(article, notes) {
 export function otherChaptersOf(slug, logs) {
   return logs.filter((m) => m.slug !== slug).slice(0, 6);
 }
+
+/** Builder's Log 의 이전·다음 챕터 — 챕터 번호 순서(이전 = 더 오래된 챕터). */
+export function chapterNavOf(slug, logs) {
+  const items = [...logs].sort((a, b) => Number(a.chapterNo) - Number(b.chapterNo));
+  const idx = items.findIndex((m) => m.slug === slug);
+  return {
+    prev: idx > 0 ? items[idx - 1] : null,
+    next: idx >= 0 && idx < items.length - 1 ? items[idx + 1] : null,
+  };
+}

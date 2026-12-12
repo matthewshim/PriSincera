@@ -27,7 +27,7 @@ import { join } from 'node:path';
 import remarkHighlight from '../src/lib/remarkHighlight.js';
 import { slugify, nodeText } from '../src/lib/toc.js';
 import { stripLeadingTitle } from '../src/lib/mdTitle.js';
-import { seriesNavOf, otherChaptersOf } from '../src/lib/articleNav.js';
+import { seriesNavOf, otherChaptersOf, chapterNavOf } from '../src/lib/articleNav.js';
 import { hueTable, coverColor, bookHeight } from '../src/data/pvCover.mjs';
 
 const DIST = 'dist';
@@ -121,6 +121,20 @@ const pvSeriesNav = (nav, l, a) => h('section', { className: 'pv-seriesnav', 'ar
     card(nav && nav.prev, 'prev', 'seriesStart', l),
     card(nav && nav.next, 'next', 'seriesEnd', l)),
   h('a', { href: shelfOf(a), className: 'pv-backtolist' }, t(l, 'plannersView.backToList')));
+const navCard = (a, dir, section, label, empty, l) => (a
+  ? h('a', { href: routeOf(section, a.slug), className: `article-nav-card article-nav-${dir}` },
+    h('span', { className: 'article-nav-dir' }, t(l, label)),
+    h('span', { className: 'article-nav-title' }, pick(a.title, l)))
+  : h('span', { className: 'article-nav-card article-nav-empty' },
+    h('span', { className: 'article-nav-dir' }, t(l, empty))));
+// components/common/ArticleNav.jsx 와 같은 구조(화살표 아이콘만 뺀다) — 지금은 Builder's Log 전용
+const articleNav = (nav, section, aria, keys, l, after = null) => h('section', { className: 'article-nav', 'aria-label': t(l, aria) },
+  h('div', { className: 'article-nav-grid' },
+    navCard(nav && nav.prev, 'prev', section, keys[0], keys[2], l),
+    navCard(nav && nav.next, 'next', section, keys[1], keys[3], l)),
+  after);
+const blChapterNav = (a, l) => articleNav(chapterNavOf(a.slug, bl), 'bl', 'buildersLog.detail.chapterNavAria',
+  ['prevChapter', 'nextChapter', 'firstChapter', 'latestChapter'].map((k) => `buildersLog.detail.${k}`), l);
 const pvSeriesList = (a, nav, l) => (nav && nav.items.length > 1
   ? h('aside', { className: 'pv-aside' }, h('nav', { className: 'pv-other', 'aria-label': t(l, 'plannersView.seriesTocAria') },
     h('div', { className: 'pv-aside-label' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l) || t(l, 'plannersView.otherNotes')),
@@ -177,6 +191,7 @@ for (const l of LOCALES) {
         h('p', { className: 'detail-subtitle' }, pick(a.subtitle, l)))),
       h('div', { className: 'detail-layout' }, h('div', { className: 'detail-main' },
         h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(stripLeadingTitle(md), headingIds) } }), // 첫 h1 생략 — 지면과 같은 함수(QC-1207-04)
+        blChapterNav(a, l),
         h('div', { className: 'detail-footer' }, h('a', { href: routeOf('bl'), className: 'back-btn-large' }, t(l, 'buildersLog.detail.explore')))),
         blOthers(a, l)),
     )));

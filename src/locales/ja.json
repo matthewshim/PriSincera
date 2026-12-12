@@ -55,7 +55,12 @@
       "onThisPage": "目次",
       "otherChapters": "ほかのチャプター",
       "tocAria": "目次",
-      "otherChaptersAria": "ほかのチャプター"
+      "otherChaptersAria": "ほかのチャプター",
+      "chapterNavAria": "チャプター移動",
+      "prevChapter": "前のチャプター",
+      "nextChapter": "次のチャプター",
+      "firstChapter": "最初のチャプターです",
+      "latestChapter": "最新のチャプターです"
     },
     "heroParagraph": "アイデアがプロダクトとして完成する、すべての瞬間の記録。\nFrom first commit to launch.",
     "seoDescription": "PriSinceraのプロダクトメイキングとビジネス構築の旅を記録した技術ブログです。",

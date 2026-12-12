@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Icon from '../components/common/Icon';
+import ArticleNav from '../components/common/ArticleNav';
 import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -11,7 +12,7 @@ import { PAGE_META } from '../data/seoMeta.mjs';
 import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { slugify, nodeText, buildToc } from '../lib/toc';
-import { otherChaptersOf } from '../lib/articleNav'; // '다른 챕터' 고르기 — 첫 HTML 조각과 같은 함수
+import { otherChaptersOf, chapterNavOf } from '../lib/articleNav'; // '다른 챕터'와 이전·다음 챕터 고르기 — 첫 HTML 조각과 같은 함수
 import { stripLeadingTitle } from '../lib/mdTitle'; // 본문 첫 `# 제목` 은 히어로와 중복 — 빌드 조각과 같은 규칙(QC-1207-04)
 import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
@@ -134,6 +135,8 @@ export default function BuildersLogDetail() {
   }
 
   const { text: heroTitleText } = splitTitle(localizedTitle);
+  const chapterNav = chapterNavOf(slug, logMeta);
+  const navCard = (m) => m && { to: `/builders-log/${m.slug}`, title: localize(m.title) };
 
   return (
     <div className="builders-log-detail-wrapper">
@@ -184,6 +187,19 @@ export default function BuildersLogDetail() {
                 </ReactMarkdown>
               </article>
             )}
+
+            {/* 사이드바의 '다른 챕터'는 최신 6편만 보여 준다 — 오래된 챕터로 가는 길은 여기뿐이다 */}
+            <ArticleNav
+              prev={navCard(chapterNav.prev)}
+              next={navCard(chapterNav.next)}
+              labels={{
+                aria: t('buildersLog.detail.chapterNavAria'),
+                prev: t('buildersLog.detail.prevChapter'),
+                next: t('buildersLog.detail.nextChapter'),
+                start: t('buildersLog.detail.firstChapter'),
+                end: t('buildersLog.detail.latestChapter'),
+              }}
+            />
 
             <div className="detail-footer">
               <Link to="/builders-log" className="back-btn-large">
