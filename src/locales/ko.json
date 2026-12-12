@@ -1171,7 +1171,7 @@
             "회의가 끝나면 요약을 위해 자막 텍스트가 선택한 업체(Google 또는 OpenAI)로 전송됩니다. Google Gemini를 선택하고 녹음을 켰다면, 정밀 회의록을 위해 녹음과 자막이 Google로 자동 전송됩니다. 보관된 기록으로 회의록이나 정밀 회의록을 다시 만들 때도 같습니다. 전송은 이 Mac에서 해당 업체로 직접 이루어지며 PriSincera 서버를 거치지 않습니다.",
             "회의록 요약: 회의가 끝난 뒤 자막 텍스트가 사용자가 고른 AI 제공업체(Google Gemini 또는 OpenAI)로 전송됩니다. 보관된 자막으로 요약을 다시 만들 때도 전송됩니다. 실시간 자막 번역에는 API Key가 사용되지 않습니다.",
             "정밀 회의록: 녹음 오디오(.m4a)와 자막 텍스트가 Google Gemini API로 전송됩니다. 보관된 녹음으로 만들 때도 같습니다. 큰 녹음 파일은 Gemini Files API에 임시 저장되며 Google 정책에 따라 자동 삭제됩니다(현재 48시간).",
-            "전송은 사용자 기기에서 제공업체로 직접 이루어지며 당사 서버를 거치지 않습니다. 사용자의 API 계정 약관과 각 제공업체의 정책이 적용됩니다. (Google: https://policies.google.com/privacy · Gemini API 약관: https://ai.google.dev/gemini-api/terms · OpenAI: https://openai.com/policies/privacy-policy)",
+            "사용자의 API 계정 약관과 각 제공업체의 정책이 적용됩니다. (Google: https://policies.google.com/privacy · Gemini API 약관: https://ai.google.dev/gemini-api/terms · OpenAI: https://openai.com/policies/privacy-policy)",
             "참고: Google Gemini API 무료 등급에서는 Google이 입력 데이터를 제품 개선에 사용할 수 있습니다. 민감한 회의에는 유료 등급 키 사용을 권장합니다."
           ]
         },
