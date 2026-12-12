@@ -1180,7 +1180,7 @@
         },
         {
           "title": "6. Local speech model download",
-          "content": "The first time you use local enhanced notes, after your confirmation, the App downloads a speech recognition model (~1.6 GB) from Hugging Face (argmaxinc/whisperkit-coreml). Standard request data (such as your IP address) may be visible to Hugging Face; no audio or captions are sent."
+          "content": "The first time you use local enhanced notes, after your confirmation, the App downloads a speech recognition model (~1.6 GB) from Hugging Face (argmaxinc/whisperkit-coreml, openai/whisper-large-v3). Standard request data (such as your IP address) may be visible to Hugging Face; no audio or captions are sent."
         },
         {
           "title": "7. Children",

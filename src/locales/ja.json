@@ -1180,7 +1180,7 @@
         },
         {
           "title": "6. ローカル音声認識モデルのダウンロード",
-          "content": "ローカル精密議事録を初めて使用する際、ユーザーの確認を得たうえで、音声認識モデル（約1.6GB）をHugging Face（argmaxinc/whisperkit-coreml）からダウンロードします。この過程で一般的なダウンロード要求の情報（IPアドレスなど）がHugging Faceに伝わる場合がありますが、音声や字幕は送信されません。"
+          "content": "ローカル精密議事録を初めて使用する際、ユーザーの確認を得たうえで、音声認識モデル（約1.6GB）をHugging Face（argmaxinc/whisperkit-coreml、openai/whisper-large-v3）からダウンロードします。この過程で一般的なダウンロード要求の情報（IPアドレスなど）がHugging Faceに伝わる場合がありますが、音声や字幕は送信されません。"
         },
         {
           "title": "7. 子ども",
