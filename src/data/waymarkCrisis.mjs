@@ -9,3 +9,6 @@ export const CRISIS_MSG_BY_LANG = {
 };
 export const crisisMsg = (lang) => CRISIS_MSG_BY_LANG[lang] || CRISIS_MSG_BY_LANG.ko;
 export const isCrisis = (...texts) => CRISIS_RE.test(texts.filter(Boolean).join(' '));
+/* AI에 보낼 최근 대화에서 위기 표현이 있는 **사용자 글만** 뺀다. 최근 N건을 자르기 전에 쓴다.
+   안내문은 남긴다 — 안내문에도 검사식에 걸리는 말이 있으므로 종류를 먼저 본다. */
+export const dropCrisisNotes = (messages) => messages.filter((m) => !(m.type === 'user_note' && isCrisis(m.text)));

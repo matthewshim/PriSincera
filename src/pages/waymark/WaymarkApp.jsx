@@ -5,7 +5,7 @@ import { useTranslation } from '../../contexts/LanguageContext';
 import useSEO from '../../hooks/useSEO';
 import { useWaymarkApi } from './waymarkApi';
 import { DOMAINS, EMOTIONS, IMPORTANCE, TONES, OUTCOMES } from '../../data/waymarkModel.mjs';
-import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, callByok, byokReply } from './byok';
+import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, byokUserMessage, callByok, byokReply } from './byok';
 import { crisisMsg, isCrisis } from '../../data/waymarkCrisis.mjs';
 import Icon from '../../components/common/Icon';
 import ByokConnect from './ByokConnect';
@@ -448,14 +448,7 @@ function Detail() {
     // 어디로든 보내기 전에 검사한다(본인 키·체험 모두). 통신이 끊겨도 안내가 나오도록 저장을 기다리지 않는다.
     if (isCrisis(...checked)) { await guideCrisis(useTone, { note: text }); return; }
     setAiBusy(true);
-    const emoStr = (d.emotionTags || []).join(', '); // i18n-ok: AI 입력(UI 아님)
-    const pLines = ['아래 대화에서 너는 Waymark 동반자다. 맨 아래 "지금 한 말"에 직접, 구체적으로 응답하라. 일반론으로 빠지지 마라.', '', '[배경 — 참고만]', '결정: ' + d.title]; // i18n-ok: AI 프롬프트(UI 아님)
-    if (ctx) pLines.push('상황: ' + ctx); // i18n-ok: AI 프롬프트(UI 아님)
-    if (emoStr) pLines.push('처음 감정: ' + emoStr); // i18n-ok: AI 프롬프트(UI 아님)
-    const pRecent = (st.messages || []).filter((m) => m.text && String(m.text).trim()).slice(-8);
-    if (pRecent.length) { pLines.push('', '[지금까지의 대화]'); pRecent.forEach((m) => pLines.push((m.type === 'user_note' ? '사용자' : 'Waymark') + ': ' + m.text)); } // i18n-ok: AI 프롬프트(UI 아님)
-    pLines.push('', '[지금 한 말 — 여기에 답하라]', text); // i18n-ok: AI 프롬프트(UI 아님)
-    const userMsg = pLines.join('\n'); // i18n-ok: AI 입력(UI 아님)
+    const userMsg = byokUserMessage(d, st.messages, text);
     try {
       await api.addMessage(id, text);
       if (byok) {

@@ -12,12 +12,12 @@ import { db, auth } from '../pipeline/src/lib/firestore.mjs';
 import router from '../waymark-api.mjs';
 
 // ── 대역: 결정 1건, 체험 사용 횟수, 저장된 메시지 ──
-let decision; let used; let saved; let usageWrites; let groq; let groqCalls; let logs;
+let decision; let used; let saved; let usageWrites; let groq; let groqCalls; let logs; let history; let groqBody;
 const snap = (data) => ({ exists: !!data, id: 'd1', data: () => data });
 const messages = {
   doc: () => ({ id: 'm1', set: async (m) => { saved.push(m); } }),
   add: async (m) => { saved.push(m); return { id: 'm1' }; },
-  orderBy: () => ({ get: async () => ({ docs: [] }) }),
+  orderBy: () => ({ get: async () => ({ docs: history.map((m) => ({ data: () => m })) }) }),
 };
 db.collection = (name) => ({
   doc: () => ({
@@ -39,7 +39,7 @@ before(async () => {
   base = 'http://127.0.0.1:' + srv.address().port + '/api/waymark';
   globalThis.fetch = async (url, opts) => {
     if (String(url).startsWith(base)) return realFetch(url, opts);
-    groqCalls++;
+    groqCalls++; groqBody = opts.body;
     assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
     return Response.json({ choices: [{ message: { content: groq } }] });
   };
@@ -51,7 +51,7 @@ after(() => {
 });
 beforeEach(() => {
   decision = { uid: 'u1', title: '이직', context: '고민 중', emotionTags: [] };
-  used = 0; saved = []; usageWrites = []; groq = '체험 답'; groqCalls = 0; logs = [];
+  used = 0; saved = []; history = []; usageWrites = []; groq = '체험 답'; groqCalls = 0; logs = [];
   process.env.GROQ_API_KEY = 'test-only';
 });
 const post = async (path, body, token = 'TEST_USER') => {
@@ -114,6 +114,19 @@ test('체험 — 위기 표현이 없으면 예전과 같다: 키 없음 503, �
   const r = await companion('안녕하세요');
   assert.deepEqual([r.status, r.body.text, r.body.remaining, r.body.crisis, groqCalls, usageWrites[0].trialCallsUsed], [200, '체험 답', AI_TRIAL.cap - 4, undefined, 1, 4]);
   assert.ok(!('crisis' in saved[0]));
+});
+
+test('체험 — 예전 위기 글은 다음 대화에서 Groq로 가지 않고 안내문은 남는다', async () => {
+  for (const [lang, said] of Object.entries(SAID)) {
+    history = [{ type: 'user_note', text: '가장 오래된 글' }, ...Array.from({ length: 6 }, (_, i) => ({ type: 'user_note', text: '보통 글 ' + i })),
+      { type: 'user_note', text: said }, { type: 'ai', crisis: true, text: CRISIS_MSG_BY_LANG[lang] }, { type: 'user_note', text: '오늘은 괜찮아요' }];
+    groqCalls = 0;
+    assert.equal((await companion('오늘은 괜찮아요', lang)).body.text, '체험 답');
+    assert.equal(groqCalls, 1);
+    assert.ok(!groqBody.includes(said), lang);
+    for (const kept of [JSON.stringify(CRISIS_MSG_BY_LANG[lang]).slice(1, -1), '가장 오래된 글']) assert.ok(groqBody.includes(kept), kept);
+    assert.equal(groqBody.split('오늘은 괜찮아요').length - 1, 1);
+  }
 });
 
 test('체험 — AI 답에 위기 표현이 있으면 안내로 바꾸고 안내로 표시한다', async () => {

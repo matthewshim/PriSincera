@@ -1,6 +1,6 @@
 // Waymark BYOK — 사용자 자기 키로 AI 지속. 키는 기기에만(IndexedDB + WebCrypto 암호화),
 // 서버·Firestore 미경유. Anthropic은 브라우저 직접(CORS 허용 헤더). 정본: security_spec §6-2.
-import { isCrisis } from '../../data/waymarkCrisis.mjs';
+import { dropCrisisNotes, isCrisis } from '../../data/waymarkCrisis.mjs';
 
 const DB = 'waymark_byok';
 const STORE = 'keys';
@@ -66,6 +66,19 @@ export function byokSystem(tone) {
     '이번 결: ' + (TONE_GUIDE[tone] || TONE_GUIDE.comfort), // i18n-ok: AI 시스템 프롬프트(UI 텍스트 아님)
     '마지막은 사용자의 선택을 존중하는 말로 자연스럽게 닫되, "당신이 결정하세요" 같은 상투적 문장은 피한다.', // i18n-ok: AI 시스템 프롬프트(UI 텍스트 아님)
   ].join('\n');
+}
+
+// 대화에서 AI에 보내는 본문. 위기 표현이 있는 예전 사용자 글은 빼고, 최근 8건만 싣는다.
+export function byokUserMessage(d, messages, text) {
+  const ctx = String(d.context || '').slice(0, 1500);
+  const emoStr = (d.emotionTags || []).join(', '); // i18n-ok: AI 입력(UI 아님)
+  const pLines = ['아래 대화에서 너는 Waymark 동반자다. 맨 아래 "지금 한 말"에 직접, 구체적으로 응답하라. 일반론으로 빠지지 마라.', '', '[배경 — 참고만]', '결정: ' + d.title]; // i18n-ok: AI 프롬프트(UI 아님)
+  if (ctx) pLines.push('상황: ' + ctx); // i18n-ok: AI 프롬프트(UI 아님)
+  if (emoStr) pLines.push('처음 감정: ' + emoStr); // i18n-ok: AI 프롬프트(UI 아님)
+  const pRecent = dropCrisisNotes(messages || []).filter((m) => m.text && String(m.text).trim()).slice(-8);
+  if (pRecent.length) { pLines.push('', '[지금까지의 대화]'); pRecent.forEach((m) => pLines.push((m.type === 'user_note' ? '사용자' : 'Waymark') + ': ' + m.text)); } // i18n-ok: AI 프롬프트(UI 아님)
+  pLines.push('', '[지금 한 말 — 여기에 답하라]', text); // i18n-ok: AI 프롬프트(UI 아님)
+  return pLines.join('\n');
 }
 
 // 결정 기록 직후 '첫 한마디' 전용 — 사용자 발화가 아니라 기록을 읽고 먼저 건넨다.

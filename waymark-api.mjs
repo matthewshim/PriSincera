@@ -6,7 +6,7 @@ import express from 'express';
 import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
 import { recordAiCall, recordAiFailure } from './pipeline/src/lib/ai-usage.mjs';
 import { redactSecrets } from './src/data/errorResponse.mjs';
-import { crisisMsg, isCrisis } from './src/data/waymarkCrisis.mjs';
+import { crisisMsg, dropCrisisNotes, isCrisis } from './src/data/waymarkCrisis.mjs';
 import {
   COLLECTIONS, DOMAINS, EMOTIONS, OUTCOMES, DECISION_STATUS, TONES,
   CADENCE_FACTORS, BASE_SCHEDULE_DAYS, LIMITS, AI_TRIAL,
@@ -420,7 +420,7 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
     const pLines = ['아래 대화에서 너는 Waymark 동반자다. 맨 아래 "지금 한 말"에 직접, 구체적으로 응답하라. 일반론으로 빠지지 마라.', '', '[배경 — 참고만]', '결정: ' + dec.title];
     if (ctx) pLines.push('상황: ' + ctx);
     if (emoStr) pLines.push('처음 감정: ' + emoStr);
-    const pRecent = hist.slice(-8);
+    const pRecent = dropCrisisNotes(hist).slice(-8);   // 위기 표현이 있는 예전 글은 AI로 보내지 않는다(안내문은 남긴다)
     if (pRecent.length) { pLines.push('', '[지금까지의 대화]'); pRecent.forEach((m) => pLines.push((m.type === 'user_note' ? '사용자' : 'Waymark') + ': ' + m.text)); }
     pLines.push('', '[지금 한 말 — 여기에 답하라]', umsg || '');
     const userMsg = pLines.join('\n');

@@ -5,7 +5,9 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANTHROPIC_MODEL, byokReply, callByok } from '../src/pages/waymark/byok.js';
+import { ANTHROPIC_MODEL, byokReply, byokUserMessage, callByok } from '../src/pages/waymark/byok.js';
+
+import { crisisMsg } from '../src/data/waymarkCrisis.mjs';
 
 const CLAUDE = 'https://api.anthropic.com/v1/messages';
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=test-key';
@@ -144,6 +146,26 @@ test('위기 표현 — 세 언어, 제목·상황·지금 한 말 어디에 있
   assert.deepEqual(logs, []);
 });
 
+test('예전 위기 글 — 다음 대화의 본문에서 빠지고 안내문은 남는다. 자르기 전에 빼고, 화면의 대화는 그대로다', async () => {
+  for (const [lang, said] of Object.entries(CRISIS)) {
+    const messages = [{ type: 'nudge' }, { type: 'user_note', text: '가장 오래된 글' },
+      ...Array.from({ length: 6 }, (_, i) => ({ type: 'user_note', text: '보통 글 ' + i })),
+      { type: 'user_note', text: said }, { type: 'ai', crisis: true, text: crisisMsg(lang) }];
+    const copy = structuredClone(messages);
+    const body = byokUserMessage({ title: '제목', context: '상황' }, messages, '오늘은 괜찮아요');
+    claude = ok('end_turn', [text('답')]); gemini = gem('STOP', '답'); sent = [];
+    for (const p of ['anthropic', 'gemini']) await byokReply(['제목', '상황', '오늘은 괜찮아요'], () => callByok(p, 'test-key', '시스템', body), trial);
+    assert.deepEqual([count(CLAUDE), count(GEMINI), sent.length], [1, 1, 2]);
+    for (const s of sent) {
+      assert.ok(!s.opts.body.includes(said), lang);
+      assert.ok(s.opts.body.includes(JSON.stringify(crisisMsg(lang)).slice(1, -1)), lang);
+      assert.ok(s.opts.body.includes('가장 오래된 글'), '빼고 나서 8건을 고른다');
+      assert.ok(s.opts.body.includes('오늘은 괜찮아요'));
+    }
+    assert.deepEqual(messages, copy);
+  }
+});
+
 test('AI 답에 위기 표현 — 답 대신 안내로 바꾸고, 글을 돌려주거나 로그에 남기지 않는다', async () => {
   for (const said of Object.values(CRISIS)) {
     claude = ok('end_turn', [text(said)]);
@@ -168,6 +190,7 @@ test('화면 연결 — 검사가 먼저, 저장은 byokReply 밖, 안내는 저
 
   const send = part('const send = async', 'const connectByok');
   assert.ok(send.includes('const checked = [d.title, ctx, text];'));
+  assert.ok(send.includes('const userMsg = byokUserMessage(d, st.messages, text);'));
   before(send, 'if (isCrisis(...checked)) { await guideCrisis(useTone, { note: text }); return; }', 'api.addMessage(');
   before(send, '}, () => api.aiCompanion(id, useTone, text, locale));', 'api.aiByokMessage(');   // 저장 실패가 체험 AI로 가지 않는다
   assert.match(send, /aiByokMessage\(.*\); \}\s*catch \(saveErr\) \{ throw Object\.assign\(new Error\('byok save'\), \{ noFallback: true/);
