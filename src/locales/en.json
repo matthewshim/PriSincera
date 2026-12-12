@@ -1152,7 +1152,7 @@
             "Captions & notes (.md, .txt): Stored in the App container and deletable from the \"History\" tab. Files you export are saved where you choose.",
             "Local enhanced notes: When notes are not created with Google Gemini, recordings are transcribed on-device by a Whisper model and never transmitted.",
             "API key: Used for the optional BYOK feature and stored in the macOS Keychain.",
-            "Settings & diagnostic log: Stored in the App container. The log does not contain conversation content, is reset on every launch, and is never transmitted."
+            "Settings & diagnostic log: Stored in the App container. The log does not contain conversation content or device names. Only the logs from the current and previous launch are kept on this Mac, and they are never transmitted."
           ]
         },
         {
