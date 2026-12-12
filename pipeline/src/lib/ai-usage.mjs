@@ -84,6 +84,18 @@ export async function recordAiFailure(provider, meta = {}) {
   });
 }
 
+/**
+ * 실제로 응답한 모델 이름을 기록한다(응답의 modelVersion). **calls 는 올리지 않는다.**
+ * 요청한 이름과 다를 수 있다 — 종료된 모델은 다른 모델로 자동 연결되고 오류가 나지 않는다
+ * (2026-12-01 gemini-2.5-flash → 3.5-flash-lite).
+ */
+export async function recordAiServed(provider, served) {
+  if (!served) return;
+  const p = PROVIDERS.includes(provider) ? provider : 'other';
+  const date = kstDate();
+  await write(p, date, { provider: p, date, byServedModel: { [safeKey(served)]: FieldValue.increment(1) } });
+}
+
 async function write(p, date, patch) {
   try {
     await db.collection(AI_USAGE).doc(`${p}__${date}`).set(patch, { merge: true });
