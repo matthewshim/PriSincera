@@ -1,10 +1,6 @@
-# The Hidden Pitfall of Google One-Click Login: Perfectly Isolating User and Admin Sessions
+# Separate Firebase Admin Login
 
-One of the most powerful cards for dramatically boosting signup conversion rates (Conversion Rate) when operating a service is undeniably **"Google One-Click Login (Google OAuth)"**.
-
-To eliminate all troublesome barriers (Friction) preventing users from setting and achieving their goals, PriSincera boldly abolished the previous email/password-based signup system from its PriStudy era and underwent a complete generational shift to single Google authentication.
-
-Users seamlessly onboarded with a single click, and our growth flywheel seemed to be operating perfectly. However, right behind this elegant entrance lurked a fatal pitfall that threatened service growth: **"security session conflicts"**.
+If you sign in to a service and to its admin page with different accounts in the same browser, the later login replaces the earlier one. Firebase Auth keeps only one signed-in user per app instance. PriSincera had to deal with this when it moved user accounts to Google login. The fix was to initialize a second Firebase app under a different name and use it only for admin login.
 
 ---
 
@@ -12,9 +8,9 @@ Users seamlessly onboarded with a single click, and our growth flywheel seemed t
 
 During the process of unifying our authentication system, our architectural Achilles' heel emerged as the **Admin Backend (`AdminDashboard`)**.
 
-For security reasons, this backend possesses powerful privileges to view and manage all user data. Therefore, it required login only through a **pre-approved secure administrator account (email/password)**, rather than a general Google login.
+For security reasons, this backend has powerful privileges to view and manage all user data. Administrators sign in with **an email and password or a Google account**, and the server then checks that they are **a pre-approved administrator**.
 
-However, the Firebase Auth module, operating in a browser environment, inherently maintains sessions as a **single instance**. This means there was a physical limitation: only one session information could be stored in the browser's local storage.
+However, Firebase Auth keeps only **one** signed-in user per app instance. With just the default instance, the browser's storage also holds only one login.
 
 This led to a peculiar bug:
 1. A regular user completes Google login with their own account.
@@ -32,10 +28,10 @@ To perfectly isolate session tokens at the browser level, we adopted Firebase's 
 
 ```text
   +-------------------------------------------------------------------------+
-  |                      [ Client Browser LocalStorage ]                    |
+  |                      [ Client Browser Storage ]                         |
   |                                                                         |
   |  Default App Session (Google Login) ----> ID Token ----> User API       |
-  |  Admin App Session (Email / PW) --------> Admin Token -> Admin API      |
+  |  Admin App Session (Email or Google) ---> Admin Token -> Admin API      |
   +-------------------------------------------------------------------------+
                                        |
                                        v
@@ -47,25 +43,27 @@ To perfectly isolate session tokens at the browser level, we adopted Firebase's 
   +-------------------------------------------------------------------------+
 ```
 
-### 1. Multi-Firebase App Initialization (Separating `ADMIN_APP`)
+### 1. Multi-Firebase App Initialization (Separating `adminApp`)
 On all screens accessed by regular users, we confined the Google social authentication session to be maintained through the existing `[DEFAULT]` Firebase instance.
 When entering the secure area, `AdminDashboard.jsx`, we instantly launched multiple independent instances specifically for administrators, each with a distinct label.
 
 ```javascript
 // Session isolation initialization inside AdminDashboard.jsx
 import { initializeApp, getApp, getApps } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, setPersistence, browserSessionPersistence } from 'firebase/auth';
 
 const firebaseConfig = { /* ... */ };
 
-// Explicitly secure the isolated ADMIN_APP namespace to avoid conflicts with the DEFAULT instance
-const adminApp = getApps().find(app => app.name === 'ADMIN_APP') 
-  || initializeApp(firebaseConfig, 'ADMIN_APP');
+// Explicitly secure the isolated adminApp namespace to avoid conflicts with the DEFAULT instance
+const adminApp = getApps().find(app => app.name === 'adminApp') 
+  || initializeApp(firebaseConfig, 'adminApp');
 
 const adminAuth = getAuth(adminApp);
+// End the admin login when the tab is closed
+setPersistence(adminAuth, browserSessionPersistence);
 ```
 
-Through this advanced isolation technique, Firebase **physically separates and preserves** the `firebase:authUser:...:[DEFAULT]` key and the `firebase:authUser:...:ADMIN_APP` key as **completely independent, unique records** in the browser's local storage. This was the moment when the back-office administrator session could peacefully and robustly coexist without being overwritten, even while a regular user maintained their Google login.
+Through this advanced isolation technique, Firebase **physically separates and preserves** the `firebase:authUser:...:[DEFAULT]` key and the `firebase:authUser:...:adminApp` key as **completely independent, unique records** in the browser's storage. This was the moment when the back-office administrator session could peacefully and robustly coexist without being overwritten, even while a regular user maintained their Google login.
 
 ### 2. Fortifying Backend Security Middleware
 With authentication sessions intricately isolated on the client side, the backend API gateway also activated a corresponding multi-layered defense system.
@@ -79,7 +77,7 @@ req.user = { uid: decodedToken.uid };
     This verification ensures data isolation, preventing queries from accessing user data other than the unique `uid` obtained.
 
 *   **Admin-Specific Router (`admin-api.mjs`):**
-    Only special administrator tokens verified by the `ADMIN_APP` instance are allowed. Furthermore, the incoming session must successfully pass through a database `super_admin` role-matching filtering middleware to be granted sensitive write permissions within the dashboard.
+    The Firebase ID Token from an admin login is also verified with `verifyIdToken()`. Because it comes from the same Firebase project, the app name does not tell an administrator apart from a regular user. The role check on the server does. Only accounts on the approved administrator list get through, and only the `super_admin` role can change administrator accounts.
 
 ---
 
@@ -87,4 +85,4 @@ req.user = { uid: decodedToken.uid };
 
 Simply "using the default login functions supported by a library" is very easy. However, as service architectures gradually evolve and various permission levels become intertwined – such as **back-office, cron pipelines, and third-party integrations** – the security responsibility to deeply control even a single local session storage follows.
 
-This design pattern, which seamlessly controls Google logins across the entire domain through AuthContext centralization and successfully physically isolates admin sessions via multiple instances, provides a **flexible, non-disruptive, and highly-isolated security foundation** that can be extended without code changes when adding future Apple logins or new B2B collaboration sessions.
+The core of this design is that AuthContext manages Google login for users in one place, while admin login lives in a separate Firebase app.

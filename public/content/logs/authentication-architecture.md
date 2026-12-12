@@ -1,10 +1,6 @@
-# 구글 원클릭 로그인의 숨겨진 함정: 유저와 관리자 세션 완벽히 격리하기
+# Firebase 관리자·이용자 로그인 분리하기
 
-서비스를 운영하면서 가입 전환율(Conversion Rate)을 극적으로 끌어올리는 가장 강력한 카드 중 하나는 단연 **"구글 원클릭 로그인(Google OAuth)"**입니다. 
-
-PriSincera 역시 유저가 목표를 세우고 실천하는 데 가해지는 모든 귀찮은 장벽(Friction)을 0으로 만들기 위해, 기존 PriStudy 시절의 이메일/비밀번호 기반 회원가입 체계를 과감히 철폐하고 구글 단일 인증으로의 전면적인 세대교체를 이뤄냈습니다.
-
-사용자는 클릭 한 번으로 서비스에 곧바로 안착했고, 우리의 성장 플라이휠은 완벽하게 작동하는 듯 보였습니다. 그러나 이 우아한 입구 바로 뒤에는, 서비스 성장을 위협하는 **"보안 세션 충돌"**이라는 치명적인 함정이 숨어 있었습니다.
+한 브라우저에서 서비스와 관리자 화면에 서로 다른 계정으로 로그인하면, 나중에 한 로그인이 먼저 한 로그인을 밀어냅니다. Firebase Auth가 앱 인스턴스 하나에 로그인 상태를 하나만 두기 때문입니다. PriSincera도 이용자 로그인을 구글 로그인으로 바꾸면서 이 문제를 다뤄야 했습니다. 해결 방법은 이름이 다른 Firebase 앱을 하나 더 초기화해 관리자 로그인에만 쓰는 것이었습니다.
 
 ---
 
@@ -12,9 +8,9 @@ PriSincera 역시 유저가 목표를 세우고 실천하는 데 가해지는 �
 
 인증 체계를 단일화하는 과정에서 우리의 아키텍처적 아킬레스건으로 떠오른 곳은 바로 **어드민 백오피스(`AdminDashboard`)**였습니다.
 
-보안상 이 백오피스는 유저 데이터를 전체 조회하고 관리하는 막강한 권한을 가지므로, 일반적인 구글 로그인이 아닌 **사전에 승인된 보안 관리자 계정(이메일/비밀번호)**으로만 로그인이 가능해야 했습니다. 
+보안상 이 백오피스는 유저 데이터를 전체 조회하고 관리하는 막강한 권한을 가집니다. 그래서 관리자는 **이메일·비밀번호 또는 구글 계정**으로 로그인하고, 서버가 **사전에 승인된 관리자인지** 확인하도록 했습니다.
 
-그러나 브라우저 환경에서 작동하는 Firebase Auth 모듈은 기본적으로 **단일 인스턴스**로 세션을 유지합니다. 즉, 브라우저 로컬 스토리지에 오직 한 개의 세션 정보만 저장할 수 있는 물리적 한계가 존재했습니다.
+그러나 Firebase Auth는 앱 인스턴스 하나에 로그인 상태를 **하나만** 유지합니다. 기본 인스턴스 하나만 쓰면 브라우저 저장소에도 로그인 정보가 하나만 남습니다.
 
 이로 인해 기괴한 버그가 발생했습니다:
 1. 일반 사용자가 자신의 계정으로 구글 로그인을 완료합니다.
@@ -32,10 +28,10 @@ PriSincera 역시 유저가 목표를 세우고 실천하는 데 가해지는 �
 
 ```text
   +-------------------------------------------------------------------------+
-  |                      [ Client Browser LocalStorage ]                    |
+  |                      [ Client Browser Storage ]                         |
   |                                                                         |
   |  Default App Session (Google Login) ----> ID Token ----> User API       |
-  |  Admin App Session (Email / PW) --------> Admin Token -> Admin API      |
+  |  Admin App Session (Email or Google) ---> Admin Token -> Admin API      |
   +-------------------------------------------------------------------------+
                                        |
                                        v
@@ -47,25 +43,27 @@ PriSincera 역시 유저가 목표를 세우고 실천하는 데 가해지는 �
   +-------------------------------------------------------------------------+
 ```
 
-### 1. 다중 Firebase App 초기화 (`ADMIN_APP` 분리)
+### 1. 다중 Firebase App 초기화 (`adminApp` 분리)
 일반 사용자가 접근하는 모든 화면에서는 기존 `[DEFAULT]` Firebase 인스턴스를 통해 구글 소셜 인증 세션을 유지하도록 가두었습니다.
 그리고 보안 영역인 `AdminDashboard.jsx` 내부에 진입할 때는 별도의 이름표를 붙여 관리자 전용 독립 인스턴스를 즉석에서 다중 기동시켰습니다.
 
 ```javascript
 // AdminDashboard.jsx 내부의 세션 격리 초기화
 import { initializeApp, getApp, getApps } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, setPersistence, browserSessionPersistence } from 'firebase/auth';
 
 const firebaseConfig = { /* ... */ };
 
-// DEFAULT 인스턴스와 충돌하지 않도록 명시적으로 격리된 ADMIN_APP 네임스페이스 확보
-const adminApp = getApps().find(app => app.name === 'ADMIN_APP') 
-  || initializeApp(firebaseConfig, 'ADMIN_APP');
+// DEFAULT 인스턴스와 충돌하지 않도록 명시적으로 격리된 adminApp 네임스페이스 확보
+const adminApp = getApps().find(app => app.name === 'adminApp') 
+  || initializeApp(firebaseConfig, 'adminApp');
 
 const adminAuth = getAuth(adminApp);
+// 관리자 로그인은 탭을 닫으면 끝나게 한다
+setPersistence(adminAuth, browserSessionPersistence);
 ```
 
-이 고도의 격리 기법을 통해 Firebase는 브라우저 로컬 스토리지에 `firebase:authUser:...:[DEFAULT]` 키와 `firebase:authUser:...:ADMIN_APP` 키를 **완전하게 독립된 고유 레코드로 물리 분리 보존**하게 됩니다. 일반 사용자로 구글 로그인을 유지하고 있는 상태에서도, 백오피스 관리자 세션이 덮어씌워지지 않고 평화롭고 견고하게 공존할 수 있게 된 순간이었습니다.
+이 고도의 격리 기법을 통해 Firebase는 브라우저 저장소에 `firebase:authUser:...:[DEFAULT]` 키와 `firebase:authUser:...:adminApp` 키를 **완전하게 독립된 고유 레코드로 물리 분리 보존**하게 됩니다. 일반 사용자로 구글 로그인을 유지하고 있는 상태에서도, 백오피스 관리자 세션이 덮어씌워지지 않고 평화롭고 견고하게 공존할 수 있게 된 순간이었습니다.
 
 ### 2. 백엔드 보안 미들웨어 요새화
 인증 세션이 클라이언트 단에서 정교하게 격리되었으니, 백엔드 API 게이트웨이 역시 이에 부합하는 입체적인 다층 방어망을 가동했습니다.
@@ -79,7 +77,7 @@ const adminAuth = getAuth(adminApp);
   이 검증을 통해 획득한 고유 `uid` 이외의 다른 유저 데이터에는 쿼리가 유입될 수 없도록 데이터 격리를 보장합니다.
 
 * **관리자 전용 라우터 (`admin-api.mjs`)**:
-  오직 `ADMIN_APP` 인스턴스에서 검증된 특수 관리자 토큰만 허용하며, 유입된 세션이 데이터베이스 `super_admin` 역할군 대조 필터링 미들웨어를 무사히 통과해야만 대시보드 내부의 민감한 쓰기(Write) 권한을 승인합니다.
+  관리자 로그인에서 받은 Firebase ID Token도 `verifyIdToken()`으로 검증합니다. 같은 Firebase 프로젝트의 토큰이라 앱 이름으로는 일반 사용자와 구분되지 않습니다. 관리자를 가르는 것은 서버의 역할 확인입니다. 승인된 관리자 목록에 있는 계정만 통과하고, 관리자 계정을 바꾸는 일은 `super_admin` 역할만 할 수 있습니다.
 
 ---
 
@@ -87,4 +85,4 @@ const adminAuth = getAuth(adminApp);
 
 단순히 "라이브러리가 지원하는 기본 로그인 함수를 가져다 쓰는 것"은 매우 쉽습니다. 그러나 서비스 아키텍처가 점차 진화하고 **백오피스, 크론 파이프라인, 서드파티 통합** 등 다양한 권한 레벨이 얽히는 순간, 로컬 세션 스토리지 하나마저도 심도 있게 제어해야 하는 보안 책임이 뒤따릅니다.
 
-AuthContext 중앙화를 통해 전체 도메인의 구글 로그인을 매끄럽게 통제하고, 다중 인스턴스를 통해 관리 세션을 성공적으로 물리 격리한 이번 설계 패턴은 향후 Apple 로그인이나 새로운 B2B 협업 세션을 추가할 때도 코드 변경 없이 확장될 수 있는 **유연하고 파괴적이지 않은 고격리 보안 토대**를 제공해 줍니다.
+AuthContext에서 이용자의 구글 로그인을 한곳에 모아 관리하고, 관리자 로그인은 별도의 Firebase 앱으로 나눈 것이 이번 설계의 핵심입니다.

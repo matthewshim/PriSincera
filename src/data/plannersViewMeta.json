@@ -3,9 +3,9 @@
     "id": "pv13",
     "slug": "delegation-without-accountability",
     "title": {
-      "ko": "위임을 다시 배웁니다",
-      "en": "Relearning How We Delegate",
-      "ja": "委任を学びなおします"
+      "ko": "AI 위임의 책임을 다시 배웁니다",
+      "en": "Relearning AI Accountability",
+      "ja": "AIへの委任と責任を学びなおします"
     },
     "subtitle": {
       "ko": "사람에게 맡기면 일과 책임이 함께 건너갔지만, AI에게는 일만 건너간다 — 위임은 책임의 위치를 정하는 일이 된다",
@@ -13,9 +13,9 @@
       "ja": "人に任せれば仕事と責任がともに渡ったが、AIには仕事だけが渡る — 委任は責任の位置を決める仕事になる"
     },
     "description": {
-      "ko": "사람에게 맡기면 일과 함께 책임이 나뉘어 건너갔지만, AI에게 맡기면 일만 건너가고 책임은 맡긴 사람에게 남습니다. 챗봇의 잘못된 안내를 회사가 배상한 결정이 그 구조를 보여줍니다. 위임은 일을 덜어내는 기술이 아니라 책임의 위치를 정하는 기술이 됩니다.",
-      "en": "Delegate to a person and accountability travels with the work. Delegate to an AI and only the work moves. Delegation sets where accountability sits.",
-      "ja": "人に任せれば仕事とともに責任も分かれて渡りましたが、AIに任せれば仕事だけが渡り、責任は任せた人に残り、最も近くにいた人に落ちます。チャットボットの誤案内を会社が賠償した判断がその構造をはっきり示します。委任はもはや仕事を減らす技術ではなく、責任の位置を先に決める技術になります。"
+      "ko": "2024년 캐나다의 한 심판소는 챗봇이 잘못 안내한 할인 규정을 두고 에어캐나다가 배상해야 한다고 결정했습니다. AI에게 일을 맡겨도 책임은 맡긴 쪽에 남습니다. 맡기기 전에 책임질 사람을 정하고, 맡길 범위와 권한을 나누는 네 가지 방법을 적었습니다.",
+      "en": "In 2024 a Canadian tribunal made Air Canada pay for its chatbot’s wrong answer. AI takes the work, not the accountability. Four ways to adapt.",
+      "ja": "2024年、カナダの審判所は、チャットボットが誤って案内した割引規定について、エア・カナダに賠償を命じました。AIに仕事を任せても、責任は任せた側に残ります。任せる前に責任を負う人を決め、任せる範囲と権限を分けるための四つの方法を、実際に出た法的な判断と、自動化に関する研究をもとに書きました。"
     },
     "pullQuote": {
       "ko": "잘 맡긴다는 것은 많이 맡기는 것이 아니라 맡긴 뒤에도 설명할 수 있는 만큼만 맡기는 것입니다.",
@@ -42,7 +42,8 @@
     ],
     "accent": "var(--color-gold)",
     "date": "2026-12-08",
-    "readMinutes": 6
+    "readMinutes": 6,
+    "updated": "2026-12-14"
   },
   {
     "id": "pv12",

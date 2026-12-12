@@ -1,14 +1,14 @@
-# Achieving Perfect Control over Static Blogs (Static CMS) in Serverless Environments: Where GitHub API Meets AI
+# Commit Files via GitHub API
 
-The **'Builder's Log'** of the personal branding site I currently operate adopts a **static rendering (Static Asset) structure** that is deployed via local file systems (`.md`, `.json`) and Git commits, without going through databases (e.g., Firestore).
+Files saved in a Cloud Run container disappear when the instance stops. Builder's Log is a static blog whose posts live as Markdown files in a repository, so a post written in the admin page could not survive on the server's disk. Instead of writing to disk, we committed the files straight to the repository through the GitHub API.
 
-While static sites boast excellent speed and optimal SEO performance, content updates require the cumbersome process of launching a local development environment and directly committing/pushing. This article details the architecture and troubleshooting methods implemented to **safely and automatically control** this unique static content publishing model from the existing administrator dashboard web interface, **overcoming the limitations of serverless environments**.
+This post walks through the Octokit code that creates blobs and a tree, makes a commit and moves the branch. We removed the post editor built this way in November 2026. The admin page now uses the same method to save internal documents.
 
 ---
 
 ## Architecture Design: Overcoming Serverless Limitations
 
-Admin backends deployed in **serverless container environments** such as Vercel or Google Cloud Run typically have **read-only** disks. Even if writing is possible, modified local files are immediately lost when the temporary container session ends. This means that permanently creating `.md` files directly on the local disk within the server, like a traditional CMS, is not possible.
+In **serverless container environments** such as Google Cloud Run, you can write files to the container, but they disappear when the instance stops. This means that permanently creating `.md` files directly on the local disk within the server, like a traditional CMS, is not possible.
 
 To solve this problem, instead of introducing a database to the backend, we utilized **GitHub REST API (Octokit)** to build a **remote automation pipeline** that allows the Admin backend to remotely push commits directly to the `main` branch (Git-less Commit).
 
@@ -59,27 +59,29 @@ To solve this problem, instead of introducing a database to the backend, we util
 
 ## Frontend: Intuitive Integrated Editor UI/UX in the Browser
 
+> We removed this editor and the publishing API below on November 29, 2026. They are no longer in use; this is a record of how they worked.
+
 To enable control of all static articles directly from the browser without needing to open a development environment (IDE), we significantly expanded the existing Admin Panel to implement an **integrated editor modal**.
 
 ### Key Component Features
 
-*   **Metadata Integrated Viewer:** Manages Chapter numbers, Title, Slug, and Date information of currently published articles at a glance, allowing for intuitive addition and modification.
-*   **Markdown Draft Auto-Analyzer (AI Metadata Extractor):** Simply drag and drop an `.md` markdown draft file created locally, and AI (Gemini) automatically comprehends the entire context to **extract and fill metadata forms** such as `Title`, `Subtitle`, `Slug`, and `Tags`.
-*   **WYSIWYG Markdown Editor:** Provides a flexible editing space where the results meticulously polished by AI to the optimal tone and manner can be viewed in real-time in the browser and fine-tuned manually as needed.
-*   **Real-time Status Interaction Feedback:** Presents high-quality UX by rendering **real-time status gauges and toast pop-ups** like `"AI Analyzing..."` ──► `"Committing to GitHub..."` to ensure users clearly understand the background integration steps during a publishing request.
+*   **Metadata Integrated Viewer:** Managed Chapter numbers, Title, Slug, and Date information of currently published articles at a glance, allowing for intuitive addition and modification.
+*   **Markdown Draft Auto-Analyzer (AI Metadata Extractor):** When an `.md` markdown draft file created locally was dragged and dropped, AI (Gemini) read the entire context to **extract and fill metadata forms** such as `Title`, `Subtitle`, `Slug`, and `Tags`.
+*   **WYSIWYG Markdown Editor:** Provided a flexible editing space where the results meticulously polished by AI to the optimal tone and manner could be viewed in real-time in the browser and fine-tuned manually as needed.
+*   **Real-time Status Interaction Feedback:** Presented high-quality UX by rendering **real-time status gauges and toast pop-ups** like `"AI Analyzing..."` ──► `"Committing to GitHub..."` to ensure users clearly understood the background integration steps during a publishing request.
 
 ---
 
 ## Backend: Secure Remote Git-less Commit API Specification
 
-A backend-specific API endpoint, strongly protected by administrator authentication middleware (`requireAdmin`), is designed to handle actual data manipulation.
+A backend-specific API endpoint, strongly protected by administrator authentication middleware (`requireAdmin`), was designed to handle actual data manipulation.
 
 ### API Endpoint Specification
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
-| `/api/builderslog/meta` | `GET` | Safely parses and returns the latest metadata JSON (`buildersLogMeta.json`) |
-| `/api/builderslog/content/:slug` | `GET` | Reads a specific markdown source file (`.md`) and injects it into the editor |
+| `/api/builderslog/meta` | `GET` | Safely parsed and returned the latest metadata JSON (`buildersLogMeta.json`) |
+| `/api/builderslog/content/:slug` | `GET` | Read a specific markdown source file (`.md`) and injected it into the editor |
 | `/api/builderslog/analyze` | `POST` | Draft correction based on Gemini API, secret masking, and automatic metadata extraction |
 | `/api/builderslog/publish` | `POST` | Remote Git-less Commit and final deployment push, linked with GitHub API Git Data service |
 
@@ -122,6 +124,8 @@ We fundamentally resolved the phenomenon where article publishing was blocked du
 > 
 > `[gemini-2.5-flash]` ──(On Failure)──► `[gemini-2.0-flash]` ──(On Failure)──► `[gemini-1.5-flash-latest]` ──(On Complete Failure)──► `[Manual Recovery Mode]`
 
+This was the setup at the time. `gemini-2.0-flash` was shut down on June 1, 2026, and since December 1, 2026, requests to `gemini-2.5-flash` have been routed to `gemini-3.5-flash-lite`.
+
 Even if all latest models exceed their limits and become completely unresponsive, the system is designed to safely bypass this by preserving the original draft content in a **manual publishing mode** instead of a complete system crash, thereby saving the deployment step.
 
 ### 2. Physical Isolation of API Quotas (200% Quota Secured)
@@ -132,7 +136,7 @@ To resolve this, we **physically separated the Google Cloud Platform (GCP) proje
 
 ### 3. Overcoming Read-Only File System Limitations in Cloud Environments (`EACCES` Error Resolution)
 
-Serverless Docker environments like Cloud Run typically have a **Read-Only file system** as their default setting, where file writing is blocked. This caused `EACCES: permission denied` system errors when attempts were made to temporarily save files physically on the backend file server before committing.
+The file system of a Cloud Run container is writable by default. But it lives in memory, so the data disappears when the instance stops. The container for this service was running as a regular user rather than root, and attempts to save files temporarily on the backend server before committing failed with `EACCES: permission denied`.
 
 This was permanently resolved by completely switching to a **low-level Git data workflow of the GitHub REST API that operates 100% in memory**, without using any physical disk.
 

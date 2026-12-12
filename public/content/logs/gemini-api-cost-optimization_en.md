@@ -1,10 +1,8 @@
-# Optimization in Noise: Gemini API Cost Prescription Towards $0 Bill
+# Gemini API Cost: Fewer Calls
 
-Anyone who runs a tech blog or daily curation service will eventually marvel at the intelligence of Large Language Model (LLM) APIs. But that awe is short-lived; the moment you receive the monthly API billing statement, you face a cold, hard reality.
+Every morning, PriSincera uses the Gemini API to score and summarize articles for its Daily Digest. When we went through the code to lower the cost, the waste was in how we made calls. A failed Flash call fell back to the more expensive Pro model, a single failing request could trigger up to 15 calls, and 60 articles went out in 12 batches of five.
 
-The PriSincera team also encountered a similar issue with our **Daily Digest** pipeline, which automatically collects, analyzes, and delivers global tech and business news to our subscribers every morning. Because we relied heavily on the Gemini API for intelligent newsletter synthesis and article scoring, our API billing statement began to rise significantly.
-
-The team immediately performed a precision audit of our API cost structure and discovered several inefficiencies at both the code level and the cloud deployment architecture. In this article, we share **four cost optimization prescriptions that drastically reduced our API expenses to operate safely within the Free Tier**, without compromising technical details or the model's intelligence by even 1%.
+This post covers the four changes we made, with code. The model names and free-tier limits in it date from June 2026. Check Google AI Studio for the models and limits that apply to you now.
 
 ---
 
@@ -12,7 +10,7 @@ The team immediately performed a precision audit of our API cost structure and d
 
 We first diagnosed our cost leakage points by matching our billing dashboard with our backend API client code.
 
-### ① Defenseless Automatic Fallback to 16x More Expensive Model (`Gemini Pro`)
+### ① Defenseless Automatic Fallback to a Model 16x More Expensive at the Time (`Gemini Pro`)
 Most robust backend systems construct a multi-model fallback pipeline to respond to temporary rate limits or network hiccups.
 ```javascript
 // Previous Inefficient Model Candidates Array
@@ -23,9 +21,12 @@ const modelsToTry = [
   'gemini-pro'
 ];
 ```
+
+The model names in the code above are a record from June 2026.
+
 If a lower-tier Flash model call fails once or twice due to network congestion or temporary quota limits, the backend automatically calls `Gemini 1.5 Pro`, the next candidate, to guarantee availability.
 
-However, the **Gemini 1.5 Pro model is billed at a whopping 16.6x higher unit price than Gemini 1.5 Flash (per 1 million tokens)**. In other words, our system was automatically triggering the most expensive model to process large volumes of routine text, kicking off the billing bomb.
+At the prices of the time, **Gemini 1.5 Pro cost about 16.7x more than Gemini 1.5 Flash (per 1 million tokens)**. In other words, our system was automatically using the most expensive model to process large volumes of routine text. This ratio comes from 1.5-generation prices and does not apply to current models.
 
 ### ② Inefficient 'Multi-Model Spraying' Retry Algorithm
 The retry loop triggered during network errors was also problematic. When a single request failed, it indiscriminately sprayed all five candidate models in the list on every retry round (`maxRetries = 3` * 5 models = 15 total calls).
@@ -64,6 +65,9 @@ const modelsToTry = [
   'gemini-2.5-flash'
 ];
 ```
+
+This code is also a record of that time, and these models can no longer be used as written. `gemini-2.0-flash` was shut down on June 1, 2026, and `gemini-1.5-flash-latest` is not in the current official model documentation. Since December 1, 2026, requests to `gemini-2.5-flash` have been routed to `gemini-3.5-flash-lite`.
+
 This single measure completely blocks any scenario where Pro model rates are charged under any outage conditions.
 
 ### Prescription 2: Streamlining Retry Logic (Multi-Model Call Throttle)
@@ -92,7 +96,8 @@ We boldly expanded the batch size from 5 to **12**.
 - By eliminating redundant system prompt overhead, overall input token consumption also dropped dramatically.
 
 ### Prescription 4: Precision 4-Second Throttle to Bypass Free RPM
-When you disable billing integration and return to a completely free (Free Tier) mode, Google strictly enforces a **15 Requests Per Minute (15 RPM)** limit.
+When you disable billing and use the Free Tier, the number of requests is limited. In June 2026 we took this limit to be **15 Requests Per Minute** (15 RPM) and set the wait time to match. There is also a daily limit, separate from the per-minute one. Check Google AI Studio for the limits that apply now. Also keep in mind that content sent on the Free Tier is used to improve Google products.
+
 To prevent the email dispatch pipeline from freezing due to rate limit errors, we adjusted the batch loop wait time (`setTimeout`) from 1.5 seconds to a safe **4 seconds (4000ms)**.
 ```javascript
 // Ensure safe margin between batch processes
@@ -108,9 +113,8 @@ Through this, while keeping billing costs at zero, the pipeline smoothly glides 
 
 The results of immediately applying these refactoring measures to the pipeline and backend were remarkable.
 
-- **API Billing Expenses:** **$0 (Stably operating within the free quota permanently)**
-- **API Call Frequency Consumption:** Slashed by **over 70%**
-- **Quality Preservation:** Thanks to the high-speed processing of the Flash model, the overall pipeline execution time actually decreased, while news curation and scoring quality remained perfectly identical.
+- **API cost:** We moved the pipeline to run within the Free Tier. Calls beyond the free limit are rejected.
+- **API calls in the scoring stage:** from 12 to 5 for 60 articles, a **58% reduction**
 
 As developers, we realized once again that along with enhancing service features, **refactoring and optimizing cloud infrastructure spending at the code level** holds immense value.
 

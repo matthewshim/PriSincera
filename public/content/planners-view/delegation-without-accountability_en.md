@@ -1,4 +1,4 @@
-At the end of the piece on relearning how we review, I announced delegation. I wrote that when you delegate to a person, the work and the accountability travel together, but when you delegate to an AI, only the work travels. This piece unpacks that one sentence.
+In 2024 a Canadian tribunal ruled that Air Canada had to compensate a customer for fare rules its chatbot had described incorrectly. The chatbot gave the answer; the accountability stayed with the company. At the end of the previous piece in this series, "Relearning How We Review," I wrote that when you delegate to a person, the work and the accountability travel together, but when you delegate to an AI, only the work travels. This piece unpacks that one sentence.
 
 Delegation is more familiar than review. The first thing you learn on becoming a leader is how to hand work off, and the people who hand off well are the ones whose work grows. Yet once AI took a seat on the team, the structure of handing off changed quietly.
 
@@ -14,7 +14,7 @@ A shared burden came with one more device: the person taking the work also had s
 
 Delegate to an AI and the work moves but the accountability does not. The model loses nothing by being wrong. It has no reputation and no next review. So it does not speak up when it is stuck, and it fills in what it does not know in the same register as what it does.
 
-This is not a philosophical point; it has already been settled as a matter of law. In 2024 the Civil Resolution Tribunal of British Columbia, Canada, ruled that Air Canada had to compensate a customer for bereavement fare rules that its support chatbot had described incorrectly. Air Canada argued as though the chatbot were a separate legal entity answerable for its own conduct, and the tribunal replied that it should be obvious a company is responsible for all the information on its own website.
+This is not a philosophical point; it has already been settled as a matter of law. The Air Canada case above is that ruling. The rules at issue before the Civil Resolution Tribunal of British Columbia were for bereavement fares. Air Canada argued as though the chatbot were a separate legal entity answerable for its own conduct, and the tribunal replied that it should be obvious a company is responsible for all the information on its own website.
 
 ==Accountability for work handed to an AI does not move a single step; it stays with the person who handed it over.==
 

@@ -455,19 +455,19 @@
     "slug": "gemini-api-cost-optimization",
     "chapterNo": "10",
     "title": {
-      "ko": "노이즈 속의 최적화: 월 0원 청구서로 향하는 제미나이(Gemini) API 비용 처방전",
-      "en": "Optimization in Noise: Gemini API Cost Prescription Towards $0 Bill",
-      "ja": "ノイズの中の最適化：月0円請求書に向かうGemini APIコスト処方箋"
+      "ko": "Gemini API 비용, 호출 횟수부터 줄이기",
+      "en": "Gemini API Cost: Fewer Calls",
+      "ja": "Gemini APIの費用は呼び出し回数から減らす"
     },
     "subtitle": {
-      "ko": "16배 비싼 Pro 모델 배제 및 12개 대형 배치 전환으로 실현한 초저비용 API 가동기",
-      "en": "Excluding Pro Models 16x Expensive and Transitioning to 12-Batch to Achieve Ultra-Low Cost API Run",
-      "ja": "16倍高価なProモデルの排除および12個の大型バッチ転換で実現した超低コストAPI稼働記"
+      "ko": "Pro 모델 제외, 재시도 축소, 배치 12개, 호출 사이 4초 — 파이프라인에서 고친 네 곳",
+      "en": "No Pro fallback, fewer retries, batches of 12, a 4-second gap: four pipeline fixes",
+      "ja": "Proモデルの除外、再試行の削減、12件のバッチ、呼び出し間隔4秒 — パイプラインで直した4か所"
     },
     "description": {
-      "ko": "매일 아침 수집되는 전 세계 테크·비즈니스 아티클의 AI 요약·스코어링 비용을 99% 절감한 여정입니다. Pro 모델 자동 폴백 제거, 중복 호출 해결, 배치 12개 확대, 15 RPM 무료 제한을 피하는 4초 쿨타임 튜닝의 소스코드와 설계를 공유합니다.",
-      "en": "A journey that cut the summarization and scoring cost of daily tech articles by 99% — dropping Pro fallback, deduplicating calls, and batching 12.",
-      "ja": "毎朝収集される全世界のテック・ビジネス記事のAI要約とスコアリング費用を99%削減した軌跡です。Proモデルの自動フォールバック構造の排除、マルチモデル重複呼び出しの解決、バッチサイズ12個への拡大、15 RPM無料制限を避ける4秒クールタイムのソースコードと設計の背景を共有します。"
+      "ko": "Gemini API로 매일 기사를 채점하고 요약하면서 호출을 줄인 기록입니다. 비싼 Pro 모델을 후보에서 빼고, 실패할 때 최대 15번이던 호출을 3번으로 줄였습니다. 기사 60개를 나눠 보내는 횟수는 12번에서 5번이 됐습니다. 고치기 전과 후의 코드를 실었습니다.",
+      "en": "How we cut Gemini API calls in a daily news pipeline: no Pro fallback, 3 tries instead of 15, and 5 batches instead of 12 for 60 articles. With code.",
+      "ja": "Gemini APIで毎日記事を採点・要約する処理の、呼び出し回数を減らした記録です。高価なProモデルを候補から外し、失敗時に最大15回だった呼び出しを3回にしました。記事60本を分けて送る回数は12回から5回になりました。変更前と変更後のコードを並べて載せ、直した理由も一つずつ書いています。"
     },
     "date": "2026-06-02",
     "tags": [
@@ -487,7 +487,8 @@
           "ja": "Gemini APIコスト — Proモデルの排除・12個バッチ・スロットル"
         }
       }
-    ]
+    ],
+    "updated": "2026-12-14"
   },
   {
     "id": "ep9",
@@ -647,19 +648,19 @@
     "slug": "seo-deep-dive-spa-crawling-blind-spots-dynamic-sitemap-proxy",
     "chapterNo": "06",
     "title": {
-      "ko": "SEO Deep Dive: SPA의 크롤링 맹점 극복 및 동적 사이트맵 연동기",
-      "en": "SEO Deep Dive: Overcoming SPA Crawling Blind Spots and Integrating Dynamic Sitemaps",
-      "ja": "SEOディープダイブ：SPAのクローリング盲点克服と動的サイトマップ連携"
+      "ko": "React SPA의 동적 사이트맵과 글별 메타 태그",
+      "en": "Dynamic Sitemap for React SPA",
+      "ja": "React SPAの動的サイトマップとメタタグ"
     },
     "subtitle": {
-      "ko": "PriSincera SPA의 검색 엔진 크롤링 맹점 분석 및 서버리스 Node.js 기반 동적 사이트맵, 메타 프록시 구축을 통한 오가닉 트래픽 확보 전략",
-      "en": "Analyzing PriSincera SPA's Search Engine Crawling Blind Spots and Strategies for Acquiring Organic Traffic through Serverless Node.js-based Dynamic Sitemap and Meta Proxy Implementation",
-      "ja": "PriSincera SPAの検索エンジンのクローリング盲点分析、およびサーバーレスNode.jsベースの動的サイトマップとメタプロキシ構築によるオーガニックトラフィック確保戦略"
+      "ko": "정적 파일에 가려진 사이트맵을 되살리고, 글마다 다른 제목과 설명을 서버에서 넣은 기록",
+      "en": "Unblocking a sitemap route hidden by a static file, and serving per-post meta tags",
+      "ja": "静的ファイルに隠れていたサイトマップを直し、記事ごとのタイトルと説明をサーバーで入れた記録"
     },
     "description": {
-      "ko": "PriSincera는 정적 사이트맵과 Builder’s Log 색인 누락, 획일적 OG 태그 때문에 SPA로는 오가닉 트래픽이 들어오지 않았습니다. Node.js 기반 동적 사이트맵과 SEO 프록시로 자동 색인과 CTR을 함께 끌어올린 엔지니어링 기록입니다.",
-      "en": "A static sitemap, missing Builder’s Log indexing, and uniform OG tags kept organic traffic away. A dynamic sitemap and SEO proxy on Node.js fixed it.",
-      "ja": "PriSinceraは静的サイトマップ、Builder’s Logのインデックス漏れ、画一的なOGタグのため、SPAではオーガニックトラフィックが入りませんでした。Node.jsベースの動的サイトマップとSEOプロキシで自動インデックスとCTRを引き上げたエンジニアリング記録です。"
+      "ko": "React SPA의 사이트맵에 새 글이 나오지 않았습니다. 오래된 정적 sitemap.xml이 Express의 동적 경로보다 먼저 응답한 탓이었습니다. 이 파일을 지우고 글 주소를 사이트맵에 더했습니다. 글마다 다른 제목과 설명을 서버에서 넣는 코드도 적었습니다.",
+      "en": "Our React SPA sitemap missed every new post: an old static sitemap.xml answered before the Express route. The fix, plus per-post meta tags, with code.",
+      "ja": "React SPAのサイトマップに、新しい記事が載っていませんでした。古い静的なsitemap.xmlが、Expressの動的なルートより先に応答していたためです。このファイルを削除し、記事のURLをサイトマップに加えました。記事ごとのタイトルと説明をサーバーで入れるコードも載せています。"
     },
     "date": "2026-05-26",
     "tags": [
@@ -715,7 +716,8 @@
           "ja": "記事詳細 — SPAのindex.htmlフォールバック描画の問題に対応"
         }
       }
-    ]
+    ],
+    "updated": "2026-12-14"
   },
   {
     "id": "ep5",
@@ -873,19 +875,19 @@
     "slug": "prisincera-builders-log-admin-integration-pipeline-enhancement",
     "chapterNo": "03",
     "title": {
-      "ko": "서버리스 환경에서 정적 블로그(Static CMS) 완벽 제어하기: GitHub API와 AI의 만남",
-      "en": "Perfect Control over a Static Blog (Static CMS) in a Serverless Environment: GitHub API Meets AI",
-      "ja": "サーバーレス環境で静的ブログ（Static CMS）を完璧に制御する：GitHub APIとAIの融合"
+      "ko": "GitHub API로 서버에서 파일 커밋하기",
+      "en": "Commit Files via GitHub API",
+      "ja": "GitHub APIでサーバーからファイルをコミット"
     },
     "subtitle": {
-      "ko": "안정성과 효율성을 극대화한 AI 기반 GitHub 연동 자동화 시스템 구현 방안",
-      "en": "Implementation of an AI-Driven GitHub Integration Automation System for Maximizing Stability and Efficiency",
-      "ja": "安定性と効率を極大化したAIベースのGitHub連携自動化システムの構築スキーム"
+      "ko": "디스크에 쓰지 않고 blob, tree, commit을 만들어 정적 블로그 글을 발행한 방법",
+      "en": "Publishing static blog posts by creating blobs, trees and commits, without touching disk",
+      "ja": "ディスクに書かずにblob・tree・commitを作り、静的ブログの記事を公開した方法"
     },
     "description": {
-      "ko": "서버리스의 쓰기 제한을 넘기 위해 물리 디스크 대신 100% 메모리에서 동작하는 GitHub REST API(Git-less Commit) 파이프라인을 설계하고, AI 톤앤매너 교정과 보안 검열 루프를 결합해 완벽하게 제어되는 정적 CMS를 완성한 경험입니다.",
-      "en": "Serverless is read-only, so the pipeline runs a GitHub REST API commit entirely in memory, with an AI tone pass and a security screen around it.",
-      "ja": "サーバーレスの書き込み制限を乗り越えるため、物理ディスクの代わりに100%メモリ上で動作するGitHub REST API（Git-less Commit）パイプラインを設計し、AIのトーン＆マナー補正とセキュリティ監査ループを結合して、完璧に制御された静的CMSを完成させました。"
+      "ko": "Cloud Run에 저장한 파일은 인스턴스가 멈추면 사라집니다. 그래서 어드민에서 쓴 글을 GitHub API로 저장소에 바로 커밋했습니다. Octokit으로 blob과 tree를 만들고 브랜치를 옮기는 코드와, 커밋 전에 비밀값을 걸러낸 방법을 적었습니다.",
+      "en": "Files saved on Cloud Run vanish when an instance stops, so our admin page committed posts through the GitHub API. Octokit code for blobs and trees.",
+      "ja": "Cloud Runに保存したファイルは、インスタンスが止まると消えます。そこで、管理画面で書いた記事をサーバーに保存せず、GitHub APIでリポジトリに直接コミットしました。Octokitでblobとtreeを作りブランチを進めるコードと、コミット前に秘密情報を検出する方法を書いています。"
     },
     "date": "2026-05-19",
     "tags": [
@@ -941,7 +943,8 @@
           "ja": "閲覧数 — スケールする集計とダッシュボード表示"
         }
       }
-    ]
+    ],
+    "updated": "2026-12-14"
   },
   {
     "id": "ep1",
@@ -996,19 +999,19 @@
     "slug": "authentication-architecture",
     "chapterNo": "01",
     "title": {
-      "ko": "구글 원클릭 로그인의 숨겨진 함정: 유저와 관리자 세션 완벽히 격리하기",
-      "en": "The Hidden Pitfall of Google One-Click Login: Perfectly Isolating User and Admin Sessions",
-      "ja": "Googleワンクリックログインの隠された落とし穴：ユーザーと管理者セッションを完全に隔離する"
+      "ko": "Firebase 관리자·이용자 로그인 분리하기",
+      "en": "Separate Firebase Admin Login",
+      "ja": "Firebaseで管理者と利用者のログインを分ける"
     },
     "subtitle": {
-      "ko": "Authentication & Security",
-      "en": "Authentication & Security",
-      "ja": "認証とセキュリティ"
+      "ko": "이름이 다른 Firebase 앱을 하나 더 만들어, 한 브라우저에서 두 로그인을 따로 유지한 방법",
+      "en": "A second, named Firebase app keeps two logins apart in one browser",
+      "ja": "名前の違うFirebaseアプリをもう一つ作り、一つのブラウザで二つのログインを別々に保つ方法"
     },
     "description": {
-      "ko": "가입 이탈률을 0으로 만들기 위해 구글 로그인으로 전면 개편하면서 백오피스 권한 충돌이 터졌습니다. 같은 브라우저에서 유저와 관리자 세션이 섞인 탓이었습니다. 다중 Firebase 인스턴스 초기화로 브라우저 세션을 물리적으로 격리한 트러블슈팅 경험을 적었습니다.",
-      "en": "A move to Google login, meant to end signup abandonment, set off a permission conflict in the back office. Multiple Firebase instances isolated it.",
-      "ja": "サインアップ離脱率をゼロにするためGoogleログインへ全面改修した際、バックオフィスで権限衝突が起きました。同じブラウザでユーザーと管理者のセッションが混ざっていたのが原因です。複数のFirebaseインスタンスを初期化してブラウザセッションを物理的に隔離した経験を書きました。"
+      "ko": "한 브라우저에서 서비스와 관리자 화면에 다른 계정으로 로그인하면, 나중 로그인이 먼저 한 로그인을 밀어냅니다. 이름이 다른 Firebase 앱을 하나 더 초기화해 두 로그인을 나눈 방법을 코드로 적었습니다. 서버에서 관리자 역할을 다시 확인하는 부분도 함께 다룹니다.",
+      "en": "Sign in as a user and an admin in one browser, and the later login replaces the first. A second, named Firebase app keeps them apart, with code.",
+      "ja": "一つのブラウザで利用者と管理者の両方にログインすると、後のログインが先のログインを上書きします。名前の違うFirebaseアプリをもう一つ初期化し、二つのログインを分けた方法をコードとともに書きました。サーバー側で管理者の役割を改めて確認する理由と、その部分のコードも、あわせて取り上げます。"
     },
     "date": "2026-05-18",
     "tags": [
@@ -1027,6 +1030,7 @@
           "ja": "認証アーキテクチャを適用 — セッション衝突を解消"
         }
       }
-    ]
+    ],
+    "updated": "2026-12-14"
   }
 ]

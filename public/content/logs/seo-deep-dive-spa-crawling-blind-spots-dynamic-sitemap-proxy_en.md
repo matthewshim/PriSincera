@@ -1,11 +1,10 @@
-# SEO Deep Dive: Overcoming SPA Crawling Blind Spots and Integrating Dynamic Sitemaps
+# Dynamic Sitemap for React SPA
 
-## 1. Introduction: The Service Was Alive, But Search Engines Were Blind
-PriSincera is built as a high-performance Single Page Application (SPA) based on React/Vite, featuring killer content such as **Daily Digest**, which analyzes tech trends daily, and **Builders Log**, where technical decisions are documented.
+## 1. New Posts Were Missing from the Sitemap
 
-Despite diligently producing high-density content, **organic visitor inflow was stagnant**. The reason was clear: **search crawlers (Googlebot, Naverbot) and social media bots (Slack, LinkedIn, Discord, etc.) were trapped in a huge SEO blind spot, failing to recognize the individual article bodies that constitute the true value of our service.**
+PriSincera is a single-page app built with React and Vite. We kept publishing, but the sitemap listed only four old URLs. The server already had a dynamic sitemap route, yet an outdated sitemap.xml left in the build output was answering first. Titles and descriptions, which should differ from post to post, were also the same everywhere.
 
-This article shares the analysis process of the three critical SEO barriers discovered and the engineering journey of elegantly resolving them in a serverless Node.js environment.
+This post records how we fixed both on the Express server. A sitemap tells search engines which URLs exist. It does not guarantee that they will be indexed.
 
 ---
 
@@ -82,6 +81,8 @@ This allows crawlers to accurately index **perfectly complete individual meta ta
 ## 4. Results and Marketing Insights
 Through this seemingly minor yet critical architectural overhaul, PriSincera gained the following business advantages:
 
-1.  **Automatic Growth Engine (SEO Flywheel)**: All future series articles and newsletters will be **automatically indexed in real-time** on Google and Naver search engines via a daily updated sitemap, without manual registration.
-2.  **Maximized Click-Through Rate (CTR)**: When sharing technical articles on LinkedIn or Twitter, elegant card snippets and **specific vulnerability resolution episode titles** will appear as thumbnails, as shown in the image below, significantly increasing new organic traffic.
-3.  **Globally Multilingual-Friendly Indexing**: By recognizing the user's device Accept-Language header, English meta tags are provided to English-speaking crawlers, and Korean/Japanese meta tags to Asian crawlers, smoothly securing global organic reach.
+1.  **A sitemap that updates itself**: The URLs of new posts and newsletters now enter the sitemap automatically, without manual registration. Being in the sitemap does not guarantee indexing.
+2.  **Share cards per post**: When a technical post is shared on LinkedIn or Twitter, the card shows that post's own title and description.
+3.  **Meta tags per language**: Since November 26, 2026, each language has its own URL (`?lang=en`, `?lang=ja`), and each URL returns the title and description in that language.
+
+What we fixed at this point was the sitemap and the meta tags. We added the post body to the first HTML the server sends on December 7, 2026.
