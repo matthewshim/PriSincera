@@ -1245,7 +1245,7 @@
           "左メニューの Billing（Plans & Billing）に移動し、支払い方法を登録して最低5ドルのクレジットをチャージします。"
         ],
         "priceHeader": "Anthropic (Claude Haiku) の料金",
-        "priceDesc": "入力：$0.80 / 100万トークン\n出力：$4.00 / 100万トークン\n補足：Claude Haiku基準で、上位モデルは料金が高くなります。"
+        "priceDesc": "入力：$0.10 / 100万トークン\n出力：$0.50 / 100万トークン\n補足：Claude Haiku 5.5基準で、上位モデルは料金が高くなります。"
       }
     }
   },

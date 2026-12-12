@@ -44,6 +44,7 @@ export function useWaymarkApi() {
     aiCompanion: (decisionId, tone, message, lang) => call('/ai/companion', { method: 'POST', body: { decisionId, tone, message, ...(lang ? { lang } : {}) } }),
     aiUsage: () => call('/ai/usage'),
     aiByokMessage: (id, tone, text, provider, kind) => call(`/decisions/${id}/ai-message`, { method: 'POST', body: { tone, text, provider, ...(kind ? { kind } : {}) } }),
+    aiCrisisMessage: (id, tone, lang, kind) => call(`/decisions/${id}/ai-message`, { method: 'POST', body: { crisis: true, tone, lang, ...(kind ? { kind } : {}) } }),
     getMe: () => call('/me'),
     patchMe: (body) => call('/me', { method: 'PATCH', body }),
     requestAccess: (body) => call('/access/request', { method: 'POST', body }),

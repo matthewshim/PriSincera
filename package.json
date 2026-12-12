@@ -21,7 +21,7 @@
     "test:opmodel": "node --test ci/opmodel.test.mjs",
     "test:prerender": "node --test ci/prerenderInject.test.mjs",
     "test:views": "node --test ci/views.test.mjs",
-    "test:waymark-byok": "node --test ci/waymarkByok.test.mjs",
+    "test:waymark-byok": "node --test ci/waymarkByok.test.mjs ci/waymarkCrisis.test.mjs",
     "test:quota": "node --test ci/quotaFail.test.mjs",
     "test:relearn-activity": "node --test ci/relearnActivity.test.mjs",
     "test:wltag": "node --test ci/wlTagCheck.test.mjs",

@@ -1,5 +1,7 @@
 // Waymark BYOK — 사용자 자기 키로 AI 지속. 키는 기기에만(IndexedDB + WebCrypto 암호화),
 // 서버·Firestore 미경유. Anthropic은 브라우저 직접(CORS 허용 헤더). 정본: security_spec §6-2.
+import { isCrisis } from '../../data/waymarkCrisis.mjs';
+
 const DB = 'waymark_byok';
 const STORE = 'keys';
 
@@ -83,10 +85,13 @@ export const ANTHROPIC_MODEL = 'claude-haiku-5-5';
    끄지 않고 effort를 낮춘다(공식 권장). 답은 3~4문장이라 2048이면 생각까지 넉넉하다. */
 const ANTHROPIC_MAX_TOKENS = 2048;
 
-/* 거절·잘림처럼 호출은 됐지만 쓸 답이 없는 경우. noFallback이면 체험 AI로 넘기지 않는다 —
-   본인 키를 고른 대화가 우리 서버와 다른 업체로 나가지 않게. */
+/* 호출은 됐지만 쓸 답이 없는 경우(거절·잘림·빈 답). noFallback이면 체험 AI로 넘기지 않는다 —
+   본인 키를 고른 대화가 우리 서버와 다른 업체로 나가지 않게. status가 없어 화면은 aiRetry로 안내한다. */
 function noAnswer(reason) {
-  return Object.assign(new Error('anthropic ' + reason), { noFallback: true, reason });
+  return Object.assign(new Error('byok ' + reason), { noFallback: true, reason });
+}
+async function readAnswer(r) {
+  try { return await r.json(); } catch { throw noAnswer('unreadable'); }
 }
 
 // Anthropic 브라우저 직접 호출 (키는 이 함수 밖으로 나가지 않음)
@@ -97,12 +102,14 @@ export async function callAnthropic(key, system, userMsg) {
     body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: ANTHROPIC_MAX_TOKENS, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: userMsg }] }),
   }, 25000);
   if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } throw Object.assign(new Error('anthropic ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
-  const d = await r.json();
+  const d = await readAnswer(r);
   // 끝까지 쓴 답만 받는다. 잘린 조각은 보여 주지 않는다.
   if (d.stop_reason === 'refusal') throw noAnswer('refusal');
   if (d.stop_reason !== 'end_turn') throw noAnswer('truncated');
   // 첫 칸이 생각(thinking)일 수 있으므로 글 칸만 모은다
-  return (d.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('').trim();
+  const text = (d.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('').trim();
+  if (!text) throw noAnswer('empty');
+  return text;
 }
 
 // Gemini 브라우저 직접 호출 (CORS 허용). 주의: 무료 티어는 입력을 학습에 쓸 수 있음(security_spec §6-2).
@@ -126,24 +133,35 @@ export async function callGemini(key, system, userMsg) {
   // thinkingConfig 미지원(400)이면 제거하고 큰 예산으로 재시도
   if (r.status === 400) { gc = { maxOutputTokens: 4096, temperature: 0.7 }; r = await fetchT(url, mkOpts(gc), 25000); }
   if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } console.error('[byok] gemini ' + r.status, b.slice(0, 300)); throw Object.assign(new Error('gemini ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
-  const d = await r.json();
+  const d = await readAnswer(r);
   const cand = d.candidates && d.candidates[0];
   const parts = (cand && cand.content && cand.content.parts) || [];
   const text = parts.map((p) => p && p.text).filter(Boolean).join('').trim();
-  // 비었거나 MAX_TOKENS로 잘렸으면 조각을 노출하지 않고 폴백('')
-  if (!text || (cand && cand.finishReason === 'MAX_TOKENS')) { console.error('[byok] gemini truncated/empty — finishReason:', cand && cand.finishReason, 'len:', text.length); return ''; }
+  // 끝까지 쓴 답(STOP)만 받는다. 조각은 노출하지 않는다.
+  const fin = cand && cand.finishReason;
+  if (fin !== 'STOP' || !text) {
+    console.error('[byok] gemini 답 없음 — finishReason:', fin, 'len:', text.length);
+    throw noAnswer(fin === 'STOP' ? 'empty' : fin === 'MAX_TOKENS' ? 'truncated' : 'refusal');
+  }
   return text;
 }
 
-/* 본인 키로 답하고, 실패하면 체험 AI로 한 번 답한다. noFallback 오류는 넘기지 않고 그대로 던진다.
-   own: 본인 키 호출과 저장 · trial: 체험 AI 호출(우리 서버 → Groq). 체험 AI로 답했으면 그 결과를, 아니면 null. */
-export async function answerWithByok(own, trial) {
-  try { await own(); return null; }
+/* 본인 키로 답을 받는다.
+   1) 보낼 글(checked)에 위기 표현이 있으면 어느 AI에도 보내지 않는다 → { crisis: true }
+   2) 호출이 실패하면 체험 AI(우리 서버 → Groq)로 한 번 답한다 → { trial }. trial을 주지 않으면 그대로 던진다.
+   3) 답을 받았는데 쓸 수 없으면(noFallback) 넘기지 않고 던진다.
+   4) 답에 위기 표현이 있으면 그 답은 쓰지 않는다 → { crisis: true }
+   저장은 부르는 쪽이 이 함수 **밖에서** 한다 — 답을 받은 뒤의 실패가 체험 AI로 넘어가지 않게. */
+export async function byokReply(checked, ask, trial) {
+  if (isCrisis(...checked)) return { crisis: true };
+  let text;
+  try { text = await ask(); }
   catch (err) {
-    if (err && err.noFallback) throw err;
+    if ((err && err.noFallback) || !trial) throw err;
     console.error('[Waymark] BYOK 실패, 체험 AI 폴백', err, err && err.body || '');
-    return trial();
+    return { trial: await trial() };
   }
+  return isCrisis(text) ? { crisis: true } : { text };
 }
 
 // 공급자 디스패치
