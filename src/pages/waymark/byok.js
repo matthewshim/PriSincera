@@ -78,16 +78,31 @@ export function byokOpeningSystem(tone, lang) {
   ].join('\n');
 }
 
+export const ANTHROPIC_MODEL = 'claude-haiku-5-5';
+/* 이 모델은 생각이 기본으로 켜져 있고, 생각에 쓴 토큰도 max_tokens에 든다.
+   끄지 않고 effort를 낮춘다(공식 권장). 답은 3~4문장이라 2048이면 생각까지 넉넉하다. */
+const ANTHROPIC_MAX_TOKENS = 2048;
+
+/* 거절·잘림처럼 호출은 됐지만 쓸 답이 없는 경우. noFallback이면 체험 AI로 넘기지 않는다 —
+   본인 키를 고른 대화가 우리 서버와 다른 업체로 나가지 않게. */
+function noAnswer(reason) {
+  return Object.assign(new Error('anthropic ' + reason), { noFallback: true, reason });
+}
+
 // Anthropic 브라우저 직접 호출 (키는 이 함수 밖으로 나가지 않음)
 export async function callAnthropic(key, system, userMsg) {
   const r = await fetchT('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: 'claude-3-5-haiku-20241022', max_tokens: 400, system, messages: [{ role: 'user', content: userMsg }] }),
+    body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: ANTHROPIC_MAX_TOKENS, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: userMsg }] }),
   }, 25000);
   if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } throw Object.assign(new Error('anthropic ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
   const d = await r.json();
-  return ((d.content && d.content[0] && d.content[0].text) || '').trim();
+  // 끝까지 쓴 답만 받는다. 잘린 조각은 보여 주지 않는다.
+  if (d.stop_reason === 'refusal') throw noAnswer('refusal');
+  if (d.stop_reason !== 'end_turn') throw noAnswer('truncated');
+  // 첫 칸이 생각(thinking)일 수 있으므로 글 칸만 모은다
+  return (d.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('').trim();
 }
 
 // Gemini 브라우저 직접 호출 (CORS 허용). 주의: 무료 티어는 입력을 학습에 쓸 수 있음(security_spec §6-2).
@@ -118,6 +133,17 @@ export async function callGemini(key, system, userMsg) {
   // 비었거나 MAX_TOKENS로 잘렸으면 조각을 노출하지 않고 폴백('')
   if (!text || (cand && cand.finishReason === 'MAX_TOKENS')) { console.error('[byok] gemini truncated/empty — finishReason:', cand && cand.finishReason, 'len:', text.length); return ''; }
   return text;
+}
+
+/* 본인 키로 답하고, 실패하면 체험 AI로 한 번 답한다. noFallback 오류는 넘기지 않고 그대로 던진다.
+   own: 본인 키 호출과 저장 · trial: 체험 AI 호출(우리 서버 → Groq). 체험 AI로 답했으면 그 결과를, 아니면 null. */
+export async function answerWithByok(own, trial) {
+  try { await own(); return null; }
+  catch (err) {
+    if (err && err.noFallback) throw err;
+    console.error('[Waymark] BYOK 실패, 체험 AI 폴백', err, err && err.body || '');
+    return trial();
+  }
 }
 
 // 공급자 디스패치

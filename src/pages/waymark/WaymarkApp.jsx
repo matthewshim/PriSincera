@@ -5,7 +5,7 @@ import { useTranslation } from '../../contexts/LanguageContext';
 import useSEO from '../../hooks/useSEO';
 import { useWaymarkApi } from './waymarkApi';
 import { DOMAINS, EMOTIONS, IMPORTANCE, TONES, OUTCOMES } from '../../data/waymarkModel.mjs';
-import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, callByok } from './byok';
+import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, callByok, answerWithByok } from './byok';
 import Icon from '../../components/common/Icon';
 import ByokConnect from './ByokConnect';
 import { enablePush, disablePush } from './push';
@@ -436,20 +436,17 @@ function Detail() {
     try {
       await api.addMessage(id, text);
       if (byok) {
-        try {
+        // 거절·잘림은 체험 AI로 넘기지 않고 아래 catch의 aiRetry 안내로 간다
+        const r = await answerWithByok(async () => {
           const cred = await getByok();
           if (!cred) { setByok(null); throw Object.assign(new Error('nokey'), { status: 0 }); }
           const aiText = await callByok(cred.provider, cred.key, byokSystem(useTone), userMsg);
           if (!aiText) throw Object.assign(new Error('empty'), { status: 502 });
           await api.aiByokMessage(id, useTone, aiText, cred.provider);
-          load();
-        } catch (byokErr) {
-          console.error('[Waymark] BYOK 실패, 체험 AI 폴백', byokErr, byokErr && byokErr.body || '');
-          const r = await api.aiCompanion(id, useTone, text, locale);
-          setAiRemaining(r.remaining);
-          load();
-          setAiNote(t('waymark.detail.byokFellBack'));
-        }
+        }, () => api.aiCompanion(id, useTone, text, locale));
+        if (r) setAiRemaining(r.remaining);
+        load();
+        if (r) setAiNote(t('waymark.detail.byokFellBack'));
       } else {
         const r = await api.aiCompanion(id, useTone, text, locale);
         setAiRemaining(r.remaining);
