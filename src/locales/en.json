@@ -1003,7 +1003,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "The on-device translation spirit that turns every sound into subtitles.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
-      "heroSysReq": "Requires macOS 13.0 (Ventura) or later",
+      "heroSysReq": "Requires macOS 15 (Sequoia) or later and a Mac with Apple silicon (M1 or later)",
       "featuresTitle": "Built for Mac: no silent freezes, no capture failures",
       "featuresSub": "How audio gets gathered, how it gets understood, and what it leaves behind — we rebuilt all three.",
       "featuresMore": "And on top of that",
@@ -1073,7 +1073,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "The on-device translation spirit that turns every sound into subtitles.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
-      "heroSysReq": "Requires macOS 13.0 (Ventura) or later",
+      "heroSysReq": "Requires macOS 15 (Sequoia) or later and a Mac with Apple silicon (M1 or later)",
       "byokTitle": "Advantages of BYOK (Bring Your Own Key) Architecture",
       "byokDesc": "Sylphio uses a BYOK (Bring Your Own Key) approach: you enter an API key you own. AI processing never passes through our servers — it flows directly between your device and the AI provider's endpoint, and saved keys are stored encrypted in the macOS Keychain. When a summary is created after a meeting, the caption text is sent to the AI provider you selected; if you selected Google Gemini and turned on recording, the recording (.m4a) and captions are sent automatically to Google Gemini with your own key for '정밀 회의록' (Enhanced Minutes). The same applies when you recreate them from saved records. Live caption translation never uses your API key.",
       "geminiTitle": "Get a Google Gemini API Key",
@@ -1120,7 +1120,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "The on-device translation spirit that turns every sound into subtitles.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
-      "heroSysReq": "Requires macOS 13.0 (Ventura) or later",
+      "heroSysReq": "Requires macOS 15 (Sequoia) or later and a Mac with Apple silicon (M1 or later)",
       "intro": "PriSincera (\"we\") provides the macOS app Sylphio (the \"App\"). We do not operate any servers, and we do not collect or access your audio, recordings, captions, meeting notes, or API keys. This policy explains what data the App processes and where, and what data is sent to outside services depending on the features you turn on.\nLast updated: December 14, 2026",
       "sections": [
         {

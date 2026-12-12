@@ -1003,7 +1003,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "듣는 순간 자막이 되는, 온디바이스 통역 정령.\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Store에서 무료 다운로드",
-      "heroSysReq": "시스템 요구사항: macOS 13.0 (Ventura) 이상",
+      "heroSysReq": "시스템 요구사항: macOS 15 (Sequoia) 이상, Apple 칩(M1 이후) Mac",
       "featuresTitle": "침묵과 캡처 실패를 없앤 Mac 전용 설계",
       "featuresSub": "오디오를 어떻게 모으고, 어떻게 알아듣고, 무엇으로 남기는가. 이 세 가지를 다시 만들었습니다.",
       "featuresMore": "그 위에 더한 것",
@@ -1071,7 +1071,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "듣는 순간 자막이 되는, 온디바이스 통역 정령.\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Store에서 무료 다운로드",
-      "heroSysReq": "시스템 요구사항: macOS 13.0 (Ventura) 이상",
+      "heroSysReq": "시스템 요구사항: macOS 15 (Sequoia) 이상, Apple 칩(M1 이후) Mac",
       "byokTitle": "BYOK (Bring Your Own Key) 아키텍처의 장점",
       "byokDesc": "Sylphio는 사용자 본인이 소유한 API Key를 직접 입력하는 방식(BYOK)을 사용합니다. AI 처리는 개발사 서버를 거치지 않고 사용자의 기기와 AI 제공사의 엔드포인트 사이에서 직접 이뤄지며, 저장된 키는 macOS 키체인(Keychain)에 암호화되어 보관됩니다. 회의가 끝난 뒤 요약을 만들 때는 자막 텍스트가 선택한 AI 제공업체로 전송되고, Google Gemini를 선택하고 녹음을 켰다면 '정밀 회의록'을 위해 녹음 파일(.m4a)과 자막이 사용자의 API Key로 Google Gemini에 자동 전송됩니다. 보관된 기록으로 다시 만들 때도 같습니다. 실시간 자막 번역에는 API Key를 사용하지 않습니다.",
       "geminiTitle": "Google Gemini API Key 발급",
@@ -1117,7 +1117,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "듣는 순간 자막이 되는, 온디바이스 통역 정령.\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Store에서 무료 다운로드",
-      "heroSysReq": "시스템 요구사항: macOS 13.0 (Ventura) 이상",
+      "heroSysReq": "시스템 요구사항: macOS 15 (Sequoia) 이상, Apple 칩(M1 이후) Mac",
       "intro": "PriSincera(이하 '당사')는 macOS 앱 Sylphio(이하 '앱')를 제공합니다. 당사는 자체 서버를 운영하지 않으며 사용자의 음성·녹음·자막·회의록·API Key를 수집하거나 열람하지 않습니다. 본 방침은 앱이 어떤 데이터를 어디에서 처리하는지, 그리고 사용자가 켠 기능에 따라 어떤 데이터가 외부 서비스로 전송되는지 설명합니다.\n최종 수정: 2026-12-14",
       "sections": [
         {
