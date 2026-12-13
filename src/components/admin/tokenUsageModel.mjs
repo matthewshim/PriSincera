@@ -60,6 +60,9 @@ export function usageView(data, now = new Date()) {
   };
 }
 
+/** 설명 끝에 붙일 말 — 막대 자리에 '–' 로 나온 날이 있을 때만 */
+export const missingNote = (days) => (days.some((d) => d.missing) ? ' –는 집계가 없는 날입니다.' : '');
+
 export const pctLabel = (p) => (p > 0 && p < 0.05 ? '<0.1%' : `${p.toFixed(1)}%`);
 /** 백만 단위 — 10 미만은 소수 한 자리 */
 export const million = (v) => { const m = v / 1e6; return m >= 10 || m === 0 ? String(Math.round(m)) : m < 0.05 ? '<0.1' : m.toFixed(1); };

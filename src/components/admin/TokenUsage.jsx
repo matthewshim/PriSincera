@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import useBoxWidth from './useBoxWidth.mjs';
 import { md } from './workOverviewModel.mjs';
-import { GROUPS, usageView, usageGeometry, lastLabel, million, pctLabel } from './tokenUsageModel.mjs';
+import { GROUPS, usageView, usageGeometry, lastLabel, million, pctLabel, missingNote } from './tokenUsageModel.mjs';
 import './WorkOverview.css';
 import './TokenUsage.css';
 
@@ -96,7 +96,7 @@ export default function TokenUsage({ usage, onRetry }) {
             </div>
             <p className="adm-note adm-m0">
               환산 사용량(백만): 쓴 모델과 종류마다 무게를 달리해 합친 값입니다. 다시 읽은 대화는 가볍게, 새로 쓴 답은 무겁게 셉니다.
-              요금이나 남은 한도가 아닙니다. 이 Mac에서 쓴 양만 집계하며, {view.last === view.today ? '오늘 값은 아직 모으는 중입니다.' : `${md(view.last)} 값은 집계한 때까지의 양입니다.`}
+              요금이나 남은 한도가 아닙니다. 이 Mac에서 쓴 양만 집계하며, {view.last === view.today ? '오늘 값은 아직 모으는 중입니다.' : `${md(view.last)} 값은 집계한 때까지의 양입니다.`}{missingNote(view.days)}
             </p>
           </>
         )}

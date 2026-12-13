@@ -10,7 +10,7 @@ import { runCli, collect, weigh, parseArgs, push } from './token-usage.mjs';
 import { checkDay, checkDays, shrank, FIELDS, USAGE_ROLES, TokenUsageError } from '../token-usage-store.mjs';
 import { createTokenUsageRouter } from '../token-usage-api.mjs';
 import { createAdminAuth, emailToKey } from '../admin-authz.mjs';
-import { usageView, usageGeometry, usageRange, lastLabel, million, pctLabel, niceScale } from '../src/components/admin/tokenUsageModel.mjs';
+import { usageView, missingNote, usageGeometry, usageRange, lastLabel, million, pctLabel, niceScale } from '../src/components/admin/tokenUsageModel.mjs';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
 const MARK = 'SECRET-MARK-비밀글';
@@ -250,6 +250,9 @@ test('화면 계산 — 담당 묶음, 최근 7일 점유율, 빠진 날은 0과
   ] }, NOW);
   assert.equal(w.days.length, 9); assert.equal(w.days[1].missing, true); assert.equal(w.days[6].by.ad, 3e6);
   assert.equal(w.etcLabel, '그 외 1명과 기타');
+  assert.equal(missingNote(w.days), ' –는 집계가 없는 날입니다.');
+  const full = usageView({ days: ['2026-12-11', '2026-12-12', '2026-12-13'].map((date) => ({ date, roles: { 'Product Director': 1e6 } })) }, NOW);
+  assert.equal(missingNote(full.days), '');   // 빠진 날이 없으면 붙이지 않는다
   assert.deepEqual(w.share.map((r) => [r.role, r.group, pctLabel(r.pct)]), [['Product Director', 'pd', '50.0%'], ['Application Developer 2', 'ad', '20.0%'], ['Service Operator', 'etc', '15.0%'], ['Application Developer', 'ad', '10.0%'], ['기타', 'etc', '5.0%']]);
   for (const width of [320, 620]) {
     const g = usageGeometry(w.days, w.today, width);
