@@ -217,16 +217,12 @@ test('화면 연결 — 검사가 먼저, 저장은 byokReply 밖, 안내는 저
   const part = (a, b) => { const i = src.indexOf(a); const j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
   const before = (s, a, b) => { assert.ok(s.includes(a), a); assert.ok(s.includes(b), b); assert.ok(s.indexOf(a) < s.indexOf(b), a + ' → ' + b); };
 
-  const send = part('const send = async', 'const connectByok');
+  // 보내기의 동작은 waymarkSend.test.mjs가 실제로 돌려 본다. 여기서는 순서만 본다.
+  const send = readFileSync(new URL('../src/pages/waymark/sendFlow.js', import.meta.url), 'utf8');
   assert.ok(send.includes('const checked = [d.title, ctx, text];'));
-  assert.ok(send.includes('const userMsg = byokUserMessage(d, st.messages, text);'));
-  before(send, 'if (isCrisis(...checked)) { await guideCrisis(useTone, { note: text }); return; }', 'api.addMessage(');
-  before(send, '}, fallsBackToTrial(byok) ? () => api.aiCompanion(id, useTone, text, locale) : null);', 'api.aiByokMessage(');   // 저장 실패가 체험 AI로 가지 않는다
-  assert.match(send, /aiByokMessage\(.*\); \}\s*catch \(saveErr\) \{ throw Object\.assign\(new Error\('byok save'\), \{ noFallback: true/);
-
+  before(send, 'if (isCrisis(...checked))', 'api.addMessage(');
   before(send, 'await api.addMessage(id, text);', 'byokReply(checked,');   // 내 글을 먼저 저장한다 — AI가 실패해도 남는다
-  assert.match(send, /catch \(byokErr\) \{\s*load\(\);/);                  // 실패 뒤 저장된 대화를 다시 불러온다
-  assert.ok(send.includes("setAiError(t('waymark.detail.' + sendErrorKey(e)))"));
+  before(send, '}, fallsBackToTrial(byok) ? () => api.aiCompanion(id, tone, text, locale) : null);', 'api.aiByokMessage(');   // 저장 실패가 체험 AI로 가지 않는다
 
   const guide = part('const guideCrisis', 'const openingRef');
   before(guide, 'setSt(', 'await ');
@@ -234,7 +230,8 @@ test('화면 연결 — 검사가 먼저, 저장은 byokReply 밖, 안내는 저
   const opening = part('const openingRef', 'const sendNote');
   before(opening, 'byokReply(parts,', 'callByok(');
   assert.ok(!opening.includes('aiCompanion'));
-  assert.equal(src.split('api.aiCompanion(').length - 1, 2); // 본인 키 실패 때 1곳, 키 없는 체험 1곳
+  assert.equal(src.split('api.aiCompanion(').length - 1, 0);
+  assert.equal(send.split('api.aiCompanion(').length - 1, 2); // 본인 키 실패 때(Gemini) 1곳, 키 없는 체험 1곳
 
   // 안내는 AI가 한 말로 보이지 않는다 — 출처 표시보다 먼저 갈라진다
   before(part('const renderCompanion', 'const TONES_SAFE'), 'if (m.crisis) return', 'srcByok');
