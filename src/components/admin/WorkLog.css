@@ -96,7 +96,7 @@
 .wl-list > .wl-row:last-child, .wl-list > div:last-child > .wl-row:last-child { border-bottom: 0; }
 .wl-row.is-open { background: var(--admin-surface); }
 .wl-rh {
-  display: grid; grid-template-columns: 110px 40px minmax(0, 1fr) 120px 54px 18px; align-items: center;
+  display: grid; grid-template-columns: 110px 40px minmax(0, 1fr) clamp(120px, 14vw, 160px) 54px 18px; align-items: center;
   gap: var(--space-12); width: 100%; padding: var(--space-12) var(--space-md);
   border: 0; border-radius: 0; background: transparent; color: inherit; text-align: left;
   transition: background-color 0.2s;
@@ -121,6 +121,7 @@
 /* 보고서 N — 펼치지 않아도 보고 문서가 있는 줄을 알 수 있게(WL:sB12). 링크 색(accent)과 같은 뜻 */
 .wl-docs { margin-left: var(--space-sm); font-style: normal; color: var(--admin-accent); white-space: nowrap; }
 .wl-ow, .wl-tm { font-size: var(--afs-xs); color: var(--admin-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-ow { white-space: normal; }   /* 담당은 자르지 않는다 — 잘리면 Application Developer 와 Application Developer 2 가 같아 보인다 */
 .wl-tm { text-align: right; font-variant-numeric: tabular-nums; }
 .wl-chev { color: var(--admin-text-muted); transition: transform 0.2s; }
 .wl-row.is-open .wl-chev { transform: rotate(90deg); }
