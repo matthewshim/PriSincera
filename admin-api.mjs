@@ -27,6 +27,7 @@ import { SECRET_PATTERNS } from './src/data/secretPatterns.mjs';
 import { createWorklogRouter } from './worklog-api.mjs';
 import { createReportsRouter } from './reports-api.mjs';
 import { createOpmodelRouter } from './opmodel-api.mjs';
+import { createTokenUsageRouter } from './token-usage-api.mjs';
 import { createAdminAuth, requireSuperAdmin, emailToKey, parseListLimit } from './admin-authz.mjs';
 import { redactSecrets } from './src/data/errorResponse.mjs';   // 응답엔 고정 문구, 원인은 로그에만(R-7)
 
@@ -42,6 +43,8 @@ const router = Router();
 router.use('/worklog', createWorklogRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 // ─── 운영 체계 (opmodel-api.mjs — admin_pages/operating_model, 열람은 OPMODEL_VIEW_ROLES, 갱신은 super_admin) ───
 router.use('/opmodel', createOpmodelRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
+// ─── 담당별 토큰 사용량 (token-usage-api.mjs — token_usage_daily, GET 만·열람은 OPMODEL_VIEW_ROLES, 올리기는 CLI ci/token-usage.mjs) ───
+router.use('/token-usage', createTokenUsageRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 // ─── 내부 보고서 (reports-api.mjs — admin_reports, 단건 GET 만·열람은 OPMODEL_VIEW_ROLES, 업로드는 CLI ci/report.mjs) ───
 router.use('/reports', createReportsRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 

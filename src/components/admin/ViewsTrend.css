@@ -21,7 +21,7 @@
 .vt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-md); }
 .vt-tile { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--radius-sm); padding: var(--space-sm) var(--space-12); min-width: 0; }
 .vt-k, .vt-d { font-size: var(--afs-xs); color: var(--admin-text-muted); }
-.vt-v { font-size: var(--afs-num); color: var(--admin-text); line-height: var(--leading-tight); margin-top: 2px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.vt-v { font-size: var(--afs-num); font-weight: 600; color: var(--admin-text); line-height: var(--leading-tight); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .vt-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 .vt-legend { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); font-size: var(--afs-xs); color: var(--admin-text-muted); margin: 0 0 var(--space-sm); }
@@ -55,8 +55,6 @@
 .vt-row.is-sum { border-top: 1px solid var(--admin-border); margin-top: var(--space-xs); padding-top: var(--space-xs); }
 
 .vt-tablewrap { margin-top: var(--space-md); }
-/* 반쪽 폭 패널에서도 누적 열까지 보이게 */
-.vt-table th, .vt-table td { padding-left: var(--space-sm); padding-right: var(--space-sm); }
 .vt-spark { display: block; }
 .vt-line-pv, .vt-line-bl { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .vt-line-pv { stroke: var(--views-pv); }

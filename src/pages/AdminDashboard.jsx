@@ -19,6 +19,8 @@ const WorkLog = lazy(() => import('../components/admin/WorkLog'));
 // 대시보드 맨 위 「작업 현황」 — 데이터는 /worklog/summary · /opmodel/info (요약만)
 import WorkOverview from '../components/admin/WorkOverview';
 import { dateLabel, md } from '../components/admin/workOverviewModel.mjs';
+import TokenUsage from '../components/admin/TokenUsage';
+import { usageRange } from '../components/admin/tokenUsageModel.mjs';
 // 운영 체계 — PD 문서(HTML)를 sandbox iframe 으로 열람. 본문은 Firestore 에만, 레포에는 없다
 const OpModel = lazy(() => import('../components/admin/OpModel'));
 const Reports = lazy(() => import('../components/admin/Reports'));
@@ -260,6 +262,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
   /* 「작업 현황」 — err 가 있으면 화면은 0 이 아니라 '–' 를 적는다 */
   const [work, setWork] = useState({ data: null, err: null, loading: false });
+  const [usage, setUsage] = useState({ data: null, err: null, loading: false });   // 담당별 토큰 사용량
   const [opInfo, setOpInfo] = useState({ data: null, err: null });
   const [worklogTarget, setWorklogTarget] = useState(null);
   const [got, setGot] = useState({});               // 조회 결과: 없음 = 불러오는 중, true = 읽음, false = 실패(0 이 아니라 '–' 와 이유)
@@ -459,6 +462,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
     catch (err) {
       if (err.message === 'AUTH_EXPIRED') return onLogout();
       setWork({ data: null, err: err.message, loading: false });
+    }
+  }
+  async function loadUsage() {
+    setUsage((u) => ({ ...u, loading: true }));
+    const { from, to } = usageRange();
+    try { setUsage({ data: await fetchApi(`/token-usage?from=${from}&to=${to}`), err: null, loading: false }); }
+    catch (err) {
+      if (err.message === 'AUTH_EXPIRED') return onLogout();
+      setUsage({ data: null, err: err.message, loading: false });
     }
   }
   async function loadOpInfo() {
@@ -794,7 +806,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
      슈퍼 관리자인데도 승인 대기를 읽지 않고 0 으로 보였다(2026-12-13 발견). */
   useEffect(() => {
     if (activeTab !== 'overview' || loading) return;
-    if (canViewOpmodel(role)) loadOpInfo();
+    if (canViewOpmodel(role)) { loadOpInfo(); loadUsage(); }
     if (isSuperAdmin) loadWaymarkAccess();   // '내가 지금 처리할 것'의 승인 대기 건수
   }, [activeTab, role, loading]);
 
@@ -881,7 +893,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         state: '수집 정상', gap: false },
       { name: "Planner's View", role: '브랜딩 · 관점 에세이',
         size: `${plannersViewMeta.length}편`, active: `조회 ${pvViews}`,
-        state: '수집 시작 2026-11-27', gap: false },
+        state: '11/27부터 수집', gap: false },
       { name: 'Sylphio', role: '확장 제품 · 맥 앱',
         size: '랜딩 3지면', active: '—', state: '웹 지표 미집계', gap: true },
       { name: 'Waymark', role: '신제품 · 초대제 베타',
@@ -1090,6 +1102,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
             <WorkOverview work={work} op={canViewOpmodel(role) ? opInfo : null} onRetry={loadWork}
               onOpenWorklog={() => openWorklog()} onOpenItem={(x) => openWorklog({ date: x.date, id: x.id })}
               onOpenOpmodel={() => setActiveTab('opmodel')} />
+            {canViewOpmodel(role) && <TokenUsage usage={usage} onRetry={loadUsage} />}
 
             <div className="adm-pair">
             {/* 내가 지금 처리할 것 */}
@@ -2148,7 +2161,7 @@ function TrendChart({ points, unavailable, emptyNote, height = 140 }) {
           <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
           <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} tickLine={false}
             interval="preserveStartEnd" minTickGap={28} tickFormatter={md} />
-          <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} width={44}
+          <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} width={44} interval={0}
             tickFormatter={(v) => v.toLocaleString()} />
           <Tooltip
             contentStyle={{ backgroundColor: 'var(--bg-void)', borderColor: 'var(--glass-border)', borderRadius: 'var(--radius-sm)', fontSize: 11 }}

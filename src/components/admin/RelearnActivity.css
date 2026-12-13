@@ -21,7 +21,7 @@
 .rla-mail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin-top: var(--space-md); }
 .rla-tile { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--radius-sm); padding: var(--space-sm) var(--space-12); min-width: 0; }
 .rla-k, .rla-d { font-size: var(--afs-xs); color: var(--admin-text-muted); }
-.rla-v { font-size: var(--afs-num); color: var(--admin-text); line-height: var(--leading-tight); margin-top: 2px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.rla-v { font-size: var(--afs-num); font-weight: 600; color: var(--admin-text); line-height: var(--leading-tight); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .rla-v.is-none { color: var(--admin-text-muted); }
 .rla-v.is-warn, .rla-d.is-warn { color: var(--admin-orange); }
 .rla-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
