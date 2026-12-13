@@ -5,7 +5,7 @@ import { useTranslation } from '../../contexts/LanguageContext';
 import useSEO from '../../hooks/useSEO';
 import { useWaymarkApi } from './waymarkApi';
 import { DOMAINS, EMOTIONS, IMPORTANCE, TONES, OUTCOMES } from '../../data/waymarkModel.mjs';
-import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, byokUserMessage, callByok, byokReply } from './byok';
+import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, byokUserMessage, callByok, byokReply, fallsBackToTrial, sendErrorKey } from './byok';
 import { crisisMsg, isCrisis } from '../../data/waymarkCrisis.mjs';
 import Icon from '../../components/common/Icon';
 import ByokConnect from './ByokConnect';
@@ -452,7 +452,7 @@ function Detail() {
     try {
       await api.addMessage(id, text);
       if (byok) {
-        // 거절·잘림·빈 답과 저장 실패는 체험 AI로 넘기지 않고 aiRetry로 안내한다
+        // Claude 키의 실패, 거절·잘림·빈 답, 저장 실패는 체험 AI로 넘기지 않고 안내만 한다
         let provider;
         let r;
         try {
@@ -461,13 +461,13 @@ function Detail() {
             if (!cred) { setByok(null); throw Object.assign(new Error('nokey'), { status: 0 }); }
             provider = cred.provider;
             return callByok(provider, cred.key, byokSystem(useTone), userMsg);
-          }, () => api.aiCompanion(id, useTone, text, locale));
+          }, fallsBackToTrial(byok) ? () => api.aiCompanion(id, useTone, text, locale) : null);
           if (r.text) {
             try { await api.aiByokMessage(id, useTone, r.text, provider); }
             catch (saveErr) { throw Object.assign(new Error('byok save'), { noFallback: true, cause: saveErr }); }
           }
         } catch (byokErr) {
-          if (byokErr && byokErr.noFallback) load();   // 내 글은 이미 저장됐다 — 저장된 대화로 맞춘다
+          load();   // 내 글은 이미 저장됐다 — 저장된 대화로 맞춘다
           throw byokErr;
         }
         if (r.crisis) { await guideCrisis(useTone); return; }
@@ -481,10 +481,7 @@ function Detail() {
       }
     } catch (e) {
       console.error('[Waymark] send error', e, e && e.body || '');
-      if (e.status === 402) setAiError(t('waymark.detail.aiCapReached'));
-      else if (e.status === 503) setAiError(t('waymark.detail.aiUnavailable'));
-      else if (e.status === 401 || e.status === 403) setAiError(t('waymark.detail.byokBadKey'));
-      else setAiError(t('waymark.detail.aiRetry'));
+      setAiError(t('waymark.detail.' + sendErrorKey(e)));
     } finally { setAiBusy(false); }
   };
 

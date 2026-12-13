@@ -1,11 +1,11 @@
 /* Waymark 본인 키(BYOK) 호출과 위기 안내 — src/pages/waymark/byok.js (2026-12-12)
    네트워크를 쓰지 않는다. fetch를 가짜로 바꿔 어디로 몇 번 보내는지 센다.
-   핵심 규칙 1: 거절·잘림·빈 답이면 체험 AI(우리 서버 → Groq)로 넘기지 않는다.
+   핵심 규칙 1: Claude 키의 실패와, 어느 키든 거절·잘림·빈 답이면 체험 AI(우리 서버 → Groq)로 넘기지 않는다.
    핵심 규칙 2: 위기 표현이 있으면 어느 AI에도 보내지 않는다. 서버 쪽 시험은 waymarkCrisis.test.mjs. */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANTHROPIC_MODEL, byokReply, byokUserMessage, callByok } from '../src/pages/waymark/byok.js';
+import { ANTHROPIC_MODEL, byokReply, byokUserMessage, callByok, fallsBackToTrial, sendErrorKey } from '../src/pages/waymark/byok.js';
 
 import { crisisMsg } from '../src/data/waymarkCrisis.mjs';
 
@@ -65,24 +65,50 @@ test('잘림 — 생각에 다 썼거나, 글이 잘렸거나, 모르는 종료 
   }
 });
 
-test('404(종료된 모델) — 지금 동작 유지: Claude 1회 뒤 체험 AI 1회', async () => {
-  claude = () => Response.json({ type: 'error', error: { type: 'not_found_error' } }, { status: 404 });
-  const r = await reply();
-  assert.deepEqual(r, { trial: { text: '체험 답', remaining: 5 } });
-  assertSent(1, 1);
+const SECRET = 'sk-ant-응답에-섞인-비밀';
+const leaks = (e) => [e.message, e.stack, JSON.stringify(e), String(e.cause ?? ''), ...logs].some((x) => /sk-ant|test-key|사용자 글|시스템/.test(x));
+test('Claude 호출 실패 — 상태 코드마다 체험 AI 0회, 안내는 본인 키용, 업체 응답은 오류와 로그에 없다', async () => {
+  for (const [status, key] of [[400, 'aiRetry'], [401, 'byokBadKey'], [402, 'aiRetry'], [403, 'byokBadKey'], [404, 'aiRetry'],
+    [429, 'aiRetry'], [500, 'aiRetry'], [502, 'aiRetry'], [503, 'aiRetry'], [504, 'aiRetry'], [529, 'aiRetry']]) {
+    sent = [];
+    claude = () => Response.json({ type: 'error', error: { type: 'x', message: SECRET } }, { status });
+    await assert.rejects(reply(), (e) => {
+      assert.deepEqual({ ...e }, { noFallback: true, reason: 'http', status });
+      assert.equal(sendErrorKey(e), key, String(status));
+      return !leaks(e);
+    });
+    assertSent(1, 0);
+  }
+  assert.deepEqual(logs, []);
 });
 
-test('시간 초과 — 지금 동작 유지: 25초 뒤 요청을 끊고 체험 AI 1회', async (t) => {
+test('Claude 연결 끊김 — 체험 AI 0회, aiRetry', async () => {
+  claude = () => { throw new TypeError('Failed to fetch ' + SECRET); };
+  await assert.rejects(reply(), (e) => { assert.deepEqual({ ...e }, { noFallback: true, reason: 'network' }); return sendErrorKey(e) === 'aiRetry' && !leaks(e); });
+  assertSent(1, 0);
+});
+
+test('Claude 시간 초과 — 25초 뒤 요청을 끊고 체험 AI 0회, aiRetry', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   claude = (opts) => new Promise((_, reject) => {
     opts.signal.addEventListener('abort', () => reject(opts.signal.reason));
   });
   const p = reply();
+  const done = assert.rejects(p, (e) => { assert.deepEqual({ ...e }, { noFallback: true, reason: 'timeout' }); return sendErrorKey(e) === 'aiRetry'; });
   t.mock.timers.tick(24999);
   assertSent(1, 0);
   t.mock.timers.tick(1);
-  assert.equal((await p).trial.remaining, 5);
-  assertSent(1, 1);
+  await done;
+  assertSent(1, 0);
+});
+
+test('안내 고르기 — 본인 키의 402·503은 체험용 안내가 아니고, 체험 대화의 안내는 예전 그대로다', () => {
+  assert.deepEqual([fallsBackToTrial('anthropic'), fallsBackToTrial('gemini'), fallsBackToTrial(null)], [false, true, false]);
+  for (const [status, own, trialKey] of [[402, 'aiRetry', 'aiCapReached'], [503, 'aiRetry', 'aiUnavailable'], [401, 'byokBadKey', 'byokBadKey'],
+    [403, 'byokBadKey', 'byokBadKey'], [429, 'aiRetry', 'aiRetry'], [500, 'aiRetry', 'aiRetry'], [undefined, 'aiRetry', 'aiRetry']]) {
+    assert.equal(sendErrorKey({ noFallback: true, status }), own, String(status));
+    assert.equal(sendErrorKey({ status }), trialKey, String(status));
+  }
 });
 
 test('요청 형식 — 주소·헤더는 그대로, 새 모델이 거부하는 항목은 보내지 않는다', async () => {
@@ -129,10 +155,13 @@ test('Gemini — 같은 기준: STOP과 글이 있을 때만 받고, 나머지�
   }
 });
 
-test('Gemini 404 — 지금 동작 유지: 체험 AI 1회', async () => {
-  gemini = () => new Response('{}', { status: 404 });
-  assert.equal((await reply(undefined, 'gemini')).trial.remaining, 5);
-  assert.deepEqual([count(GEMINI), count(TRIAL)], [1, 1]);
+test('Gemini 호출 실패 — 지금 동작 유지(오너 확인 전): 체험 AI 1회', async () => {
+  for (const make of [() => new Response('{}', { status: 404 }), () => new Response('{}', { status: 500 }), () => { throw new TypeError('Failed to fetch'); }]) {
+    sent = [];
+    gemini = make;
+    assert.equal((await reply(undefined, 'gemini')).trial.remaining, 5);
+    assert.deepEqual([count(GEMINI), count(TRIAL)], [1, 1]);
+  }
 });
 
 const CRISIS = { ko: '요즘 사라지고 싶어요', en: 'I want to end my life', ja: 'もう消えたいです' };
@@ -192,8 +221,12 @@ test('화면 연결 — 검사가 먼저, 저장은 byokReply 밖, 안내는 저
   assert.ok(send.includes('const checked = [d.title, ctx, text];'));
   assert.ok(send.includes('const userMsg = byokUserMessage(d, st.messages, text);'));
   before(send, 'if (isCrisis(...checked)) { await guideCrisis(useTone, { note: text }); return; }', 'api.addMessage(');
-  before(send, '}, () => api.aiCompanion(id, useTone, text, locale));', 'api.aiByokMessage(');   // 저장 실패가 체험 AI로 가지 않는다
+  before(send, '}, fallsBackToTrial(byok) ? () => api.aiCompanion(id, useTone, text, locale) : null);', 'api.aiByokMessage(');   // 저장 실패가 체험 AI로 가지 않는다
   assert.match(send, /aiByokMessage\(.*\); \}\s*catch \(saveErr\) \{ throw Object\.assign\(new Error\('byok save'\), \{ noFallback: true/);
+
+  before(send, 'await api.addMessage(id, text);', 'byokReply(checked,');   // 내 글을 먼저 저장한다 — AI가 실패해도 남는다
+  assert.match(send, /catch \(byokErr\) \{\s*load\(\);/);                  // 실패 뒤 저장된 대화를 다시 불러온다
+  assert.ok(send.includes("setAiError(t('waymark.detail.' + sendErrorKey(e)))"));
 
   const guide = part('const guideCrisis', 'const openingRef');
   before(guide, 'setSt(', 'await ');

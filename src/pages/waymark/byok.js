@@ -114,7 +114,8 @@ export async function callAnthropic(key, system, userMsg) {
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: ANTHROPIC_MAX_TOKENS, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: userMsg }] }),
   }, 25000);
-  if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } throw Object.assign(new Error('anthropic ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
+  // 업체 응답 본문은 읽지 않는다 — 로그와 안내에는 상태 코드만 남는다
+  if (!r.ok) throw Object.assign(new Error('anthropic ' + r.status), { status: r.status });
   const d = await readAnswer(r);
   // 끝까지 쓴 답만 받는다. 잘린 조각은 보여 주지 않는다.
   if (d.stop_reason === 'refusal') throw noAnswer('refusal');
@@ -161,8 +162,9 @@ export async function callGemini(key, system, userMsg) {
 
 /* 본인 키로 답을 받는다.
    1) 보낼 글(checked)에 위기 표현이 있으면 어느 AI에도 보내지 않는다 → { crisis: true }
-   2) 호출이 실패하면 체험 AI(우리 서버 → Groq)로 한 번 답한다 → { trial }. trial을 주지 않으면 그대로 던진다.
-   3) 답을 받았는데 쓸 수 없으면(noFallback) 넘기지 않고 던진다.
+   2) 호출이 실패하면 체험 AI(우리 서버 → Groq)로 한 번 답한다 → { trial }. TRIAL_FALLBACK에 있는 업체만이다.
+      trial을 주지 않으면 그대로 던진다.
+   3) 넘기지 않기로 한 업체의 실패와, 답을 받았는데 쓸 수 없는 경우(noFallback)는 넘기지 않고 던진다.
    4) 답에 위기 표현이 있으면 그 답은 쓰지 않는다 → { crisis: true }
    저장은 부르는 쪽이 이 함수 **밖에서** 한다 — 답을 받은 뒤의 실패가 체험 AI로 넘어가지 않게. */
 export async function byokReply(checked, ask, trial) {
@@ -177,7 +179,24 @@ export async function byokReply(checked, ask, trial) {
   return isCrisis(text) ? { crisis: true } : { text };
 }
 
-// 공급자 디스패치
+/* 호출이 실패하면 체험 AI로 넘기는 업체. 여기에 없으면 멈추고 알린다(Claude, 오너 승인 2026-12-13). */
+const TRIAL_FALLBACK = new Set(['gemini']);
+export const fallsBackToTrial = (provider) => TRIAL_FALLBACK.has(provider);
+
+// 공급자 디스패치. 넘기지 않는 업체의 실패는 상태 코드와 종류만 남긴 새 오류로 바꾼다.
 export async function callByok(provider, key, system, userMsg) {
-  return provider === 'gemini' ? callGemini(key, system, userMsg) : callAnthropic(key, system, userMsg);
+  try { return await (provider === 'gemini' ? callGemini(key, system, userMsg) : callAnthropic(key, system, userMsg)); }
+  catch (err) {
+    if (err.noFallback || fallsBackToTrial(provider)) throw err;
+    const reason = err.status ? 'http' : err.name === 'AbortError' ? 'timeout' : 'network';
+    throw Object.assign(new Error(`byok ${reason}${err.status ? ' ' + err.status : ''}`), { noFallback: true, reason, ...(err.status ? { status: err.status } : {}) });
+  }
+}
+
+/* 대화가 실패했을 때 보여 줄 안내(waymark.detail.*). 본인 키의 오류는 체험용 안내(한도·쉬는 중)로 보내지 않는다. */
+export function sendErrorKey(err) {
+  const s = err && err.status;
+  if (s === 401 || s === 403) return 'byokBadKey';
+  if (err && err.noFallback) return 'aiRetry';
+  return s === 402 ? 'aiCapReached' : s === 503 ? 'aiUnavailable' : 'aiRetry';
 }
