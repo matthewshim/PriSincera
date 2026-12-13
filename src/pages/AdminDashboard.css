@@ -1147,9 +1147,11 @@ button.rp-row,
 }
 .adm-queue-n.is-warn { color: var(--admin-orange); }
 
-/* 대시보드 2열 — 좁으면 한 줄로 쌓인다. 패널 높이는 같은 줄끼리 맞추고, 펼친 쪽만 길어지지 않게 둔다 */
+/* 대시보드 2열 — 좁으면 한 줄로 쌓인다. 모두 접혀 있으면 같은 줄끼리 높이를 맞춘다 */
 .adm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 var(--space-12); }
 .adm-pair > * { min-width: 0; }
+/* 한쪽을 펼치면 옆 패널은 제 높이를 지킨다 — 같이 늘어나 빈자리가 생기지 않게 */
+.adm-pair:has(> * > .adm-more[open]) { align-items: start; }
 /* 설명·표는 접어 둔다 — 화면을 열면 그림이 먼저 보이게(오너 승인 시안 2026-12-13) */
 .adm-more { margin-top: var(--space-12); }
 .adm-more > summary { width: fit-content; font-size: var(--afs-xs); color: var(--admin-text-muted); cursor: pointer; }
