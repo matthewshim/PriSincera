@@ -64,7 +64,7 @@ function fakeDb() {
   };
 }
 
-const base = { date: '2026-12-08', title: '묶음 배포', kind: 'feature', product: 'site', grade: 'P2', owner: 'www-14' };
+const base = { date: '2026-12-08', title: '묶음 배포', kind: 'feature', product: 'site', grade: 'P2', owner: 'Full-stack Developer' };
 
 // ── 모델 ──
 test('등록 검증 — 필수값·enum·화면 URL 도메인', () => {
@@ -190,7 +190,7 @@ test('API — 저장소 오류는 500 으로 감추고 토큰 모양은 로그�
 test('CLI — add·status·list 가 같은 규칙으로 동작', async () => {
   const db = fakeDb(); const out = [];
   const it = await runCli(['add', '--date', '2026-12-08', '--title', '작업 일지 MVP', '--kind', 'feature', '--product', 'admin',
-    '--grade', 'P1', '--owner', 'www-14', '--slot', '11:00', '--branch', 'feat/worklog-api',
+    '--grade', 'P1', '--owner', 'Full-stack Developer', '--slot', '11:00', '--branch', 'feat/worklog-api',
     '--screen', '작업 일지|https://www.prisincera.com/admin'], { db, out: (s) => out.push(s), by: 'cli:test' });
   assert.equal(it.screens[0].label, '작업 일지');
   await runCli(['status', it.id, 'deployed', '--sha', 'abc1234', '--revision', 'prisincera-web-00990-abc', '--deployed-at', '2026-12-08T11:02:00+09:00'], { db, out: (s) => out.push(s) });
@@ -218,7 +218,7 @@ test('등록 메모 검증 — 선택값, 1~200자, 토큰 모양 지움', () =>
 test('CLI — add --note 는 planned 등록의 history 첫 줄에 남고, 없으면 note 키가 없다', async () => {
   const db = fakeDb(); const out = [];
   const it = await runCli(['add', '--date', '2026-12-14', '--title', '월요일 개선 후보', '--kind', 'ops', '--product', 'admin',
-    '--grade', 'P2', '--owner', 'www-76', '--note', '출처: 12/8 운영 점검 https://www.prisincera.com/admin'],
+    '--grade', 'P2', '--owner', 'Service Operator', '--note', '출처: 12/8 운영 점검 https://www.prisincera.com/admin'],
   { db, out: (s) => out.push(s), by: 'cli:test' });
   assert.equal(it.status, 'planned');
   assert.equal(it.history.length, 1);
@@ -232,11 +232,11 @@ test('CLI — add --note 는 planned 등록의 history 첫 줄에 남고, 없으
   assert.equal(after.history[0].note, it.history[0].note);
   assert.equal(after.history[1].note, '착수');
   // 메모 없이 등록 — 기존 모양 그대로
-  const plain = await runCli(['add', ...['--date', '2026-12-14', '--title', '메모 없음', '--kind', 'ops', '--product', 'admin', '--grade', 'P3', '--owner', 'www-76']], { db, out: () => {} });
+  const plain = await runCli(['add', ...['--date', '2026-12-14', '--title', '메모 없음', '--kind', 'ops', '--product', 'admin', '--grade', 'P3', '--owner', 'Service Operator']], { db, out: () => {} });
   assert.equal('note' in plain.history[0], false);
   // 길이 초과면 아무것도 저장하지 않는다
   const before = db._cols.get('worklog_items').size;
-  await assert.rejects(runCli(['add', '--date', '2026-12-14', '--title', 't', '--kind', 'ops', '--product', 'admin', '--grade', 'P3', '--owner', 'www-76', '--note', 'x'.repeat(201)], { db, out: () => {} }), /note 길이/);
+  await assert.rejects(runCli(['add', '--date', '2026-12-14', '--title', 't', '--kind', 'ops', '--product', 'admin', '--grade', 'P3', '--owner', 'Service Operator', '--note', 'x'.repeat(201)], { db, out: () => {} }), /note 길이/);
   assert.equal(db._cols.get('worklog_items').size, before);
 });
 
@@ -405,7 +405,7 @@ test("V2 날짜 변경 — API: history field:date prev→next, by 는 인증 �
 
 test("V2 날짜 변경 — CLI status --date 는 같은 저장소 함수로 기록", async () => {
   const db = fakeDb(); const out = [];
-  const it = await runCli(["add", "--date", "2026-12-08", "--title", "이월", "--kind", "ops", "--product", "admin", "--grade", "P3", "--owner", "www-14"], { db, out: (l) => out.push(l), by: "cli:t" });
+  const it = await runCli(["add", "--date", "2026-12-08", "--title", "이월", "--kind", "ops", "--product", "admin", "--grade", "P3", "--owner", "Full-stack Developer"], { db, out: (l) => out.push(l), by: "cli:t" });
   await runCli(["status", it.id, "-", "--date", "2026-12-10"], { db, out: (l) => out.push(l), by: "cli:t" });
   const doc = db._cols.get("worklog_items").get(it.id);
   assert.equal(doc.date, "2026-12-10"); assert.equal(doc.status, "planned");
@@ -419,7 +419,7 @@ test("V3 R-10 — U+202E·U+2066·U+200B 등 \\p{Cf} 는 라벨·제목·메모�
   for (const c of bad) {
     assert.throws(() => assertNoFormatChars("a" + c + "b", "x"), /서식 문자/);
     assert.throws(() => validateNew({ ...base, title: "제목" + c }), /title/);
-    assert.throws(() => validateNew({ ...base, owner: "www" + c + "14" }), /owner/);
+    assert.throws(() => validateNew({ ...base, owner: "Service" + c + " Operator" }), /owner/);
     assert.throws(() => validateNote("메모" + c), /note/);
     assert.throws(() => validateNew({ ...base, screens: [{ label: "화면" + c, url: "https://www.prisincera.com/admin" }] }), /screens\.label/);
     assert.throws(() => reportDocs([{ label: "문서" + c, id: "RptAbcdefghij0000001" }]), /reportDocs\.label/);
@@ -477,7 +477,7 @@ test("s4NM 메모만 추가 — API: history 1줄(from=to)·상태 유지, by �
 
 test("s4NM 메모만 추가 — CLI status <id> - --note 는 상태 유지 1줄, --note 없음·빈 값은 거부", async () => {
   const db = fakeDb(); const out = [];
-  const it = await runCli(["add", "--date", "2026-12-11", "--title", "게이트", "--kind", "ops", "--product", "admin", "--grade", "P1", "--owner", "www-14"], { db, out: (l) => out.push(l), by: "cli:t" });
+  const it = await runCli(["add", "--date", "2026-12-11", "--title", "게이트", "--kind", "ops", "--product", "admin", "--grade", "P1", "--owner", "Full-stack Developer"], { db, out: (l) => out.push(l), by: "cli:t" });
   const r = await runCli(["status", it.id, "-", "--note", "보안: 해당 없음"], { db, out: (l) => out.push(l), by: "cli:t" });
   assert.equal(r.status, "planned");
   const doc = db._cols.get("worklog_items").get(it.id);
@@ -886,4 +886,58 @@ test('nty3 C — withCsp 는 CSP meta 바로 뒤에 overflow:hidden style 을 �
   assert.ok(withCsp('\uFEFF<p>x</p>').startsWith(SANDBOX_HEAD + '<p>'));
   // CSP 가 이 인라인 style 을 막지 않는다(style-src 'unsafe-inline')
   assert.match(SANDBOX_CSP, /style-src 'unsafe-inline'/);
+});
+
+// ── WL:OV8vvcGqU8aag5Gvn9bp — 담당은 정해진 역할 이름만 ──
+import { OWNERS } from '../src/data/worklogModel.mjs';
+
+test('담당 — 역할 이름 10개만 등록·수정되고, 목록 밖 값은 허용 값을 보여 주며 거절한다', () => {
+  assert.deepEqual(OWNERS, ['Product Director', 'Full-stack Developer', 'Application Developer', 'Application Developer 2', 'BX & UX Designer',
+    'Service Operator', 'Quality Control Manager', 'Information Security Officer', 'Content Marketer', 'Business Manager']);
+  for (const o of OWNERS) {
+    assert.equal(validateNew({ ...base, owner: o }).owner, o);
+    assert.deepEqual(validatePatch({ owner: o }, { status: 'planned' }).fields, { owner: o });
+  }
+  for (const o of ['www-14', 'QC Manager', 'BX UX Designer', 'service operator', ' Service Operator', 'Service Operator ', 'BX &amp; UX Designer', '', null, undefined, 1, ['Service Operator']]) {
+    for (const f of [() => validateNew({ ...base, owner: o }), () => validatePatch({ owner: o }, { status: 'planned' })]) {
+      assert.throws(f, (e) => e.status === 400 && OWNERS.every((n) => e.message.includes(n)), String(o));
+    }
+  }
+});
+
+test('담당 — 옛 값이 남은 항목도 다른 필드·상태·메모는 고쳐지고, 담당을 옛 값으로 되돌릴 수는 없다(API)', async () => {
+  await withApi('admin', async (call, db) => {
+    const id = (await call('POST', '/', base)).body.id;
+    const items = db._cols.get('worklog_items');
+    items.set(id, { ...items.get(id), owner: 'www-14' });
+    assert.equal((await call('PATCH', `/${id}`, { title: '새 제목', date: '2026-12-15' })).status, 200);
+    assert.equal((await call('PATCH', `/${id}`, { status: 'in_progress', note: '착수' })).status, 200);
+    assert.equal((await call('PATCH', `/${id}`, { note: '메모만' })).status, 200);
+    assert.equal(items.get(id).owner, 'www-14');
+    const before = items.get(id);
+    const bad = await call('PATCH', `/${id}`, { owner: 'www-14', title: '거절될 제목' });
+    assert.equal(bad.status, 400); assert.match(bad.body.error, /BX & UX Designer/);
+    assert.deepEqual(items.get(id), before);   // 거절되면 아무것도 바뀌지 않는다
+    assert.equal((await call('POST', '/', { ...base, owner: 'www-76' })).status, 400);
+  });
+});
+
+test('담당 — CLI status --owner 는 이력에 이전 값과 새 값을 남기고, 같은 값·거절된 값은 남기지 않는다', async () => {
+  const db = fakeDb(); const o = { db, out: () => {}, by: 'cli:Service Operator' };
+  const { id } = await runCli(['add', '--date', '2026-12-15', '--title', '담당', '--kind', 'ops', '--product', 'admin', '--grade', 'P3', '--owner', 'Full-stack Developer'], o);
+  const items = db._cols.get('worklog_items');
+  items.set(id, { ...items.get(id), owner: 'www-14' });
+  await runCli(['status', id, '-', '--owner', 'BX & UX Designer'], o);
+  assert.equal(items.get(id).owner, 'BX & UX Designer'); assert.equal(items.get(id).status, 'planned');
+  const { at, ...h } = items.get(id).history.at(-1);
+  assert.ok(at);
+  assert.deepEqual(h, { from: 'planned', to: 'planned', by: 'cli:Service Operator', field: 'owner', prev: 'www-14', next: 'BX & UX Designer', note: '담당 www-14 → BX & UX Designer' });
+  const n = items.get(id).history.length;
+  await runCli(['status', id, '-', '--owner', 'BX & UX Designer'], o);
+  for (const bad of ['www-14', '']) await assert.rejects(runCli(['status', id, '-', '--owner', bad], o), /Full-stack Developer/);
+  assert.equal(items.get(id).history.length, n);
+  // 전이와 함께 바꾸면 담당 줄(전이 전 상태) 다음에 전이 줄
+  await runCli(['status', id, 'in_progress', '--owner', 'Service Operator', '--note', '착수'], o);
+  assert.deepEqual(items.get(id).history.slice(-2).map((x) => [x.field || '', x.from, x.to, x.note]),
+    [['owner', 'planned', 'planned', '담당 BX & UX Designer → Service Operator'], ['', 'planned', 'in_progress', '착수']]);
 });

@@ -18,6 +18,12 @@ export const PRODUCTS = ['relearn', 'waymark', 'sylphio', 'pv', 'bl', 'site', 'a
 export const GRADES = ['P0', 'P1', 'P2', 'P3'];
 export const STATUSES = ['planned', 'in_progress', 'deployed', 'qc_passed', 'owner_confirmed', 'on_hold', 'rolled_back'];
 export const QA_STATES = ['pending', 'pass', 'issue'];
+/* 담당 — 운영 체계 0장 표의 역할 이름만, 글자까지 똑같이(WL:OV8vvcGqU8aag5Gvn9bp). 역할이 늘면 이 목록에 더한다.
+   입력에 owner 가 있을 때만 본다 — 옛 값(세션 번호)이 남은 항목도 다른 필드는 고칠 수 있다. */
+export const OWNERS = [
+  'Product Director', 'Full-stack Developer', 'Application Developer', 'Application Developer 2', 'BX & UX Designer',
+  'Service Operator', 'Quality Control Manager', 'Information Security Officer', 'Content Marketer', 'Business Manager',
+];
 
 /* 상태 전이표 — 진행 단계(예정→진행→배포→QC 통과→오너 확인) + 보류·롤백.
    owner_confirmed 는 **오너 QA 버튼으로만** 들어간다(PATCH 로는 불가). */
@@ -38,7 +44,6 @@ const SHA_RE = /^[0-9a-f]{7,40}$/;
 const BRANCH_RE = /^[A-Za-z0-9._\/-]{1,100}$/;
 const REV_RE = /^[a-z0-9-]{1,80}$/;
 const AT_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$/;
-const OWNER_RE = /^[A-Za-z0-9가-힣 ._-]{1,30}$/;
 const SCREEN_ORIGIN = 'https://www.prisincera.com';
 export const REPORT_DOCS_MAX = 10;   // screens 와 같은 상한
 /* 보고 문서 종류(선택) — 허용 목록은 여기 한 곳(관문 A C3). 목록 밖 값은 400.
@@ -97,6 +102,11 @@ export function dateHistoryEntry(status, prev, next, at, by) {
   return { from: status, to: status, at, by, field: 'date', prev: prev || '', next, note: `날짜 ${prev || '-'} → ${next}` };
 }
 
+/** 담당 변경 이력 한 줄 — 날짜 변경과 같은 모양(상태는 그대로). */
+export function ownerHistoryEntry(status, prev, next, at, by) {
+  return { from: status, to: status, at, by, field: 'owner', prev: prev || '', next, note: `담당 ${prev || '-'} → ${next}` };
+}
+
 function str(v, max, name, re) {
   if (typeof v !== 'string') throw new WorklogError(`${name} 는 문자열입니다`);
   assertNoFormatChars(v, name);   // trim 전에 — U+FEFF 는 trim 이 지워 버린다
@@ -106,6 +116,11 @@ function str(v, max, name, re) {
   return t;
 }
 const oneOf = (v, list, name) => { if (!list.includes(v)) throw new WorklogError(`${name} 는 ${list.join('|')} 중 하나입니다`); return v; };
+
+function ownerName(v) {
+  if (!OWNERS.includes(v)) throw new WorklogError(`owner(담당)는 다음 역할 이름 중 하나를 그대로 적습니다: ${OWNERS.join(', ')}`);
+  return v;
+}
 
 function screens(v) {
   if (v == null) return [];
@@ -158,7 +173,7 @@ export function validateNew(input = {}) {
     kind: oneOf(input.kind, KINDS, 'kind'),
     product: oneOf(input.product, PRODUCTS, 'product'),
     grade: oneOf(input.grade, GRADES, 'grade'),
-    owner: str(input.owner, 30, 'owner', OWNER_RE),
+    owner: ownerName(input.owner),
     status,
     links: {
       branch: input.branch ? str(input.branch, 100, 'branch', BRANCH_RE) : '',
@@ -192,7 +207,7 @@ export function validatePatch(input = {}, current = {}) {
   if ('kind' in input) f.kind = oneOf(input.kind, KINDS, 'kind');
   if ('product' in input) f.product = oneOf(input.product, PRODUCTS, 'product');
   if ('grade' in input) f.grade = oneOf(input.grade, GRADES, 'grade');
-  if ('owner' in input) f.owner = str(input.owner, 30, 'owner', OWNER_RE);
+  if ('owner' in input) f.owner = ownerName(input.owner);
   if ('screens' in input) f.screens = screens(input.screens);
   if ('reportDocs' in input) f.reportDocs = reportDocs(input.reportDocs);
   if ('branch' in input) f['links.branch'] = input.branch ? str(input.branch, 100, 'branch', BRANCH_RE) : '';

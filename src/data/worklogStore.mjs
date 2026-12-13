@@ -4,7 +4,7 @@
  */
 import {
   COL, WorklogError, validateNew, validateNote, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
-  reportDocs, memoText, dateHistoryEntry, reportDocKey,
+  reportDocs, memoText, dateHistoryEntry, ownerHistoryEntry, reportDocKey,
 } from './worklogModel.mjs';
 
 const nowIso = () => new Date().toISOString();
@@ -82,6 +82,9 @@ export async function patchItem(db, id, input, by) {
     let history = cur.history;
     if ('date' in fields && fields.date !== cur.date) {
       history = pushHistory(history, dateHistoryEntry(cur.status, cur.date, fields.date, at, by));
+    }
+    if ('owner' in fields && fields.owner !== cur.owner) {
+      history = pushHistory(history, ownerHistoryEntry(cur.status, cur.owner, fields.owner, at, by));
     }
     if ('reportDocs' in fields && !sameDocs(cur.reportDocs, fields.reportDocs)) {
       history = pushHistory(history, docsEntry(cur.status, cur.reportDocs, fields.reportDocs, at, by));

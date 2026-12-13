@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 작업 일지 CLI — PD·Service Operator(www-76)가 항목을 등록·갱신·조회한다.
+ * 작업 일지 CLI — PD·Service Operator가 항목을 등록·갱신·조회한다.
  * 인증: gcloud ADC(`gcloud auth application-default login`) — 어드민 토큰 불필요.
  * 검증·전이 규칙은 어드민 화면·API 와 같다(src/data/worklogModel.mjs).
  * 데이터는 Firestore(worklog_items)에만 남는다. 레포·로그 파일에 예정 내용을 쓰지 않는다.
@@ -8,15 +8,20 @@
  * 사용법
  *   node ci/worklog.mjs list [--month 2026-12] [--qa]
  *   node ci/worklog.mjs add --date 2026-12-08 --title "…" --kind bug|feature|content|deps|security|ops \
- *        --product relearn|waymark|sylphio|pv|bl|site|admin|pipeline --grade P0|P1|P2|P3 --owner www-14 \
+ *        --product relearn|waymark|sylphio|pv|bl|site|admin|pipeline --grade P0|P1|P2|P3 --owner "Full-stack Developer" \
  *        [--slot 08:36|오전|오후|야간] [--branch feat/x] [--sha ab4235d] [--status planned|in_progress] \
  *        [--screen "라벨|https://www.prisincera.com/경로"]... [--note "출처·근거(1~200자, history 첫 줄)"]
  *   node ci/worklog.mjs status <id> <다음상태|-> [--sha …] [--branch …] [--revision prisincera-web-00985-cf7] \
- *        [--deployed-at 2026-12-08T09:12:00+09:00] [--date 2026-12-11] [--note "…"] [--delete]
+ *        [--deployed-at 2026-12-08T09:12:00+09:00] [--date 2026-12-11] [--owner "Service Operator"] [--note "…"] [--delete]
  *   node ci/worklog.mjs status <id> - --note "보안: 통과 SEC-… @sha"   # 상태 유지, 메모만 history 에 한 줄(1~200자)
  *      --date 는 예정일을 옮긴다(이월). history 에 날짜 이전값→새값이 남는다(같은 날짜면 남기지 않음).
+ *      --owner 는 담당을 고친다. history 에 담당 이전값→새값이 남는다(같은 값이면 남기지 않음).
  *      다음상태: planned in_progress deployed qc_passed on_hold rolled_back ('-' 는 상태 그대로 필드만)
  *      owner_confirmed 는 오너가 어드민 화면에서만 누른다.
+ *   담당(--owner)은 역할 이름만 받는다(src/data/worklogModel.mjs 의 OWNERS). 띄어쓰기와 & 가 있으니 따옴표로 감싼다.
+ *      Product Director · Full-stack Developer · Application Developer · Application Developer 2 · BX & UX Designer ·
+ *      Service Operator · Quality Control Manager · Information Security Officer · Content Marketer · Business Manager
+ *   기록자는 WORKLOG_BY="Full-stack Developer" 처럼 역할 이름으로 넘긴다.
  *   node ci/worklog.mjs report <id> [--add "라벨|<보고서 id 20자>[|종류]"]... [--remove <보고서 id|라벨>]...
  *      종류(선택): plan res mock sec ops other — 없으면 종류 없이 저장되고 보고서 메뉴에서 '기타'로 보인다.
  *      보고 문서 칸만 고친다(상태 전이 없음, history 에 이전값→새값). 내부 보고서 id 만 받는다(admin_reports 에 있어야 함).
@@ -88,6 +93,7 @@ export async function runCli(argv, { db, out = console.log, by = 'cli' }) {
     if (opt.revision) input.revision = opt.revision;
     if (opt['deployed-at']) input.deployedAt = opt['deployed-at'];
     if (opt.date) input.date = opt.date;
+    if (opt.owner != null) input.owner = opt.owner;   // 빈 값도 넘겨 거절되게 한다
     if (opt.note) input.note = opt.note;
     if (opt.delete) input.deleted = true;
     const r = await patchItem(db, id, input, by);
