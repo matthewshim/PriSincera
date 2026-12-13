@@ -97,7 +97,7 @@ gcloud run jobs update tech-composer --region asia-northeast3 \
 
 레포 루트에서 실행한다. 인증은 **gcloud ADC**(`gcloud auth application-default login`) — 어드민 토큰은 필요 없다. 사용자 토큰(`gcloud auth login`)과 따로 만료되므로 `실패: … invalid_rapt`가 나오면 ADC 재인증. 출력이 `오류: …`면 400·409·413(값·전이·크기), `실패: …`면 인증·연결 문제.
 
-**작업 일지** (`ci/worklog.mjs`, Firestore `worklog_items`) — 기록자는 `WORKLOG_BY`(없으면 `$USER`), history에 `cli:<이름>`으로 남는다. 운영 세션은 `WORKLOG_BY=www-76`.
+**작업 일지** (`ci/worklog.mjs`, Firestore `worklog_items`) — 기록자는 `WORKLOG_BY`(없으면 `$USER`), history에 `cli:<이름>`으로 남는다. 이름은 역할 이름으로 쓴다(예: `WORKLOG_BY="Service Operator"`).
 
 ```bash
 # 아침 점검 첫 항목 — 육안 QA 대기 목록. 끝에 "# 오너 이슈 N건 — PD 에 전달: <id…>" 가 있으면 그 id를 PD에 전달
@@ -106,7 +106,7 @@ node ci/worklog.mjs list --qa
 # 등록 — 출력 "등록: <id> (…)" 의 id를 이후 status에 쓴다
 node ci/worklog.mjs add --date YYYY-MM-DD [--slot HH:mm|오전|오후|야간] --title "…" \
   --kind bug|feature|content|deps|security|ops --product relearn|waymark|sylphio|pv|bl|site|admin|pipeline \
-  --grade P0|P1|P2|P3 --owner <세션> [--branch …] [--sha …] [--status planned|in_progress] \
+  --grade P0|P1|P2|P3 --owner "<역할 이름>" [--branch …] [--sha …] [--status planned|in_progress] \
   [--screen "라벨|https://www.prisincera.com/경로"]   # 최대 10개, prisincera.com 주소만
 
 # 배포·QC 반영 (MVP 기간엔 자동 연결 없음 — 손으로)
@@ -116,6 +116,7 @@ node ci/worklog.mjs status <id> rolled_back --note "사유"
 node ci/worklog.mjs status <id> - --note "메모만"                   # '-' = 상태 유지, 필드만 변경
 node ci/worklog.mjs status <id> - --delete                          # 소프트 삭제
 node ci/worklog.mjs status <id> - --date YYYY-MM-DD                 # 예정일 이월 — history에 날짜 이전값→새값
+node ci/worklog.mjs status <id> - --owner "BX & UX Designer"       # 담당 변경 — history에 담당 이전값→새값
 
 # 보고 문서 칸 — 상태 전이 없이 칸만 고친다(history에 이전값→새값). 최대 10개, 내부 보고서 id(영숫자 20자)만
 # 새 보고서는 저장과 동시에 붙는다(검사 → admin_reports 저장 → 칸 추가, 한 트랜잭션). 어드민 화면에서는 어드민 안 뷰어로 열린다
@@ -138,7 +139,7 @@ node ci/worklog.mjs list [--month YYYY-MM]
   - 문 3: 상태는 사실이 생긴 자리에서(착수→진행, 배포 확인→완료+실측, PD QA→qc_passed). 오너 결정·지적은 원문을 메모에.
   - **누락 대조(하루 두 번)**: 08:13 아침 점검(운영)·22:45 전후 마감(PD). 전날·당일 `git log --first-parent origin/main`의 머지 SHA, 잡·설정 변경(Cloud Audit Logs `Jobs.ReplaceJob` 중 Cloud Build SA가 아닌 것, `RunJob` 중 스케줄러가 아닌 것), `node ci/opmodel.mjs history`를 작업 일지와 맞춘다. 빠진 것은 그날 등록하고 "누락 N건 · 원인"을 보고에 붙인다. 묶음 머지 안의 하위 머지·QC 번호는 대표 항목 메모나 제목 `[QC-…]`로 연결.
   - 제목은 결과로, 지난 상태 문구("결정 대기" 등)는 상태가 바뀌면 제목에서 지운다.
-  - 담당(owner) 칸은 세션 이름(`www-14`·`www-76` 등)으로 쓰고, www 번호가 없는 세션은 운영 체계 0장 표의 역할 이름을 그대로 쓴다(예: `Content Marketer`). 한 사람·세션은 한 표기만 — 칸에 `·`는 들어가지 않으니 공동 작성은 메모에.
+  - 담당(owner) 칸은 역할 이름만 받는다: `Product Director`, `Full-stack Developer`, `Application Developer`, `Application Developer 2`, `BX & UX Designer`, `Service Operator`, `Quality Control Manager`, `Information Security Officer`, `Content Marketer`, `Business Manager`. 다른 값은 등록과 수정 모두 거절된다(400). 목록은 `src/data/worklogModel.mjs`의 `OWNERS`이고, 역할이 생기면 여기에 더한다. 담당은 한 명만 적고 공동 작성은 메모에 남긴다.
 - **주간 개선 후보 등록 (운영 체계 7장, 오너 승인 2026-12-08)** — 매주 월요일 07:00 전, PD가 채택한 개선 후보(QC 일요일 밤 발굴 → PD 월 ~06:30 분류)만 작업 일지에 `planned`로 등록한다. 날짜·담당·등급은 PD가 정한 값, 메모에 출처(`QC 발굴 · 회차`)와 근거 링크를 적는다(**현재 CLI 한계**: 메모는 상태 전이 때만 history에 남는다 — `add`는 메모를 받지 않고, `status <id> planned --note`처럼 같은 상태로의 전이는 무시된다. `add --note` 지원 전까지의 처리는 PD 지시를 따른다). 보류·기각 후보는 등록하지 않는다. 첫 회차 2026-12-14(월).
 - **기록 규칙 (PD 지시 2026-12-08)** — ① PD가 지시하면 `planned`로 등록한다. ② 배포를 확인하면 `deployed`로 바꾸고 머지 SHA·리비전·배포 시각을 Cloud Build 기록의 실측값으로 넣는다(배포 시각은 빌드 finishTime, 리비전은 그 빌드 창 안에 생긴 `prisincera-web-*`). 묶음 배포로 리비전이 같으면 같은 값을 넣는다. ③ PD QA 통보를 받으면 `qc_passed`로 올린다. 그 뒤 `owner_confirmed`는 오너만 누른다.
 - **QC 대상 아닌 항목 (PD 판단 2026-12-09)** — 문서·운영(잡 env·데이터 처리 등) 항목은 담당 세션의 자체 검증 기록과 PD 확인이 둘 다 있을 때만 `qc_passed`로 올리고, 메모에 `QC 대상 아님 — 자체 검증 + PD 확인`과 근거를 적는다. 둘 중 하나라도 없으면 `deployed`로 둔다.
