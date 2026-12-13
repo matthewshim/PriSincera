@@ -7,7 +7,7 @@
  * 화면을 닫으면 잊는다 — 그 뒤에 같은 글을 쓰면 새 글이다.
  */
 import { isCrisis } from '../../data/waymarkCrisis.mjs';
-import { byokReply, byokSystem, byokUserMessage, callByok, fallsBackToTrial, sendErrorKey } from './byok.js';
+import { byokReply, byokSystem, byokUserMessage, callByok, sendErrorKey } from './byok.js';
 
 const isWaiting = (w) => (m) => m.id === w.tempId || (w.id && m.id === w.id);
 
@@ -21,7 +21,7 @@ function stillWaiting(w, decisionId, text, messages) {
 /**
  * createSendFlow() → send({ id, d, messages, text, tone, locale, byok, api, readKey, ui })
  *   byok: 연결된 업체 이름 또는 null. readKey: () => { provider, key } | null
- *   ui: show(글) · drop(임시 id) · guide({ note }) · busy(참거짓) · remaining(횟수) · fellBack() · keyGone() · reload() · restore(글) · error(안내 키)
+ *   ui: show(글) · drop(임시 id) · guide({ note }) · busy(참거짓) · remaining(횟수) · keyGone() · reload() · restore(글) · error(안내 키)
  */
 export function createSendFlow() {
   let waiting = null;
@@ -44,23 +44,21 @@ export function createSendFlow() {
         waiting = { decisionId: id, text, tempId, id: r && r.id };
       }
       if (byok) {
-        // Claude 키의 실패, 거절·잘림·빈 답, 저장 실패는 체험 AI로 넘기지 않고 안내만 한다
+        // 본인 키의 실패와 답 저장 실패는 체험 AI로 넘기지 않고 안내만 한다
         let provider;
         const r = await byokReply(checked, async () => {
           const cred = await readKey();
-          if (!cred) { ui.keyGone(); throw Object.assign(new Error('nokey'), { status: 0 }); }
+          if (!cred) { ui.keyGone(); throw Object.assign(new Error('nokey'), { ownKey: true }); }
           provider = cred.provider;
           return callByok(provider, cred.key, byokSystem(tone), userMsg);
-        }, fallsBackToTrial(byok) ? () => api.aiCompanion(id, tone, text, locale) : null);
+        });
         if (r.text) {
           try { await api.aiByokMessage(id, tone, r.text, provider); }
-          catch (saveErr) { throw Object.assign(new Error('byok save'), { noFallback: true, cause: saveErr }); }
+          catch (saveErr) { throw Object.assign(new Error('byok save'), { ownKey: true, cause: saveErr }); }
         }
         waiting = null;
         if (r.crisis) { await ui.guide({}); return; }
-        if (r.trial) ui.remaining(r.trial.remaining);
         ui.reload();
-        if (r.trial && !r.trial.crisis) ui.fellBack();
       } else {
         const r = await api.aiCompanion(id, tone, text, locale);
         waiting = null;
@@ -68,7 +66,7 @@ export function createSendFlow() {
         ui.reload();
       }
     } catch (e) {
-      console.error('[Waymark] send error', e, e && e.body || '');
+      console.error('[Waymark] send error', e);
       if (saved) ui.reload(); else ui.drop(tempId);   // 저장된 글은 저장된 대화로 맞추고, 저장 못 한 글은 입력창에만 둔다
       ui.restore(text);
       ui.error(sendErrorKey(e));

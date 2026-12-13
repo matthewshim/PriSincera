@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createSendFlow } from '../src/pages/waymark/sendFlow.js';
 
 const CLAUDE = 'https://api.anthropic.com/v1/messages';
+const GEMINI = 'https://generativelanguage.googleapis.com/';
 const answer = (t) => () => Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: t }] });
 const status = (n) => () => Response.json({ error: { message: '업체 응답 원문' } }, { status: n });
 const fails = (e) => async () => { throw e; };
@@ -18,6 +19,7 @@ beforeEach(() => {
   send = createSendFlow();
   console.error = (...a) => { logs.push(a.map((x) => (x instanceof Error ? x.stack + JSON.stringify(x) : JSON.stringify(x))).join(' ')); };
   globalThis.fetch = async (url, opts) => {
+    if (url.startsWith(GEMINI)) { order.push('gemini'); return Response.json({ error: { message: '업체 응답 원문' } }, { status: 500 }); }
     assert.equal(url, CLAUDE, '예상 밖의 전송');
     order.push('claude'); bodies.push(JSON.parse(opts.body).messages[0].content);
     return claude(opts);
@@ -39,7 +41,7 @@ const type = async (text, o = {}) => {
     ui: {
       show: (m) => { screen.messages = [...screen.messages, m]; }, drop: (t) => { screen.messages = screen.messages.filter((m) => m.id !== t); },
       guide: async ({ note } = {}) => { order.push('안내'); if (note) put({ type: 'user_note', text: note }); put({ type: 'ai', crisis: true, text: '안내문' }); screen.messages = [...server]; },
-      busy: (b) => { screen.busy = b; }, remaining: () => {}, fellBack: () => screen.notes.push('fellBack'), keyGone: () => screen.notes.push('keyGone'),
+      busy: (b) => { screen.busy = b; }, remaining: () => {}, keyGone: () => screen.notes.push('keyGone'),
       reload: () => { if (!over.noReload) screen.messages = [...server]; }, restore: (t) => { screen.input = screen.input.trim() ? screen.input : t; },
       error: (k) => { screen.error = k; },
     },
@@ -147,15 +149,22 @@ test('체험 대화 — 성공은 예전과 같고, 실패하면 저장 1건으�
   assert.ok(!order.includes('claude'));
 });
 
-test('저장된 키를 읽지 못하면 — Claude를 쓰던 대화는 체험 AI로 넘기지 않는다', async () => {
-  for (const readKey of [async () => null, fails(new Error('idb'))]) { order = []; await type('글' + (++n), { readKey }); assert.deepEqual(order, ['저장']); assert.equal(screen.error, 'aiRetry'); }
+test('Gemini 키 — 실패하면 체험 AI 0회, 다시 보내도 저장 1건', async () => {
+  const gem = { byok: 'gemini', readKey: async () => ({ provider: 'gemini', key: 'test-key' }) };
+  await type('내 글', gem); await type('내 글', gem);
+  assert.deepEqual([order, mine('내 글'), screen.input, screen.error], [['저장', 'gemini', 'gemini'], 1, '내 글', 'aiRetry']);
+  assert.ok(!/내 글|test-key|업체 응답/.test(logs.join('\n')));
+});
+
+test('저장된 키를 읽지 못하면 — 어느 키든 체험 AI로 넘기지 않는다', async () => {
+  for (const byok of ['anthropic', 'gemini']) for (const readKey of [async () => null, fails(new Error('idb'))]) { order = []; await type('글' + (++n), { byok, readKey }); assert.deepEqual(order, ['저장']); assert.equal(screen.error, 'aiRetry'); }
 });
 
 test('화면 연결 — 새로 쓴 글은 덮어쓰지 않고, 다른 결정으로 옮긴 뒤에는 그 화면을 건드리지 않는다', () => {
   const src = readFileSync(new URL('../src/pages/waymark/WaymarkApp.jsx', import.meta.url), 'utf8');
   const part = src.slice(src.indexOf('  const send = async'), src.indexOf('  const connectByok'));
   assert.ok(part.includes('restore: here((said) => setNote((cur) => (cur.trim() ? cur : said)))'));
-  for (const k of ['drop', 'reload', 'error', 'fellBack']) assert.match(part, new RegExp(k + ': here\\('), k);
+  for (const k of ['drop', 'reload', 'error']) assert.match(part, new RegExp(k + ': here\\('), k);
   assert.ok(part.includes('if (idRef.current === id) fn(...a);'));
   assert.ok(src.includes('if (!sendFlow.current) sendFlow.current = createSendFlow();'));
 });

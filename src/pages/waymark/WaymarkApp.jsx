@@ -309,7 +309,6 @@ function Detail() {
   const [sending, setSending] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState(null);
-  const [aiNote, setAiNote] = useState(null);
   const [aiRemaining, setAiRemaining] = useState(null);
   const [byok, setByok] = useState(null);
   const [byokOpen, setByokOpen] = useState(false);
@@ -389,7 +388,7 @@ function Detail() {
         if (r.crisis) { await guideCrisis(oTone, { kind: 'opening' }); return; }
         await api.aiByokMessage(id, oTone, r.text, provider, 'opening');
         load();
-      } catch (e) { console.error('[Waymark] opening 생성 실패(템플릿 유지)', e, e && e.body || ''); }
+      } catch (e) { console.error('[Waymark] opening 생성 실패(템플릿 유지)', e); }
       finally { setAiBusy(false); }
     })();
   }, [byok, st.loading, st.decision, st.messages, locale, api, id, load, guideCrisis]);
@@ -444,7 +443,7 @@ function Detail() {
     const text = note.trim();
     if (!text || aiBusy) return;
     setNote('');
-    setAiError(null); setAiNote(null);
+    setAiError(null);
     const useTone = tone || 'comfort';
     const here = (fn) => (...a) => { if (idRef.current === id) fn(...a); };   // 기다리는 동안 다른 결정으로 옮겼으면 그 화면을 건드리지 않는다
     await sendFlow.current({
@@ -455,7 +454,6 @@ function Detail() {
         guide: (opts) => guideCrisis(useTone, opts),
         busy: setAiBusy,
         remaining: setAiRemaining,
-        fellBack: here(() => setAiNote(t('waymark.detail.byokFellBack'))),
         keyGone: () => setByok(null),
         reload: here(load),
         restore: here((said) => setNote((cur) => (cur.trim() ? cur : said))),   // 그사이 새로 쓴 글은 덮어쓰지 않는다
@@ -566,11 +564,6 @@ function Detail() {
             </div>
           ))}
           {aiError && <span className="wma-ai-note wma-err">{aiError}</span>}
-          {aiNote && (
-            <div className="wma-trial">
-              <span className="wma-trial-note">{aiNote}</span>
-            </div>
-          )}
           <div className="wma-composer">
             <textarea ref={taRef} className="wma-input wma-composer-ta" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('waymark.detail.msgPlaceholder')} rows={1} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} disabled={aiBusy} />
             <button type="button" className="wma-send" disabled={!note.trim() || aiBusy} onClick={send} aria-label={t('waymark.detail.send')}><SendIcon /></button>
