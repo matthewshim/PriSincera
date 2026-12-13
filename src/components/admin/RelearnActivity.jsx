@@ -110,7 +110,7 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
           <>
             <div className={`rla-v${send.failed ? ' is-warn' : ''}`}>{send.ok} / {send.total}</div>
             <div className={`rla-d${send.failed ? ' is-warn' : ''}`}>
-              {send.failed ? <><WarnIcon />실패 {send.failed}건 · 상세는 &lsquo;오늘 자동화가 다 돌았나&rsquo;</> : '성공 · 상세는 ‘오늘 자동화가 다 돌았나’'}
+              {send.failed ? <><WarnIcon />실패 {send.failed}건 · 상세는 &lsquo;자동화 실행&rsquo;</> : '성공 · 상세는 ‘자동화 실행’'}
             </div>
           </>
         ) : (
@@ -122,7 +122,7 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
 
   const head = (
     <div className="adm-panel-head">
-      <h3 id="ov-relearn">ReLearn이 쓰이고 있나</h3>
+      <h3 id="ov-relearn">ReLearn 활동</h3>
       <span className="adm-panel-aside">{view ? `최근 ${n}일 · GA4 · 내부 방문 제외` : ga4Error ? 'GA4 조회 실패' : '불러오는 중'}</span>
     </div>
   );
@@ -149,6 +149,28 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
   return (
     <section className="adm-panel rla" aria-labelledby="ov-relearn">
       {head}
+        <div>
+          <div className="rla-sub">루프 단계별 인원 <span>{n}일 · 사람 수</span></div>
+          <div className="rla-fun">
+            {stages.map((s, i) => (
+              <div key={s.k}>
+                <div className="rla-fun-r">
+                  <span>{s.label}</span>
+                  <svg className="rla-fun-bar" width="100%" height="14" aria-hidden="true" focusable="false">
+                    <rect className="rla-fun-track" width="100%" height="14" rx="4" />
+                    {s.v > 0 && <rect className={`rla-c-${s.k}`} width={`${(s.v / top) * 100}%`} height="14" rx="4" />}
+                  </svg>
+                  <span className="rla-fun-n">{s.v}</span>
+                </div>
+                {i < stages.length - 1 && funnelNote(s.v, stages[i + 1].v) && (
+                  <div className="rla-fun-drop">{funnelNote(s.v, stages[i + 1].v)}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      <details className="adm-more">
+        <summary>자세히</summary>
       <div className="rla-seg" role="group" aria-label="기간">
         {[14, 30].map((d) => <button key={d} type="button" aria-pressed={n === d} onClick={() => { setN(d); setHover(null); }}>{d}일</button>)}
       </div>
@@ -206,26 +228,6 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
             </div>
           </div>
         </div>
-        <div>
-          <div className="rla-sub">루프 단계별 인원 <span>{n}일 · 사람 수</span></div>
-          <div className="rla-fun">
-            {stages.map((s, i) => (
-              <div key={s.k}>
-                <div className="rla-fun-r">
-                  <span>{s.label}</span>
-                  <svg className="rla-fun-bar" width="100%" height="14" aria-hidden="true" focusable="false">
-                    <rect className="rla-fun-track" width="100%" height="14" rx="4" />
-                    {s.v > 0 && <rect className={`rla-c-${s.k}`} width={`${(s.v / top) * 100}%`} height="14" rx="4" />}
-                  </svg>
-                  <span className="rla-fun-n">{s.v}</span>
-                </div>
-                {i < stages.length - 1 && funnelNote(s.v, stages[i + 1].v) && (
-                  <div className="rla-fun-drop">{funnelNote(s.v, stages[i + 1].v)}</div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
       {mailRow}
@@ -233,6 +235,7 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
       <p className="adm-note">
         사람 수는 GA4가 센 <strong>서로 다른 방문자</strong> · <strong>내부 방문 제외</strong>(GA4 내부 트래픽 필터 기준) · 20명 미만은 % 미표시
       </p>
+      </details>
     </section>
   );
 }

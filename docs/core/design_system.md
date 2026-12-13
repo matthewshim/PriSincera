@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-06
-version: v7.21
+last_updated: 2026-12-13
+version: v7.22
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -21,6 +21,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.22** | 2026-12-13 | **§10-5 대시보드 기본형 개정** (오너 승인 시안) — 격자 셀을 줄 폭에 맞춰 늘리고 성능 저하 `!`·실패 `×` 표식을 넣었다. 처리 대기는 2×2 상자, 두 칸 배치 `.adm-pair`, 접는 설명 `.adm-more`·`.adm-joblines` 추가. 날짜 축 `.adm-grid-axis` 삭제 | §10-5, AdminDashboard |
 | **v7.21** | 2026-12-06 | **§1-3-1 잔재 정리 — 글 지면에 남은 cyan** (오너 지적: 목록 카드 '최근 배포 사항' 아이콘만 청록) — `.shipments-icon` 색 제거(부모 muted 상속 → '핵심 배포 사항'과 같은 회색), 목록 끝 `.pulse-dot` 골드, 본문 링크·hover 밑줄·인용선은 `--md-accent` 변수화(공개 글 상세 두 지면 = 골드, 어드민 문서 뷰어 = cyan 유지). 링크 대비 10.7:1. 배포 배지 `.shipment-badge` 폭 고정(min-width 5.75em·가운데 정렬 — REFACTOR 8자 기준) | §1-3-1, BuildersLog, markdown-body, *Detail |
 | **v7.20** | 2026-12-06 | **§1-3-1 '색 = 종류, 아이콘 = 제품' 신설** (오너 결정) — 제품 5개가 저마다 다른 색이라 색이 뜻을 잃었다. 플랫폼=브랜드 그라디언트(모바일 메뉴 Base: 아이콘 선·그릇 테두리·라벨), 글=골드(Planner 라벤더→골드, Builder's Log 챕터 accent 16개 골드 통일), 서비스=시안·인디고·사파이어. 홈 Work·모바일 메뉴·어드민 문서 폴더 아이콘을 제품당 1개로 정합(compass가 Planner·Waymark 양쪽을 뜻하던 것 해소). Planner NEW 배지 중립화(흰 글자 + 중립 테두리 + 골드 점), OG 2장 골드 재생성(`-v2` 파일명). 그라디언트 텍스트 예산 22→23(Base 라벨) | §1-3-1, index.css D-6, Header, WorkSection, PlannersView*, buildersLogMeta, plannersViewMeta, ServiceDocs, public/og-*-v2 |
 | **v7.19** | 2026-12-05 | **§9-18 적용 완료 표시** — ReLearn 개편 4단계(앱·랜딩)와 5단계(Prompt·Japanese 패널 라벤더 제거)로 화면 적용을 마쳤다. '적용 시점' 항목을 적용 결과로 바꿨다 | §9-18, ReLearn |
@@ -1347,16 +1348,17 @@ ReLearn 지면에서는 **색마다 뜻을 하나만** 둡니다. 근거는 ReLe
 
 `.adm-tabs`는 `overflow-x: auto`입니다. 탭이 늘어도 줄바꿈으로 높이가 튀지 않습니다.
 
-#### (3) 대시보드 기본형 (20종)
+#### (3) 대시보드 기본형 (22종)
 
 | 묶음 | 클래스 | 규격 |
 | :--- | :--- | :--- |
-| 상태 격자 | `.adm-grid` · `-row` · `-name` · `.adm-cells` · `.adm-cell` · `-state` · `-axis` · `.adm-legend` | 셀은 **11px 정사각 · radius 0**. 상태는 `is-success`/`is-failed`/`is-running`, **미수집은 무채 `opacity: 0.18`** |
+| 배치·접기 | `.adm-pair` · `.adm-more` · `.adm-joblines` | 두 칸, 좁으면 한 칸(폭 420px 기준). 설명과 표는 `<details class="adm-more">`의 "자세히" 안에 둔다 |
+| 상태 격자 | `.adm-grid` · `-row` · `-name` · `.adm-cells` · `.adm-cell` · `-state` · `.adm-legend` | 셀은 **높이 14px · 폭은 줄에 맞춰 늘어남 · radius 0**(범례는 14px 정사각). 상태는 `is-success`/`is-degraded`(`!`)/`is-failed`(`×`)/`is-running`, **미수집은 무채 `opacity: 0.18`** |
 | 미터 | `.adm-meter-row` · `-head` · `.adm-meter` · `-fill` | 트랙 높이 **8px**. 한도 대비 비율 전용 — 파이·게이지 금지(§10-3) |
-| 처리 대기 | `.adm-queue` · `-item` · `-n` | 숫자는 `--afs-num`, 주의는 `.adm-queue-n.is-warn` |
+| 처리 대기 | `.adm-queue` · `-item` · `-n` | 2×2 상자, 이름 위·숫자 아래. 숫자는 `--afs-num`, 주의는 `.adm-queue-n.is-warn`. 못 불러온 값은 `–` |
 | 보조 텍스트 | `.adm-note` · `.adm-lead` · `.adm-sec-tag` · `.adm-callout-title` · `.adm-callout-line` | `--afs-xs`/`-sm`만 씁니다 |
 
-**격자 셀에 radius를 주지 않는 이유**: 11px에서 radius는 셀을 작아 보이게 하고, 14개가 붙어 있으면 간격이 흔들려 보입니다. §3-2의 공개 radius 규범과 **다른 결론이고**, 다르다는 것을 여기 적습니다.
+**격자 셀에 radius를 주지 않는 이유**: 작은 셀에서 radius는 셀을 작아 보이게 하고, 14개가 붙어 있으면 간격이 흔들려 보입니다. §3-2의 공개 radius 규범과 **다른 결론이고**, 다르다는 것을 여기 적습니다.
 
 #### (4) 카드 검수 (10종)
 

@@ -6,6 +6,7 @@ import {
   COL, WorklogError, validateNew, validateNote, validatePatch, pushHistory, monthRange, todayKST, QA_STATES,
   reportDocs, memoText, dateHistoryEntry, ownerHistoryEntry, reportDocKey,
 } from './worklogModel.mjs';
+import { summarize, summaryWindow, SUMMARY_FIELDS, SUMMARY_READ_LIMIT } from './worklogSummary.mjs';
 
 const nowIso = () => new Date().toISOString();
 const docData = (d) => ({ id: d.id, ...d.data() });
@@ -48,6 +49,25 @@ export async function listMonth(db, month, now = new Date()) {
     upcoming: live(near).sort(byWhen),
     qaPending: live(qc).filter((x) => !x.ownerQa || x.ownerQa.state !== 'pass').sort(byWhen),
   };
+}
+
+/**
+ * 대시보드 「작업 현황」 요약 — 읽기만 한다. 화면에 쓰는 칸만(select), 조회마다 상한을 두고 읽는다.
+ * 계산은 worklogSummary.mjs. 이력·메모는 읽지도 돌려주지도 않는다.
+ */
+export async function workSummary(db, now = new Date(), limit = SUMMARY_READ_LIMIT) {
+  const today = todayKST(now);
+  const { from, to } = summaryWindow(today);
+  const col = () => db.collection(COL.ITEMS);
+  const read = (q) => q.select(...SUMMARY_FIELDS).limit(limit).get();
+  const snaps = await Promise.all([
+    read(col().where('date', '>=', from).where('date', '<=', to)),
+    read(col().where('status', '==', 'planned')),
+    read(col().where('status', '==', 'in_progress')),
+    read(col().where('status', '==', 'qc_passed')),
+  ]);
+  const [near, planned, inProgress, qc] = snaps.map((s) => s.docs.map(docData));
+  return summarize({ near, open: [...planned, ...inProgress], qc, today, truncated: snaps.some((s) => s.docs.length >= limit) });
 }
 
 export async function createItem(db, input, by) {

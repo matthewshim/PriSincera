@@ -37,6 +37,18 @@ export async function getPage(db) {
   return { html: d.html, version: d.version, updatedAt: d.updatedAt, updatedBy: d.updatedBy, bytes: d.bytes };
 }
 
+/**
+ * 대시보드 한 줄 — 개정 시각과 판 이름만. 본문(html)은 읽지 않는다(fieldMask).
+ * 판 이름은 따로 저장하는 칸이 없어 개정 메모 맨 앞의 'v1.7.3' 모양만 떼어 낸다. 메모 글은 돌려주지 않는다.
+ */
+export const versionLabel = (note) => (/^v\d{1,3}(?:\.\d{1,3}){1,3}(?![\w.])/.exec(String(note || '')) || [''])[0];
+export async function getPageInfo(db) {
+  const [s] = await db.getAll(ref(db), { fieldMask: ['note', 'updatedAt'] });
+  if (!s.exists) throw new OpmodelError('운영 체계 문서가 아직 없습니다', 404);
+  const d = s.data();
+  return { label: versionLabel(d.note), updatedAt: d.updatedAt || '' };
+}
+
 /** 새 판 저장. 기존 판은 history/v{N} 으로 옮긴다(트랜잭션). */
 export async function putPage(db, { html, note }, by, now = new Date()) {
   const bytes = validateHtml(html);

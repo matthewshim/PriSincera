@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-05
-version: v1.10
+last_updated: 2026-12-13
+version: v1.11
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.11** | 2026-12-13 | **대시보드 개편 1차** — 맨 위를 「작업 현황」(작업 일지 요약과 날짜별 차트)으로 바꾸고, 기존 Q1~Q5와 ReLearn 활동은 두 칸씩 배치했다. 설명 글과 표는 "자세히"로 접었다. 읽기 API 2종(`/worklog/summary`, `/opmodel/info`) 신설. 이 문서의 나머지 부분에 남은 Q1~Q5는 옛 제목이며 §6 아래 대응표를 따른다 | AdminDashboard, WorkOverview, worklog-api, opmodel-api |
 | **v1.10** | 2026-12-05 | **§9 테스트 발송 신설 · §8-6 저하 사유 코드 3종 추가** — `POST /email/send-test`는 메일 v2를 항상 렌더하고(구독자 발송 플래그 `MAIL_V2_ENABLED`와 무관) 제목에 `[TEST] `를 붙인다. 수신 주소는 정확히 1개만 받고 구독자 목록을 읽지 않는다. 사유 코드 `curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort` | admin-api.mjs, daily-email.mjs |
 | **v1.9** | 2026-12-04 | **잡 상태에 `degraded` 신설 — Q1 이 거짓말을 하고 있었다** | job-run.mjs, gemini.mjs, admin-api.mjs, AdminDashboard |
 | **v1.8** | 2026-12-01 | **외부 도구 3종을 본문 → LNB 하단으로 이동 · Q5 전폭화 · 「마지막 실패」에 시각 부여** — ① 외부 링크(GA4·Search Console·Firestore 콘솔)는 **지표가 아니라 링크**인데 Q5 옆 미터 자리에 서 있어 수치로 오독됐다. LNB 하단 블록(`.admin-sidebar-foot`)으로 옮기고 `menuGroups` 에는 **섞지 않았다** — 그쪽 항목은 전부 `setActiveTab` 을 부르는 `<button>` 이라 새 창으로 열리지 않는다. ② 2단 그리드(`.adm-ov-grid`·`.is-side`, 쓰임이 이 한 곳뿐)를 걷어 Q5 를 다른 섹션과 같은 전폭으로. ③ **「마지막 실패」가 시각 없이 사유만 떠서 고쳐진 뒤에도 묵은 503 이 현재형으로 읽혔다**(오너 지적). `ai-usage` 는 `lastFailAt` 을 처음부터 적고 있었고 `admin-api` 한 줄에서만 버려지고 있었다 — 노출 + `오늘 08:11` 형태로 표시. ④ `실패 N` 이 오늘이 아니라 **14일 합계**인데 창이 안 적혀 "오늘 38회 중 38회 실패"로 읽혔다 → `14일 실패 N` | AdminDashboard.jsx, AdminDashboard.css, admin-api.mjs |
@@ -49,7 +50,7 @@ target_files:
 
 | 그룹 | 탭 id | 라벨 | 기능 요약 | 주요 API (`/admin/api`) |
 | :--- | :--- | :--- | :--- | :--- |
-| Common | `overview` | 대시보드 | **질문 Q1~Q5 순서** — Q1 잡 실행(14일 상태 격자) · Q2 처리 대기 · Q3 제품 활성 · Q4 콘텐츠 조회(BL+PV) · Q5 AI 한도 | `/stats` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/email/logs` `/waymark/access` |
+| Common | `overview` | 대시보드 | **작업 현황**(확인 대기·진행 중·오늘 완료·날짜 지남, 날짜별 차트, 주요 작업 5건, 운영 체계 판) → 내가 지금 처리할 것 · 자동화 실행(14일 상태 격자) → 제품 이용 · 콘텐츠 조회(BL+PV) → AI 한도 · ReLearn 활동. 못 불러온 값은 0이 아니라 `–`로 적는다 | `/worklog/summary` `/opmodel/info` `/stats` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/email/logs` `/waymark/access` |
 | Common | `docs` | 서비스 문서 | docs 허브 — md 인라인 편집·GitHub 커밋 | `/docs/history` `/docs/save` |
 | Common | `admins` | 관리자 (super_admin 전용) | 관리자 계정 CRUD | `/admins` CRUD |
 | ReLearn | `content` | 배움 콘텐츠 | 서브탭 3종 — 아래 §3-1 | `/daily/*` |
@@ -107,6 +108,8 @@ target_files:
 
 v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **36개 라우트 전부**이며(2026-11-30 `POST /daily/tracks/:date` 제거 후 `/metrics/series` 추가), 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
 
+대시보드 제목 대응(2026-12-13): Q1 = 자동화 실행 · Q2 = 내가 지금 처리할 것 · Q3 = 제품 이용 · Q4 = 콘텐츠 조회 · Q5 = AI 한도.
+
 | 라우트 (`/admin/api` 하위) | 메서드 | 소비처 |
 | :--- | :--- | :--- |
 | `/auth/verify` | GET | 전역 — 로그인 직후 롤 확인 |
@@ -120,6 +123,8 @@ v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 �
 | **`/jobs/runs`** | GET | `overview` — Q1 14일 상태 격자 **(신규 · G2에서 신설, 명세 미등재분)** |
 | **`/quota/usage`** | GET | `overview` — Q5 전체(AI 호출량 · 체험 캡 · **Firestore 사용량**). 2026-11-29 `/ai/usage` 로 신설했다가 **2026-11-30 개명** — Firestore 까지 답하게 되면서 `ai` 라는 이름이 쓰임보다 좁아졌다(§10-5) |
 | **`/metrics/series`** | GET | `overview` — Q3 웹 요청수 · Q5 Firestore 읽기 **30일 추세**. 출처는 Cloud Monitoring(우리 수집이 아니다) **(신규 2026-11-30)** |
+| **`/worklog/summary`** | GET | `overview` — 작업 현황. 열람 권한은 `/worklog` 월 조회와 같다. 이력·메모는 읽지 않고, 조회마다 1,000건 상한(닿으면 `truncated`), `no-store` **(신규 2026-12-13)** |
+| **`/opmodel/info`** | GET | `overview` — 운영 체계 한 줄. 열람 권한은 `/opmodel`과 같다. 판 이름(`v숫자`)과 개정 시각만 돌려준다, `no-store` **(신규 2026-12-13)** |
 | `/email/logs` | GET | `overview` · `subscribers` |
 | `/waymark/access` | GET | `waymark` · `overview`(Q2 승인 대기 건수) |
 | `/waymark/access/:uid/approve` | POST | `waymark` |

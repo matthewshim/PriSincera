@@ -124,6 +124,17 @@ test('05 — super_admin 은 /docs/save 가드를 통과한다(경로 검증 400
   });
 });
 
+test('대시보드 요약 — /worklog/summary·/opmodel/info 도 로그인·관리자 검사를 통과해야 한다', async () => {
+  await withApp(world(), async (call) => {
+    for (const p of ['/worklog/summary', '/opmodel/info']) {
+      assert.equal((await call('GET', p)).status, 401, `anon ${p}`);
+      assert.equal((await call('GET', p, 'NOPE')).status, 401, `invalid ${p}`);
+      assert.equal((await call('GET', p, 'UNVERIFIED')).status, 403, `unverified ${p}`);
+      assert.equal((await call('GET', p, 'PLAIN')).status, 403, `plain ${p}`);
+    }
+  });
+});
+
 test('05 — /admins 는 admin 403, super_admin 200', async () => {
   await withApp(world(), async (call) => {
     assert.equal((await call('GET', '/admins', 'ADMIN')).status, 403);

@@ -61,11 +61,11 @@ rect.rla-c-done { fill: var(--rl-c3); }
 rect.rla-c-ref { fill: var(--rl-c4); }
 
 .rla-fun { display: grid; gap: var(--space-sm); }
-.rla-fun-r { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.2em; align-items: center; gap: var(--space-sm); font-size: var(--afs-sm); }
+.rla-fun-r { display: grid; grid-template-columns: 104px minmax(0, 1fr) 2.2em; align-items: center; gap: var(--space-sm); font-size: var(--afs-sm); }
 .rla-fun-bar { display: block; }
 .rla-fun-track { fill: rgba(255, 255, 255, 0.05); }
 .rla-fun-n { text-align: right; color: var(--admin-text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.rla-fun-drop { padding-left: calc(7.5em + var(--space-sm)); font-size: var(--afs-xs); color: var(--admin-text-muted); margin-top: var(--space-xs); }
+.rla-fun-drop { padding-left: calc(104px + var(--space-sm)); font-size: var(--afs-xs); color: var(--admin-text-muted); margin-top: var(--space-xs); }
 
 .rla-spark { display: block; margin: var(--space-xs) 0 2px; }
 .rla-line { fill: none; stroke: var(--rl-c1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
