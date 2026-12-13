@@ -28,7 +28,6 @@
 
 .rla-sub { font-size: var(--afs-sm); color: var(--admin-text); font-weight: 600; margin: 0 0 var(--space-sm); }
 .rla-sub span { font-weight: 400; font-size: var(--afs-xs); color: var(--admin-text-muted); margin-left: var(--space-xs); }
-.rla-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-md); }
 
 .rla-chartbox { position: relative; }
 .rla-chart { display: block; overflow: visible; }
@@ -74,6 +73,5 @@ rect.rla-c-ref { fill: var(--rl-c4); }
 /* 시안 390: 요약 2×2, 퍼널은 차트 아래, 메일 3칸 세로 */
 @media (max-width: 640px) {
   .rla-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rla-grid { grid-template-columns: minmax(0, 1fr); }
   .rla-mail { grid-template-columns: minmax(0, 1fr); }
 }

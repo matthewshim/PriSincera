@@ -36,7 +36,7 @@ function buildArticles(blMeta, pvMeta, blStats, pvStats) {
   return out;
 }
 
-export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
+export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats, blOk, pvOk }) {
   const [days, setDays] = useState(14);
   const [sec, setSec] = useState('all');
   const [hover, setHover] = useState(null);
@@ -113,6 +113,8 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
     tip.style.left = `${Math.min(Math.max(0, xpx - tw / 2), geo.W - tw)}px`;
   }, [hover, geo]);
 
+  const failed = [[pvOk, SECTIONS.pv], [blOk, SECTIONS.bl]].filter(([ok]) => ok === false).map(([, l]) => l);
+
   const head = (aside) => (
     <div className="adm-panel-head">
       <h3 id="ov-q4">콘텐츠 조회</h3>
@@ -123,8 +125,9 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
   if (!view) {
     return (
       <section className="adm-panel" aria-labelledby="ov-q4">
-        {head('일자별 기록 없음')}
-        <p className="adm-note">일자별 기록을 불러오지 못했습니다. 0회라는 뜻이 아닙니다.</p>
+        {head(failed.length ? '불러오지 못함' : blOk === undefined ? '불러오는 중' : '일자별 기록 없음')}
+        <p className="adm-note">{failed.length ? '일자별 기록을 불러오지 못했습니다. 0회라는 뜻이 아닙니다.'
+          : blOk === undefined ? '조회 기록을 불러오는 중입니다.' : '아직 남아 있는 일자별 기록이 없습니다.'}</p>
       </section>
     );
   }
@@ -169,6 +172,7 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
           <span><i className="vt-sw vt-bl-bg" />{SECTIONS.bl}</span>
         </div>
       )}
+      {failed.length > 0 && <p className="adm-note adm-m0">{failed.join(', ')} 조회는 불러오지 못해 차트에 없습니다. 0회라는 뜻이 아닙니다.</p>}
       <div className="vt-chartbox" ref={boxRef} onMouseLeave={() => setHover(null)}>
         {geo && (
           <svg className="vt-chart" width={geo.W} height={geo.H} viewBox={`0 0 ${geo.W} ${geo.H}`} role="img"

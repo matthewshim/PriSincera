@@ -25,7 +25,7 @@ function WarnIcon() {
   );
 }
 
-export default function RelearnActivity({ data, loadError, lastLog }) {
+export default function RelearnActivity({ data, loadError, lastLog, logOk }) {
   const [n, setN] = useState(14);
   const [hover, setHover] = useState(null);
   const [width, setWidth] = useState(0);
@@ -114,7 +114,7 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
             </div>
           </>
         ) : (
-          <><div className="rla-v is-none">—</div><div className="rla-d">발송 기록 없음</div></>
+          <><div className="rla-v is-none">—</div><div className="rla-d">{logOk ? '발송 기록 없음' : logOk === false ? '불러오지 못했습니다' : '불러오는 중'}</div></>
         )}
       </div>
     </div>
@@ -186,7 +186,6 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
           <div className="rla-d">{n}일 · 메일 링크 클릭 후 방문</div></div>
       </div>
 
-      <div className="rla-grid">
         <div>
           <div className="rla-sub">일별 활동한 사람 <span>막대를 누르면 단계별 인원</span></div>
           <div className="rla-chartbox" ref={boxRef} onMouseLeave={() => setHover(null)}>
@@ -228,7 +227,6 @@ export default function RelearnActivity({ data, loadError, lastLog }) {
             </div>
           </div>
         </div>
-      </div>
 
       {mailRow}
 

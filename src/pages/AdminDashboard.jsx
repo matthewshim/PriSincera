@@ -262,7 +262,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [work, setWork] = useState({ data: null, err: null, loading: false });
   const [opInfo, setOpInfo] = useState({ data: null, err: null });
   const [worklogTarget, setWorklogTarget] = useState(null);
-  const [got, setGot] = useState({});               // 처리할 것 — 읽어 온 목록만 센다(못 읽은 것은 0 이 아니라 '–')
+  const [got, setGot] = useState({});               // 조회 결과: 없음 = 불러오는 중, true = 읽음, false = 실패(0 이 아니라 '–' 와 이유)
+  const mark = (k, ok) => setGot((g) => ({ ...g, [k]: ok }));
   const [ovReady, setOvReady] = useState(false);   // 개요 조회가 끝나기 전에는 '실패'가 아니라 '불러오는 중'
 
   const isSuperAdmin = role === 'super_admin';
@@ -386,8 +387,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
   async function loadEmailLogs() {
     try {
       const data = await fetchApi('/email/logs?limit=20');
-      setEmailLogs(data.logs || []); setGot((g) => ({ ...g, mail: true }));
-    } catch (err) { if (err.message === 'AUTH_EXPIRED') onLogout(); }
+      setEmailLogs(data.logs || []); mark('mail', true);
+    } catch (err) { mark('mail', false); if (err.message === 'AUTH_EXPIRED') onLogout(); }
   }
 
   async function exportCsv() {
@@ -436,6 +437,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
       return;
     }
     setOvReady(true);
+    setGot((g) => ({ ...g, bl: logRes.status === 'fulfilled', pv: pvRes.status === 'fulfilled', trial: aiRes.status === 'fulfilled' && Boolean(aiRes.value.trial) }));
     if (studyRes.status === 'fulfilled') setPriStudyStats(studyRes.value);
     /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
     if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
@@ -717,8 +719,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
   // ─── Admin CRUD ───────────────────────────────
 
   async function loadWaymarkAccess() {
-    try { const data = await fetchApi('/waymark/access'); setWaymarkUsers(data.users || []); setGot((g) => ({ ...g, waymark: true })); }
-    catch (err) { if (err.message === 'AUTH_EXPIRED') onLogout(); }
+    try { const data = await fetchApi('/waymark/access'); setWaymarkUsers(data.users || []); mark('waymark', true); }
+    catch (err) { mark('waymark', false); if (err.message === 'AUTH_EXPIRED') onLogout(); }
   }
   async function approveWaymark(uid) {
     try { await fetchApi('/waymark/access/' + uid + '/approve', { method: 'POST' }); loadWaymarkAccess(); }
@@ -859,10 +861,11 @@ function Dashboard({ token, adminEmail, onLogout }) {
     const failedSends = emailLogs.reduce(
       (n, l) => n + Math.max(0, (l.totalRecipients || 0) - (l.successCount || 0)), 0);
     const queue = [
-      { n: work.data ? work.data.counts.qa : '–', label: '육안 QA 대기', open: () => openWorklog({ filter: 'qa' }) },
-      { n: got.waymark ? pendingWaymark : '–', label: '체험신청 승인 대기', tab: 'waymark' },
-      { n: got.mail ? failedSends : '–', label: '발송 실패 누적', tab: 'subscribers' },
-      { n: aiUsage ? aiNearCap : '–', label: '체험 캡 임박·소진', tab: 'waymark', warn: aiNearCap > 0 },
+      { n: work.data?.counts.qa, ok: work.data ? true : work.err ? false : undefined, label: '육안 QA 대기', open: () => openWorklog({ filter: 'qa' }) },
+      /* 승인 대기는 슈퍼 관리자만 읽을 수 있다 — 권한이 없으면 칸을 두지 않는다('–' 는 고장처럼 읽힌다) */
+      ...(isSuperAdmin ? [{ n: pendingWaymark, ok: got.waymark, label: '체험신청 승인 대기', tab: 'waymark' }] : []),
+      { n: failedSends, ok: got.mail, label: '발송 실패 누적', tab: 'subscribers' },
+      { n: aiNearCap, ok: got.trial, label: '체험 캡 임박·소진', tab: 'waymark', warn: aiNearCap > 0 },
     ];
 
     // Q3 — 포트폴리오 5종 전부. 빠진 제품이 생기면 여기에 줄을 추가한다.
@@ -882,7 +885,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
       { name: 'Sylphio', role: '확장 제품 · 맥 앱',
         size: '랜딩 3지면', active: '—', state: '웹 지표 미집계', gap: true },
       { name: 'Waymark', role: '신제품 · 초대제 베타',
-        size: `승인 ${approvedWaymark}`, active: `대기 ${pendingWaymark}`,
+        size: `승인 ${got.waymark ? approvedWaymark : '–'}`, active: `대기 ${got.waymark ? pendingWaymark : '–'}`,
         state: 'M1 운영 중', gap: false },
     ];
 
@@ -913,7 +916,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
       ovError: null,
     };
     }
-  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage, series, work, got]);
+  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage, series, work, got, isSuperAdmin]);
 
   if (loading) {
     return <div className="admin-loading"><div className="admin-spinner" />데이터 로딩 중...</div>;
@@ -1097,7 +1100,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
                   <button key={q.label} type="button" className="adm-queue-item"
                     onClick={() => (q.open ? q.open() : q.tab && setActiveTab(q.tab))}>
                     <span>{q.label}</span>
-                    <span className={`adm-queue-n${q.warn ? ' is-warn' : ''}`}>{q.n}</span>
+                    <span className={`adm-queue-n${q.warn ? ' is-warn' : ''}`}>{q.ok ? q.n : '–'}</span>
+                    {!q.ok && <span className="adm-queue-why">{q.ok === false ? '불러오지 못했습니다' : '불러오는 중'}</span>}
                   </button>
                 ))}
               </div>
@@ -1200,7 +1204,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
             </section>
 
             {/* 콘텐츠 조회 — 일자별 누적 막대. 조건·글 목록은 자세히. 2026-12-08 */}
-            <ViewsTrend blMeta={buildersLogMeta} pvMeta={plannersViewMeta} blStats={buildersLogStats} pvStats={plannersViewStats} />
+            <ViewsTrend blMeta={buildersLogMeta} pvMeta={plannersViewMeta} blStats={buildersLogStats} pvStats={plannersViewStats} blOk={got.bl} pvOk={got.pv} />
             </div>
 
             <div className="adm-pair">
@@ -1310,7 +1314,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
             </section>
 
             {/* ReLearn 활동 — 구 '최근 데일리 발송 추이' 자리(오너 승인 2026-12-08) */}
-            <RelearnActivity data={relearn} loadError={relearnErr} lastLog={emailLogs?.[0]} />
+            <RelearnActivity data={relearn} loadError={relearnErr} lastLog={emailLogs?.[0]} logOk={got.mail} />
             </div>
           </div>
         )}

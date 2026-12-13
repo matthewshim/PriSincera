@@ -167,7 +167,7 @@ export default function WorkOverview({ work, op, onRetry, onOpenWorklog, onOpenI
         </div>
       </div>
 
-      <div className="wo-sh"><h4>주요 작업</h4><span>날짜 지남 먼저, 다음은 등급순</span></div>
+      <div className="wo-sh"><h4>주요 작업</h4><span>날짜 지남, 오늘, 앞으로 순</span></div>
       {d && d.top.length > 0 ? (
         <div className="wo-list">
           {d.top.map((x) => (

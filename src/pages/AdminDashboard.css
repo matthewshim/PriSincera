@@ -1145,6 +1145,7 @@ button.rp-row,
   font-size: var(--afs-num); font-weight: 600; line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight); color: var(--admin-text);
 }
+.adm-queue-why { font-size: var(--afs-xs); color: var(--admin-text-muted); }
 .adm-queue-n.is-warn { color: var(--admin-orange); }
 
 /* 대시보드 2열 — 좁으면 한 줄로 쌓인다. 모두 접혀 있으면 같은 줄끼리 높이를 맞춘다 */
