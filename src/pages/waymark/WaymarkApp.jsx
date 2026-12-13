@@ -5,7 +5,8 @@ import { useTranslation } from '../../contexts/LanguageContext';
 import useSEO from '../../hooks/useSEO';
 import { useWaymarkApi } from './waymarkApi';
 import { DOMAINS, EMOTIONS, IMPORTANCE, TONES, OUTCOMES } from '../../data/waymarkModel.mjs';
-import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, callByok } from './byok';
+import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, byokUserMessage, callByok, byokReply } from './byok';
+import { crisisMsg, isCrisis } from '../../data/waymarkCrisis.mjs';
 import Icon from '../../components/common/Icon';
 import ByokConnect from './ByokConnect';
 import { enablePush, disablePush } from './push';
@@ -342,6 +343,17 @@ function Detail() {
   useEffect(() => { const el = taRef.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 160) + 'px'; }, [note]);
   useEffect(() => { byokProvider().then((p) => setByok(p)).catch(() => {}); }, []);
 
+  // 위기 안내 — 화면에 먼저 띄우고 저장한다. 저장에 실패해도 안내는 남는다.
+  const guideCrisis = useCallback(async (guideTone, { note: unsaved, kind } = {}) => {
+    const guide = { id: 'temp-crisis-' + Date.now(), type: 'ai', crisis: true, tone: guideTone, kind, text: crisisMsg(locale) };
+    setSt((cur) => ({ ...cur, messages: [...cur.messages, guide] }));
+    try {
+      if (unsaved) await api.addMessage(id, unsaved);
+      await api.aiCrisisMessage(id, guideTone, locale, kind);
+      load();
+    } catch (e) { console.error('[Waymark] 위기 안내 저장 실패(안내는 화면에 유지)', e); }
+  }, [api, id, load, locale]);
+
   // C: BYOK 연결 사용자 한정 — 기록 직후 '첫 한마디'를 맥락 기반 AI로 1회 생성(실패 시 템플릿 유지)
   const openingRef = useRef(false);
   useEffect(() => {
@@ -353,8 +365,6 @@ function Detail() {
     openingRef.current = true;
     (async () => {
       try {
-        const cred = await getByok();
-        if (!cred) { setByok(null); return; }
         const oTone = nudge.tone || 'comfort';
         const d0 = st.decision;
         const parts = ['결정: ' + d0.title]; // i18n-ok: AI 입력(UI 아님)
@@ -362,13 +372,22 @@ function Detail() {
         if (d0.chosen) parts.push('선택: ' + d0.chosen); // i18n-ok: AI 입력(UI 아님)
         if (d0.options && d0.options.length) parts.push('고려한 선택지: ' + d0.options.join(', ')); // i18n-ok: AI 입력(UI 아님)
         if (d0.emotionTags && d0.emotionTags.length) parts.push('처음 감정: ' + d0.emotionTags.join(', ')); // i18n-ok: AI 입력(UI 아님)
-        setAiBusy(true);
-        const aiText = await callByok(cred.provider, cred.key, byokOpeningSystem(oTone, locale), parts.join('\n'));
-        if (aiText) { await api.aiByokMessage(id, oTone, aiText, cred.provider, 'opening'); load(); }
+        // 보내는 글 전체(제목·상황·선택·선택지)를 검사한다. 체험 AI로는 넘기지 않는다.
+        let provider;
+        const r = await byokReply(parts, async () => {
+          const cred = await getByok();
+          if (!cred) { setByok(null); throw new Error('nokey'); }
+          provider = cred.provider;
+          setAiBusy(true);
+          return callByok(provider, cred.key, byokOpeningSystem(oTone, locale), parts.join('\n'));
+        });
+        if (r.crisis) { await guideCrisis(oTone, { kind: 'opening' }); return; }
+        await api.aiByokMessage(id, oTone, r.text, provider, 'opening');
+        load();
       } catch (e) { console.error('[Waymark] opening 생성 실패(템플릿 유지)', e, e && e.body || ''); }
       finally { setAiBusy(false); }
     })();
-  }, [byok, st.loading, st.decision, st.messages, locale, api, id, load]);
+  }, [byok, st.loading, st.decision, st.messages, locale, api, id, load, guideCrisis]);
 
   const sendNote = async () => {
     if (!note.trim() || sending) return;
@@ -422,34 +441,39 @@ function Detail() {
     setNote('');
     const tempId = 'temp-' + Date.now();
     setSt((cur) => ({ ...cur, messages: [...cur.messages, { id: tempId, type: 'user_note', text }] }));
-    setAiBusy(true); setAiError(null); setAiNote(null);
+    setAiError(null); setAiNote(null);
     const useTone = tone || 'comfort';
     const ctx = String(d.context || '').slice(0, 1500);
-    const emoStr = (d.emotionTags || []).join(', '); // i18n-ok: AI 입력(UI 아님)
-    const pLines = ['아래 대화에서 너는 Waymark 동반자다. 맨 아래 "지금 한 말"에 직접, 구체적으로 응답하라. 일반론으로 빠지지 마라.', '', '[배경 — 참고만]', '결정: ' + d.title]; // i18n-ok: AI 프롬프트(UI 아님)
-    if (ctx) pLines.push('상황: ' + ctx); // i18n-ok: AI 프롬프트(UI 아님)
-    if (emoStr) pLines.push('처음 감정: ' + emoStr); // i18n-ok: AI 프롬프트(UI 아님)
-    const pRecent = (st.messages || []).filter((m) => m.text && String(m.text).trim()).slice(-8);
-    if (pRecent.length) { pLines.push('', '[지금까지의 대화]'); pRecent.forEach((m) => pLines.push((m.type === 'user_note' ? '사용자' : 'Waymark') + ': ' + m.text)); } // i18n-ok: AI 프롬프트(UI 아님)
-    pLines.push('', '[지금 한 말 — 여기에 답하라]', text); // i18n-ok: AI 프롬프트(UI 아님)
-    const userMsg = pLines.join('\n'); // i18n-ok: AI 입력(UI 아님)
+    const checked = [d.title, ctx, text];   // 검사 대상은 서버(/ai/companion)와 같다
+    // 어디로든 보내기 전에 검사한다(본인 키·체험 모두). 통신이 끊겨도 안내가 나오도록 저장을 기다리지 않는다.
+    if (isCrisis(...checked)) { await guideCrisis(useTone, { note: text }); return; }
+    setAiBusy(true);
+    const userMsg = byokUserMessage(d, st.messages, text);
     try {
       await api.addMessage(id, text);
       if (byok) {
+        // 거절·잘림·빈 답과 저장 실패는 체험 AI로 넘기지 않고 aiRetry로 안내한다
+        let provider;
+        let r;
         try {
-          const cred = await getByok();
-          if (!cred) { setByok(null); throw Object.assign(new Error('nokey'), { status: 0 }); }
-          const aiText = await callByok(cred.provider, cred.key, byokSystem(useTone), userMsg);
-          if (!aiText) throw Object.assign(new Error('empty'), { status: 502 });
-          await api.aiByokMessage(id, useTone, aiText, cred.provider);
-          load();
+          r = await byokReply(checked, async () => {
+            const cred = await getByok();
+            if (!cred) { setByok(null); throw Object.assign(new Error('nokey'), { status: 0 }); }
+            provider = cred.provider;
+            return callByok(provider, cred.key, byokSystem(useTone), userMsg);
+          }, () => api.aiCompanion(id, useTone, text, locale));
+          if (r.text) {
+            try { await api.aiByokMessage(id, useTone, r.text, provider); }
+            catch (saveErr) { throw Object.assign(new Error('byok save'), { noFallback: true, cause: saveErr }); }
+          }
         } catch (byokErr) {
-          console.error('[Waymark] BYOK 실패, 체험 AI 폴백', byokErr, byokErr && byokErr.body || '');
-          const r = await api.aiCompanion(id, useTone, text, locale);
-          setAiRemaining(r.remaining);
-          load();
-          setAiNote(t('waymark.detail.byokFellBack'));
+          if (byokErr && byokErr.noFallback) load();   // 내 글은 이미 저장됐다 — 저장된 대화로 맞춘다
+          throw byokErr;
         }
+        if (r.crisis) { await guideCrisis(useTone); return; }
+        if (r.trial) setAiRemaining(r.trial.remaining);
+        load();
+        if (r.trial && !r.trial.crisis) setAiNote(t('waymark.detail.byokFellBack'));
       } else {
         const r = await api.aiCompanion(id, useTone, text, locale);
         setAiRemaining(r.remaining);
@@ -475,6 +499,8 @@ function Detail() {
 
   const renderCompanion = (m) => {
     if (m.type === 'ai') {
+      // 위기 안내는 AI가 한 말이 아니다 — 출처와 말투 표시를 붙이지 않는다
+      if (m.crisis) return <div className="wma-m them" key={m.id}>{m.text}</div>;
       const srcLabel = m.source === 'byok'
         ? t('waymark.detail.srcByok') + ' (' + (m.provider === 'gemini' ? 'Gemini' : 'Anthropic') + ')'
         : t('waymark.detail.srcTrial');

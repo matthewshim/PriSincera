@@ -6,6 +6,7 @@ import express from 'express';
 import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
 import { recordAiCall, recordAiFailure } from './pipeline/src/lib/ai-usage.mjs';
 import { redactSecrets } from './src/data/errorResponse.mjs';
+import { crisisMsg, dropCrisisNotes, isCrisis } from './src/data/waymarkCrisis.mjs';
 import {
   COLLECTIONS, DOMAINS, EMOTIONS, OUTCOMES, DECISION_STATUS, TONES,
   CADENCE_FACTORS, BASE_SCHEDULE_DAYS, LIMITS, AI_TRIAL,
@@ -369,13 +370,6 @@ router.post("/notifications/:id/read", requireApproved, async (req, res) => {
 const AI_CAP = AI_TRIAL.cap;
 const AI_PERIOD_MS = AI_TRIAL.periodMs;
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
-const CRISIS_RE = /(자살|목숨을|죽고\s*싶|죽어버리|자해|해치고\s*싶|사라지고\s*싶|suicide|kill myself|end my life|hurt myself|死にたい|自殺|消えたい|リストカット|自傷|逝きたい)/i;
-const CRISIS_MSG_BY_LANG = {
-  ko: '지금 많이 힘드신 것 같아요. 혼자 감당하지 마세요. 자살예방상담전화 109(24시간)로 연락하면 도움을 받을 수 있어요. 당신은 혼자가 아니에요.',
-  en: "It sounds like you're going through something really hard. You don't have to face it alone. In Korea, call 109 (24h). In the US, call or text 988. Elsewhere, please reach your local emergency number or a crisis line. You are not alone.",
-  ja: 'とてもつらい状況のようですね。一人で抱えないでください。日本では「よりそいホットライン」0120-279-338（24時間・無料）、緊急時は 119 へ。韓国では 109（24時間）。あなたは一人ではありません。',
-};
-const crisisMsg = (lang) => CRISIS_MSG_BY_LANG[lang] || CRISIS_MSG_BY_LANG.ko;
 const AI_TONE_GUIDE = {
   comfort: '마음을 다독인다. 공감하고 안심시킨다.',
   counsel: '갈래를 짚는 질문을 던진다. 놓친 관점을 함께 본다.',
@@ -394,7 +388,6 @@ function buildAiSystem(tone) {
 
 // POST /ai/companion — 체험 AI(Groq)
 router.post('/ai/companion', requireApproved, async (req, res) => {
-  if (!process.env.GROQ_API_KEY) return res.status(503).json({ code: 'ai_unavailable' });
   const tone = TONES.includes(req.body && req.body.tone) ? req.body.tone : 'comfort';
   const lang = (req.body && ['ko', 'en', 'ja'].includes(req.body.lang)) ? req.body.lang : 'ko';
   try {
@@ -408,16 +401,18 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
     const psMs = uData && uData.periodStart && uData.periodStart.toMillis ? uData.periodStart.toMillis() : null;
     const windowActive = psMs !== null && (Date.now() - psMs) < AI_PERIOD_MS;
     const used = windowActive ? (uData.trialCallsUsed || 0) : 0;
-    if (used >= AI_CAP) return res.status(402).json({ code: 'cap_exceeded', remaining: 0 });
 
+    // 위기 검사가 먼저다 — 체험을 다 썼거나 AI를 못 쓰는 때에도 안내는 나와야 한다. 횟수는 줄지 않는다.
     const ctx = String(dec.context || '').slice(0, 1500);
     const umsg = clampStr(req.body && req.body.message, 2000);
-    if (CRISIS_RE.test(dec.title + ' ' + ctx + ' ' + umsg)) {
+    if (isCrisis(dec.title, ctx, umsg)) {
       const cmsg = crisisMsg(lang);
       const cRef = owned.ref.collection(COLLECTIONS.decisionMessages).doc();
       await cRef.set({ type: 'ai', tone, source: 'trial_ai', text: cmsg, crisis: true, createdAt: FieldValue.serverTimestamp() });
-      return res.json({ id: cRef.id, text: cmsg, tone, remaining: AI_CAP - used, crisis: true });
+      return res.json({ id: cRef.id, text: cmsg, tone, remaining: Math.max(0, AI_CAP - used), crisis: true });
     }
+    if (!process.env.GROQ_API_KEY) return res.status(503).json({ code: 'ai_unavailable' });
+    if (used >= AI_CAP) return res.status(402).json({ code: 'cap_exceeded', remaining: 0 });
     const msnap = await owned.ref.collection(COLLECTIONS.decisionMessages).orderBy('createdAt', 'asc').get();
     let hist = msnap.docs.map((m) => m.data()).filter((m) => m.text && String(m.text).trim());
     if (hist.length && hist[hist.length - 1].type === 'user_note' && hist[hist.length - 1].text === umsg) hist = hist.slice(0, -1);
@@ -425,7 +420,7 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
     const pLines = ['아래 대화에서 너는 Waymark 동반자다. 맨 아래 "지금 한 말"에 직접, 구체적으로 응답하라. 일반론으로 빠지지 마라.', '', '[배경 — 참고만]', '결정: ' + dec.title];
     if (ctx) pLines.push('상황: ' + ctx);
     if (emoStr) pLines.push('처음 감정: ' + emoStr);
-    const pRecent = hist.slice(-8);
+    const pRecent = dropCrisisNotes(hist).slice(-8);   // 위기 표현이 있는 예전 글은 AI로 보내지 않는다(안내문은 남긴다)
     if (pRecent.length) { pLines.push('', '[지금까지의 대화]'); pRecent.forEach((m) => pLines.push((m.type === 'user_note' ? '사용자' : 'Waymark') + ': ' + m.text)); }
     pLines.push('', '[지금 한 말 — 여기에 답하라]', umsg || '');
     const userMsg = pLines.join('\n');
@@ -451,14 +446,15 @@ router.post('/ai/companion', requireApproved, async (req, res) => {
     const data = await gr.json();
     let text = ((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
     if (!text) return res.status(502).json({ code: 'ai_empty' });
-    if (CRISIS_RE.test(text)) text = crisisMsg(lang);
+    const crisis = isCrisis(text);
+    if (crisis) text = crisisMsg(lang);
 
     const msgRef = owned.ref.collection(COLLECTIONS.decisionMessages).doc();
-    await msgRef.set({ type: 'ai', tone, source: 'trial_ai', text, createdAt: FieldValue.serverTimestamp() });
+    await msgRef.set({ type: 'ai', tone, source: 'trial_ai', text, ...(crisis ? { crisis } : {}), createdAt: FieldValue.serverTimestamp() });
     const usageWrite = { trialCallsUsed: used + 1, lastCallAt: FieldValue.serverTimestamp() };
     if (!windowActive) usageWrite.periodStart = FieldValue.serverTimestamp();
     await usageRef.set(usageWrite, { merge: true });
-    res.json({ id: msgRef.id, text, tone, remaining: AI_CAP - (used + 1) });
+    res.json({ id: msgRef.id, text, tone, remaining: AI_CAP - (used + 1), ...(crisis ? { crisis } : {}) });
   } catch (err) {
     console.error('[Waymark] ai companion:', err.message);
     res.status(500).json({ code: 'server_error', error: 'AI 응답 중 오류가 발생했습니다.' });
@@ -480,8 +476,10 @@ router.get('/ai/usage', requireApproved, async (req, res) => {
 });
 
 // POST /decisions/:id/ai-message — BYOK로 클라가 생성한 AI 텍스트 저장(서버는 AI 미호출)
+// crisis: true 면 화면이 위기 표현을 찾은 것 — 글은 받지 않고 서버의 안내문을 저장한다.
 router.post("/decisions/:id/ai-message", requireApproved, async (req, res) => {
-  const text = clampStr(req.body && req.body.text, 4000);
+  const crisis = !!req.body && req.body.crisis === true;
+  const text = crisis ? crisisMsg(["ko", "en", "ja"].includes(req.body.lang) ? req.body.lang : "ko") : clampStr(req.body && req.body.text, 4000);
   const tone = TONES.includes(req.body && req.body.tone) ? req.body.tone : "comfort";
   if (!text) return res.status(400).json({ code: "invalid", errors: ["text"] });
   try {
@@ -489,7 +487,8 @@ router.post("/decisions/:id/ai-message", requireApproved, async (req, res) => {
     if (!owned) return res.status(404).json({ code: "not_found" });
     const provider = ["anthropic", "gemini"].includes(req.body && req.body.provider) ? req.body.provider : null;
     const kind = (req.body && req.body.kind === "opening") ? "opening" : null;
-    const ref = await owned.ref.collection(COLLECTIONS.decisionMessages).add({ type: "ai", tone, source: "byok", provider, kind, text, createdAt: FieldValue.serverTimestamp() });
+    const from = crisis ? { source: "guide", crisis: true } : { source: "byok", provider };
+    const ref = await owned.ref.collection(COLLECTIONS.decisionMessages).add({ type: "ai", tone, ...from, kind, text, createdAt: FieldValue.serverTimestamp() });
     res.status(201).json({ id: ref.id });
   } catch (err) {
     console.error("[Waymark] byok message:", err.message);

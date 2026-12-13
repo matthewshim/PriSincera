@@ -1245,7 +1245,7 @@
           "Go to Billing (Plans & Billing) in the left menu, add a payment method, and add at least $5 of credit."
         ],
         "priceHeader": "Anthropic (Claude Haiku) Pricing",
-        "priceDesc": "Input: $0.80 / 1M tokens\nOutput: $4.00 / 1M tokens\nNote: Based on Claude Haiku; higher-tier models cost more."
+        "priceDesc": "Input: $0.10 / 1M tokens\nOutput: $0.50 / 1M tokens\nNote: Based on Claude Haiku 5.5; higher-tier models cost more."
       }
     }
   },

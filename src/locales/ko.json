@@ -1242,7 +1242,7 @@
           "좌측 메뉴의 Billing(Plans & Billing)으로 이동해 결제 수단을 등록하고 최소 5달러의 크레딧을 충전합니다."
         ],
         "priceHeader": "Anthropic (Claude Haiku) 요금",
-        "priceDesc": "입력: $0.80 / 100만 토큰 (약 1,100원)\n출력: $4.00 / 100만 토큰 (약 5,500원)\n참고: Claude Haiku 기준이며, 상위 모델은 요금이 더 높습니다."
+        "priceDesc": "입력: $0.10 / 100만 토큰\n출력: $0.50 / 100만 토큰\n참고: Claude Haiku 5.5 기준이며, 상위 모델은 요금이 더 높습니다."
       }
     }
   },

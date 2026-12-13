@@ -1,5 +1,7 @@
 // Waymark BYOK — 사용자 자기 키로 AI 지속. 키는 기기에만(IndexedDB + WebCrypto 암호화),
 // 서버·Firestore 미경유. Anthropic은 브라우저 직접(CORS 허용 헤더). 정본: security_spec §6-2.
+import { dropCrisisNotes, isCrisis } from '../../data/waymarkCrisis.mjs';
+
 const DB = 'waymark_byok';
 const STORE = 'keys';
 
@@ -66,6 +68,19 @@ export function byokSystem(tone) {
   ].join('\n');
 }
 
+// 대화에서 AI에 보내는 본문. 위기 표현이 있는 예전 사용자 글은 빼고, 최근 8건만 싣는다.
+export function byokUserMessage(d, messages, text) {
+  const ctx = String(d.context || '').slice(0, 1500);
+  const emoStr = (d.emotionTags || []).join(', '); // i18n-ok: AI 입력(UI 아님)
+  const pLines = ['아래 대화에서 너는 Waymark 동반자다. 맨 아래 "지금 한 말"에 직접, 구체적으로 응답하라. 일반론으로 빠지지 마라.', '', '[배경 — 참고만]', '결정: ' + d.title]; // i18n-ok: AI 프롬프트(UI 아님)
+  if (ctx) pLines.push('상황: ' + ctx); // i18n-ok: AI 프롬프트(UI 아님)
+  if (emoStr) pLines.push('처음 감정: ' + emoStr); // i18n-ok: AI 프롬프트(UI 아님)
+  const pRecent = dropCrisisNotes(messages || []).filter((m) => m.text && String(m.text).trim()).slice(-8);
+  if (pRecent.length) { pLines.push('', '[지금까지의 대화]'); pRecent.forEach((m) => pLines.push((m.type === 'user_note' ? '사용자' : 'Waymark') + ': ' + m.text)); } // i18n-ok: AI 프롬프트(UI 아님)
+  pLines.push('', '[지금 한 말 — 여기에 답하라]', text); // i18n-ok: AI 프롬프트(UI 아님)
+  return pLines.join('\n');
+}
+
 // 결정 기록 직후 '첫 한마디' 전용 — 사용자 발화가 아니라 기록을 읽고 먼저 건넨다.
 const OPENING_LANG = { ko: '한국어로', en: 'in English,', ja: '日本語で' }; // i18n-ok: AI 시스템 프롬프트(UI 텍스트 아님)
 export function byokOpeningSystem(tone, lang) {
@@ -78,16 +93,36 @@ export function byokOpeningSystem(tone, lang) {
   ].join('\n');
 }
 
+export const ANTHROPIC_MODEL = 'claude-haiku-5-5';
+/* 이 모델은 생각이 기본으로 켜져 있고, 생각에 쓴 토큰도 max_tokens에 든다.
+   끄지 않고 effort를 낮춘다(공식 권장). 답은 3~4문장이라 2048이면 생각까지 넉넉하다. */
+const ANTHROPIC_MAX_TOKENS = 2048;
+
+/* 호출은 됐지만 쓸 답이 없는 경우(거절·잘림·빈 답). noFallback이면 체험 AI로 넘기지 않는다 —
+   본인 키를 고른 대화가 우리 서버와 다른 업체로 나가지 않게. status가 없어 화면은 aiRetry로 안내한다. */
+function noAnswer(reason) {
+  return Object.assign(new Error('byok ' + reason), { noFallback: true, reason });
+}
+async function readAnswer(r) {
+  try { return await r.json(); } catch { throw noAnswer('unreadable'); }
+}
+
 // Anthropic 브라우저 직접 호출 (키는 이 함수 밖으로 나가지 않음)
 export async function callAnthropic(key, system, userMsg) {
   const r = await fetchT('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: 'claude-3-5-haiku-20241022', max_tokens: 400, system, messages: [{ role: 'user', content: userMsg }] }),
+    body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: ANTHROPIC_MAX_TOKENS, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: userMsg }] }),
   }, 25000);
   if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } throw Object.assign(new Error('anthropic ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
-  const d = await r.json();
-  return ((d.content && d.content[0] && d.content[0].text) || '').trim();
+  const d = await readAnswer(r);
+  // 끝까지 쓴 답만 받는다. 잘린 조각은 보여 주지 않는다.
+  if (d.stop_reason === 'refusal') throw noAnswer('refusal');
+  if (d.stop_reason !== 'end_turn') throw noAnswer('truncated');
+  // 첫 칸이 생각(thinking)일 수 있으므로 글 칸만 모은다
+  const text = (d.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('').trim();
+  if (!text) throw noAnswer('empty');
+  return text;
 }
 
 // Gemini 브라우저 직접 호출 (CORS 허용). 주의: 무료 티어는 입력을 학습에 쓸 수 있음(security_spec §6-2).
@@ -111,13 +146,35 @@ export async function callGemini(key, system, userMsg) {
   // thinkingConfig 미지원(400)이면 제거하고 큰 예산으로 재시도
   if (r.status === 400) { gc = { maxOutputTokens: 4096, temperature: 0.7 }; r = await fetchT(url, mkOpts(gc), 25000); }
   if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } console.error('[byok] gemini ' + r.status, b.slice(0, 300)); throw Object.assign(new Error('gemini ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
-  const d = await r.json();
+  const d = await readAnswer(r);
   const cand = d.candidates && d.candidates[0];
   const parts = (cand && cand.content && cand.content.parts) || [];
   const text = parts.map((p) => p && p.text).filter(Boolean).join('').trim();
-  // 비었거나 MAX_TOKENS로 잘렸으면 조각을 노출하지 않고 폴백('')
-  if (!text || (cand && cand.finishReason === 'MAX_TOKENS')) { console.error('[byok] gemini truncated/empty — finishReason:', cand && cand.finishReason, 'len:', text.length); return ''; }
+  // 끝까지 쓴 답(STOP)만 받는다. 조각은 노출하지 않는다.
+  const fin = cand && cand.finishReason;
+  if (fin !== 'STOP' || !text) {
+    console.error('[byok] gemini 답 없음 — finishReason:', fin, 'len:', text.length);
+    throw noAnswer(fin === 'STOP' ? 'empty' : fin === 'MAX_TOKENS' ? 'truncated' : 'refusal');
+  }
   return text;
+}
+
+/* 본인 키로 답을 받는다.
+   1) 보낼 글(checked)에 위기 표현이 있으면 어느 AI에도 보내지 않는다 → { crisis: true }
+   2) 호출이 실패하면 체험 AI(우리 서버 → Groq)로 한 번 답한다 → { trial }. trial을 주지 않으면 그대로 던진다.
+   3) 답을 받았는데 쓸 수 없으면(noFallback) 넘기지 않고 던진다.
+   4) 답에 위기 표현이 있으면 그 답은 쓰지 않는다 → { crisis: true }
+   저장은 부르는 쪽이 이 함수 **밖에서** 한다 — 답을 받은 뒤의 실패가 체험 AI로 넘어가지 않게. */
+export async function byokReply(checked, ask, trial) {
+  if (isCrisis(...checked)) return { crisis: true };
+  let text;
+  try { text = await ask(); }
+  catch (err) {
+    if ((err && err.noFallback) || !trial) throw err;
+    console.error('[Waymark] BYOK 실패, 체험 AI 폴백', err, err && err.body || '');
+    return { trial: await trial() };
+  }
+  return isCrisis(text) ? { crisis: true } : { text };
 }
 
 // 공급자 디스패치
