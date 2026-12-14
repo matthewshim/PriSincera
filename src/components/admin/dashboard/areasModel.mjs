@@ -19,6 +19,7 @@ function articlesOf(sec, meta, stats) {
 
 /**
  * 콘텐츠 조회. 한 곳만 실패하면 그 줄과 합계를 비우고 나머지는 보인다. 둘 다 없으면 null.
+ * 글 목록(ok.blMeta)을 읽지 못했으면 새 글 수를 알 수 없다 — 세지 못한 것을 0 으로 적지 않는다.
  */
 export function contentView({ meta, stats, ok }) {
   const arts = SECTIONS.flatMap(([k]) => (ok[k] ? articlesOf(k, meta[k], stats[k]) : []));
@@ -44,7 +45,8 @@ export function contentView({ meta, stats, ok }) {
     prev14: prevFrom >= 0 ? sum(tot30.slice(prevFrom, from)) : null,
     sum30: sum(tot30),
     series: SECTIONS.map(([k, label, short]) => ({ k, label, short, values: bySec[k].slice(from) })),
-    fresh: dates.map((d) => metaAll.filter((a) => a.date === d).length),
+    fresh: dates.map((d) => (ok.blMeta ? metaAll.filter((a) => a.date === d).length : null)),
+    noList: ok.blMeta === false,
     cut: cut > 0 ? cut : -1,
     points: dates30.map((date, i) => ({ date, value: tot30[i] })),
     top: arts.map((a) => {

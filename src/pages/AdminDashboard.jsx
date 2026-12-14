@@ -23,7 +23,7 @@ const API_BASE = '/admin/api';
 /* 조회 결과 — 없음 불러오는 중 / true 읽음 / false 실패 */
 /* 대시보드가 한꺼번에 부르는 조회 — 이름은 got 의 이름과 같다 */
 const DASH_SOURCES = {
-  study: '/pristudy/stats', bl: '/builderslog/stats', pv: '/plannersview/stats', jobs: '/jobs/runs?days=14',
+  study: '/pristudy/stats', bl: '/builderslog/stats', blMeta: '/builderslog/meta', pv: '/plannersview/stats', jobs: '/jobs/runs?days=14',
   ai: '/quota/usage?days=14', series: '/metrics/series?days=30', relearn: '/relearn/activity?days=30',
 };
 const settled = (r) => (r.data ? true : r.err ? false : undefined);
@@ -418,10 +418,12 @@ function Dashboard({ token, adminEmail, onLogout }) {
     if (res.jobs && res.ai) setLoadedAt(Date.now());   // 두 응답의 기준 시각이 하나라서 늘 함께 부른다
     /* 200 으로 와도 unavailable 이면 실패다 — 화면은 0 이 아니라 '–' 와 이유를 적는다 */
     const read = (r, has = () => true) => r.status === 'fulfilled' && !r.value.unavailable && Boolean(has(r.value));
-    const next = Object.fromEntries(names.map((k) => [k, k === 'relearn' ? read(res[k], (v) => v.ga4?.ok) : read(res[k])]));
+    /* 글 목록이 비어 오면 파일을 읽지 못한 것이다 — 0편이 아니다 */
+    const has = { relearn: (v) => v.ga4?.ok, blMeta: (v) => v.meta?.length };
+    const next = Object.fromEntries(names.map((k) => [k, read(res[k], has[k])]));
     if (res.ai) Object.assign(next, { trial: read(res.ai, (v) => v.trial), firestore: read(res.ai, (v) => v.firestore && !v.firestore.unavailable) });
     setGot((g) => ({ ...g, ...next }));
-    const put = { study: setPriStudyStats, bl: setBuildersLogStats, pv: setPlannersViewStats, jobs: setJobRuns, ai: setAiUsage, series: setSeries, relearn: setRelearn };
+    const put = { study: setPriStudyStats, bl: setBuildersLogStats, blMeta: (v) => setBuildersLogMeta(v.meta || []), pv: setPlannersViewStats, jobs: setJobRuns, ai: setAiUsage, series: setSeries, relearn: setRelearn };
     for (const k of names) if (res[k].status === 'fulfilled') put[k](res[k].value);
     /* GA4 실패는 200 + ga4.ok=false 로 온다. 여기서 잡히는 건 엔드포인트 자체 실패 */
     if (res.relearn) setRelearnErr(res.relearn.status === 'fulfilled' ? null : res.relearn.reason?.message || '요청 실패');
@@ -658,21 +660,6 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
   // ─── Builder's Log Loaders & Handlers ─────────
   
-  async function loadBuildersLogMeta() {
-    try {
-      const data = await fetchApi('/builderslog/meta');
-      setBuildersLogMeta(data.meta || []); mark('blMeta', true);
-      if (!data.meta || data.meta.length === 0) {
-        console.warn('API returned empty meta array.', data);
-      }
-    } catch (err) { 
-      mark('blMeta', false);
-      console.error('[loadBuildersLogMeta error]', err);
-      alert(`데이터를 불러오는 중 오류가 발생했습니다: ${err.message}`);
-      if (err.message === 'AUTH_EXPIRED') onLogout(); 
-    }
-  }
-
   async function handlePoolAiTranslate() {
     if (!poolForm.title || !poolForm.title.ko) {
       setPoolAction({ type: 'error', msg: 'AI 완역을 진행하려면 최소한 한국어 목표가 필요합니다.' });
@@ -766,7 +753,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
     if (activeTab === 'admins' && isSuperAdmin) loadAdmins();
     if (activeTab === 'waymark' && isSuperAdmin) loadWaymarkAccess();
     if (activeTab === 'overview') {
-      loadPriStudyStats(); loadBuildersLogMeta(); loadEmailLogs();
+      loadPriStudyStats(); loadEmailLogs();
       loadWork();
     }
     if (activeTab === 'content') loadDailyContent();

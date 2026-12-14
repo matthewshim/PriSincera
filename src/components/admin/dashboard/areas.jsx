@@ -5,7 +5,7 @@ import { GROUPS, usageView, niceScale, lastLabel, million, missingNote, pctLabel
 import { STAGES, sliceActivity, funnelNote, subscriberChange, lastSendView } from '../relearnModel.mjs';
 import { cellMark, latestProblem, todayLabel } from './jobSchedule.mjs';
 import { aiView, contentView } from './areasModel.mjs';
-import { Blocked, DayBars, Figures, Head, Mark, ShareRows, Trend30 } from './parts';
+import { Blocked, DayBars, Figures, Head, Mark, Retry, ShareRows, Trend30 } from './parts';
 
 /* 대시보드의 일곱 영역 (WL:5IUR7TskuBK03nnFDefT). 제목 id 는 상태 칸에서 이동할 때 초점을 받는다 */
 
@@ -156,6 +156,11 @@ export function JobsArea({ runs, ok, at, again }) {
 }
 
 // ── 콘텐츠 조회 ──
+/* 일부만 불러오지 못함 — 남은 값은 그대로 보인다 */
+const Partial = ({ again, children }) => (
+  <p className="adm-note dash-warn" role="status"><Mark tone="warn" />{children}{again && <> <Retry className="dash-link" {...again} /></>}</p>
+);
+
 export function ContentArea({ meta, stats, ok, today, again }) {
   const v = useMemo(() => contentView({ meta, stats, ok }), [meta, stats, ok]);
   const waiting = ok.bl === undefined || ok.pv === undefined, lost = ok.bl === false || ok.pv === false;
@@ -165,7 +170,8 @@ export function ContentArea({ meta, stats, ok, today, again }) {
   const part = v.both ? '' : `${v.series.find((s) => s.values[0] !== null).label}만`;
   return (
     <Area id="dash-content" title="콘텐츠 조회">
-      {!v.both && <p className="adm-note dash-warn" role="status"><Mark tone="warn" />{v.missing.join(', ')} 조회를 불러오지 못해 합계에 없습니다. 0회라는 뜻이 아닙니다. <button type="button" className="dash-link" onClick={again.onRetry} disabled={again.busy}>{again.busy ? '불러오는 중' : '다시 불러오기'}</button></p>}
+      {!v.both && <Partial again={again}>{v.missing.join(', ')} 조회를 불러오지 못해 합계에 없습니다. 0회라는 뜻이 아닙니다.</Partial>}
+      {v.noList && <Partial again={v.both ? again : null}>Builder's Log 글 목록을 불러오지 못했습니다. 새 글 수는 비우고 제목 자리에는 글 주소를 적었습니다.</Partial>}
       <div className="dash-cols is-even">
         <div>
           <Figures items={[
