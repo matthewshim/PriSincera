@@ -236,6 +236,27 @@ test('API — 로그인 없음 401, 관리자 아님 403, 관리자 200(환산�
   assert.deepEqual(r.stack.flatMap((l) => Object.keys(l.route.methods)), ['get']);   // 쓰는 API 는 없다
 });
 
+test('API — 열람 역할이 아니면 403(DB 도 열지 않는다), 조회 실패는 가린 글만 기록에 남긴다', async (t) => {
+  let opened = 0;
+  const app = express();
+  app.use((req, _res, next) => { req.adminRole = req.get('x-role') || undefined; next(); });   // 로그인 확인을 지난 뒤의 상태
+  app.use('/token-usage', createTokenUsageRouter({ getDb: async () => { opened++; throw new Error('거절 reader@ex.com at /app/pipeline/src/lib/firestore.mjs'); } }));
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
+  const call = async (role) => { const r = await fetch(`http://127.0.0.1:${srv.address().port}/token-usage?from=2026-12-13&to=2026-12-13`, { headers: role ? { 'x-role': role } : {}, signal: AbortSignal.timeout(10_000) }); return { status: r.status, cache: r.headers.get('cache-control'), body: await r.json() }; };
+  const log = t.mock.method(console, 'error', () => {});
+  try {
+    for (const role of [null, 'viewer', 'editor', 'ADMIN', 'super-admin']) {
+      const r = await call(role);
+      assert.equal(r.status, 403, String(role)); assert.equal(r.cache, 'no-store'); assert.deepEqual(Object.keys(r.body), ['error']);
+    }
+    assert.equal(opened, 0);
+    for (const role of ['admin', 'super_admin']) { const r = await call(role); assert.equal(r.status, 500); assert.deepEqual(r.body, { error: '사용량을 불러오지 못했습니다' }); }
+    assert.equal(opened, 2);
+    const said = log.mock.calls.flatMap((c) => c.arguments).join(' ');
+    assert.match(said, /\[token-usage\] 거절 \[가림\]/); assert.doesNotMatch(said, /reader|ex\.com|\/app|firestore\.mjs/);
+  } finally { srv.close(); }
+});
+
 test('보안 규칙 — token_usage_daily 는 클라이언트가 직접 읽고 쓰지 못한다', () => {
   const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
   assert.match(rules, /match \/token_usage_daily\/\{date\} \{ allow read, write: if false; \}/);

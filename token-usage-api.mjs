@@ -6,6 +6,7 @@
  */
 import { Router } from 'express';
 import { canViewOpmodel } from './src/data/opmodelAccess.mjs';
+import { logText } from './pipeline/src/lib/redact.mjs';
 import { USAGE_COL, USAGE_ROLES, MAX_DAYS, TokenUsageError, isDate } from './token-usage-store.mjs';
 
 export function checkRange(from, to) {
@@ -42,7 +43,7 @@ export function createTokenUsageRouter({ getDb }) {
       res.json(await readUsage(await getDb(), q.from, q.to));
     } catch (e) {
       if (e instanceof TokenUsageError) return res.status(e.status).json({ error: e.message });
-      console.error('[token-usage]', String(e && e.message || e).slice(0, 200));
+      console.error('[token-usage]', logText(e));
       res.status(500).json({ error: '사용량을 불러오지 못했습니다' });
     }
   });
