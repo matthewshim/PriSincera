@@ -179,3 +179,17 @@ test('안내 — 크기마다 열네 개, 영어·일본어 안내에는 lang', 
   }
   assert.deepEqual(one(tree, '.lang').kids.filter((k) => k.tag).map((k) => k.at.lang), ['en', 'ja']);
 });
+
+test('못 불러옴 — 다시 불러오기는 처음 상황으로 돌리고, 바뀐 상황은 읽어 준다', () => {
+  for (const l of LAYS) {
+    const retry = all(screen(l, 'lost').area('work'), 'label').filter((x) => text(x) === '다시 불러오기');
+    assert.deepEqual(retry.map((x) => x.at.for), ['dash-demo-st-warn'], l);
+  }
+  const live = all(tree, 'div').filter((d) => d.at.role === 'status' && all(d, '.note-line').length);
+  assert.equal(live.length, 1);
+  for (const s of STATES) assert.equal(all(inState(live[0], s), 'p').length, 1, s);
+});
+
+test('넓은 배치의 자동화 격자는 마지막 날짜를 숫자로 적는다', () => {
+  for (const [l, last] of [['x', '21'], ['l', '오늘'], ['s', '오늘']]) for (const s of STATES) assert.equal(text(all(all(screen(l, s).area('jobs'), '.is-head')[0], 'i').at(-1)), last, `${l} ${s}`);
+});
