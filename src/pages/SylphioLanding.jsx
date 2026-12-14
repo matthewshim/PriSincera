@@ -248,7 +248,7 @@ export default function SylphioLanding() {
         {/* 「데이터는 어디로 가나」에 답하는 자리 — 기능 목록을 다 읽은 직후 */}
         <p className="sylphio-privacy-line">
           {d.privacyLinePre}
-          <Link to={PRIVACY_PATH} className="sylphio-inline-link">{d.privacyLineLink} <Icon name="arrowRight" /></Link>
+          <Link to={PRIVACY_PATH} className="sylphio-inline-link">{d.privacyLineLink}</Link>
           {d.privacyLinePost}
         </p>
       </section>
