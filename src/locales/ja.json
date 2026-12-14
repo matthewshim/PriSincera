@@ -1003,7 +1003,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "聞いた瞬間、字幕になる — オンデバイス翻訳の精霊。\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Storeで無料ダウンロード",
-      "heroSysReq": "動作環境: macOS 13.0 (Ventura) 以降",
+      "heroSysReq": "動作環境: macOS 15 (Sequoia) 以降、Appleシリコン (M1以降) 搭載のMac",
       "featuresTitle": "沈黙と取り逃しをなくした、Mac専用設計",
       "featuresSub": "音声をどう集め、どう聞き取り、何として残すか。この三つを作り直しました。",
       "featuresMore": "さらに加えたもの",
@@ -1073,7 +1073,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "聞いた瞬間、字幕になる — オンデバイス翻訳の精霊。\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Storeで無料ダウンロード",
-      "heroSysReq": "動作環境: macOS 13.0 (Ventura) 以降",
+      "heroSysReq": "動作環境: macOS 15 (Sequoia) 以降、Appleシリコン (M1以降) 搭載のMac",
       "byokTitle": "BYOK (Bring Your Own Key) アーキテクチャのメリット",
       "byokDesc": "Sylphioは、ユーザー自身が所有するAPIキーを直接入力する方式（BYOK）を採用しています。AI処理は開発元のサーバーを経由せず、端末とAIプロバイダのエンドポイント間で直接行われ、保存されたキーはmacOSのキーチェーンに暗号化して保管されます。会議の終了後に要約を作成する際は字幕テキストが選択したAIプロバイダへ送信され、Google Geminiを選択し、録音をオンにしている場合は、「정밀 회의록」（精密議事録）のため、録音ファイル（.m4a）と字幕がご自身のAPIキーでGoogle Geminiへ自動的に送信されます。保存された記録から作り直すときも同様です。リアルタイム字幕の翻訳にAPIキーは使用しません。",
       "geminiTitle": "Google Gemini APIキーの発行",
@@ -1120,7 +1120,7 @@
       "heroTitle": "Sylphio",
       "heroTagline": "聞いた瞬間、字幕になる — オンデバイス翻訳の精霊。\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Storeで無料ダウンロード",
-      "heroSysReq": "動作環境: macOS 13.0 (Ventura) 以降",
+      "heroSysReq": "動作環境: macOS 15 (Sequoia) 以降、Appleシリコン (M1以降) 搭載のMac",
       "intro": "PriSincera（以下「当社」）は、macOSアプリ Sylphio（以下「本アプリ」）を提供しています。当社は自社サーバーを運用しておらず、ユーザーの音声・録音・字幕・議事録・APIキーを収集または閲覧することはありません。本ポリシーでは、本アプリがどのデータをどこで処理するか、またユーザーがオンにした機能に応じてどのデータが外部サービスへ送信されるかを説明します。\n最終更新：2026年12月14日",
       "sections": [
         {
