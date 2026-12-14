@@ -98,13 +98,12 @@ export const ANTHROPIC_MODEL = 'claude-haiku-5-5';
    끄지 않고 effort를 낮춘다(공식 권장). 답은 3~4문장이라 2048이면 생각까지 넉넉하다. */
 const ANTHROPIC_MAX_TOKENS = 2048;
 
-/* 호출은 됐지만 쓸 답이 없는 경우(거절·잘림·빈 답). noFallback이면 체험 AI로 넘기지 않는다 —
-   본인 키를 고른 대화가 우리 서버와 다른 업체로 나가지 않게. status가 없어 화면은 aiRetry로 안내한다. */
-function noAnswer(reason) {
-  return Object.assign(new Error('byok ' + reason), { noFallback: true, reason });
+/* 본인 키로 답을 못 받은 오류. 종류와 상태 코드만 담는다 — 키·본문·업체 응답을 담지 않는다. */
+function keyError(reason, status) {
+  return Object.assign(new Error('byok ' + reason + (status ? ' ' + status : '')), { ownKey: true, reason, ...(status ? { status } : {}) });
 }
 async function readAnswer(r) {
-  try { return await r.json(); } catch { throw noAnswer('unreadable'); }
+  try { return await r.json(); } catch { throw keyError('unreadable'); }
 }
 
 // Anthropic 브라우저 직접 호출 (키는 이 함수 밖으로 나가지 않음)
@@ -114,14 +113,15 @@ export async function callAnthropic(key, system, userMsg) {
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: ANTHROPIC_MAX_TOKENS, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: userMsg }] }),
   }, 25000);
-  if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } throw Object.assign(new Error('anthropic ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
+  // 업체 응답 본문은 읽지 않는다 — 로그와 안내에는 상태 코드만 남는다
+  if (!r.ok) throw keyError('http', r.status);
   const d = await readAnswer(r);
   // 끝까지 쓴 답만 받는다. 잘린 조각은 보여 주지 않는다.
-  if (d.stop_reason === 'refusal') throw noAnswer('refusal');
-  if (d.stop_reason !== 'end_turn') throw noAnswer('truncated');
+  if (d.stop_reason === 'refusal') throw keyError('refusal');
+  if (d.stop_reason !== 'end_turn') throw keyError('truncated');
   // 첫 칸이 생각(thinking)일 수 있으므로 글 칸만 모은다
   const text = (d.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('').trim();
-  if (!text) throw noAnswer('empty');
+  if (!text) throw keyError('empty');
   return text;
 }
 
@@ -145,39 +145,38 @@ export async function callGemini(key, system, userMsg) {
   for (let i = 0; i < 2; i++) { r = await fetchT(url, mkOpts(gc), 25000); if (r.status !== 503 && r.status !== 429) break; if (i === 0) await new Promise((res) => setTimeout(res, 1500)); }
   // thinkingConfig 미지원(400)이면 제거하고 큰 예산으로 재시도
   if (r.status === 400) { gc = { maxOutputTokens: 4096, temperature: 0.7 }; r = await fetchT(url, mkOpts(gc), 25000); }
-  if (!r.ok) { let b = ''; try { b = await r.text(); } catch (e) { b = ''; } console.error('[byok] gemini ' + r.status, b.slice(0, 300)); throw Object.assign(new Error('gemini ' + r.status), { status: r.status, body: b.slice(0, 200) }); }
+  if (!r.ok) throw keyError('http', r.status);
   const d = await readAnswer(r);
   const cand = d.candidates && d.candidates[0];
   const parts = (cand && cand.content && cand.content.parts) || [];
   const text = parts.map((p) => p && p.text).filter(Boolean).join('').trim();
   // 끝까지 쓴 답(STOP)만 받는다. 조각은 노출하지 않는다.
   const fin = cand && cand.finishReason;
-  if (fin !== 'STOP' || !text) {
-    console.error('[byok] gemini 답 없음 — finishReason:', fin, 'len:', text.length);
-    throw noAnswer(fin === 'STOP' ? 'empty' : fin === 'MAX_TOKENS' ? 'truncated' : 'refusal');
-  }
+  if (fin !== 'STOP' || !text) throw keyError(fin === 'STOP' ? 'empty' : fin === 'MAX_TOKENS' ? 'truncated' : 'refusal');
   return text;
 }
 
 /* 본인 키로 답을 받는다.
    1) 보낼 글(checked)에 위기 표현이 있으면 어느 AI에도 보내지 않는다 → { crisis: true }
-   2) 호출이 실패하면 체험 AI(우리 서버 → Groq)로 한 번 답한다 → { trial }. trial을 주지 않으면 그대로 던진다.
-   3) 답을 받았는데 쓸 수 없으면(noFallback) 넘기지 않고 던진다.
-   4) 답에 위기 표현이 있으면 그 답은 쓰지 않는다 → { crisis: true }
-   저장은 부르는 쪽이 이 함수 **밖에서** 한다 — 답을 받은 뒤의 실패가 체험 AI로 넘어가지 않게. */
-export async function byokReply(checked, ask, trial) {
+   2) 실패하면 던진다. **체험 AI로 넘기지 않는다**(오너 승인 2026-12-13) — 본인 키를 고른 대화가
+      우리 서버와 다른 업체로 나가지 않게.
+   3) 답에 위기 표현이 있으면 그 답은 쓰지 않는다 → { crisis: true } */
+export async function byokReply(checked, ask) {
   if (isCrisis(...checked)) return { crisis: true };
-  let text;
-  try { text = await ask(); }
-  catch (err) {
-    if ((err && err.noFallback) || !trial) throw err;
-    console.error('[Waymark] BYOK 실패, 체험 AI 폴백', err, err && err.body || '');
-    return { trial: await trial() };
-  }
+  const text = await ask();
   return isCrisis(text) ? { crisis: true } : { text };
 }
 
-// 공급자 디스패치
+// 공급자 디스패치. 어떤 실패든 keyError로 던진다.
 export async function callByok(provider, key, system, userMsg) {
-  return provider === 'gemini' ? callGemini(key, system, userMsg) : callAnthropic(key, system, userMsg);
+  try { return await (provider === 'gemini' ? callGemini(key, system, userMsg) : callAnthropic(key, system, userMsg)); }
+  catch (err) { throw err.ownKey ? err : keyError(err.name === 'AbortError' ? 'timeout' : 'network'); }
+}
+
+/* 대화가 실패했을 때 보여 줄 안내(waymark.detail.*). 본인 키의 오류는 체험용 안내(한도·쉬는 중)로 보내지 않는다. */
+export function sendErrorKey(err) {
+  const s = err && err.status;
+  if (s === 401 || s === 403) return 'byokBadKey';
+  if (err && err.ownKey) return 'aiRetry';
+  return s === 402 ? 'aiCapReached' : s === 503 ? 'aiUnavailable' : 'aiRetry';
 }

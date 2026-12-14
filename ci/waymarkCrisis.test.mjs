@@ -153,3 +153,13 @@ test('본인 키 — 보통 답 저장은 예전과 같다', async () => {
   const { createdAt, ...m } = saved[0];
   assert.deepEqual(m, { type: 'ai', tone: 'cheer', source: 'byok', provider: 'gemini', kind: null, text: '답' });
 });
+
+test('체험 — 저장된 글을 다시 보내도(저장을 건너뛴 다시 보내기) 본문에 한 번만 들어간다', async () => {
+  for (const said of ['다시 보낸 글', '가'.repeat(1990) + '끝글자표시']) {
+    history = [{ type: 'ai', text: '앞의 답' }, { type: 'user_note', text: said }];
+    for (let i = 0; i < 2; i++) {
+      await companion(said);
+      assert.equal(JSON.parse(groqBody).messages[1].content.split(said).length - 1, 1);
+    }
+  }
+});

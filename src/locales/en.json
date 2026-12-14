@@ -791,7 +791,6 @@
       "byokPhGemini": "AIza...",
       "byokWarnGemini": "Caution — Gemini free tier may use inputs for training/human review. For sensitive decisions, prefer a no-training provider (paid Anthropic/OpenAI).",
       "byokTitle": "AI key (BYOK)",
-      "byokFellBack": "Your key didn't respond just now, so the trial AI answered instead.",
       "srcTrial": "Trial AI",
       "srcByok": "Your key",
       "msgPlaceholder": "Write what's on your mind…",
@@ -917,7 +916,7 @@
       "faq1Q": "Q1. I connected my key but it says it's invalid.",
       "faq1A": "Cause: Whitespace or a line break got into the key, or the key itself is invalid.\nFix: Clear the field, paste the key into a plain text editor to check for spaces, then copy and paste it again.\nNote: Depending on the provider, a missing billing credit can cause an over-limit failure.",
       "faq2Q": "Q2. My key sometimes doesn't respond.",
-      "faq2A": "Cause: A temporary provider outage or an over-limit condition.\nFix: If your key fails, Waymark answers once with the trial AI (shown with a source badge) and can retry shortly. If it keeps happening, check your key status and balance in the provider console.",
+      "faq2A": "Cause: A temporary provider outage or an over-limit condition.\nFix: Please try again shortly. If your key fails, no other AI answers in its place. If it keeps happening, check your key status and balance in the provider console.",
       "tocLabel": "On this page"
     },
     "legal": {

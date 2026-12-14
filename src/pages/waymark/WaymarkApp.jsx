@@ -5,8 +5,9 @@ import { useTranslation } from '../../contexts/LanguageContext';
 import useSEO from '../../hooks/useSEO';
 import { useWaymarkApi } from './waymarkApi';
 import { DOMAINS, EMOTIONS, IMPORTANCE, TONES, OUTCOMES } from '../../data/waymarkModel.mjs';
-import { saveByok, getByok, byokProvider, clearByok, byokSystem, byokOpeningSystem, byokUserMessage, callByok, byokReply } from './byok';
-import { crisisMsg, isCrisis } from '../../data/waymarkCrisis.mjs';
+import { saveByok, getByok, byokProvider, clearByok, byokOpeningSystem, callByok, byokReply } from './byok';
+import { createSendFlow } from './sendFlow';
+import { crisisMsg } from '../../data/waymarkCrisis.mjs';
 import Icon from '../../components/common/Icon';
 import ByokConnect from './ByokConnect';
 import { enablePush, disablePush } from './push';
@@ -308,7 +309,6 @@ function Detail() {
   const [sending, setSending] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState(null);
-  const [aiNote, setAiNote] = useState(null);
   const [aiRemaining, setAiRemaining] = useState(null);
   const [byok, setByok] = useState(null);
   const [byokOpen, setByokOpen] = useState(false);
@@ -337,6 +337,10 @@ function Detail() {
     return () => { alive = false; };
   }, [api, id]);
   useEffect(() => load(), [load]);
+  const idRef = useRef(id);
+  useEffect(() => { idRef.current = id; }, [id]);
+  const sendFlow = useRef(null);
+  if (!sendFlow.current) sendFlow.current = createSendFlow();
   const bottomRef = useRef(null);
   useEffect(() => { if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [st.messages, aiBusy]);
   const taRef = useRef(null);
@@ -384,7 +388,7 @@ function Detail() {
         if (r.crisis) { await guideCrisis(oTone, { kind: 'opening' }); return; }
         await api.aiByokMessage(id, oTone, r.text, provider, 'opening');
         load();
-      } catch (e) { console.error('[Waymark] opening 생성 실패(템플릿 유지)', e, e && e.body || ''); }
+      } catch (e) { console.error('[Waymark] opening 생성 실패(템플릿 유지)', e); }
       finally { setAiBusy(false); }
     })();
   }, [byok, st.loading, st.decision, st.messages, locale, api, id, load, guideCrisis]);
@@ -439,53 +443,23 @@ function Detail() {
     const text = note.trim();
     if (!text || aiBusy) return;
     setNote('');
-    const tempId = 'temp-' + Date.now();
-    setSt((cur) => ({ ...cur, messages: [...cur.messages, { id: tempId, type: 'user_note', text }] }));
-    setAiError(null); setAiNote(null);
+    setAiError(null);
     const useTone = tone || 'comfort';
-    const ctx = String(d.context || '').slice(0, 1500);
-    const checked = [d.title, ctx, text];   // 검사 대상은 서버(/ai/companion)와 같다
-    // 어디로든 보내기 전에 검사한다(본인 키·체험 모두). 통신이 끊겨도 안내가 나오도록 저장을 기다리지 않는다.
-    if (isCrisis(...checked)) { await guideCrisis(useTone, { note: text }); return; }
-    setAiBusy(true);
-    const userMsg = byokUserMessage(d, st.messages, text);
-    try {
-      await api.addMessage(id, text);
-      if (byok) {
-        // 거절·잘림·빈 답과 저장 실패는 체험 AI로 넘기지 않고 aiRetry로 안내한다
-        let provider;
-        let r;
-        try {
-          r = await byokReply(checked, async () => {
-            const cred = await getByok();
-            if (!cred) { setByok(null); throw Object.assign(new Error('nokey'), { status: 0 }); }
-            provider = cred.provider;
-            return callByok(provider, cred.key, byokSystem(useTone), userMsg);
-          }, () => api.aiCompanion(id, useTone, text, locale));
-          if (r.text) {
-            try { await api.aiByokMessage(id, useTone, r.text, provider); }
-            catch (saveErr) { throw Object.assign(new Error('byok save'), { noFallback: true, cause: saveErr }); }
-          }
-        } catch (byokErr) {
-          if (byokErr && byokErr.noFallback) load();   // 내 글은 이미 저장됐다 — 저장된 대화로 맞춘다
-          throw byokErr;
-        }
-        if (r.crisis) { await guideCrisis(useTone); return; }
-        if (r.trial) setAiRemaining(r.trial.remaining);
-        load();
-        if (r.trial && !r.trial.crisis) setAiNote(t('waymark.detail.byokFellBack'));
-      } else {
-        const r = await api.aiCompanion(id, useTone, text, locale);
-        setAiRemaining(r.remaining);
-        load();
-      }
-    } catch (e) {
-      console.error('[Waymark] send error', e, e && e.body || '');
-      if (e.status === 402) setAiError(t('waymark.detail.aiCapReached'));
-      else if (e.status === 503) setAiError(t('waymark.detail.aiUnavailable'));
-      else if (e.status === 401 || e.status === 403) setAiError(t('waymark.detail.byokBadKey'));
-      else setAiError(t('waymark.detail.aiRetry'));
-    } finally { setAiBusy(false); }
+    const here = (fn) => (...a) => { if (idRef.current === id) fn(...a); };   // 기다리는 동안 다른 결정으로 옮겼으면 그 화면을 건드리지 않는다
+    await sendFlow.current({
+      id, d, messages: st.messages, text, tone: useTone, locale, byok, api, readKey: getByok,
+      ui: {
+        show: (m) => setSt((cur) => ({ ...cur, messages: [...cur.messages, m] })),
+        drop: here((tempId) => setSt((cur) => ({ ...cur, messages: cur.messages.filter((m) => m.id !== tempId) }))),
+        guide: (opts) => guideCrisis(useTone, opts),
+        busy: setAiBusy,
+        remaining: setAiRemaining,
+        keyGone: () => setByok(null),
+        reload: here(load),
+        restore: here((said) => setNote((cur) => (cur.trim() ? cur : said))),   // 그사이 새로 쓴 글은 덮어쓰지 않는다
+        error: here((key) => setAiError(t('waymark.detail.' + key))),
+      },
+    });
   };
 
   const connectByok = async () => {
@@ -590,11 +564,6 @@ function Detail() {
             </div>
           ))}
           {aiError && <span className="wma-ai-note wma-err">{aiError}</span>}
-          {aiNote && (
-            <div className="wma-trial">
-              <span className="wma-trial-note">{aiNote}</span>
-            </div>
-          )}
           <div className="wma-composer">
             <textarea ref={taRef} className="wma-input wma-composer-ta" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('waymark.detail.msgPlaceholder')} rows={1} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} disabled={aiBusy} />
             <button type="button" className="wma-send" disabled={!note.trim() || aiBusy} onClick={send} aria-label={t('waymark.detail.send')}><SendIcon /></button>
