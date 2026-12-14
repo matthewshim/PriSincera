@@ -257,3 +257,12 @@ test('도움말과 안내 — 다른 AI가 대신 답한다는 설명이 세 언
     for (const k of ['byokBadKey', 'aiRetry', 'aiCapReached', 'aiUnavailable']) assert.ok(w.detail[k], l + ' ' + k);
   }
 });
+
+test('키가 쓰이는 때 — 체험을 다 쓴 뒤라거나 키 연결이 곧 열린다는 낡은 설명이 세 언어에 없다', () => {
+  for (const l of ['ko', 'en', 'ja']) {
+    const { guide, detail } = JSON.parse(readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8')).waymark;
+    for (const v of [guide.byokDesc, guide.geminiUsage, guide.anthropicUsage, detail.aiCapReached]) {
+      assert.ok(!/다 쓰면|모두 쓴 뒤|열려요|used up|runs out|coming soon|使い切ったら|使い切った後|まもなく/i.test(v), l + ': ' + v);
+    }
+  }
+});
