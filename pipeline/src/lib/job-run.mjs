@@ -19,6 +19,7 @@
  * 5. **성공과 "돌긴 했으나 내용이 기본값"은 다른 상태다.** 아래 reportDegraded 참조.
  */
 import { db, FieldValue } from './firestore.mjs';
+import { redact } from './redact.mjs';   // 오류 글 가림 — 저장과 어드민 응답이 같은 규칙을 쓴다
 
 export const JOB_RUNS = 'job_runs';
 
@@ -124,35 +125,4 @@ function degradedPatch() {
   };
 }
 
-/**
- * 오류 메시지에서 자격증명으로 보이는 것을 가린다.
- *
- * 모양을 남기고 값만 지운다 — `Headers.append: "Token [가림]" is an invalid header value`
- * 처럼 **무엇이 왜 깨졌는지는 읽히되 값은 못 읽게** 한다. 진단 가능성과 비밀 유지를
- * 둘 다 포기하지 않기 위해서다.
- */
-export function redact(input) {
-  let s = String(input == null ? '' : input).replace(/[\r\n]+/g, ' ');
-  for (const { re } of SECRET_PATTERNS_LITE) s = s.replace(re, '[가림]');
-  return s.slice(0, 300);
-}
-
-/* 정본은 src/data/secretPatterns.mjs 다. 여기서 import 하지 않는 이유: 이 모듈은
-   파이프라인 잡(Cloud Run Job)에서도 로드되는데 그쪽은 src/ 를 번들하지 않는다.
-   **모양이 열린 토큰**(UUID·긴 불투명 문자열)까지 포함해 정본보다 넓게 잡는다 —
-   가려서 잃는 것은 진단 정보 일부이고, 안 가려서 잃는 것은 시크릿이다. */
-const SECRET_PATTERNS_LITE = [
-  { re: /AIza[0-9A-Za-z\-_]{35}/g },
-  { re: /gh[pousr]_[A-Za-z0-9]{36}/g },
-  { re: /github_pat_[A-Za-z0-9_]{50,}/g },
-  { re: /xox[baprs]-[A-Za-z0-9-]{10,48}/g },
-  { re: /\bAKIA[0-9A-Z]{16}\b/g },
-  { re: /\bgsk_[A-Za-z0-9]{20,}/g },
-  { re: /\bsk-[A-Za-z0-9_-]{20,}/g },
-  /* UUID — Groq 등이 토큰으로 쓴다 */
-  { re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
-  /* 24자 이상 불투명 문자열(공백·구분자 없는 영숫자) */
-  { re: /\b[A-Za-z0-9_\-]{32,}\b/g },
-];
-
-export { kstDate };
+export { kstDate, redact };

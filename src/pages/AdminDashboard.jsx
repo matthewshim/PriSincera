@@ -299,7 +299,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         emails: { totalSent: 0, lastSentDate: null },
       });
       setPipeline(pipelineRes.status === 'fulfilled' ? pipelineRes.value : {
-        collector: { status: 'pending', lastRun: null }, totalDates: 0, recentDates: [],
+        collector: { status: 'unknown', lastRun: null }, totalDates: null, recentDates: [], unavailable: true,
       });
       if (verifyRes.status === 'fulfilled') {
         setRole(verifyRes.value.role || 'admin');
@@ -442,7 +442,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
     }
     setOvReady(true);
     setGot((g) => ({ ...g, bl: logRes.status === 'fulfilled', pv: pvRes.status === 'fulfilled', trial: aiRes.status === 'fulfilled' && Boolean(aiRes.value.trial) }));
-    if (studyRes.status === 'fulfilled') setPriStudyStats(studyRes.value);
+    if (studyRes.status === 'fulfilled') setPriStudyStats(studyRes.value);   // 조회 실패는 unavailable 로 온다 — 0 이 아니다
     /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
     if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
     /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
@@ -885,9 +885,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
     const pvViews = sumTotal(plannersViewStats);
     const products = [
       { name: 'ReLearn', role: '플래그십 · 성장 루프',
-        size: `콘텐츠 ${priStudyStats?.totalContent || 0}`,
-        active: `학습자 ${priStudyStats?.totalLearners || 0}`,
-        state: okCollector ? '수집 정상' : '수집 대기', gap: false },
+        size: `콘텐츠 ${priStudyStats?.totalContent ?? '–'}`,
+        active: `학습자 ${priStudyStats?.totalLearners ?? '–'}`,
+        state: !pipeline || pipeline.unavailable ? '수집 상태 –' : okCollector ? '수집 정상' : '수집 대기', gap: false },
       { name: "Builder's Log", role: '브랜딩 · 제작 기록',
         size: `${buildersLogMeta.length}편`, active: `조회 ${blViews}`,
         state: '수집 정상', gap: false },
@@ -1556,20 +1556,21 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <section className="adm-panel">
                 <div className="adm-panel-head">
                   <h3>수집 파이프라인</h3>
-                  <span className="adm-panel-aside">누적 {pipeline.totalDates}일</span>
+                  <span className="adm-panel-aside">누적 {pipeline.totalDates ?? '–'}일</span>
                 </div>
                 <div className="adm-meter-row">
                   <div className="adm-meter-head">
                     <span>Collector</span>
                     {/* 색 단독 금지(§10-2) — 아이콘 + 단어 + 색 삼중 */}
                     <span className={`adm-tag ${pipeline.collector.status === 'success' ? 'is-ok' : 'is-warn'}`}>
-                      <Icon name={pipeline.collector.status === 'success' ? 'check' : 'timer'} size={12} />
-                      {pipeline.collector.status === 'success' ? '정상' : '대기'}
+                      <Icon name={pipeline.unavailable ? 'warning' : pipeline.collector.status === 'success' ? 'check' : 'timer'} size={12} />
+                      {pipeline.unavailable ? '불러오지 못했습니다' : pipeline.collector.status === 'success' ? '정상' : '대기'}
                     </span>
                   </div>
                 </div>
                 <p className="adm-note adm-m0">최근 7일 수집</p>
                 <div className="admin-recent-dates">
+                  {pipeline.unavailable && <span className="adm-note adm-m0">불러오지 못해 날짜를 알 수 없습니다.</span>}
                   {(pipeline.recentDates || []).map(d => (<span key={d} className="admin-date-chip">{d}</span>))}
                 </div>
                 <p className="adm-note">잡 7종 전체의 실행 이력은 <strong>대시보드 자동화 실행</strong>이 14일 격자로 보여줍니다 — 여기는 수집 하나입니다.</p>

@@ -29,7 +29,7 @@ import { createReportsRouter } from './reports-api.mjs';
 import { createOpmodelRouter } from './opmodel-api.mjs';
 import { createTokenUsageRouter } from './token-usage-api.mjs';
 import { createAdminAuth, requireSuperAdmin, emailToKey, parseListLimit } from './admin-authz.mjs';
-import { redactEmails } from './pipeline/src/lib/purge.mjs';
+import { errorSummary, logText, maskText } from './pipeline/src/lib/redact.mjs';   // 오류 글 — 화면은 줄인 것, 서버 기록은 가린 것
 import { redactSecrets } from './src/data/errorResponse.mjs';   // 응답엔 고정 문구, 원인은 로그에만(R-7)
 
 const router = Router();
@@ -222,7 +222,7 @@ router.post('/email/send-test', async (req, res) => {
 
 router.get('/pipeline/status', async (req, res) => {
   try {
-    const { storage } = await import('./pipeline/src/lib/firestore.mjs');
+    const { storage } = await req.loadFirestore();
     const bucketName = process.env.GCS_BUCKET || 'prisincera-prisignal-data';
     let dates = [];
     
@@ -233,9 +233,9 @@ router.get('/pipeline/status', async (req, res) => {
       const index = JSON.parse(content.toString('utf-8'));
       dates = index.dates || [];
     } catch (gcsErr) {
-      console.warn('[Admin Pipeline] GCS 조회 실패, Firestore email_logs 대체 시도:', gcsErr.message);
+      console.warn('[Admin Pipeline] GCS 조회 실패, Firestore email_logs 대체 시도:', logText(gcsErr));
       // Fallback: Firestore에서 email_logs를 최근순으로 가져와서 날짜 추출
-      const { db, COLLECTIONS } = await import('./pipeline/src/lib/firestore.mjs');
+      const { db, COLLECTIONS } = await req.loadFirestore();
       const snap = await db.collection(COLLECTIONS.EMAIL_LOGS)
         .where('date', '>=', '2000-01-01') // date 필드가 있는 문서만
         .orderBy('date', 'desc')
@@ -259,12 +259,12 @@ router.get('/pipeline/status', async (req, res) => {
       recentDates: dates.slice(0, 7),
     });
   } catch (err) {
-    console.error('[Admin Pipeline] 상태 조회 완전 실패:', err.message);
+    console.error('[Admin Pipeline] 상태 조회 완전 실패:', logText(err));
     res.json({
-      collector: { status: 'pending', lastRun: null },
-      totalDates: 0,
+      collector: { status: 'unknown', lastRun: null },   // '대기'(pending)와 다르다 — 읽지 못해 모른다
+      totalDates: null,
       recentDates: [],
-      error: '파이프라인 상태 조회 실패'
+      unavailable: true,
     });
   }
 });
@@ -273,7 +273,7 @@ router.get('/pipeline/status', async (req, res) => {
 
 router.get('/pristudy/stats', async (req, res) => {
   try {
-    const { db, COLLECTIONS } = await import('./pipeline/src/lib/firestore.mjs');
+    const { db, COLLECTIONS } = await req.loadFirestore();
     const contentSnap = await db.collection(COLLECTIONS.STUDY_CONTENT).count().get();
     const progressSnap = await db.collection('pacenotes').count().get();
     res.json({ 
@@ -281,8 +281,8 @@ router.get('/pristudy/stats', async (req, res) => {
       totalLearners: progressSnap.data().count 
     });
   } catch (err) {
-    console.error('[Admin PriStudy Stats]', err.message);
-    res.json({ totalContent: 0, totalLearners: 0 });
+    console.error('[Admin PriStudy Stats]', logText(err));
+    res.json({ totalContent: null, totalLearners: null, unavailable: true });
   }
 });
 
@@ -976,9 +976,9 @@ ${markdown ? `- Markdown:\n${markdown}` : ''}
 
 /* 섹션별 조회수 집계 읽기 — server.mjs 의 VIEW_COLLECTIONS 와 짝이다.
    새 섹션을 거기에 추가하면 여기 라우트도 한 줄 추가한다. */
-async function readViewStats(collection, res, label) {
+async function readViewStats(collection, req, res, label) {
   try {
-    const { db } = await import('./pipeline/src/lib/firestore.mjs');
+    const { db } = await req.loadFirestore();
     const { kstDates, viewsOn, viewSeries } = await import('./src/data/viewSeries.mjs');
     const snapshot = await db.collection(collection).get();
     const stats = {};
@@ -996,7 +996,7 @@ async function readViewStats(collection, res, label) {
     });
     res.json(stats);
   } catch (err) {
-    console.error(`[Admin API] ${label} stats fetch error:`, err);
+    console.error(`[Admin API] ${label} stats fetch error:`, logText(err));
     res.status(500).json({ error: `Failed to fetch ${label} stats` });
   }
 }
@@ -1018,6 +1018,26 @@ const KNOWN_JOBS = [
   { job: 'waymark-nudge', label: 'Waymark 넛지' },
 ];
 
+/** 시각 모양(ISO)이 아니면 null */
+const isoOrNull = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v) && Number.isFinite(Date.parse(v)) ? v : null);
+
+/** job_runs 문서 한 장 → 격자 한 칸. 오류 글은 줄인 것만, 대체 내역은 이름과 건수만 싣는다 */
+export function jobCell(r, date) {
+  if (!r) return { date, status: 'none' };
+  return {
+    date,
+    status: r.status || 'none',
+    runs: r.runs || 0,
+    failures: r.failures || 0,
+    startedAt: isoOrNull(r.startedAt),   // 그날의 마지막 시작 — 끝나지 않은 일·끊긴 일을 가린다
+    error: errorSummary(r.error),
+    /* '돌긴 했으나 내용이 기본값' — 건수까지 보낸다. 1/22 와 16/22 는 다르다 */
+    degraded: Array.isArray(r.degraded)
+      ? r.degraded.map((d) => ({ what: maskText(d?.what).slice(0, 80), count: Number(d?.count) || 0 })) : null,
+    degradedCount: r.degradedCount || 0,
+  };
+}
+
 router.get('/jobs/runs', async (req, res) => {
   const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 60);
   const kst = (d) => new Date(d.getTime() + 9 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -1026,7 +1046,7 @@ router.get('/jobs/runs', async (req, res) => {
     kst(new Date(today.getTime() - (days - 1 - i) * 86400000)));
 
   try {
-    const { db } = await import('./pipeline/src/lib/firestore.mjs');
+    const { db } = await req.loadFirestore();
     const snap = await db.collection('job_runs').where('date', '>=', dates[0]).get();
     const byKey = {};
     snap.forEach((doc) => { const d = doc.data(); byKey[`${d.job}__${d.date}`] = d; });
@@ -1034,26 +1054,13 @@ router.get('/jobs/runs', async (req, res) => {
     res.json({
       days: dates,
       jobs: KNOWN_JOBS.map(({ job, label }) => {
-        const cells = dates.map((date) => {
-          const r = byKey[`${job}__${date}`];
-          if (!r) return { date, status: 'none' };
-          return {
-            date,
-            status: r.status || 'none',
-            runs: r.runs || 0,
-            failures: r.failures || 0,
-            error: r.error || null,
-            /* '돌긴 했으나 내용이 기본값' — 건수까지 보낸다. 1/22 와 16/22 는 다르다 */
-            degraded: r.degraded || null,
-            degradedCount: r.degradedCount || 0,
-          };
-        });
+        const cells = dates.map((date) => jobCell(byKey[`${job}__${date}`], date));
         const last = [...cells].reverse().find((c) => c.status !== 'none') || null;
         return { job, label, cells, last, everRan: Boolean(last) };
       }),
     });
   } catch (err) {
-    console.error('[Admin API] job runs fetch error:', err);
+    console.error('[Admin API] job runs fetch error:', logText(err));
     /* 조회 실패와 '기록 없음'은 다르다 — 화면이 둘을 구별할 수 있게 플래그를 준다. */
     res.status(200).json({
       days: dates, unavailable: true, error: '조회 실패',
@@ -1097,10 +1104,10 @@ router.get('/quota/usage', async (req, res) => {
   }));
 
   try {
-    const { db } = await import('./pipeline/src/lib/firestore.mjs');
+    const { db } = await req.loadFirestore();
     const { AI_TRIAL, COLLECTIONS: WM } = await import('./src/data/waymarkModel.mjs');
 
-    const { getFirestoreUsage } = await import('./pipeline/src/lib/gcp-metrics.mjs');
+    const { getFirestoreUsage } = await req.loadLive('gcp-metrics');
     /* Firestore 사용량은 **Cloud Monitoring 이 센 것**을 읽는다 — 앱 계측이 아니다.
        실패해도 던지지 않으므로 Promise.all 에 넣어도 나머지를 죽이지 않는다. */
     const [usageSnap, trialSnap, firestore] = await Promise.all([
@@ -1132,7 +1139,7 @@ router.get('/quota/usage', async (req, res) => {
         /* 사유만 내보내면 "언제"가 없다 — 수정이 끝난 뒤에도 묵은 503 이 현재형으로
            읽힌다(2026-12-01 오너 지적). ai-usage 는 lastFailAt 을 처음부터 적고 있었고
            여기 한 줄에서만 버려지고 있었다. */
-        lastFailReason: (last && last.lastFailReason) || null,
+        lastFailReason: errorSummary(last && last.lastFailReason),
         lastFailAt: (last && last.lastFailAt) || null,
         /* 복구 판정 재료(2026-12-08) — 같은 last 문서의 마지막 시도 시각과 그날 실패 수.
            lastAt > lastFailAt 이면 실패 뒤에 또 시도했고 그 시도는 실패로 끝나지 않았다.
@@ -1164,7 +1171,7 @@ router.get('/quota/usage', async (req, res) => {
       trial: { cap: AI_TRIAL.cap, periodDays: AI_TRIAL.periodMs / 86400000, users, active, nearCap, exhausted, usedSum },
     });
   } catch (err) {
-    console.error('[Admin API] ai usage fetch error:', err);
+    console.error('[Admin API] ai usage fetch error:', logText(err));
     /* 조회 실패와 '호출 없음'은 다르다 — /jobs/runs 와 같은 규약(플래그) */
     res.status(200).json({ days: dates, unavailable: true, error: '조회 실패', providers: empty, trial: null, firestore: null });
   }
@@ -1186,16 +1193,16 @@ router.get('/relearn/activity', async (req, res) => {
   }
   const { kstDates } = await import('./src/data/viewSeries.mjs');
   const dates = kstDates(30);
-  const { fetchRelearnActivity, subscriberSummary } = await import('./pipeline/src/lib/ga4-relearn.mjs');
+  const { fetchRelearnActivity, subscriberSummary } = await req.loadLive('ga4-relearn');
   const [ga4Res, subRes] = await Promise.allSettled([
     fetchRelearnActivity(dates),
-    import('./pipeline/src/lib/subscribers.mjs').then(({ getAllSubscribers }) => getAllSubscribers())
+    req.loadLive('subscribers').then(({ getAllSubscribers }) => getAllSubscribers())
       .then((r) => subscriberSummary(r.subscribers || [], dates)),
   ]);
-  if (ga4Res.status === 'rejected') console.error('[Admin API] relearn GA4 error:', ga4Res.reason?.message);
-  if (subRes.status === 'rejected') console.error('[Admin API] relearn subscribers error:', subRes.reason?.message);
-  /* 사유는 메시지만, 200자까지 — 스택·환경 정보는 내보내지 않는다(job-run 과 같은 이유) */
-  const why = (r) => String(r.reason?.message || r.reason || 'unknown').slice(0, 200);
+  if (ga4Res.status === 'rejected') console.error('[Admin API] relearn GA4 error:', logText(ga4Res.reason));
+  if (subRes.status === 'rejected') console.error('[Admin API] relearn subscribers error:', logText(subRes.reason));
+  /* 번호, 또는 가린 글의 앞 40자만 — 긴 글은 서버 기록에(그것도 가린 뒤) 남는다 */
+  const why = (r) => errorSummary(r.reason?.message || r.reason) || '사유 기록 없음';
   const body = {
     days: dates,
     ga4: ga4Res.status === 'fulfilled' ? { ok: true, ...ga4Res.value } : { ok: false, error: why(ga4Res) },
@@ -1213,14 +1220,14 @@ router.get('/metrics/series', async (req, res) => {
     const { getDailySeries } = await import('./pipeline/src/lib/gcp-metrics.mjs');
     res.json(await getDailySeries(req.query.days));
   } catch (err) {
-    console.error('[Admin API] metrics series error:', err);
+    console.error('[Admin API] metrics series error:', logText(err));
     /* 조회 실패와 '데이터 없음' 은 다르다 — 화면이 구별할 수 있게 플래그를 준다 */
     res.status(200).json({ days: 30, traffic: { label: '웹 요청수', points: [] }, firestoreRead: { label: 'Firestore 읽기', points: [] }, unavailable: true, error: '조회 실패' });
   }
 });
 
-router.get('/builderslog/stats', (req, res) => readViewStats('builderslog_stats', res, 'BuildersLog'));
-router.get('/plannersview/stats', (req, res) => readViewStats('plannersview_stats', res, 'PlannersView'));
+router.get('/builderslog/stats', (req, res) => readViewStats('builderslog_stats', req, res, 'BuildersLog'));
+router.get('/plannersview/stats', (req, res) => readViewStats('plannersview_stats', req, res, 'PlannersView'));
 
 // ─── Waymark 초대제 베타 승인 관리 ───
 function wmInviteHtml(locale) {
@@ -1312,7 +1319,7 @@ const emailLogsHandler = (loadFirestore) => async (req, res) => {
     const snap = await db.collection(COLLECTIONS.EMAIL_LOGS).orderBy('sentAt', 'desc').limit(limit).get();
     res.json({ logs: snap.docs.map((d) => emailLogRow(d.data())) });
   } catch (err) {
-    console.error('[Admin EmailLogs]', redactEmails(redactSecrets(err?.message)));
+    console.error('[Admin EmailLogs]', logText(err));
     res.json({ logs: [], unavailable: true });
   }
 };
@@ -1321,10 +1328,16 @@ const emailLogsHandler = (loadFirestore) => async (req, res) => {
  * 어드민 API 전체 — requireAdmin → 관리자 CRUD → 나머지 라우트.
  * 운영은 기본 loadFirestore, 테스트는 가짜 Auth·Firestore 를 넘긴다.
  */
-export function createAdminRouter({ loadFirestore = () => import('./pipeline/src/lib/firestore.mjs') } = {}) {
+const LIVE = {
+  'gcp-metrics': () => import('./pipeline/src/lib/gcp-metrics.mjs'),
+  'ga4-relearn': () => import('./pipeline/src/lib/ga4-relearn.mjs'),
+  subscribers: () => import('./pipeline/src/lib/subscribers.mjs'),
+};
+export function createAdminRouter({ loadFirestore = () => import('./pipeline/src/lib/firestore.mjs'), loadLive = (name) => LIVE[name]() } = {}) {
   const authz = createAdminAuth({ loadFirestore });
   const outer = Router();
   outer.use(authz.requireAdmin);
+  outer.use((req, res, next) => { Object.assign(req, { loadFirestore, loadLive }); next(); });   // 아래 router 의 조회가 쓴다(테스트는 가짜)
   outer.use(authz.adminsRouter);
   outer.get('/email/logs', emailLogsHandler(loadFirestore));
   outer.use(router);
