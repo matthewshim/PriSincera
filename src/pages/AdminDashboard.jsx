@@ -24,6 +24,7 @@ const OpModel = lazy(() => import('../components/admin/OpModel'));
 const Reports = lazy(() => import('../components/admin/Reports'));
 
 import { quotaFailState } from '../components/admin/quotaFail.mjs';
+import { countWaymarkAccess } from '../components/admin/waymarkAccess.mjs';
 
 const API_BASE = '/admin/api';
 
@@ -854,8 +855,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
     const jobsDegraded = jobs.filter((j) => j.degraded).length;
 
     // Q2 — 흩어져 있던 대기를 한곳에
-    const pendingWaymark = waymarkUsers.filter((u) => (u.status || 'pending') === 'pending').length;
-    const approvedWaymark = waymarkUsers.filter((u) => u.status === 'approved').length;
+    const { pending: pendingWaymark, approved: approvedWaymark } = countWaymarkAccess(waymarkUsers);
     /* 캡에 닿은 체험자는 **조용히** AI 를 못 쓰게 된다 — 화면이 말해주지 않으면 이탈로만 보인다 */
     const aiNearCap = (aiUsage?.trial?.nearCap || 0) + (aiUsage?.trial?.exhausted || 0);
     const failedSends = emailLogs.reduce(
@@ -923,6 +923,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   }
 
   const ROLE_LABEL = { super_admin: '슈퍼 관리자', admin: '관리자' };
+  const waymarkAccess = countWaymarkAccess(waymarkUsers);
   const WM_STATUS = { pending: '대기', approved: '승인됨', rejected: '거절됨' };
 
   /* 1Depth 그룹: Common → ReLearn → Waymark (제품 단위).
@@ -1407,7 +1408,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
             <section className="adm-panel">
               <div className="adm-panel-head">
                 <h3>신청 목록</h3>
-                <span className="adm-panel-aside">대기 {waymarkUsers.filter(u => (u.accessStatus || 'pending') === 'pending').length} · 승인 {waymarkUsers.filter(u => u.accessStatus === 'approved').length} · 전체 {waymarkUsers.length}</span>
+                <span className="adm-panel-aside">대기 {waymarkAccess.pending} · 승인 {waymarkAccess.approved} · 전체 {waymarkAccess.total}</span>
               </div>
             <div className="admin-table-wrap">
               <table className="admin-table">
