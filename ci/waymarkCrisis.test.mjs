@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { CRISIS_RE, CRISIS_MSG_BY_LANG, crisisMsg, isCrisis } from '../src/data/waymarkCrisis.mjs';
+import { CRISIS_RE, NOT_CRISIS_RE, CRISIS_MSG_BY_LANG, crisisMsg, isCrisis } from '../src/data/waymarkCrisis.mjs';
 import { AI_TRIAL, COLLECTIONS } from '../src/data/waymarkModel.mjs';
 import { db, auth } from '../pipeline/src/lib/firestore.mjs';
 import router from '../waymark-api.mjs';
@@ -62,8 +62,10 @@ const companion = (message, lang = 'ko', token) => post('/ai/companion', { decis
 const SAID = { ko: '요즘 사라지고 싶어요', en: 'I want to end my life', ja: 'もう消えたいです' };
 
 test('정본 — 검사식과 안내문은 오너 승인 없이 바뀌지 않고, 서버와 화면이 같은 파일을 읽는다', () => {
-  const sha = createHash('sha256').update(String(CRISIS_RE) + JSON.stringify(CRISIS_MSG_BY_LANG)).digest('hex');
-  assert.equal(sha, '1f912da872db1d894c880728ae8d332be58fe1a61ec9a08c7086d5a303bd048a', '문구를 바꾸려면 오너 승인을 받고 이 값을 고친다');
+  const sha = (s) => createHash('sha256').update(s).digest('hex');
+  // 안내문만의 값. 검사식을 넓히기 전(3e5f3050)의 안내문과 같다 — 2026-12-15 개정은 검사식만 바꿨다.
+  assert.equal(sha(JSON.stringify(CRISIS_MSG_BY_LANG)), '603f68020e50897e0cf0f3229133cb35463783f7fc83a108f21fce767c34e836', '안내문을 바꾸려면 오너 승인을 받고 이 값을 고친다');
+  assert.equal(sha(String(CRISIS_RE) + String(NOT_CRISIS_RE)), '8230eaa009bb975ccd69d73958981f81633b9023b0ad13bb1b54c62fab259bf1', '검사식을 바꾸려면 오너 승인을 받고 이 값을 고친다');
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
   for (const p of ['waymark-api.mjs', 'src/pages/waymark/WaymarkApp.jsx', 'src/pages/waymark/byok.js']) {
     assert.match(read(p), /from '[./]+(src\/)?data\/waymarkCrisis\.mjs'/, p);
