@@ -28,6 +28,7 @@ import { createWorklogRouter } from './worklog-api.mjs';
 import { createReportsRouter } from './reports-api.mjs';
 import { createOpmodelRouter } from './opmodel-api.mjs';
 import { createAdminAuth, requireSuperAdmin, emailToKey, parseListLimit } from './admin-authz.mjs';
+import { redactEmails } from './pipeline/src/lib/purge.mjs';
 import { redactSecrets } from './src/data/errorResponse.mjs';   // 응답엔 고정 문구, 원인은 로그에만(R-7)
 
 const router = Router();
@@ -212,19 +213,7 @@ router.post('/email/send-test', async (req, res) => {
   }
 });
 
-router.get('/email/logs', async (req, res) => {
-  try {
-    const limit = parseInt(req.query.limit) || 20;
-    const { db, COLLECTIONS } = await import('./pipeline/src/lib/firestore.mjs');
-    const snap = await db.collection(COLLECTIONS.EMAIL_LOGS)
-      .orderBy('sentAt', 'desc').limit(limit).get();
-    const logs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    res.json({ logs });
-  } catch (err) {
-    console.error('[Admin EmailLogs]', err.message);
-    res.json({ logs: [] });
-  }
-});
+// GET /email/logs 는 createAdminRouter 가 붙인다(테스트가 가짜 Firestore 를 넘길 수 있게)
 
 // ─── 파이프라인 ───────────────────────────────────
 
@@ -1302,6 +1291,29 @@ router.post('/waymark/access/:uid/reject', async (req, res) => {
   }
 });
 
+/** 발송 이력 한 건 — 화면이 쓰는 5칸만 골라 담는다. 문서에 칸이 늘어도 따라 나가지 않는다 */
+const str = (v) => (typeof v === 'string' ? v : null);
+const num = (v) => (Number.isFinite(v) ? v : null);
+export const emailLogRow = (d) => ({
+  date: str(d.date), subject: str(d.subject),
+  totalRecipients: num(d.totalRecipients), successCount: num(d.successCount),
+  sentAt: str(d.sentAt),
+});
+
+/** GET /email/logs — 조회 실패는 빈 이력과 다르다: 실패면 unavailable: true */
+const emailLogsHandler = (loadFirestore) => async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const limit = parseListLimit(req.query.limit, { fallback: 20 });   // 정수 1~100, 그 밖은 20
+    const { db, COLLECTIONS } = await loadFirestore();
+    const snap = await db.collection(COLLECTIONS.EMAIL_LOGS).orderBy('sentAt', 'desc').limit(limit).get();
+    res.json({ logs: snap.docs.map((d) => emailLogRow(d.data())) });
+  } catch (err) {
+    console.error('[Admin EmailLogs]', redactEmails(redactSecrets(err?.message)));
+    res.json({ logs: [], unavailable: true });
+  }
+};
+
 /**
  * 어드민 API 전체 — requireAdmin → 관리자 CRUD → 나머지 라우트.
  * 운영은 기본 loadFirestore, 테스트는 가짜 Auth·Firestore 를 넘긴다.
@@ -1311,6 +1323,7 @@ export function createAdminRouter({ loadFirestore = () => import('./pipeline/src
   const outer = Router();
   outer.use(authz.requireAdmin);
   outer.use(authz.adminsRouter);
+  outer.get('/email/logs', emailLogsHandler(loadFirestore));
   outer.use(router);
   return outer;
 }
