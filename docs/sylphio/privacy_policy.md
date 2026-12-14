@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-11-15
-version: v1.4
+last_updated: 2026-12-12
+version: v1.5
 target_files:
   - src/pages/SylphioPrivacy.jsx
   - src/locales/ko.json
@@ -22,6 +22,7 @@ target_files:
 | v1.2 | 2026-08-05 | **UI 정합(콘텐츠 불변)** — 페이지를 표준 문서형 2단 레이아웃([design_system §9-11](../core/design_system.md))으로 전환: 폭 1200 활용·TOC 사이드바·외곽 글래스 박스 제거(플랫 프로스). 히어로 태그라인을 랜딩 정본으로 정본화 | src/pages/SylphioPrivacy.jsx, .css |
 | v1.3 | 2026-11-15 | **App Store 출시 전 정합화** — 앱 정본(`sylphio_mac/docs/Sylphio_PrivacyPolicy.md`, 2026-11-15 개정판) 10개 섹션 구조로 전면 교체(ko·en·ja). '데이터 무수집' 표현 폐기 → '개발사 서버 무수집'으로 범위 축소. 신규 고지: Google 웹 번역(옵트인), 로컬 Whisper 모델 다운로드, BYOK 3조건·Gemini Files API 48시간, 무료 등급 데이터 활용, 인앱 결제, 아동, 사용자 권리, 방침 변경. 문의처 matthew.shim@prisincera.com. 시행일은 출시일 확정 후 추가 | src/locales/*.json, src/data/seoMeta.mjs |
 | v1.4 | 2026-11-15 | 앱 정본 15:51 갱신 반영 — 4항(Google 웹 번역) 사용 조건을 '온디바이스 번역을 쓸 수 없거나 **실패했을 때**'로, 예시에 'Apple 번역이 지원하지 않는 언어 조합' 추가(ko·en·ja). en은 정본 영문판대로 예시 괄호 신설 | src/locales/*.json |
+| v1.5 | 2026-12-12 | **AI 전송 고지·진단 로그 문구 개정** (오너 승인 2026-12-12, ko·en·ja) — 5항에 전송 조건과 자동 전송(Google Gemini 선택 + 녹음 켬), 자막 동반 전송, 보관 기록으로 다시 만들 때의 전송을 명시하고 중복된 전송 경로 문장을 삭제. 2항 로컬 정밀 회의록 조건을 'Google Gemini로 만들지 않을 때'로, 진단 로그를 '대화 내용·기기 이름 미기록, 이번·직전 실행분만 보관'으로 변경. 소개 페이지·API 키 가이드의 전송 설명도 함께 맞춤. 최종 수정일·시행일은 게시일에 맞춰 별도 커밋 | src/locales/*.json, src/data/legalDates.mjs |
 
 ---
 
@@ -31,5 +32,5 @@ target_files:
 - **웹 반영본:** `src/locales/{ko,en,ja}.json`의 `sylphio.privacy` (`intro` + `sections[{title, content?, bullets?}]`). 렌더링은 `SylphioPrivacy.jsx` + `SylphioDocShell`이 하며 섹션 수가 바뀌어도 코드 변경이 필요 없다.
 - **섹션 구성(10):** 핵심 원칙 · 기기 안에서 처리·저장되는 데이터 · Apple이 처리하는 데이터 · 선택 기능: Google 웹 번역 · 선택 기능: Pro BYOK · 로컬 음성 인식 모델 다운로드 · 아동 · 사용자의 권리 · 방침 변경 · 문의.
 - **로케일 차이:** 아동 연령은 정본대로 ko `만 14세`, en·ja `13 (14 in Korea)`. 일본어판은 정본에 원문이 없어 한국어판을 번역했다(원어민 검토 권장).
-- **시행일:** 정본의 `[출시일]`이 확정되면 `intro` 마지막 줄에 추가한다. 그 전까지는 `최종 수정: 2026-11-15`만 게시한다.
+- **시행일:** 정본의 `[출시일]`이 확정되면 `intro` 마지막 줄에 추가한다. 그 전까지 `intro`에는 최종 수정일만 적고, 약관 센터의 시행일은 `src/data/legalDates.mjs`의 값을 쓴다. 개정할 때는 두 곳을 게시일로 함께 바꾼다.
 - **히어로(제목·태그라인·다운로드 버튼·요구사항)는 수정 금지 영역**이라 본문만 바꿨다.

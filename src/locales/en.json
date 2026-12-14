@@ -1014,13 +1014,13 @@
       "f3Title": "Three-Source Separated Audio Capture",
       "f3Desc": "Uses the next-gen ScreenCaptureKit API to cleanly separate three audio sources — built-in mic, AirPods (Bluetooth), and system sound — without mixing. Captures Zoom, Teams, and YouTube audio losslessly; system-sound capture uses the macOS screen-recording permission.",
       "f4Title": "AI PRO Engine & Secure Keychain",
-      "f4Desc": "Your personal API key is stored in the macOS Keychain. AI processing never passes through our servers — data goes directly from your device to Google Gemini (2.5 Flash/Pro) or OpenAI. (Only when BYOK is on in Pro: caption text for post-meeting summaries, and the recording for Enhanced Minutes, are sent with your own key. Live captions never use your key.)",
+      "f4Desc": "Your personal API key is stored in the macOS Keychain. AI processing never passes through our servers — data goes directly from your device to Google Gemini (2.5 Flash/Pro) or OpenAI. (Only when BYOK is on in Pro: caption text for post-meeting summaries, and the recording and captions for Enhanced Minutes, are sent with your own key. If you selected Google Gemini and turned on recording, they are sent automatically after the meeting ends. Live captions never use your key.)",
       "f5Title": "AI Meeting Minutes & Two Modes",
       "f5Desc": "When a meeting ends, Sylphio organizes the full conversation transcript into Markdown (.md) minutes. Connect your own API key in Pro and it also writes a key summary and an Action Items checklist. Supports both real-time interpretation mode and a minutes-only mode that records without translation.",
       "f6Title": "Desktop Native Premium UI",
       "f6Desc": "Features a unified 720x700 spacious layout and dynamic subtitle font scaling controlled via an intuitive slider, offering optimal readability and native macOS experience.",
       "f7Title": "Enhanced Minutes (Recording Re-analysis)",
-      "f7Desc": "After a session, Sylphio re-analyzes the recording (.m4a) to produce minutes more accurate than the live captions. By default it transcribes for free and offline with on-device speech recognition (Whisper) on your Mac (one-time ~1.6 GB model download). Connect your own Gemini API key in Pro and Google Gemini 2.5 produces high-quality transcription, summary, and translation (in this case the recording is uploaded to Google). Sessions that switched audio sources are merged into one for analysis and download, and you can '정밀 재생성' (Regenerate) at any time.",
+      "f7Desc": "After a session, Sylphio re-analyzes the recording (.m4a) to produce minutes more accurate than the live captions. By default it transcribes for free and offline with on-device speech recognition (Whisper) on your Mac (one-time ~1.6 GB model download). Connect your own Gemini API key in Pro and Google Gemini 2.5 produces high-quality transcription, summary, and translation (in this case the recording and captions are sent to Google automatically when the meeting ends). Sessions that switched audio sources are merged into one for analysis and download, and you can '정밀 재생성' (Regenerate) at any time.",
       "simTitle": "Experience the Virtual Subtitle Bar in Real-Time",
       "simSub": "Get a sneak peek at how the real Sylphio app captures and translates dialogue in real-time through this web simulator.",
       "simPlaceholder": "Click the scenario buttons above to run the AI real-time subtitle simulation.",
@@ -1088,7 +1088,7 @@
       "heroCtaDownload": "Free Download on Mac App Store",
       "heroSysReq": "Requires macOS 13.0 (Ventura) or later",
       "byokTitle": "Advantages of BYOK (Bring Your Own Key) Architecture",
-      "byokDesc": "Sylphio uses a BYOK (Bring Your Own Key) approach: you enter an API key you own. AI processing never passes through our servers — it flows directly between your device and the AI provider's endpoint, and saved keys are stored encrypted in the macOS Keychain. When a summary is created after a meeting, the caption text is sent to the AI provider you selected; when you run '정밀 회의록' (Enhanced Minutes), the recording (.m4a) is uploaded directly to Google Gemini with your own key. Live caption translation never uses your API key.",
+      "byokDesc": "Sylphio uses a BYOK (Bring Your Own Key) approach: you enter an API key you own. AI processing never passes through our servers — it flows directly between your device and the AI provider's endpoint, and saved keys are stored encrypted in the macOS Keychain. When a summary is created after a meeting, the caption text is sent to the AI provider you selected; if you selected Google Gemini and turned on recording, the recording (.m4a) and captions are sent automatically to Google Gemini with your own key for '정밀 회의록' (Enhanced Minutes). The same applies when you recreate them from saved records. Live caption translation never uses your API key.",
       "geminiTitle": "Get a Google Gemini API Key",
       "geminiIntro": "Google Gemini understands translation context well and offers a Free Tier, so you can start without any API cost.",
       "geminiStep2": "Click the Get API key button in the top left sidebar menu.",
@@ -1096,7 +1096,7 @@
       "geminiStep4": "Instantly copy the unique key string (starting with AIzaSy...) using the provided button and save it securely.",
       "geminiPriceHeader": "Gemini Pricing & Free Tier",
       "geminiFreeTitle": "Free Tier",
-      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary after a session, and running '정밀 회의록' (Enhanced Minutes) (recording re-analysis). Live caption translation doesn't use your API key; it runs on Apple on-device translation (Google web translation is used as a fallback only if you turn it on in Settings).\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Try '정밀 재생성' (Regenerate) once your quota resets.\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key.",
+      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn't use your API key; it runs on Apple on-device translation (Google web translation is used as a fallback only if you turn it on in Settings).\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Try '정밀 재생성' (Regenerate) once your quota resets.\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key.",
       "geminiPayTitle": "Pay-as-you-go Tier",
       "geminiPayDesc": "To remove the daily cap, you can register billing. Input costs about $0.075 per 1M tokens.",
       "openaiTitle": "Get an OpenAI API Key",
@@ -1113,10 +1113,10 @@
       "appStep1": "Launch Sylphio.app on your Mac.",
       "appStep2": "Click the gear button in the top-right of the main window to open Settings.",
       "appStep3": "In the left menu, select the 'Pro 라이선스' (Pro License) tab. BYOK settings appear after you purchase Pro.",
-      "appStep4": "Turn on 'AI 요약 보고서에 외부 전문 AI 엔진 사용 (BYOK)' (Use an external AI engine for AI summary reports). Before turning it on, read the on-screen notice: caption text is sent for summaries and the recording audio for Enhanced Minutes, directly to the AI provider you choose.",
+      "appStep4": "Turn on 'AI 요약 보고서에 외부 전문 AI 엔진 사용 (BYOK)' (Use an external AI engine for AI summary reports). Before entering your API key, read the notice that appears below the switch once it is on: caption text is sent directly to the AI provider you choose for summaries, and if you selected Google Gemini and turned on recording, the recording and captions are sent to Google automatically for Enhanced Minutes.",
       "appStep5": "Choose a model in '대상 AI 모델 선택' (Select AI model): OpenAI GPT-4o-mini, Gemini 2.5 Flash, or Gemini 2.5 Pro.",
       "appStep6": "Paste your copied API key into the field (⌘ + V).",
-      "appStep7": "Click '유효성 검사' (Validate) and confirm '연결 성공' (Connected). From then on, an AI summary is created when a meeting ends, and running Enhanced Minutes produces high-quality Gemini minutes. (All 12 languages are unlocked by purchasing Pro.)",
+      "appStep7": "Click '유효성 검사' (Validate) and confirm '연결 성공' (Connected). From then on, an AI summary is created when a meeting ends, and if you selected Google Gemini and turned on recording, high-quality Gemini minutes are also created automatically. (All 12 languages are unlocked by purchasing Pro.)",
       "faqHeader": "Troubleshooting",
       "faq1Q": "Q1. '유효성 검사' (Validate) shows '연결 실패' (Connection failed).",
       "faq1A": "Cause: Whitespace or a line break got into the API key you entered, or the key itself is invalid.\nFix: Clear the input completely, paste your key into a plain text editor to check for spaces, then copy and paste it again.\nNote: The app verifies your key with the actual provider and shows the reason if it fails.",
@@ -1126,7 +1126,7 @@
       "verified": "Last verified {date} · Google and OpenAI screens and pricing may change.",
       "uiLangNotice": "The app interface is currently available in Korean only. Screen names below are shown in Korean as they appear in the app, with English in parentheses.",
       "chooseOne": "You only need one key — Google Gemini or OpenAI. If this is your first time, we recommend Gemini, which has a free tier.",
-      "geminiUsage": "When your key is used: Generating the meeting summary after a session, and running Enhanced Minutes (recording re-analysis). Live caption translation doesn’t use your API key; it runs on Apple on-device translation.\nIf you hit the cap: Enhanced Minutes uploads audio, a large call, so repeating it many times a day can reach the daily cap. Try Regenerate once your quota resets.",
+      "geminiUsage": "When your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn’t use your API key; it runs on Apple on-device translation.\nIf you hit the cap: Enhanced Minutes uploads audio, a large call, so repeating it many times a day can reach the daily cap. Try Regenerate once your quota resets.",
       "openaiUsage": "When your key is used: Generating the meeting text summary after a session. Live caption translation runs on Apple on-device translation, so it incurs no API cost.\nNote: Enhanced Minutes (audio re-analysis) is Google Gemini only."
     },
     "privacy": {
@@ -1134,7 +1134,7 @@
       "heroTagline": "The on-device translation spirit that turns every sound into subtitles.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
       "heroSysReq": "Requires macOS 13.0 (Ventura) or later",
-      "intro": "PriSincera (\"we\") provides the macOS app Sylphio (the \"App\"). We do not operate any servers, and we do not collect or access your audio, recordings, captions, meeting notes, or API keys. This policy explains what data the App processes and where, and what data is sent to outside services depending on the features you turn on.\nLast updated: November 15, 2026",
+      "intro": "PriSincera (\"we\") provides the macOS app Sylphio (the \"App\"). We do not operate any servers, and we do not collect or access your audio, recordings, captions, meeting notes, or API keys. This policy explains what data the App processes and where, and what data is sent to outside services depending on the features you turn on.\nLast updated: December 14, 2026",
       "sections": [
         {
           "title": "1. Key principles",
@@ -1150,9 +1150,9 @@
             "Microphone & system audio: Captured to generate live captions. System audio uses the macOS \"Screen & System Audio Recording\" permission (ScreenCaptureKit); screen video is never stored or transmitted. Nothing is stored when recording is off.",
             "Meeting recordings (.m4a): Recorded only with your consent, for enhanced meeting notes. Stored in the App sandbox container; delete them individually or all at once from the \"History\" tab. They are removed when the App is deleted.",
             "Captions & notes (.md, .txt): Stored in the App container and deletable from the \"History\" tab. Files you export are saved where you choose.",
-            "Local enhanced notes: Without an API key, recordings are transcribed on-device by a Whisper model and never transmitted.",
+            "Local enhanced notes: When notes are not created with Google Gemini, recordings are transcribed on-device by a Whisper model and never transmitted.",
             "API key: Used for the optional BYOK feature and stored in the macOS Keychain.",
-            "Settings & diagnostic log: Stored in the App container. The log does not contain conversation content, is reset on every launch, and is never transmitted."
+            "Settings & diagnostic log: Stored in the App container. The log does not contain conversation content or device names. Only the logs from the current and previous launch are kept on this Mac, and they are never transmitted."
           ]
         },
         {
@@ -1170,16 +1170,17 @@
         {
           "title": "5. Optional: Pro BYOK (your own API key)",
           "bullets": [
-            "The transfers below happen only if you are a Pro user, enter your own API key, and turn on BYOK.",
-            "Meeting summaries: caption text is sent to the AI provider you selected (Google Gemini or OpenAI) after a session. Live caption translation never uses your API key.",
-            "Enhanced notes: the meeting recording (.m4a) is uploaded to the Google Gemini API. Large files are temporarily stored by the Gemini Files API and deleted automatically per Google's policy (currently 48 hours).",
-            "Data goes directly from your device to the provider, never through our servers, and is governed by your API account terms and the provider's policies. (Google: https://policies.google.com/privacy, https://ai.google.dev/gemini-api/terms · OpenAI: https://openai.com/policies/privacy-policy)",
+            "In Pro, when you enter your own API key and turn on BYOK, meeting content is sent to the AI provider to create AI summaries and enhanced notes.",
+            "When a meeting ends, caption text is sent to the provider you selected (Google or OpenAI) to create a summary. If you selected Google Gemini and turned on recording, the recording and captions are sent to Google automatically to create enhanced notes. The same applies when you recreate meeting notes or enhanced notes from saved records. Data goes directly from this Mac to that provider and does not pass through PriSincera servers.",
+            "Meeting summaries: caption text is sent to the AI provider you selected (Google Gemini or OpenAI) after a session. It is also sent when you recreate a summary from saved captions. Live caption translation never uses your API key.",
+            "Enhanced notes: the meeting recording (.m4a) and caption text are sent to the Google Gemini API. The same applies when you create them from a saved recording. Large recording files are temporarily stored by the Gemini Files API and deleted automatically per Google's policy (currently 48 hours).",
+            "This data is governed by your API account terms and the provider's policies. (Google: https://policies.google.com/privacy, https://ai.google.dev/gemini-api/terms · OpenAI: https://openai.com/policies/privacy-policy)",
             "Note: On the Gemini API free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key."
           ]
         },
         {
           "title": "6. Local speech model download",
-          "content": "The first time you use local enhanced notes, after your confirmation, the App downloads a speech recognition model (~1.6 GB) from Hugging Face (argmaxinc/whisperkit-coreml). Standard request data (such as your IP address) may be visible to Hugging Face; no audio or captions are sent."
+          "content": "The first time you use local enhanced notes, after your confirmation, the App downloads a speech recognition model (~1.6 GB) from Hugging Face (argmaxinc/whisperkit-coreml, openai/whisper-large-v3). Standard request data (such as your IP address) may be visible to Hugging Face; no audio or captions are sent."
         },
         {
           "title": "7. Children",
