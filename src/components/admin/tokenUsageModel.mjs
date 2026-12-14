@@ -74,26 +74,3 @@ export function niceScale(max) {
   const n = Math.max(1, Math.ceil(max / step - 1e-9));
   return { step, top: step * n, ticks: Array.from({ length: n + 1 }, (_, i) => Number((i * step).toPrecision(6))) };
 }
-
-/** 누적 막대 좌표. W 는 상자의 실제 px 폭 */
-export function usageGeometry(days, today, width) {
-  const W = Math.max(260, width), H = W < 480 ? 196 : 220, L = 30, R = 4, T = 22, B = 24;
-  const iw = W - L - R, ih = H - T - B;
-  const scale = niceScale(Math.max(...days.map((d) => d.total)) / 1e6);
-  const y = (v) => T + ih - (v / 1e6 / scale.top) * ih;
-  const bw = iw / days.length, barw = Math.min(26, bw * 0.6);
-  const peak = days.reduce((m, d, i) => (d.total > days[m].total ? i : m), 0), end = days.length - 1;
-  const every = Math.max(1, Math.ceil(34 / bw));
-  const bars = days.map((d, j) => {
-    const cx = L + (j + 0.5) * bw, x = cx - barw / 2;
-    const used = GROUPS.filter((g) => d.by[g.k] > 0);
-    let acc = 0;
-    const parts = used.map((g, i) => {
-      const y0 = y(acc) - (i ? 2 : 0); acc += d.by[g.k];
-      const y1 = Math.min(y(acc), y0 - 1), r = i === used.length - 1 ? Math.min(4, y0 - y1) : 0;
-      return { k: g.k, d: r ? `M${x},${y0} V${y1 + r} q0,-${r} ${r},-${r} H${x + barw - r} q${r},0 ${r},${r} V${y0} Z` : `M${x},${y0} V${y1} H${x + barw} V${y0} Z` };
-    });
-    return { date: d.date, total: d.total, missing: Boolean(d.missing), x0: L + j * bw, cx, parts, top: y(acc) - 7, isToday: d.date === today, label: d.total && (j === peak || j === end) ? million(d.total) : '', showDate: (end - j) % every === 0 };
-  });
-  return { W, H, L, R, T, iw, ih, bw, bars, ticks: scale.ticks.map((v) => ({ v, y: y(v * 1e6) })) };
-}

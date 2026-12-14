@@ -1,8 +1,0 @@
-/* 어드민 대시보드 「담당별 토큰 사용량」 — 색은 담당을 따라간다(시안 2026-12-13). 배치와 글자는 WorkOverview.css 의 wo-* 를 같이 쓴다 */
-.tu { --tu-pd: #0B7F99; --tu-fd: #22B8D6; --tu-ad: #BAE8F2; --tu-etc: #5B6478; }
-.tu-pd { fill: var(--tu-pd); background: var(--tu-pd); }
-.tu-fd { fill: var(--tu-fd); background: var(--tu-fd); }
-.tu-ad { fill: var(--tu-ad); background: var(--tu-ad); }
-.tu-etc { fill: var(--tu-etc); background: var(--tu-etc); }
-.tu-rows .wo-row { grid-template-columns: 152px minmax(0, 1fr) 44px; }
-.tu-stale { color: var(--admin-orange); }

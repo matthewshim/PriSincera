@@ -62,6 +62,7 @@
   /* 어드민 셸 폭 — 공개 지면의 --container(1200)와 의도적으로 다른 와이드 대시보드 규격.
      §3-3이 금지하는 대역[880,2000] px 리터럴을 쓰지 않도록 스코프 토큰으로 둔다. */
   --admin-container: 1400px;
+  --admin-container-wide: 1920px;   /* 대시보드에서만 — 영역을 둘씩 나란히 놓는다 */
   /* 액센트 패널 안의 헤딩·강조 텍스트. 구 Tailwind purple-200(#E9D5FF) 잔존분을
      브랜드 라벤더로 수렴 — P0-3b 이연분(P3-10). */
   /* 구 값 --prism-lavender(#C7D2FE)는 indigo 보다 더 보라로 읽힌다 */
@@ -168,6 +169,9 @@
   z-index: 100;
   backdrop-filter: blur(12px);
 }
+
+/* 대시보드를 볼 때는 머리·메뉴·본문을 함께 넓힌다. 다른 메뉴의 폭은 그대로다 */
+.admin-dashboard.is-wide { --admin-container: var(--admin-container-wide); }
 
 /* LNB+콘텐츠(.admin-layout)와 동일한 max-width 1400px 중앙 정렬 규격.
    좌측 16px = 사이드바 패딩(BI를 LNB 메뉴에 정렬),
@@ -733,7 +737,6 @@ button.rp-row,
 }
 
 
-
 /* ─── Admin CRUD ──────────────────────────────── */
 
 .admin-me-badge {
@@ -818,7 +821,6 @@ button.rp-row,
   z-index: 1000;
   animation: fadeIn 0.2s ease;
 }
-
 
 
 .admin-modal {
@@ -1127,45 +1129,7 @@ button.rp-row,
 .adm-note strong { color: var(--admin-text); }
 /* Q5 미복구 실패 — 경고 톤. 색만으로 가르지 않게 아이콘을 함께 둔다(2026-12-08) */
 .adm-note.adm-fail { color: var(--admin-orange); }
-.adm-fail-icon {
-  display: inline-block; width: 1em; height: 1em; margin-right: var(--space-xs);
-  vertical-align: -0.125em;
-}
 
-
-/* 처리 대기 */
-.adm-queue { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
-.adm-queue-item {
-  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); min-width: 0;
-  padding: var(--space-sm) var(--space-12); text-align: left; font: inherit; font-size: var(--afs-sm); color: var(--admin-text-dim);
-  background: none; border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
-}
-.adm-queue-item:hover { background: var(--admin-surface-hover); }
-.adm-queue-item:focus-visible, .adm-more > summary:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
-.adm-queue-n {
-  font-size: var(--afs-num); font-weight: 600; line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight); color: var(--admin-text);
-}
-.adm-queue-why { font-size: var(--afs-xs); color: var(--admin-text-muted); }
-.adm-queue-n.is-warn { color: var(--admin-orange); }
-
-/* 대시보드 2열 — 좁으면 한 줄로 쌓인다. 모두 접혀 있으면 같은 줄끼리 높이를 맞춘다 */
-.adm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 var(--space-12); }
-.adm-pair > * { min-width: 0; }
-/* 반쪽 폭과 모바일에서도 마지막 열까지 보이게 */
-.adm-pair .admin-table th, .adm-pair .admin-table td { padding-left: var(--space-sm); padding-right: var(--space-sm); }
-/* 한쪽을 펼치면 옆 패널은 제 높이를 지킨다 — 같이 늘어나 빈자리가 생기지 않게 */
-.adm-pair:has(> * > .adm-more[open]) { align-items: start; }
-/* 설명·표는 접어 둔다 — 화면을 열면 그림이 먼저 보이게(오너 승인 시안 2026-12-13) */
-.adm-more { margin-top: var(--space-12); }
-.adm-more > summary { width: fit-content; font-size: var(--afs-xs); color: var(--admin-text-muted); cursor: pointer; }
-.adm-more > summary:hover { color: var(--admin-text); }
-.adm-more[open] > summary { margin-bottom: var(--space-12); }
-.adm-joblines { list-style: none; margin: var(--space-sm) 0 0; padding: 0; display: grid; gap: var(--space-xs); font-size: var(--afs-xs); color: var(--admin-text-muted); }
-.adm-joblines li { display: flex; justify-content: space-between; gap: var(--space-12); }
-.adm-joblines span:last-child { text-align: right; }
-
-.adm-sec-tag { font-size: var(--afs-xs); color: var(--admin-text-muted); }
 
 /* 한도 미터 — 같은 램프 트랙(§10-3) */
 .adm-meter-row { padding: var(--space-sm) 0; }
@@ -1178,41 +1142,6 @@ button.rp-row,
 .adm-meter { height: 8px; border-radius: var(--radius-xs); background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .adm-meter-fill { height: 100%; border-radius: var(--radius-xs); background: var(--adm-data); }
 
-
-/* 잡 실행 이력 그리드 (G2) — 셀은 크기가 아니라 **상태**다. 시퀀셜 램프를 쓰지
-   않고 상태색을 쓰는 이유(design_system §10-3). 색 단독 금지라 행 끝에 단어가 선다. */
-.adm-grid { display: flex; flex-direction: column; gap: var(--space-xs); }
-.adm-grid-row { display: flex; align-items: center; gap: var(--space-sm); }
-.adm-grid-name {
-  flex: 0 0 104px; font-size: var(--afs-xs); color: var(--admin-text-dim);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.adm-cells { display: flex; gap: var(--space-xs); flex: 1 1 auto; min-width: 0; }
-/* 사각이다 — 가장 작은 라운드 토큰(--radius-xs 4px)은 11px 셀에서 36%가 되어
-   칸이 아니라 점으로 읽힌다. 밀집 상태 그리드는 사각이 표준이고, --space-xs 간격이 칸을 가른다.
-   inline 요소라 display 를 주지 않으면 width/height 가 먹지 않는다(범례의 <i>). */
-.adm-cell {
-  display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 0;
-  background: var(--admin-text-muted); opacity: 0.18; flex: 0 0 auto;
-  color: var(--admin-bg); font-size: var(--afs-xs); font-style: normal; font-weight: 600;
-}
-.adm-cells .adm-cell { width: auto; flex: 1 1 0; }
-.adm-cell.is-success { background: var(--admin-green); opacity: 1; }
-/* '돌긴 했으나 내용이 기본값' — 주의색이다(2026-12-01 신설).
-   §10-2 가 상태색을 **선언된 3종뿐**으로 묶고 있어 네 번째 색을 만들 수 없다.
-   그래서 주황을 저하에 넘기고, is-running 은 색을 쓰지 않는다 — running 은
-   종결 상태가 아니라 일시 상태이고, 경보색을 쓸 이유가 없다. */
-.adm-cell.is-degraded { background: var(--admin-orange); opacity: 1; }
-.adm-cell.is-failed { background: var(--admin-red); opacity: 1; }
-.adm-cell.is-running {
-  background: var(--admin-text-muted); opacity: 0.55;
-  outline: 1px solid var(--admin-text-muted); outline-offset: -1px;
-}
-.adm-grid-state.is-bad { color: var(--admin-red); }
-/* 오늘 실패·저하한 잡만 격자 아래에 사유를 적는다 */
-.adm-grid-state.is-warn { color: var(--admin-orange); }
-.adm-legend { display: flex; flex-wrap: wrap; margin-top: var(--space-sm); align-items: center; gap: var(--space-12); font-size: var(--afs-xs); color: var(--admin-text-muted); }
-.adm-legend span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 
 /* ── 트랙 피드 검수 모달 (2026-11-29) ─────────────────────────────────────
    이 모달은 `.admin-modal-overlay` 클래스를 달아놓고도 그 클래스가 이미 주는

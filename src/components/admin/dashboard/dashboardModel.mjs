@@ -25,6 +25,9 @@ export function withView(href, view) {
   return `${u.pathname}${u.search}${u.hash}`;
 }
 
+/** 본문 폭 → 배치. x 두 영역씩 / l 한 영역 안에서 두 칸 / m 한 칸으로 쌓음 / s 휴대폰. 폭을 재기 전에는 m */
+export const layoutOf = (w) => (w >= 1400 ? 'is-x' : w >= 880 ? 'is-l' : w >= 560 || !w ? 'is-m' : 'is-s');
+
 const md = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
 const shift = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
 export const kstDay = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
