@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-13
-version: v1.11
+version: v1.12
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.12** | 2026-12-13 | **대시보드 개편 2차** — 작업 현황 아래에 「담당별 토큰 사용량」을 넣었다(하루 환산 사용량, 최근 7일 점유율). 읽기 API `/token-usage` 신설. 값은 Service Operator가 하루 한 번 CLI로 올린다([operations_runbook §2-2](operations_runbook.md)) | AdminDashboard, TokenUsage, token-usage-api |
 | **v1.11** | 2026-12-13 | **대시보드 개편 1차** — 맨 위를 「작업 현황」(작업 일지 요약과 날짜별 차트)으로 바꾸고, 기존 Q1~Q5와 ReLearn 활동은 두 칸씩 배치했다. 설명 글과 표는 "자세히"로 접었다. 읽기 API 2종(`/worklog/summary`, `/opmodel/info`) 신설. 이 문서의 나머지 부분에 남은 Q1~Q5는 옛 제목이며 §6 아래 대응표를 따른다 | AdminDashboard, WorkOverview, worklog-api, opmodel-api |
 | **v1.10** | 2026-12-05 | **§9 테스트 발송 신설 · §8-6 저하 사유 코드 3종 추가** — `POST /email/send-test`는 메일 v2를 항상 렌더하고(구독자 발송 플래그 `MAIL_V2_ENABLED`와 무관) 제목에 `[TEST] `를 붙인다. 수신 주소는 정확히 1개만 받고 구독자 목록을 읽지 않는다. 사유 코드 `curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort` | admin-api.mjs, daily-email.mjs |
 | **v1.9** | 2026-12-04 | **잡 상태에 `degraded` 신설 — Q1 이 거짓말을 하고 있었다** | job-run.mjs, gemini.mjs, admin-api.mjs, AdminDashboard |
@@ -50,7 +51,7 @@ target_files:
 
 | 그룹 | 탭 id | 라벨 | 기능 요약 | 주요 API (`/admin/api`) |
 | :--- | :--- | :--- | :--- | :--- |
-| Common | `overview` | 대시보드 | **작업 현황**(확인 대기·진행 중·오늘 완료·날짜 지남, 날짜별 차트, 주요 작업 5건, 운영 체계 판) → 내가 지금 처리할 것 · 자동화 실행(14일 상태 격자) → 제품 이용 · 콘텐츠 조회(BL+PV) → AI 한도 · ReLearn 활동. 못 불러온 값은 0이 아니라 `–`로 적는다 | `/worklog/summary` `/opmodel/info` `/stats` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/email/logs` `/waymark/access` |
+| Common | `overview` | 대시보드 | **작업 현황**(확인 대기·진행 중·오늘 완료·날짜 지남, 날짜별 차트, 주요 작업 5건, 운영 체계 판) → 담당별 토큰 사용량 → 내가 지금 처리할 것 · 자동화 실행(14일 상태 격자) → 제품 이용 · 콘텐츠 조회(BL+PV) → AI 한도 · ReLearn 활동. 못 불러온 값은 0이 아니라 `–`로 적는다 | `/worklog/summary` `/opmodel/info` `/token-usage` `/stats` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/email/logs` `/waymark/access` |
 | Common | `docs` | 서비스 문서 | docs 허브 — md 인라인 편집·GitHub 커밋 | `/docs/history` `/docs/save` |
 | Common | `admins` | 관리자 (super_admin 전용) | 관리자 계정 CRUD | `/admins` CRUD |
 | ReLearn | `content` | 배움 콘텐츠 | 서브탭 3종 — 아래 §3-1 | `/daily/*` |
@@ -125,6 +126,7 @@ v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 �
 | **`/metrics/series`** | GET | `overview` — Q3 웹 요청수 · Q5 Firestore 읽기 **30일 추세**. 출처는 Cloud Monitoring(우리 수집이 아니다) **(신규 2026-11-30)** |
 | **`/worklog/summary`** | GET | `overview` — 작업 현황. 열람 권한은 `/worklog` 월 조회와 같다. 이력·메모는 읽지 않고, 조회마다 1,000건 상한(닿으면 `truncated`), `no-store` **(신규 2026-12-13)** |
 | **`/opmodel/info`** | GET | `overview` — 운영 체계 한 줄. 열람 권한은 `/opmodel`과 같다. 판 이름(`v숫자`)과 개정 시각만 돌려준다, `no-store` **(신규 2026-12-13)** |
+| **`/token-usage?from=&to=`** | GET | `overview` — 담당별 토큰 사용량. 열람 권한은 `/opmodel`과 같다. 최대 92일, 담당별 환산만 돌려준다, `no-store`. 쓰는 API는 없다 **(신규 2026-12-13)** |
 | `/email/logs` | GET | `overview` · `subscribers` |
 | `/waymark/access` | GET | `waymark` · `overview`(Q2 승인 대기 건수) |
 | `/waymark/access/:uid/approve` | POST | `waymark` |

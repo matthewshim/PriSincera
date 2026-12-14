@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
+import useBoxWidth from './useBoxWidth.mjs';
 import { KIND, PRODUCT, STATUS } from './worklogLabels.mjs';
 import { md, nextDay, weekday, revisedLabel, chartGeometry, percent } from './workOverviewModel.mjs';
 import './WorkOverview.css';
@@ -24,17 +25,7 @@ function Stat({ label, value, note, warn }) {
 }
 
 function DaysChart({ days, today }) {
-  const [width, setWidth] = useState(0);
-  const [box, boxRef] = useState(null);
-  useLayoutEffect(() => {
-    if (!box) return undefined;
-    const measure = () => setWidth(Math.round(box.clientWidth));
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(box);
-    return () => ro?.disconnect();
-  }, [box]);
-
+  const [width, boxRef] = useBoxWidth();
   const g = width ? chartGeometry(days, today, width) : null;
   const done = days.reduce((n, d) => n + d.done, 0);
   const left = days.reduce((n, d) => n + d.left, 0);

@@ -35,6 +35,7 @@
   --admin-accent-glow: color-mix(in srgb, var(--admin-accent) 15%, transparent);
   --admin-green: #10B981;
   --admin-orange: #F59E0B;
+  --adm-data: #0EA5C4;   /* 데이터 막대 — 액센트는 선택·활성에만 */
   --admin-red: #EF4444;
   --admin-radius: var(--radius-md);
 
@@ -1151,6 +1152,8 @@ button.rp-row,
 /* 대시보드 2열 — 좁으면 한 줄로 쌓인다. 모두 접혀 있으면 같은 줄끼리 높이를 맞춘다 */
 .adm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 var(--space-12); }
 .adm-pair > * { min-width: 0; }
+/* 반쪽 폭과 모바일에서도 마지막 열까지 보이게 */
+.adm-pair .admin-table th, .adm-pair .admin-table td { padding-left: var(--space-sm); padding-right: var(--space-sm); }
 /* 한쪽을 펼치면 옆 패널은 제 높이를 지킨다 — 같이 늘어나 빈자리가 생기지 않게 */
 .adm-pair:has(> * > .adm-more[open]) { align-items: start; }
 /* 설명·표는 접어 둔다 — 화면을 열면 그림이 먼저 보이게(오너 승인 시안 2026-12-13) */
@@ -1173,7 +1176,7 @@ button.rp-row,
 }
 .adm-meter-head em { font-style: normal; font-size: var(--afs-xs); color: var(--admin-text-muted); }
 .adm-meter { height: 8px; border-radius: var(--radius-xs); background: rgba(255, 255, 255, 0.06); overflow: hidden; }
-.adm-meter-fill { height: 100%; border-radius: var(--radius-xs); background: var(--admin-accent); }
+.adm-meter-fill { height: 100%; border-radius: var(--radius-xs); background: var(--adm-data); }
 
 
 /* 잡 실행 이력 그리드 (G2) — 셀은 크기가 아니라 **상태**다. 시퀀셜 램프를 쓰지

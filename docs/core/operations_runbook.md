@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-11
-version: v1.10
+last_updated: 2026-12-13
+version: v1.11
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -15,6 +15,7 @@ target_files:
   - admin-api.mjs
   - ci/worklog.mjs
   - ci/report.mjs
+  - ci/token-usage.mjs
 ---
 
 # 운영 런북 (Operations Runbook)
@@ -25,6 +26,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.11** | 2026-12-13 | **§2-2 담당별 토큰 사용량 올리기** — `ci/token-usage.mjs collect` → 확인 → `push`, 하루 한 번 | ci/token-usage.mjs |
 | **v1.10** | 2026-12-11 | **§2-2 보고 문서 칸 = 내부 보고서 id** — 보고서 HTML은 `ci/report.mjs put`으로 어드민 저장소(admin_reports)에 저장하면 작업 일지 칸에 `{라벨, id, 종류}`가 함께 붙고, 어드민 안 뷰어로 열린다. 기존 보고서를 붙일 때는 `report <id> --add "라벨\|<보고서 id 20자>[\|종류]"`. claude.ai 주소 칸은 이관(12건)을 마치고 지웠다 — 주소를 넣으면 400 | Operations, Admin |
 | v1.9 | 2026-12-10 | **§2-2 작업 일지 날짜 이월·서식 문자** — `status <id> - --date YYYY-MM-DD`로 예정일을 옮기면 history에 날짜 이전값→새값이 남는다(같은 날짜면 기록 없음, 어드민 상세 「날짜 변경」). 어드민 화면은 지난 날짜인데 예정·진행인 항목에 「지난 날짜」·날짜 칸 「지남 N」 표시. 제목·담당·메모·라벨에 보이지 않는 서식 문자(방향 바꿈·폭 없는 문자 등)는 400 | Operations, Admin |
 | v1.8 | 2026-12-10 | **§2-2 작업 일지 보고 문서 칸** — `ci/worklog.mjs report <id> --add "라벨\|https://claude.ai/artifact/<id>" / --remove <URL\|라벨>`(상태 전이 없이 칸만 고침, history에 이전값→새값). claude.ai 아티팩트 주소만, 최대 10개 | Operations, Admin |
@@ -149,6 +151,18 @@ node ci/worklog.mjs list [--month YYYY-MM]
 - 예정 내용·이슈 메모는 Firestore에만 둔다 — 레포·로그 파일·커밋에 옮겨 적지 않는다.
 
 **운영 체계** (`ci/opmodel.mjs`, 어드민 「운영 체계」) — 갱신은 `OPMODEL_BY=www-76 node ci/opmodel.mjs put <file.html> [--note "…"]`. 이전 판은 자동으로 history에 보관(`history`로 확인), 현재 판은 `get`. script 태그가 든 HTML과 크기 초과는 거부된다. 원본 HTML은 레포에 커밋하지 않는다. 역할이 바뀌면 PD가 개정하고 운영이 반영한다.
+
+**담당별 토큰 사용량** (`ci/token-usage.mjs`, 어드민 대시보드) — Service Operator가 하루 한 번, 세션 기록이 있는 Mac에서 손으로 실행한다.
+```bash
+node ci/token-usage.mjs collect   # 집계해 결과 파일만 만든다. 날짜별 합계가 나온다
+node ci/token-usage.mjs push      # 합계를 확인한 뒤 올린다
+```
+- 설정 파일과 결과 파일은 `~/PriSincera-ops/token_usage/`(폴더 700, 파일 600)에 있다. **폴더 이름에 계정 이름이 들어 있으니 설정 내용을 레포·작업 일지·메시지에 옮기지 않는다.** 설정 모양은 `{ "folders": ["폴더 이름", …] }`이다.
+- `저장된 값보다 줄어 올리지 않은 날짜`가 나오면 그 날짜의 세션 기록이 지워졌을 수 있다. 저장된 값은 그대로다. Product Director에게 알린다.
+- `요금표에 없는 모델`이 나오면 아무것도 만들지 않고 멈춘다. 모델 이름과 건수를 개발에 알리면 공식 요금을 확인해 표에 더한다.
+- `심볼릭 링크가 있어 멈췄습니다`가 나오면 링크를 풀어 읽지 말고 개발에 알린다.
+- 계산 오류로 값을 줄여야 할 때만 `push --replace <날짜> --reason "<이유>"`를 쓴다. **Product Director의 지시가 있어야 한다.** 옛 값은 결과 폴더에 보관된다. 실행한 날짜와 이유를 작업 일지에 남긴다.
+- 36시간 넘게 올리지 않으면 대시보드에 "갱신 안 됨"이 붙는다.
 
 ## 3. 시나리오별 대응
 
