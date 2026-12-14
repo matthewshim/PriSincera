@@ -1,5 +1,53 @@
 [
   {
+    "id": "ep18",
+    "slug": "ai-agents-roles-and-dashboard",
+    "chapterNo": "18",
+    "title": {
+      "ko": "AI의 역할을 나누고, 대시보드를 다시 그렸습니다",
+      "en": "We Split Our AI Agents' Roles and Redrew the Dashboard",
+      "ja": "AIの役割を分け、ダッシュボードを描き直しました"
+    },
+    "subtitle": {
+      "ko": "만드는 에이전트와 검증하는 에이전트를 나누고, 대시보드 맨 위에 먼저 볼 상태만 남긴 기록.",
+      "en": "How we separated the agents that build from the agents that verify, and kept only the status to check first at the top of the dashboard.",
+      "ja": "作るエージェントと検証するエージェントを分け、ダッシュボードのいちばん上に先に見る状態だけを残した記録。"
+    },
+    "description": {
+      "ko": "AI 에이전트의 일이 늘자 무엇이 막혔는지 보이지 않았습니다. 만드는 에이전트와 검증하는 에이전트를 나누고, 대시보드 맨 위에는 먼저 볼 상태만 남겼습니다. 불러오지 못한 값을 0으로 적지 않는 규칙과 배포 전에 찾은 실수를 예시 화면으로 보여 줍니다.",
+      "en": "As our AI agents took on more work, we could not see what was stuck. We split building from verifying and put the status to check first at the top. Sample screens show why we never write 0 for a value we could not load, and the mistakes we caught before deployment.",
+      "ja": "AIエージェントの仕事が増えると、何が止まっているのか見えなくなりました。作るエージェントと検証するエージェントを分け、ダッシュボードのいちばん上には先に見る状態だけを残しました。読み込めなかった値を0と書かない規則と、デプロイの前に実際に見つけた間違いを、サンプル画面で紹介します。"
+    },
+    "tags": [
+      "AI Agents",
+      "Dashboard",
+      "Automation",
+      "Quality"
+    ],
+    "accent": "var(--color-gold)",
+    "date": "2026-12-17",
+    "commits": [
+      {
+        "hash": "6a61313",
+        "type": "fix",
+        "msg": {
+          "ko": "작업 일지에서 담당 이름이 잘리지 않게 수정",
+          "en": "Stopped role names from being cut off in the work log",
+          "ja": "作業日誌で担当名が途中で切れないように修正"
+        }
+      },
+      {
+        "hash": "34419ff",
+        "type": "fix",
+        "msg": {
+          "ko": "디자인 확인에서 나온 화면 수정 반영",
+          "en": "Applied the screen fixes found in design review",
+          "ja": "デザイン確認で見つかった画面の修正を反映"
+        }
+      }
+    ]
+  },
+  {
     "id": "color-by-kind",
     "slug": "color-by-kind-icon-by-product",
     "chapterNo": "17",
