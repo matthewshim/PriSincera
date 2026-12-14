@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import './ViewsTrend.css';
 
 /* 어드민 개요 Q4 「콘텐츠가 읽히고 있나」 — 일자별 추이 (2026-12-08, 시안 views_mock 정본)
@@ -21,19 +21,6 @@ const weekday = (iso) => WEEK[new Date(`${iso}T00:00:00Z`).getUTCDay()];
 const fmt = (n) => n.toLocaleString('ko-KR');
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 
-function useNarrow(query) {
-  const get = () => typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false;
-  const [m, setM] = useState(get);
-  useEffect(() => {
-    if (!window.matchMedia) return undefined;
-    const mq = window.matchMedia(query);
-    const on = () => setM(mq.matches);
-    mq.addEventListener?.('change', on);
-    return () => mq.removeEventListener?.('change', on);
-  }, [query]);
-  return m;
-}
-
 /** 글 목록(메타 ∪ 집계 문서) — 메타에 없는 집계 문서도 버리지 않는다(slug 를 제목으로) */
 function buildArticles(blMeta, pvMeta, blStats, pvStats) {
   const out = [];
@@ -49,7 +36,7 @@ function buildArticles(blMeta, pvMeta, blStats, pvStats) {
   return out;
 }
 
-export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
+export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats, blOk, pvOk }) {
   const [days, setDays] = useState(14);
   const [sec, setSec] = useState('all');
   const [hover, setHover] = useState(null);
@@ -58,7 +45,7 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
      SVG 가 영영 안 그려진다(로딩 순서에 따라 재현). 콜백 ref 로 상자가 붙는 순간부터 잰다. */
   const [box, boxRef] = useState(null);
   const tipRef = useRef(null);
-  const narrowTable = useNarrow('(max-width: 640px)');
+  const [more, setMore] = useState(false);   // 자세히 — 펼치기 전에는 막대와 범례만
 
   useLayoutEffect(() => {
     if (!box) return undefined;
@@ -109,14 +96,14 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
   const geo = useMemo(() => {
     if (!view || !width) return null;
     const W = Math.max(300, width), narrow = W < 560;
-    const H = narrow ? 220 : 280, L = 28, R = 6, T = narrow ? 10 : 26, B = 26;
+    const H = !more ? 180 : narrow ? 220 : 280, L = 28, R = 6, T = narrow || !more ? 10 : 26, B = 26;
     const iw = W - L - R, ih = H - T - B;
     const max = Math.max(4, ...view.tot);
     const step = max <= 10 ? 2 : max <= 20 ? 5 : max <= 50 ? 10 : max <= 100 ? 20 : 50;
     const ymax = Math.ceil(max / step) * step;
     const bw = iw / view.n, gap = Math.max(2, bw * 0.28), barw = bw - gap;
-    return { W, H, L, R, T, B, iw, ih, step, ymax, bw, gap, barw, narrow, y: (v) => T + ih - (v / ymax) * ih };
-  }, [view, width]);
+    return { W, H, L, R, T, B, iw, ih, step, ymax, bw, gap, barw, narrow: narrow || !more, y: (v) => T + ih - (v / ymax) * ih };
+  }, [view, width, more]);
 
   useLayoutEffect(() => {
     const tip = tipRef.current;
@@ -126,9 +113,11 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
     tip.style.left = `${Math.min(Math.max(0, xpx - tw / 2), geo.W - tw)}px`;
   }, [hover, geo]);
 
+  const failed = [[pvOk, SECTIONS.pv], [blOk, SECTIONS.bl]].filter(([ok]) => ok === false).map(([, l]) => l);
+
   const head = (aside) => (
     <div className="adm-panel-head">
-      <h3 id="ov-q4">콘텐츠가 읽히고 있나</h3>
+      <h3 id="ov-q4">콘텐츠 조회</h3>
       <span className="adm-panel-aside">{aside}</span>
     </div>
   );
@@ -136,8 +125,9 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
   if (!view) {
     return (
       <section className="adm-panel" aria-labelledby="ov-q4">
-        {head('일자별 기록 없음')}
-        <p className="adm-note">일자별 기록을 불러오지 못했습니다 — 집계 응답에 series 가 없습니다.</p>
+        {head(failed.length ? '불러오지 못함' : blOk === undefined ? '불러오는 중' : '일자별 기록 없음')}
+        <p className="adm-note">{failed.length ? '일자별 기록을 불러오지 못했습니다. 0회라는 뜻이 아닙니다.'
+          : blOk === undefined ? '조회 기록을 불러오는 중입니다.' : '아직 남아 있는 일자별 기록이 없습니다.'}</p>
       </section>
     );
   }
@@ -171,11 +161,64 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
     });
   }
   const lblEvery = geo ? Math.max(1, Math.ceil(44 / geo.bw)) : 1;
-  const sw = narrowTable ? 64 : 120, sh = 26;
+  const sw = 64, sh = 26;
 
   return (
     <section className="adm-panel vt" aria-labelledby="ov-q4">
-      {head(`최근 ${n}일 · ${sec === 'all' ? '두 섹션' : SECTIONS[sec]} · ${n}일 조회순 상위 10`)}
+      {head(`최근 ${n}일${sec === 'all' ? '' : ` · ${SECTIONS[sec]}`} · ${fmt(total)}회`)}
+      {secs.length > 1 && (
+        <div className="vt-legend">
+          <span><i className="vt-sw vt-pv-bg" />{SECTIONS.pv}</span>
+          <span><i className="vt-sw vt-bl-bg" />{SECTIONS.bl}</span>
+        </div>
+      )}
+      {failed.length > 0 && <p className="adm-note adm-m0">{failed.join(', ')} 조회는 불러오지 못해 차트에 없습니다. 0회라는 뜻이 아닙니다.</p>}
+      <div className="vt-chartbox" ref={boxRef} onMouseLeave={() => setHover(null)}>
+        {geo && (
+          <svg className="vt-chart" width={geo.W} height={geo.H} viewBox={`0 0 ${geo.W} ${geo.H}`} role="img"
+            aria-label={`최근 ${n}일 일자별 조회수 누적 막대 — 합계 ${total}회`}>
+            <g className="vt-axis">
+              {Array.from({ length: geo.ymax / geo.step + 1 }, (_, i) => i * geo.step).map((v) => (
+                <g key={v}>
+                  <line className={v ? 'vt-grid' : 'vt-base'} x1={geo.L} x2={geo.W - geo.R} y1={geo.y(v)} y2={geo.y(v)} />
+                  <text x={geo.L - 6} y={geo.y(v) + 4} textAnchor="end">{v}</text>
+                </g>
+              ))}
+              {ds.map((d, j) => ((n - 1 - j) % lblEvery === 0
+                ? <text key={d} x={geo.L + j * geo.bw + geo.bw / 2} y={geo.H - 10} textAnchor="middle">{md(d)}</text> : null))}
+            </g>
+            {more && ds.map((d, j) => events[d] ? (
+              <g key={`ev${d}`}>
+                <line className="vt-publine" x1={geo.L + j * geo.bw + geo.bw / 2} x2={geo.L + j * geo.bw + geo.bw / 2} y1={geo.T - 4} y2={geo.T + geo.ih} />
+                {!geo.narrow && <text className="vt-publabel" x={geo.L + j * geo.bw + geo.bw / 2} y={geo.T - 8} textAnchor="middle">{events[d].join(' · ')}</text>}
+              </g>
+            ) : null)}
+            {more && cutBefore >= 0 && (
+              <line className="vt-cutline" x1={geo.L + cutBefore * geo.bw - 1} x2={geo.L + cutBefore * geo.bw - 1} y1={geo.T} y2={geo.T + geo.ih} />
+            )}
+            {bars}
+          </svg>
+        )}
+        <div className={`vt-tip${hover !== null ? ' is-on' : ''}`} ref={tipRef} role="status" aria-live="polite">
+          {hover !== null && ds[hover] && (
+            <>
+              <b>{md(ds[hover])} ({weekday(ds[hover])}){events[ds[hover]] ? ` · ${events[ds[hover]].join(' · ')}` : ''}</b>
+              {secs.map((s) => (
+                <div className="vt-row" key={s}><span><i className={`vt-sw vt-${s}-bg`} />{SECTIONS[s]}</span><span className="vt-num">{bySec[s][hover]}</span></div>
+              ))}
+              {secs.length > 1 && <div className="vt-row is-sum"><span>합계</span><span className="vt-num">{tot[hover]}</span></div>}
+            </>
+          )}
+        </div>
+      </div>
+
+      <details className="adm-more" onToggle={(e) => setMore(e.currentTarget.open)}>
+        <summary>자세히</summary>
+      <div className="vt-legend">
+        <span><span className="vt-cut is-pub" />글 발행일</span>
+        <span><span className="vt-cut" />여기부터 내부 방문 제외 ({md(INTERNAL_EXCLUDED_FROM)}~)</span>
+      </div>
+
       <div className="vt-filters" role="group" aria-label="보기 조건">
         <div className="vt-seg">
           {[14, 30].map((d) => <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}>{d}일</button>)}
@@ -195,56 +238,6 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
           <div className="vt-d">{n}일 기준</div></div>
         <div className="vt-tile"><div className="vt-k">가장 많이 읽힌 날</div><div className="vt-v">{tot[peak] ? md(ds[peak]) : '-'}</div>
           <div className="vt-d">{tot[peak] ? `${fmt(tot[peak])}회 · ${events[ds[peak]]?.join(' · ') || `${weekday(ds[peak])}요일`}` : '조회 없음'}</div></div>
-      </div>
-
-      {secs.length > 1 && (
-        <div className="vt-legend">
-          <span><i className="vt-sw vt-pv-bg" />{SECTIONS.pv}</span>
-          <span><i className="vt-sw vt-bl-bg" />{SECTIONS.bl}</span>
-        </div>
-      )}
-      <div className="vt-legend">
-        <span><span className="vt-cut is-pub" />글 발행일</span>
-        <span><span className="vt-cut" />여기부터 내부 방문 제외 ({md(INTERNAL_EXCLUDED_FROM)}~)</span>
-      </div>
-
-      <div className="vt-chartbox" ref={boxRef} onMouseLeave={() => setHover(null)}>
-        {geo && (
-          <svg className="vt-chart" width={geo.W} height={geo.H} viewBox={`0 0 ${geo.W} ${geo.H}`} role="img"
-            aria-label={`최근 ${n}일 일자별 조회수 누적 막대 — 합계 ${total}회`}>
-            <g className="vt-axis">
-              {Array.from({ length: geo.ymax / geo.step + 1 }, (_, i) => i * geo.step).map((v) => (
-                <g key={v}>
-                  <line className={v ? 'vt-grid' : 'vt-base'} x1={geo.L} x2={geo.W - geo.R} y1={geo.y(v)} y2={geo.y(v)} />
-                  <text x={geo.L - 6} y={geo.y(v) + 4} textAnchor="end">{v}</text>
-                </g>
-              ))}
-              {ds.map((d, j) => ((n - 1 - j) % lblEvery === 0
-                ? <text key={d} x={geo.L + j * geo.bw + geo.bw / 2} y={geo.H - 10} textAnchor="middle">{md(d)}</text> : null))}
-            </g>
-            {ds.map((d, j) => events[d] ? (
-              <g key={`ev${d}`}>
-                <line className="vt-publine" x1={geo.L + j * geo.bw + geo.bw / 2} x2={geo.L + j * geo.bw + geo.bw / 2} y1={geo.T - 4} y2={geo.T + geo.ih} />
-                {!geo.narrow && <text className="vt-publabel" x={geo.L + j * geo.bw + geo.bw / 2} y={geo.T - 8} textAnchor="middle">{events[d].join(' · ')}</text>}
-              </g>
-            ) : null)}
-            {cutBefore >= 0 && (
-              <line className="vt-cutline" x1={geo.L + cutBefore * geo.bw - 1} x2={geo.L + cutBefore * geo.bw - 1} y1={geo.T} y2={geo.T + geo.ih} />
-            )}
-            {bars}
-          </svg>
-        )}
-        <div className={`vt-tip${hover !== null ? ' is-on' : ''}`} ref={tipRef} role="status" aria-live="polite">
-          {hover !== null && ds[hover] && (
-            <>
-              <b>{md(ds[hover])} ({weekday(ds[hover])}){events[ds[hover]] ? ` · ${events[ds[hover]].join(' · ')}` : ''}</b>
-              {secs.map((s) => (
-                <div className="vt-row" key={s}><span><i className={`vt-sw vt-${s}-bg`} />{SECTIONS[s]}</span><span className="vt-num">{bySec[s][hover]}</span></div>
-              ))}
-              {secs.length > 1 && <div className="vt-row is-sum"><span>합계</span><span className="vt-num">{tot[hover]}</span></div>}
-            </>
-          )}
-        </div>
       </div>
 
       <div className="admin-table-wrap vt-tablewrap">
@@ -287,6 +280,7 @@ export default function ViewsTrend({ blMeta, pvMeta, blStats, pvStats }) {
           <> 일별 기록은 <strong>{md(firstRecorded)}</strong>부터 남아 있어 그 전 날짜는 0으로 보입니다(누적에는 포함).</>
         )}
       </p>
+      </details>
     </section>
   );
 }

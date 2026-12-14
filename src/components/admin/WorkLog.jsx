@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import './WorkLog.css';
 import { REPORT_ID_RE, todayKST, isOverdue } from '../../data/worklogModel.mjs';
+import { KIND, PRODUCT, STATUS } from './worklogLabels.mjs';
 import ReportViewer from './ReportViewer';
 
 /* 보고 문서 — 내부 보고서(id)는 어드민 안 뷰어(ReportViewer — 공용 SandboxDoc)로 연다(WL:iKmUh9WYZZ2IeKlZOvfH, R7).
@@ -26,11 +27,6 @@ const CAT_LABEL = { plan: '예정', done: '완료', qa: 'QA 대기', bad: '이�
 const FILTERS = [
   ['all', '전체'], ['plan', '예정'], ['done', '완료'], ['qa', '육안 QA 대기'], ['bad', '이슈·롤백'],
 ];
-const KIND = { bug: '버그', feature: '기능', content: '글', deps: '의존성', security: '보안', ops: '운영' };
-const PRODUCT = { relearn: 'ReLearn', waymark: 'Waymark', sylphio: 'Sylphio', pv: "Planner's View", bl: "Builder's Log", site: '사이트', admin: '어드민', pipeline: '파이프라인' };
-// 항목 상태 표시 — 시안 문구(완료·육안 QA 대기·예정·이슈)를 따르고, 시안에 없던 진행·보류·롤백만 제 이름을 쓴다.
-// 배포와 오너 확인의 차이는 펼친 상세의 단계 흐름이 보여 준다.
-const STATUS = { planned: '예정', in_progress: '진행', deployed: '완료', qc_passed: '육안 QA 대기', owner_confirmed: '완료', on_hold: '보류', rolled_back: '롤백' };
 const STEPS = [['planned', '예정 등록'], ['in_progress', '진행'], ['deployed', '배포 · 리비전'], ['qc_passed', 'QC 통과'], ['owner_confirmed', '오너 확인']];
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const VIEW_KEY = 'admin_wl_view';
@@ -162,20 +158,21 @@ function Row({ x, open, onToggle, canQa, onQa, busy, today, onOpenReport }) {
 
 const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'month' ? 'month' : 'week'; } catch { return 'week'; } };
 
-export default function WorkLog({ isSuperAdmin = false, fetchImpl }) {
+/* target — 대시보드에서 넘어올 때만: { date, id } 는 그 날짜의 그 항목을 펼치고, { filter } 는 그 분류로 연다 */
+export default function WorkLog({ isSuperAdmin = false, fetchImpl, target = null }) {
   const doFetch = fetchImpl || ((...a) => fetch(...a));
   const [view, setView] = useState(readView);
-  const [anchor, setAnchor] = useState(todayKST);
-  const [sel, setSel] = useState(todayKST);
+  const [anchor, setAnchor] = useState(() => target?.date || todayKST());
+  const [sel, setSel] = useState(() => target?.date || todayKST());
   const [byMonth, setByMonth] = useState({});      // 'YYYY-MM' → items
   const [meta, setMeta] = useState(null);          // { today, tomorrow, qaPending }
-  const [filter, setFilter] = useState('all');
-  const [open, setOpen] = useState(null);
+  const [filter, setFilter] = useState(target?.filter || 'all');
+  const [open, setOpen] = useState(target?.id || null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [viewId, setViewId] = useState('');      // 내부 보고서 뷰어(어드민 안) — 닫으면 목록·펼친 줄 그대로
   const [tick, setTick] = useState(0);             // ‹ › · 오늘 · 보기 전환마다 올려 보이는 달을 다시 받는다
-  const first = useRef(true);
+  const first = useRef(!target?.date);   // 날짜를 지정해 열면 서버의 오늘로 옮기지 않는다
   const token = () => sessionStorage.getItem('admin_token');
 
   const fetchMonths = useCallback(async (yms) => {

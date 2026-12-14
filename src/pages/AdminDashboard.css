@@ -1133,18 +1133,34 @@ button.rp-row,
 
 
 /* 처리 대기 */
-.adm-queue { display: flex; flex-wrap: wrap; }
+.adm-queue { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
 .adm-queue-item {
-  flex: 1 1 170px; min-width: 0; display: flex; align-items: baseline;
-  gap: var(--space-sm); padding: var(--space-xs) var(--space-12) var(--space-xs) 0;
-  background: none; border: 0; font: inherit; text-align: left;
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); min-width: 0;
+  padding: var(--space-sm) var(--space-12); text-align: left; font: inherit; font-size: var(--afs-sm); color: var(--admin-text-dim);
+  background: none; border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
 }
+.adm-queue-item:hover { background: var(--admin-surface-hover); }
+.adm-queue-item:focus-visible, .adm-more > summary:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 .adm-queue-n {
-  font-size: var(--afs-num); font-weight: 600;
+  font-size: var(--afs-num); font-weight: 600; line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight); color: var(--admin-text);
 }
+.adm-queue-why { font-size: var(--afs-xs); color: var(--admin-text-muted); }
 .adm-queue-n.is-warn { color: var(--admin-orange); }
-.adm-queue-item span:last-child { font-size: var(--afs-xs); color: var(--admin-text-muted); }
+
+/* 대시보드 2열 — 좁으면 한 줄로 쌓인다. 모두 접혀 있으면 같은 줄끼리 높이를 맞춘다 */
+.adm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 var(--space-12); }
+.adm-pair > * { min-width: 0; }
+/* 한쪽을 펼치면 옆 패널은 제 높이를 지킨다 — 같이 늘어나 빈자리가 생기지 않게 */
+.adm-pair:has(> * > .adm-more[open]) { align-items: start; }
+/* 설명·표는 접어 둔다 — 화면을 열면 그림이 먼저 보이게(오너 승인 시안 2026-12-13) */
+.adm-more { margin-top: var(--space-12); }
+.adm-more > summary { width: fit-content; font-size: var(--afs-xs); color: var(--admin-text-muted); cursor: pointer; }
+.adm-more > summary:hover { color: var(--admin-text); }
+.adm-more[open] > summary { margin-bottom: var(--space-12); }
+.adm-joblines { list-style: none; margin: var(--space-sm) 0 0; padding: 0; display: grid; gap: var(--space-xs); font-size: var(--afs-xs); color: var(--admin-text-muted); }
+.adm-joblines li { display: flex; justify-content: space-between; gap: var(--space-12); }
+.adm-joblines span:last-child { text-align: right; }
 
 .adm-sec-tag { font-size: var(--afs-xs); color: var(--admin-text-muted); }
 
@@ -1168,14 +1184,16 @@ button.rp-row,
   flex: 0 0 104px; font-size: var(--afs-xs); color: var(--admin-text-dim);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.adm-cells { display: flex; gap: var(--space-xs); flex: 0 0 auto; }
+.adm-cells { display: flex; gap: var(--space-xs); flex: 1 1 auto; min-width: 0; }
 /* 사각이다 — 가장 작은 라운드 토큰(--radius-xs 4px)은 11px 셀에서 36%가 되어
    칸이 아니라 점으로 읽힌다. 밀집 상태 그리드는 사각이 표준이고, --space-xs 간격이 칸을 가른다.
    inline 요소라 display 를 주지 않으면 width/height 가 먹지 않는다(범례의 <i>). */
 .adm-cell {
-  display: inline-block; width: 11px; height: 11px; border-radius: 0;
+  display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 0;
   background: var(--admin-text-muted); opacity: 0.18; flex: 0 0 auto;
+  color: var(--admin-bg); font-size: var(--afs-xs); font-style: normal; font-weight: 600;
 }
+.adm-cells .adm-cell { width: auto; flex: 1 1 0; }
 .adm-cell.is-success { background: var(--admin-green); opacity: 1; }
 /* '돌긴 했으나 내용이 기본값' — 주의색이다(2026-12-01 신설).
    §10-2 가 상태색을 **선언된 3종뿐**으로 묶고 있어 네 번째 색을 만들 수 없다.
@@ -1187,19 +1205,10 @@ button.rp-row,
   background: var(--admin-text-muted); opacity: 0.55;
   outline: 1px solid var(--admin-text-muted); outline-offset: -1px;
 }
-.adm-grid-state {
-  flex: 1 1 auto; min-width: 0; font-size: var(--afs-xs);
-  color: var(--admin-text-muted); text-align: right; white-space: nowrap;
-}
 .adm-grid-state.is-bad { color: var(--admin-red); }
-/* 저하 사유는 "스코어링 16건 · 코멘트 5건" 처럼 길어진다 — 잘리면 조치가 안 선다.
-   이 한 줄만 줄바꿈을 허용한다(나머지 상태는 짧아 nowrap 이 맞다). */
-.adm-grid-state.is-warn { color: var(--admin-orange); white-space: normal; }
-.adm-grid-axis {
-  display: flex; justify-content: space-between; max-width: 210px;
-  margin: var(--space-xs) 0 0 112px; font-size: var(--afs-xs); color: var(--admin-text-muted);
-}
-.adm-legend { display: flex; align-items: center; gap: var(--space-12); font-size: var(--afs-xs); color: var(--admin-text-muted); }
+/* 오늘 실패·저하한 잡만 격자 아래에 사유를 적는다 */
+.adm-grid-state.is-warn { color: var(--admin-orange); }
+.adm-legend { display: flex; flex-wrap: wrap; margin-top: var(--space-sm); align-items: center; gap: var(--space-12); font-size: var(--afs-xs); color: var(--admin-text-muted); }
 .adm-legend span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 
 /* ── 트랙 피드 검수 모달 (2026-11-29) ─────────────────────────────────────

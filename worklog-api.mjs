@@ -3,13 +3,14 @@
  * 데이터는 어드민 전용 Firestore(worklog_items). 클라이언트 직접 접근은 보안 규칙으로 막혀 있다.
  *
  *   GET   /worklog?month=YYYY-MM       월 조회 + 오늘·내일 + 육안 QA 대기
+ *   GET   /worklog/summary             대시보드 「작업 현황」 요약(읽기만) — 열람 권한은 위 월 조회와 같다
  *   POST  /worklog                     등록 (admin 이상) — body.note(선택, 1~200자)는 history 첫 줄 메모
  *   PATCH /worklog/:id                 필드 수정·상태 전이(전이표 검사, history 기록)
  *   POST  /worklog/:id/owner-qa        오너 QA pass|issue — super_admin 만, qc_passed 일 때만
  */
 import { Router } from 'express';
 import { WorklogError, scrub } from './src/data/worklogModel.mjs';
-import { listMonth, createItem, patchItem, ownerQa } from './src/data/worklogStore.mjs';
+import { listMonth, workSummary, createItem, patchItem, ownerQa } from './src/data/worklogStore.mjs';
 
 export function createWorklogRouter({ getDb }) {
   const r = Router();
@@ -22,6 +23,10 @@ export function createWorklogRouter({ getDb }) {
 
   r.get('/', async (req, res) => {
     try { res.json(await listMonth(await getDb(), String(req.query.month || ''))); } catch (e) { fail(res, e); }
+  });
+  r.get('/summary', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try { res.json(await workSummary(await getDb())); } catch (e) { fail(res, e); }
   });
   r.post('/', async (req, res) => {
     try { res.status(201).json(await createItem(await getDb(), req.body || {}, by(req))); } catch (e) { fail(res, e); }

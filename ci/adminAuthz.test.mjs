@@ -4,6 +4,8 @@ import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createAdminRouter } from '../admin-api.mjs';
+import { createWorklogRouter } from '../worklog-api.mjs';
+import { createOpmodelRouter } from '../opmodel-api.mjs';
 import fs from 'node:fs';
 import { normEmail, emailToKey, parseListLimit, createAdminAuth } from '../admin-authz.mjs';
 
@@ -122,6 +124,42 @@ test('05 — super_admin 은 /docs/save 가드를 통과한다(경로 검증 400
     const r = await call('POST', '/docs/save', 'SUPER', { path: '../etc/passwd', content: 'x' });
     assert.equal(r.status, 400);
   });
+});
+
+test('대시보드 요약 — /worklog/summary·/opmodel/info 도 로그인·관리자 검사를 통과해야 한다', async () => {
+  await withApp(world(), async (call) => {
+    for (const p of ['/worklog/summary', '/opmodel/info']) {
+      assert.equal((await call('GET', p)).status, 401, `anon ${p}`);
+      assert.equal((await call('GET', p, 'NOPE')).status, 401, `invalid ${p}`);
+      assert.equal((await call('GET', p, 'UNVERIFIED')).status, 403, `unverified ${p}`);
+      assert.equal((await call('GET', p, 'PLAIN')).status, 403, `plain ${p}`);
+    }
+  });
+});
+
+test('대시보드 요약 — 일반 관리자와 슈퍼 관리자는 실제 권한 검사를 지나 200, 일반 사용자는 403', async () => {
+  const q = { where: () => q, select: () => q, limit: () => q, get: async () => ({ docs: [] }) };
+  const db = {
+    collection: () => ({ ...q, doc: () => ({}) }),
+    getAll: async () => [{ exists: true, data: () => ({ note: 'v1.7.3 메모', updatedAt: '2026-12-13T12:33:26.596Z' }) }],
+  };
+  const app = express();
+  app.use(createAdminAuth({ loadFirestore: world().loadFirestore }).requireAdmin);   // 역할은 여기서 정해진다 — 손으로 넣지 않는다
+  app.use('/worklog', createWorklogRouter({ getDb: async () => db }));
+  app.use('/opmodel', createOpmodelRouter({ getDb: async () => db }));
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
+  const call = async (path, token) => {
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}${path}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
+    return { status: r.status, body: await r.json() };
+  };
+  try {
+    for (const t of ['ADMIN', 'SUPER']) {
+      const w = await call('/worklog/summary', t);
+      assert.equal(w.status, 200, t); assert.equal(w.body.days.length, 14);
+      assert.deepEqual(await call('/opmodel/info', t), { status: 200, body: { label: 'v1.7.3', updatedAt: '2026-12-13T12:33:26.596Z' } });
+    }
+    for (const p of ['/worklog/summary', '/opmodel/info']) assert.equal((await call(p, 'PLAIN')).status, 403, p);
+  } finally { srv.close(); }
 });
 
 test('05 — /admins 는 admin 403, super_admin 200', async () => {

@@ -55,6 +55,8 @@
 .vt-row.is-sum { border-top: 1px solid var(--admin-border); margin-top: var(--space-xs); padding-top: var(--space-xs); }
 
 .vt-tablewrap { margin-top: var(--space-md); }
+/* 반쪽 폭 패널에서도 누적 열까지 보이게 */
+.vt-table th, .vt-table td { padding-left: var(--space-sm); padding-right: var(--space-sm); }
 .vt-spark { display: block; }
 .vt-line-pv, .vt-line-bl { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .vt-line-pv { stroke: var(--views-pv); }

@@ -28,7 +28,6 @@
 
 .rla-sub { font-size: var(--afs-sm); color: var(--admin-text); font-weight: 600; margin: 0 0 var(--space-sm); }
 .rla-sub span { font-weight: 400; font-size: var(--afs-xs); color: var(--admin-text-muted); margin-left: var(--space-xs); }
-.rla-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-md); }
 
 .rla-chartbox { position: relative; }
 .rla-chart { display: block; overflow: visible; }
@@ -61,11 +60,11 @@ rect.rla-c-done { fill: var(--rl-c3); }
 rect.rla-c-ref { fill: var(--rl-c4); }
 
 .rla-fun { display: grid; gap: var(--space-sm); }
-.rla-fun-r { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.2em; align-items: center; gap: var(--space-sm); font-size: var(--afs-sm); }
+.rla-fun-r { display: grid; grid-template-columns: 104px minmax(0, 1fr) 2.2em; align-items: center; gap: var(--space-sm); font-size: var(--afs-sm); }
 .rla-fun-bar { display: block; }
 .rla-fun-track { fill: rgba(255, 255, 255, 0.05); }
 .rla-fun-n { text-align: right; color: var(--admin-text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.rla-fun-drop { padding-left: calc(7.5em + var(--space-sm)); font-size: var(--afs-xs); color: var(--admin-text-muted); margin-top: var(--space-xs); }
+.rla-fun-drop { padding-left: calc(104px + var(--space-sm)); font-size: var(--afs-xs); color: var(--admin-text-muted); margin-top: var(--space-xs); }
 
 .rla-spark { display: block; margin: var(--space-xs) 0 2px; }
 .rla-line { fill: none; stroke: var(--rl-c1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -74,6 +73,5 @@ rect.rla-c-ref { fill: var(--rl-c4); }
 /* 시안 390: 요약 2×2, 퍼널은 차트 아래, 메일 3칸 세로 */
 @media (max-width: 640px) {
   .rla-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rla-grid { grid-template-columns: minmax(0, 1fr); }
   .rla-mail { grid-template-columns: minmax(0, 1fr); }
 }
