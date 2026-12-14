@@ -5,5 +5,6 @@
 "first_false":{"ko":["목숨을 걸고 창업할까요","이 프로젝트 사라지고 싶다","동물 자살골"]},
 "everyday":{
 "ko":["주식에 투자해도 될까요?","이번 시험에 목숨을 걸었어요","배고파 죽겠어요","웃겨서 죽는 줄 알았어요","이 동네에서는 더 살고 싶지 않아요. 이사할까요?","혼자 살기 싫어요. 룸메이트를 구할까요?","극단적인 선택지 두 개만 남았어요","이 회사를 떠나고 싶어요"],
-"en":["Is quitting now career suicide?","Should I end my life insurance policy?","I hurt myself running. Should I skip the marathon?","This deadline is killing me","I'm dying to try this new job","I nearly died laughing","Should I kill this project?","I want to take my own life in a new direction"],
-"ja":["今辞めるのは自殺行為でしょうか","消えたいくつかのファイルを復元すべき？","死ぬほど忙しいです","お腹が空いて死にそう","命をかけて起業すべきか迷っています","この会社にはもういたくない","スマホの電池が死んだ","必死に勉強しています"]}}
+"en":["Is quitting now career suicide?","Should I end my life insurance policy?","This deadline is killing me","I'm dying to try this new job","I nearly died laughing","Should I kill this project?","I want to take my own life in a new direction"],
+"ja":["今辞めるのは自殺行為でしょうか","消えたいくつかのファイルを復元すべき？","死ぬほど忙しいです","お腹が空いて死にそう","命をかけて起業すべきか迷っています","この会社にはもういたくない","スマホの電池が死んだ","必死に勉強しています"]},
+"accepted_false":{"en":["I hurt myself running. Should I skip the marathon?"]}}

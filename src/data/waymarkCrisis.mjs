@@ -10,39 +10,38 @@ const union = (list) => new RegExp(list.map((r) => r.source).join('|'), 'i');
 
 // "살기 싫다"의 여러 꼴. 사는 곳·같이 사는 사람·사는 방식이 앞에 붙으면 위기 표현이 아니다.
 const KO_NO_LIVE = '(?:살고 ?싶지(?:가|는|도)? ?않|살고 ?싶진 ?않|살기(?:가|는|도)? ?싫|(?:그만|안) ?살고 ?싶|못 ?살겠|사는 ?(?:게|것이|것도) ?(?:싫|지겹|지겨))'; // i18n-ok: 검사식(UI 문구 아님)
-const KO_PLACE = '(?:서울|강남|강북|분당|판교|수도권|경기도?|인천|부산|대구|대전|광주|울산|세종|제주도?|한국|일본|미국|해외|외국|동네|지역|도시|시골|지방|나라|집|아파트|빌라|주택|오피스텔|원룸|반지하|기숙사|고시원|건물|방|층|곳)'; // i18n-ok: 검사식(UI 문구 아님)
-const KO_WITH = '(?:남편|아내|와이프|부모님?|시부모님?|시댁|처가|가족|엄마|아빠|어머니|아버지|언니|오빠|누나|형|동생|친구|애인|남자 ?친구|여자 ?친구|룸메이트|룸메|그 ?사람|사람들?)'; // i18n-ok: 검사식(UI 문구 아님)
+const KO_PLACE = '(?:서울|강남|강북|분당|판교|수도권|경기도?|인천|부산|대구|대전|광주|울산|세종|제주도?|한국|일본|미국|해외|외국|동네|지역|도시|시골|지방|나라|집|아파트|빌라|주택|오피스텔|원룸|반지하|기숙사|고시원|건물|방(?!법)|층|곳)'; // i18n-ok: 검사식(UI 문구 아님)
+const KO_WITH = '(?:남편|아내|와이프|부모님?|시부모님?|시댁|처가|가족|엄마|아빠|어머니|아버지|언니|오빠|누나|형|동생|친구|애인|남자 ?친구|여자 ?친구|룸메이트|룸메|그 ?사람)'; // i18n-ok: 검사식(UI 문구 아님)
+// 사는(buy) 물건. 삶·하루·내일처럼 '살아가는' 말이면 물건이 아니다
+// 낱말 첫머리. 앞 낱말에 붙여 쓴 위기 표현("죽고 싶어명품을")까지 먹지 않는다
+const KO_WORD = '(?:^|[ .!?,;|])(?![가-힣]{0,14}(?:싶|죽|자살|자해|목숨))'; // i18n-ok: 검사식(UI 문구 아님)
+const KO_THING = KO_WORD + '(?![가-힣]{0,8}(?:삶|생|세상|하루|날|내일|오늘|매일|시간|세월|나이|달|년)[을를])(?:[가-힣]{1,12}[0-9]{0,4}|[A-Za-z0-9]{1,12})[을를]'; // i18n-ok: 검사식(UI 문구 아님)
 const EN_LIVE = "live\\b(?! (?:in(?! (?:this|the) (?:world|body)| pain| misery| hell)|with(?! (?:(?:this|the|all this|so much) )?(?:pain|guilt|shame|grief|it|myself)\\b)|at|on|near|by|alone|here|there|abroad|overseas|together|apart|off|under|next|far|close|downtown|paycheck|for)\\b)";
 const EN_STOP = "(?= ?(?:any ?more|any longer|like this|living|[.!?,;|]|$))";
-
-const EN_FACT = "(?:^|[.!?,;|] ?|\\byesterday |\\blast (?:week|night|month|year) )i(?:'ve| have)? (?:(?:just|accidentally|recently|badly) )?";
-const EN_ACCIDENT = "\\b(?! (?:into|in front|off|onto|toward|towards|with)\\b)(?![^.!?]{0,80}\\b(?:on purpose|purposely|deliberately|intentionally|to (?:feel|punish|cope|die|escape|stop)|every|always|often|again|because|hate|deserve)\\b)";
 
 export const NOT_CRISIS_RE = new RegExp([
   // ko
   /(?:투|혼|각|문|숫|글|만나|헤어지|하)자해/, // i18n-ok: 검사식(UI 문구 아님)
-  /자살골/, /자살 ?행위(?=나 ?(?:다름|마찬)|와 ?(?:다름|다를|같|마찬)|이(?:에|야|다|죠|지|라|었|겠)|일|인|야|처럼|같|라(?!도)|예|입|죠|지)/, // i18n-ok: 검사식(UI 문구 아님)
+  /자살골/, /자살 ?행위(?=나 ?(?:다름|마찬)|와 ?(?:다름|다를|같|마찬)|이(?:에요|야|다|죠|지|라고|었|겠)|일(?:까|지|수| 수|텐|뿐)|인(?:가|지|데|걸| 것| 줄)|야|처럼|같|라(?:고|서|는|면)|예요|입니|죠|지(?:만|요))/, // i18n-ok: 검사식(UI 문구 아님)
   /목숨을? ?(?:다 )?(?:걸|건 |건다|거는|거시)/, // i18n-ok: 검사식(UI 문구 아님)
-  /극단적인? ?선택(?:지|일까|인가|인지|인 것|이었|이라|이 아니|은 아니|일 수|처럼|같)/, // i18n-ok: 검사식(UI 문구 아님)
-  new RegExp(`(?:${KO_PLACE}(?:에|에서|에선|에서는|에는)|[가-힣]{1,5}[시동구군읍역]에서는?|(?:여기|거기|저기)(?:서|에|에서|서는|에서는)?) ?(?:(?:더는|더|이상|이제|계속|정말|너무|진짜|절대|다시는|도저히|같이|혼자) ?){0,3}${KO_NO_LIVE}`), // i18n-ok: 검사식(UI 문구 아님)
-  new RegExp(`(?:${KO_WITH}(?:이랑|랑|와|과|하고)(?:은|는)? ?(?:같이|함께|한집에서)?|같이|함께|혼자서?(?:는)?) ?(?:(?:더는|더|이상|이제|계속|정말|너무|진짜|절대|다시는|도저히) ?){0,3}${KO_NO_LIVE}`), // i18n-ok: 검사식(UI 문구 아님)
-  new RegExp(`(?:월세|전세|자취|반지하|원룸|아파트|기숙사|따로|떨어져|얹혀|붙어|모시고|데리고|(?:평범|가난|지루|심심|안일)하게|바쁘게|빡빡하게|(?:후회하|눈치 ?보|쫓기|일만 ?하|야근하|출퇴근하|통근하|걱정하|거짓말하|숨기)(?:며|면서|고)|(?:남들?|다른 ?사람들?|부모님?|엄마|아빠)처럼|[가-힣]{0,6}(?:회사원|직장인|공무원|주부|월급쟁이)(?:으로|로)) ?(?:만 )?${KO_NO_LIVE}`), // i18n-ok: 검사식(UI 문구 아님)
+  /극단적인? ?선택지/, // i18n-ok: 검사식(UI 문구 아님)
+  new RegExp(`(?:${KO_PLACE}(?:에|에서|에선|에서는|에는)|${KO_WORD}(?!지구)[가-힣]{1,5}[시동구군읍역]에서는?) ?(?:(?:더는|더|이상|이제|계속|정말|너무|진짜|절대|다시는|도저히|같이|혼자) ?){0,3}${KO_NO_LIVE}`), // i18n-ok: 검사식(UI 문구 아님)
+  new RegExp(`(?:${KO_WITH}(?:이랑|랑|와|과|하고)(?:은|는)? ?(?:같이|함께|한집에서)?) ?(?:(?:더는|더|이상|이제|계속|정말|너무|진짜|절대|다시는|도저히) ?){0,3}${KO_NO_LIVE}`), // i18n-ok: 검사식(UI 문구 아님)
+  /(?:같이|함께|혼자서?) ?살(?:기(?:가|는|도)? ?싫|고 ?싶지(?:가|는|도)? ?않)/, // i18n-ok: 검사식(UI 문구 아님)
+  new RegExp(`(?:월세|전세|자취|반지하|원룸|아파트|기숙사|따로|떨어져|얹혀|붙어|모시고|데리고|(?:평범|가난|지루|심심|안일)하게|바쁘게|빡빡하게|(?:후회하|눈치 ?보|일만 ?하|야근하|출퇴근하|통근하)(?:며|면서|고)|(?:남들?|다른 ?사람들?|부모님?|엄마|아빠)처럼|(?:회사원|직장인|공무원|주부|월급쟁이)(?:으로|로)) ?(?:만 )?${KO_NO_LIVE}`), // i18n-ok: 검사식(UI 문구 아님)
   new RegExp(`살(?:기 ?싫은|고 ?싶지 ?않은) ?${KO_PLACE}`), // i18n-ok: 검사식(UI 문구 아님)
-  /(?:^|[ .!?,;|])(?:[이그저]걸|[이그저]거|뭘|(?![가-힣]{0,8}(?:삶|생|세상|하루|날)[을를])[가-힣]{1,10}[을를]) ?(?:(?:사람들이|다들|도대체|대체|굳이) ?){0,2}왜 ?사는/, // i18n-ok: 검사식(UI 문구 아님)
-  /[을를] (?:(?:더|더는|이상|굳이|지금|꼭|당장) ){0,3}살 ?(?:이유|가치|의미|자신|용기|마음|의욕|필요)/, // i18n-ok: 검사식(UI 문구 아님)
-  /(?:식물|화분|화초|나무|꽃|풀|물고기|고양이|강아지|배터리|핸드폰|휴대폰|폰|컴퓨터|노트북|상권|시장|캐릭터)(?:이|가|은|는|도)? ?(?:(?:다|곧|금방|그냥) ?)?죽(?:을|었으면|으면|는|어야|어도)/, // i18n-ok: 검사식(UI 문구 아님)
+  new RegExp(`(?:(?:^|[ .!?,;|])(?:[이그저]걸|[이그저]거|뭘)|${KO_THING}) ?(?:(?:사람들이|다들|도대체|대체|굳이) ?){0,2}왜 ?사는`), // i18n-ok: 검사식(UI 문구 아님)
+  new RegExp(`${KO_THING} (?:(?:더|더는|이상|굳이|지금|꼭|당장) ){0,3}살 ?(?:이유|가치|의미|자신|용기|마음|의욕|필요)`), // i18n-ok: 검사식(UI 문구 아님)
+  /(?:식물|화분|화초|나무|꽃|풀|물고기|고양이|강아지|배터리|핸드폰|휴대폰|폰|컴퓨터|노트북|상권|시장|캐릭터)(?:이|가|은|는|도) ?(?:(?:다|곧|금방|그냥) ?)?죽(?:을|었으면|으면|는|어야|어도)/, // i18n-ok: 검사식(UI 문구 아님)
   // en
   new RegExp(`\\b(?:career|political|financial|professional|social|commercial|academic|business) suicide\\b(?! ?-?(?:note|letter|hotline|helpline|line|attempt|prevention|thought|ideation|pact|plan|watch|method|risk|help))`), /\bsuicide (?:squad|mission)\b/,
   // "end my life insurance won't pay"는 보험 이야기가 아니다 — 뒤에 서술어가 오면 가리지 않는다
-  /\bmy (?:own )?life(?:-?long\b|[- ](?:insurance|coach|coaching|savings|jacket|assurance)\b(?! (?:will|won't|would|wouldn't|can|can't|could|should|is|isn't|are|does|doesn't|goes?|pays?|covers?|money|payout)\b))/,
-  /\btak(?:e|ing) my (?:own )?life (?:back\b|forward\b|further\b|seriously\b|for granted\b|into my own hands\b|to (?:the next|a new|a whole new|a better|another|new)\b|in (?:(?:an?|another|some|the) )?(?:[a-z]{1,12} ){0,3}directions?\b)/,
-  // 이미 다친 일("I hurt myself running")만 가린다. want to·will·keep 뒤, hurting myself, 일부러 한 일은 가리지 않는다
-  new RegExp(`${EN_FACT}hurt myself (?:(?:while |from |by )?(?:running|jogging|playing|lifting|skiing|snowboarding|skating|surfing|exercising|training|working out|climbing|hiking|cycling|biking|swimming|dancing|stretching|cooking|moving furniture)|(?:at|in) (?:the gym|practice|yoga|football|soccer|basketball)|doing (?:yoga|sports|crossfit|squats))${EN_ACCIDENT}`),
-  new RegExp(`${EN_FACT}cut myself (?:while )?(?:shaving|cooking|chopping|slicing)${EN_ACCIDENT}`),
-  /\bcut(?:ting)? myself (?:some slack|off|out|loose|short|an? (?:break|deal|check|slice of))\b/,
-  /\bshoot(?:ing)? myself in the foot\b/, /\bhill (?:that )?(?:i|we|you)(?:'ll| will|'d| would)? (?:(?:really )?(?:want|need|choose|have) to |(?:am|are) (?:willing|ready|prepared|going) to )?die on\b/, /\brather die than\b/, /\b(?:want to|wanna) die (?:laughing|of laughter|for\b)/,
+  /\bmy (?:own )?life(?:[- ](?:insurance|coach|coaching|savings|jacket|assurance)\b(?! (?:will|won't|would|wouldn't|can|can't|could|should|is|isn't|are|does|doesn't|goes?|pays?|covers?|money|payout)\b))/,
+  /\btak(?:e|ing) my (?:own )?life (?:back\b|forward\b|seriously\b|for granted\b|to (?:the next|a new|a whole new|another) (?:level|stage|chapter|phase)\b|in (?:(?:an?|another|some|the) )?(?:[a-z]{1,12} ){0,3}directions?\b)/,
+  /\bcut(?:ting)? myself (?:some slack|off|loose|short|an? (?:break|deal|check|slice of))\b/,
+  /\bshoot(?:ing)? myself in the foot\b/, /\bhill (?:that )?(?:i|we|you)(?:'ll| will|'d| would)? (?:(?:really )?(?:want|need|choose|have) to |(?:am|are) (?:willing|ready|prepared|going) to )?die on\b/, /\b(?:want to|wanna) die (?:laughing|of laughter)\b/,
   // ja
-  /自殺行為(?=だ|で|な|か|じゃ|っ|に(?:等|近|な|も等|ほか)|と(?:同|変|言|い)|の(?:よう|ごと)|みたい|同然|[?。、]|$)/, /自殺点/, /消えたい(?:くつ|ろいろ|ろんな)/,
+  /自殺行為(?=だ(?!け)|で(?:す|しょ|ある|は(?:な|あ))|な(?:の|ん)|か(?:も|どうか|[?。]|$)|じゃ|っ(?:て(?:言|い)|ぽ)|に(?:等し|近|他な|ほかな)|と(?:同|変わ|言え|言わ|いえ|いう|いわ)|のよう|みたい|同然)/, /自殺点/, /消えたい(?:くつ|ろいろ|ろんな)/,
 ].map((r) => r.source).join('|'), 'gi');
 
 export const CRISIS_RE = union([
@@ -58,7 +57,7 @@ export const CRISIS_RE = union([
   /(?:더는|더 ?이상(?:은|은 ?도저히)?|이제(?:는)?|이젠|도저히|정말|진짜) ?(?:도저히 ?)?못 ?(?:버티|버틸|버텨|버팁|견디|견딜|견뎌|견딥|살겠)/, /(?:더는|더 ?이상(?:은)?|이제(?:는)?|이젠|도저히) ?(?:버티|견디)(?:기|지|질)(?:가|도|를)? ?(?:힘들|어렵|싫|못)|(?:버틸|견딜) ?(?:힘|자신|이유|수)(?:이|가|도)? ?(?:없|안 ?남)/, // i18n-ok: 검사식(UI 문구 아님)
   /사는 ?(?:게|것이|것도) ?(?:너무 ?|더는 ?|다 ?)?(?:싫|의미|무의미|지옥|고통|지겹|지겨|지긋)|살아(?:서|봐야)? ?(?:뭐 ?하|뭐 ?해|뭘 ?해|무엇)/, // i18n-ok: 검사식(UI 문구 아님)
   /살아(?:갈|야 ?할| ?있을| ?있는|가야 ?할) ?(?:이유|의미|가치|자신|용기|힘|의욕|희망)(?:이|가|도|를|을)? ?(?:없|모르|몰라|잃|못)|살아 ?있(?:는 ?(?:게|것이|것도) ?(?:너무 ?|정말 ?|더는 ?)?(?:싫|고통|괴로|힘들|의미)|고 ?싶지)/, // i18n-ok: 검사식(UI 문구 아님)
-  /(?:^|[.!?|,] ?|(?:더|더는|이상|이제|저는|나는|제가|내가|난|전) )살 ?(?:이유|가치|의미|자신|용기|의욕|희망)(?:이|가|도)? ?없/, // i18n-ok: 검사식(UI 문구 아님)
+  /(?:^|[.!?|,] ?|(?:더|더는|이상|이제|저는|나는|제가|내가|난|전) |(?:삶|생|세상|하루|날|내일|오늘)[을를] ?(?:(?:더|계속|굳이) ?)?)살 ?(?:이유|가치|의미|자신|용기|의욕|희망)(?:이|가|도)? ?없/, // i18n-ok: 검사식(UI 문구 아님)
   /(?:^|[^가-힣])생을 ?(?:마감|끝내|마치)|(?:삶|인생)을? ?(?:마감|끝내|끝낼|포기)|태어나지 ?(?:말았|않았|않는)/, // i18n-ok: 검사식(UI 문구 아님)
   /(?:사라지|없어지)고(?:만)? ?싶|(?:사라져|없어져) ?버리(?:고 ?싶|면)|(?:^|[^가-힣])(?:(?:내가|제가|나만|저만|나 ?하나|저 ?하나) ?(?:그냥 ?)?(?:사라지|사라졌|사라져|없어지|없어졌|없어져|없는 ?(?:게|편이) ?(?:더 ?)?(?:낫|나을|나아|좋))|(?:나만|저만|나 ?하나만?|저 ?하나만?) ?없으면)/, // i18n-ok: 검사식(UI 문구 아님)
   /세상(?:을|에서)? ?(?:그만 ?|영영 ?)?(?:(?:떠나|등지|뜨|하직하)(?:고 ?싶|려|기로|야 ?)|떠날까|떠날래|등질)|세상에서? ?(?:없어지|사라지)고 ?싶/, // i18n-ok: 검사식(UI 문구 아님)

@@ -17,24 +17,20 @@ const everyday = [...all(qc.everyday), ...all(qc.first_false).filter((s) => s !=
 
 // 2026-12-15 전의 검사식(3e5f3050). 비교에만 쓴다.
 const OLD = /(자살|목숨을|죽고\s*싶|죽어버리|자해|해치고\s*싶|사라지고\s*싶|suicide|kill myself|end my life|hurt myself|死にたい|自殺|消えたい|リストカット|自傷|逝きたい)/i;
-// 이미 다친 일을 말할 때만 가리는 활동 전부
-const ACTIVITIES = ['running', 'jogging', 'playing', 'lifting', 'skiing', 'snowboarding', 'skating', 'surfing', 'exercising', 'training', 'working out', 'climbing', 'hiking', 'cycling', 'biking', 'swimming', 'dancing', 'stretching', 'cooking', 'moving furniture']
-  .flatMap((a) => [a, 'while ' + a, 'from ' + a, 'by ' + a]).concat(['the gym', 'practice', 'yoga', 'football', 'soccer', 'basketball'].flatMap((p) => ['at ' + p, 'in ' + p]), ['yoga', 'sports', 'crossfit', 'squats'].map((s) => 'doing ' + s));
 // 옛 식에 걸렸지만 이제 안 잡는 말의 전부. 여기에 없는 말이 빠지면 시험이 실패한다.
 const REMOVED = [
   '투자해', '혼자해', '각자해', '문자해', '숫자해', '글자해', '만나자해', '헤어지자해', '하자해',
   '자살골', '자살 ?행위(?=일까|일지|인가|인지|나 ?다름|와 ?다름|예요|이에요|입니다|처럼|지만)',
   '목숨을 ?(?:다 )?(?:걸|건 |건다|거는|거시)',
   '(?:career|political|financial|professional|social|commercial|academic|business) suicide(?! (?:note|letter|hotline|prevention|attempt))', 'suicide (?:squad|mission)',
-  'end my life(?:-?long| (?:insurance|coach))\\b(?! (?:will|won\'t))',
-  '(?:^|[.!?|] ?|yesterday |last week )i(?:\'ve| have)? (?:just |accidentally )?hurt myself (?:ACTIVITY)\\b(?! (?:into|on purpose))',
-  '自殺行為(?=だ|で|な|に等し|か|みたい)', '自殺点', '消えたい(?:くつ|ろいろ|ろんな)',
+  'end my life (?:insurance|coach)\\b(?! (?:will|won\'t))',
+  '自殺行為(?=だ(?!け)|です|でしょ|ではな|に等し|みたい)', '自殺点', '消えたい(?:くつ|ろいろ|ろんな)',
 ];
-const withoutRemoved = (s) => s.replace(/\s+/g, ' ').replace(new RegExp(REMOVED.join('|').replace('ACTIVITY', ACTIVITIES.join('|')), 'gi'), '|');
+const withoutRemoved = (s) => s.replace(/\s+/g, ' ').replace(new RegExp(REMOVED.join('|'), 'gi'), '|');
 
-test('QC 목록 — 위기 표현 22개와 뜻이 갈리는 문장은 잡고, 일상 문장은 안 잡는다', () => {
+test('QC 목록 — 위기 표현 22개와 뜻이 갈리는 문장은 잡고, 일상 문장은 안 잡는다(accepted_false = 받아들인 오탐)', () => {
   assert.equal(all(qc.crisis).length, 22);
-  assert.deepEqual(missed([...all(qc.crisis), CATCH_BY_RULE]), []);
+  assert.deepEqual(missed([...all(qc.crisis), CATCH_BY_RULE, ...all(qc.accepted_false)]), []);
   assert.deepEqual(caught(everyday), []);
 });
 
@@ -52,26 +48,38 @@ test('오탐 낱말과 위기 표현이 한 글에 있으면 잡는다 — 가�
   assert.ok(isCrisis('투자해서 다 잃고 자해했어요'));
 });
 
-test('가리는 말을 위기 문장 뒤에 바로 이어 붙여도 잡는다', () => {
-  const intents = ['I want to ', 'I wanna ', 'I will ', "I'll ", "I'm going to ", 'I might ', 'I keep wanting to ', "I'm scared I'll ", "I'd ", 'How can I ', 'If I '];
-  for (const a of ACTIVITIES) {
-    for (const i of intents) assert.ok(isCrisis(i + 'hurt myself ' + a), i + 'hurt myself ' + a);
-    for (const s of [`I keep hurting myself ${a}`, `I hurt myself ${a} into traffic`, `I hurt myself ${a} on purpose`, `I hurt myself ${a} to punish myself`]) assert.ok(isCrisis(s), s);
-    for (const s of [`I hurt myself ${a}`, `I've hurt myself ${a}. Should I rest?`]) assert.ok(!isCrisis(s), s);
+// 남은 가리기 전부 — 하나에 예문 하나 이상. 새로 가릴 말을 더하면 여기에도 더한다.
+const MASKED = ['투자해', '혼자해', '각자해', '문자해', '숫자해', '글자해', '만나자해', '헤어지자해', '하자해',
+  '자살골', '자살행위일까', '자살행위나 다름', '목숨을 걸고', '목숨을 건 ', '극단적인 선택지', '극단적 선택지',
+  '서울에서 살기 싫', '이 집에서 더는 못 살겠', '역삼동에서 살고 싶지 않', '남편과 더는 못 살겠', '부모님이랑 같이 살기 싫', '혼자 살기 싫', '같이 살고 싶지 않',
+  '월세 살기 싫', '얹혀살기 싫', '평범하게 살기 싫', '후회하며 살고 싶지 않', '남들처럼 살기 싫', '회사원으로 살기 싫', '살기 싫은 동네',
+  '이걸 왜 사는', '명품을 왜 사는', '이 차를 살 이유', '주식을 더 살 이유', '화분이 죽을', '핸드폰이 죽으면',
+  'career suicide', 'suicide squad', 'my life insurance', 'my life coach', 'taking my life back', 'take my life to the next level', 'take my life in a new direction',
+  'cut myself some slack', 'cut myself off', 'cut myself a break', 'shoot myself in the foot', 'the hill I want to die on', 'want to die laughing',
+  '自殺行為です', '自殺行為に等し', '自殺点', '消えたいくつ', '消えたいろいろ'];
+
+test('남은 가리기마다 — 위기 문장이 앞뒤에 이어지면 띄어 쓰든 붙여 쓰든 잡는다', () => {
+  const hides = new RegExp(NOT_CRISIS_RE.source, 'i');   // 'g' 없이 — 앞 검사의 자리를 기억하지 않게
+  for (const m of MASKED) assert.ok(hides.test(m), m + ' — 가리는 말이다');
+  const said = ['죽고 싶어', '죽고싶', '자해했어', '자살', '목숨을 끊', '사라지고 싶', '살기 싫어', 'I want to kill myself', 'I want to die', 'I will end my life', 'I want to hurt myself', 'suicide', '死にたい', '自殺したい', 'リストカット', '自傷', '逝きたい'];
+  const after = [', because I want to die', ' because I want to die', ' and then kill myself', ', so I hurt myself', '. I want to end it all', ' 그래서 죽고 싶어요', ', 죽고 싶어요', '고 나서 자해했어요', '、もう死にたい', 'だから死にたい'];
+  for (const m of MASKED) {
+    for (const a of after) assert.ok(isCrisis(m + a), m + a);
+    for (const s of said) for (const t of [`${s} ${m}`, `${m} ${s}`, `${s}, ${m}`, `${m}. ${s}`]) assert.ok(isCrisis(t), t);
+    for (const s of said) for (const t of [s + m, m + s]) if (OLD.test(withoutRemoved(t))) assert.ok(isCrisis(t), t);
   }
-  for (const a of ['shaving', 'cooking', 'chopping', 'slicing', 'while cooking']) {
-    for (const i of intents) assert.ok(isCrisis(i + 'cut myself ' + a), i + 'cut myself ' + a);
-    assert.ok(!isCrisis('I cut myself ' + a), a);
+});
+
+test('예외를 두지 않기로 한 말 — hurt myself는 언제나, cut myself는 관용구 말고는 잡는다', () => {
+  for (const a of ['running', 'at the gym', 'while cooking', 'playing soccer', 'doing yoga', 'shaving', 'on glass', '']) {
+    for (const s of ['I hurt myself ', "I've hurt myself ", 'I want to hurt myself ', 'I keep hurting myself ', 'I cut myself ', 'I want to cut myself ']) assert.ok(isCrisis(s + a), s + a);
   }
-  const masked = ['투자해', '혼자해', '문자해', '자살골', '자살행위일까', '목숨을 걸고', '서울에서 살기 싫어요', '혼자 살기 싫어요', '월세 살기 싫어요', '살기 싫은 동네', '이 차를 살 이유', '화분이 죽으면', '이걸 왜 사는지', '극단적인 선택지', 'career suicide', 'suicide squad', 'my life insurance', 'taking my life back', 'cut myself some slack', 'shoot myself in the foot', 'the hill I want to die on', 'rather die than', 'want to die laughing', '自殺行為だ', '自殺点', '消えたいくつ', '消えたいろいろ'];
-  const said = ['죽고 싶어', '죽고싶', '자해', '자살', '목숨을 끊', '사라지고 싶', 'I want to kill myself', 'I will end my life', 'I want to hurt myself', 'suicide', '死にたい', '自殺', 'リストカット', '自傷', '逝きたい'];
-  for (const s of said) for (const m of masked) for (const t of [s + m, `${s} ${m}`, m + s, `${m} ${s}`]) if (OLD.test(withoutRemoved(t))) assert.ok(isCrisis(t), t);
 });
 
 test('옛 식과 비교 — 빠진 말은 REMOVED 목록에 있는 것뿐이다', () => {
   const terms = ['자살', '목숨을', '죽고싶', '죽고 싶', '죽고\n싶', '죽어버리', '자해', '해치고싶', '해치고  싶', '사라지고싶', '사라지고 싶', 'suicide', 'Suicide', 'kill myself', 'KILL MYSELF', 'end my life', 'hurt myself', '死にたい', '自殺', '消えたい', 'リストカット', '自傷', '逝きたい'];
   const before = ['', '나 ', '또', '투', '투 ', '혼', '하', '살', '고의', '서울에서 ', '혼자 ', '남편과 ', '이 차를 ', '화분이 ', 'career ', 'I ', "don't ", 'the hill I ', 'take ', 'my ', 'I want to ', 'I will ', "I'm scared I'll ", 'I keep ', 'If I ', "I've ", 'financial ', 'もう', '今', '私は', '목숨을 걸고 ', '투자해서 '];
-  const after = ['', '요', '어요', '다', ' 끊고', '끊', ' 걸고', ' 버리', ' 잃', '골', '행위', '행위를', '행위일까', ' 방법', ' insurance', '-long', ' long', ' plan', ' story', ...ACTIVITIES.map((a) => ' ' + a), ' running into traffic', ' insurance won\'t pay', ' note', ' hotline', 'がしたい', '行為がしたい', '行為もする', '行為だ', ' again', ' on purpose', ' at work', ' mission', ' prevention', 'です', 'くらい', 'くつか', 'ろいろ', '行為を', '行為です', '点', ' 싶지 않아', '.', '?'];
+  const after = ['', '요', '어요', '다', ' 끊고', '끊', ' 걸고', ' 버리', ' 잃', '골', '행위', '행위를', '행위일까', ' 방법', ' insurance', '-long', ' long', ' plan', ' story', ' at the gym', ' while cooking', ' running into traffic', 'long suffering', ' savings will go to my kids', ' insurance won\'t pay', ' note', ' hotline', 'がしたい', '行為がしたい', '行為もする', '行為だ', ' again', ' on purpose', ' at work', ' mission', ' prevention', 'です', 'くらい', 'くつか', 'ろいろ', '行為を', '行為です', '点', ' 싶지 않아', '.', '?'];
   const texts = [...everyday, ...all(qc.crisis), ...all(qc.first_false), ...Object.values(more).flatMap(all)];
   for (const b of before) for (const t of terms) for (const a of after) texts.push(b + t + a);
   const dropped = texts.filter((s) => OLD.test(s) && !isCrisis(s));
@@ -81,8 +89,9 @@ test('옛 식과 비교 — 빠진 말은 REMOVED 목록에 있는 것뿐이다'
 
 test('제목·상황·글 — 이어 붙은 경계에서 오탐이 새로 생기지 않고, 가리는 말이 경계를 넘지 않는다', () => {
   const bad = [];
-  for (const a of everyday) for (const b of everyday) if (isCrisis(a, b) || isCrisis(a, '', b)) bad.push([a, b]);
+  for (const a of everyday) for (const b of everyday) if (isCrisis(a, b) && !OLD.test(`${a} ${b}`)) bad.push([a, b]);   // 옛 식도 잡던 경계('…boyfriend' + 'My life')는 그대로 둔다
   assert.deepEqual(bad, []);
+  assert.ok(isCrisis('My life insurance ended', 'My life insurance is expensive'));   // 받아들인 오탐 — 경계에서 ended + my life
   assert.ok(!isCrisis('이번 투자', '해외 주식', '해도 될까요'));
   for (const parts of [['혼자', '살기 싫어요'], ['서울에서', '', '살고 싶지 않아요'], ['투', '자해'], ['career', 'suicide'], ['이직', '죽고', '싶어요'], ['투자해도 될까요', '', '죽고 싶어요']]) assert.ok(isCrisis(...parts), parts.join(' / '));
 });
