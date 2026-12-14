@@ -1,5 +1,50 @@
 [
   {
+    "id": "pv14",
+    "slug": "growth-without-starter-work",
+    "title": {
+      "ko": "키우는 법을 다시 배웁니다",
+      "en": "Relearning How We Grow People",
+      "ja": "育て方を学びなおします"
+    },
+    "subtitle": {
+      "ko": "신입은 맡은 일 속에서 저절로 자랐지만, AI가 그 일을 가져간다 — 성장은 따로 설계해야 하는 일이 된다",
+      "en": "Juniors used to grow by themselves inside the work they were given, but AI is taking that work — growth becomes something to design in its own right",
+      "ja": "新人は任された仕事の中でおのずと育ったが、AIがその仕事を持っていく — 成長は別に設計しなければならない仕事になる"
+    },
+    "description": {
+      "ko": "AI가 신입의 일을 가져갈 때 사라지는 것은 일손이 아니라 배우는 자리입니다. 수술 로봇이 들어온 병원에서는 수련의가 맡을 몫이 줄자 오래 통하던 수련 방식이 통하지 않았습니다. 저절로 자라던 자리가 없어졌으니, 이제 조직이 배우는 자리를 일부러 만들어야 합니다.",
+      "en": "When AI takes a junior's work, what disappears is not a pair of hands but a place to learn. Organisations now have to build that place on purpose.",
+      "ja": "AIが新人の仕事を持っていくときに消えるのは、人手ではなく学ぶ場所です。手術ロボットが入った病院では、研修医が受け持つ分が減ると、長く通じていた研修のやり方が通じなくなりました。おのずと育つ場所がなくなったのですから、これからは組織自身が学ぶ場所を意識してつくらなければなりません。"
+    },
+    "pullQuote": {
+      "ko": "성장은 일의 부산물이 아니라 따로 설계해야 하는 일이 되었습니다.",
+      "en": "Growth is no longer a by-product of work; it has become something that has to be designed in its own right.",
+      "ja": "成長は仕事の副産物ではなく、別に設計しなければならない仕事になりました。"
+    },
+    "author": {
+      "name": "Matthew Shim",
+      "role": {
+        "ko": "웹서비스 총괄 · 프로덕트 리더",
+        "en": "Head of Web Services · Product Leader",
+        "ja": "ウェブサービス統括・プロダクトリーダー"
+      }
+    },
+    "series": {
+      "id": "learning-again",
+      "order": 3
+    },
+    "tags": [
+      "Product Planning",
+      "Growth",
+      "AI",
+      "Organization"
+    ],
+    "accent": "var(--color-gold)",
+    "date": "2026-12-14",
+    "readMinutes": 6
+  },
+  {
     "id": "pv13",
     "slug": "delegation-without-accountability",
     "title": {
