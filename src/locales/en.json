@@ -1047,6 +1047,7 @@
         "Your API key is stored in the macOS Keychain"
       ],
       "btnFreeCta": "Free Download",
+      "comingSoonNotice": "Sylphio 1.0 is coming soon.",
       "uiLangNotice": "The app interface is currently available in Korean only.",
       "f4GuideLink": "How to get an API key",
       "privacyLinePre": "See the ",

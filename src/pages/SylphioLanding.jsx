@@ -349,6 +349,8 @@ export default function SylphioLanding() {
             </div>
           </div>
         </div>
+        {/* 출시 전 안내 — 1.0 출시 때 이 줄과 세 언어의 comingSoonNotice 키를 함께 지운다 */}
+        {d.comingSoonNotice && <p className="u-fineprint">{d.comingSoonNotice}</p>}
         {/* 앱 1.0은 한국에만 먼저 내고 화면도 한국어 전용 — en·ja에만 키가 있고 ko는 렌더하지 않는다 (히어로는 수정 금지라 다운로드 버튼 인근인 이곳에 둔다) */}
         {d.krStoreNotice && <p className="u-fineprint">{d.krStoreNotice}</p>}
         {d.uiLangNotice && <p className="u-fineprint">{d.uiLangNotice}</p>}
