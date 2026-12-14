@@ -8,7 +8,7 @@ import { workSummary } from '../src/data/worklogStore.mjs';
 import { createWorklogRouter } from '../worklog-api.mjs';
 import { createOpmodelRouter } from '../opmodel-api.mjs';
 import { versionLabel, getPageInfo } from '../opmodel-store.mjs';
-import { chartGeometry, revisedLabel, dateLabel, percent, nextDay } from '../src/components/admin/workOverviewModel.mjs';
+import { revisedLabel, dateLabel, percent, nextDay } from '../src/components/admin/workOverviewModel.mjs';
 
 const TODAY = '2026-12-13', NOW = new Date('2026-12-13T12:00:00Z');
 let seq = 0;
@@ -125,13 +125,4 @@ test('화면 글 — 한국 시각 날짜·개정 시각·점유율', () => {
   assert.equal(revisedLabel('', NOW), '개정 시각 없음');
   assert.deepEqual([percent(0, 10), percent(1, 1000), percent(1, 2), percent(0, 0)], ['0%', '<1%', '50%', '–']);
   assert.equal(nextDay('2026-12-31'), '2027-01-01');
-});
-
-test('차트 좌표 — 좁은 폭에서 숫자가 겹치지 않게 줄이고 오늘은 늘 적는다, 모두 0이어도 NaN 없음', () => {
-  const { days } = summarize({ near: [it(TODAY, 'deployed'), it(TODAY, 'planned'), it('2026-12-12', 'deployed'), it('2026-12-12', 'planned')], open: [], qc: [], today: TODAY });
-  const wide = chartGeometry(days, TODAY, 660), narrow = chartGeometry(days, TODAY, 320);
-  assert.equal(wide.bars[5].label, '1+1'); assert.equal(wide.bars[0].label, '기록 전'); assert.equal(wide.bars[0].beforeLines, false);
-  assert.equal(narrow.bars[5].label, '2'); assert.equal(narrow.bars[6].label, '1+1'); assert.equal(narrow.bars[0].beforeLines, true);
-  assert.ok(narrow.bars[6].showDate && narrow.bars[6].isToday);
-  for (const g of [wide, narrow, chartGeometry(days.map((d) => ({ ...d, done: 0, left: 0 })), TODAY, 320)]) assert.doesNotMatch(JSON.stringify(g), /NaN|null/);
 });

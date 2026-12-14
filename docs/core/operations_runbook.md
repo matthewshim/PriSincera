@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-13
-version: v1.11
+last_updated: 2026-12-14
+version: v1.12
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -26,6 +26,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.12** | 2026-12-14 | **§1-1 일정 변경 신설** — Cloud Scheduler의 시각을 바꾸면 대시보드의 예정 시각(`jobSchedule.mjs`)도 함께 고친다. §1의 일정을 2026-12-14 확인값으로 정정 | Operations, Admin |
 | **v1.11** | 2026-12-13 | **§2-2 담당별 토큰 사용량 올리기** — `ci/token-usage.mjs collect` → 확인 → `push`, 하루 한 번 | ci/token-usage.mjs |
 | **v1.10** | 2026-12-11 | **§2-2 보고 문서 칸 = 내부 보고서 id** — 보고서 HTML은 `ci/report.mjs put`으로 어드민 저장소(admin_reports)에 저장하면 작업 일지 칸에 `{라벨, id, 종류}`가 함께 붙고, 어드민 안 뷰어로 열린다. 기존 보고서를 붙일 때는 `report <id> --add "라벨\|<보고서 id 20자>[\|종류]"`. claude.ai 주소 칸은 이관(12건)을 마치고 지웠다 — 주소를 넣으면 400 | Operations, Admin |
 | v1.9 | 2026-12-10 | **§2-2 작업 일지 날짜 이월·서식 문자** — `status <id> - --date YYYY-MM-DD`로 예정일을 옮기면 history에 날짜 이전값→새값이 남는다(같은 날짜면 기록 없음, 어드민 상세 「날짜 변경」). 어드민 화면은 지난 날짜인데 예정·진행인 항목에 「지난 날짜」·날짜 칸 「지남 N」 표시. 제목·담당·메모·라벨에 보이지 않는 서식 문자(방향 바꿈·폭 없는 문자 등)는 400 | Operations, Admin |
@@ -63,7 +64,17 @@ target_files:
 
 > 타임아웃·재시도는 `cloudbuild.yaml` 실측값. **스케줄(KST)은 Cloud Scheduler에서 관리**(리포지토리에 없음) — 기준값은 [architecture_overview](architecture_overview.md) §4, 정확한 cron은 [Cloud Scheduler 콘솔](https://console.cloud.google.com/cloudscheduler?project=prisincera)에서 확인.
 >
-> **스케줄러 현황(2026-08-02 실측)**: collect 06:00 · tech 06:45 · study 07:30 · compose 08:00 · monitor 08:30(매일) · pacenote 00:00 — 총 6개. 과거 `prisignal-composer`를 08:00에 중복 트리거하던 `prisignal-compose-weekly`(오해 소지 명칭·실제 매일)는 **제거됨**(compose-daily가 정본).
+> **스케줄러 현황(2026-12-14 확인, 한국 시각)**: pacenote 00:00 · collector 06:00 · tech 06:45 · study 07:30 · composer 08:00 — 매일 1회. Waymark 넛지(`waymark-nudge`)는 매시. 대시보드 「자동화 실행」이 보는 것은 이 6종이다.
+
+### 1-1. 일정 변경
+
+Cloud Scheduler의 시각을 바꾸거나 잡을 더하고 뺄 때는 아래를 한 작업으로 묶는다. 대시보드는 예정 시각에서 10분이 지나도 기록이 없으면 "오늘 기록 없음"으로 알리므로, 코드를 고치지 않으면 멀쩡한 잡이 주황으로 보이거나 멈춘 잡을 늦게 안다.
+
+1. Cloud Scheduler에서 시각을 바꾼다(Service Operator).
+2. `src/components/admin/dashboard/jobSchedule.mjs`의 `JOB_TIMES`를 같은 시각으로 고친다. 매시 도는 일은 `hourly: true`를 둔다. 제한 시간이 30분보다 길어지면 `STUCK_MIN`도 고친다.
+3. `ci/dashboardJobs.test.mjs`를 새 시각에 맞추고 시험을 돌린다.
+4. 이 문서 §1의 일정과 [architecture_overview](architecture_overview.md) §4를 고친다.
+5. 배포한 날 대시보드에서 그 잡의 「오늘」 칸을 확인한다.
 
 ## 2. 잡 수동 운영 (gcloud)
 

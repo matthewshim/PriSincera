@@ -1,0 +1,216 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import useBoxWidth from '../useBoxWidth.mjs';
+import { dateLabel, revisedLabel } from '../workOverviewModel.mjs';
+import { TABS, kstDay, layoutOf, readView, strip, tabBadge, withView } from './dashboardModel.mjs';
+import { AiArea, ContentArea, JobsArea, RelearnArea, TokenArea, UseArea, WorkArea } from './areas';
+import { productRows } from './areasModel.mjs';
+import { AreaGuard, Mark } from './parts';
+import './Dashboard.css';
+
+/* 어드민 통합 대시보드 — 모든 정보를 펼쳐 보인다 (WL:5IUR7TskuBK03nnFDefT, 2026-12-14 오너 승인 시안)
+ *
+ * 맨 위 7칸은 어느 폭에서나 먼저 보인다. 1,199 까지는 그 아래를 탭 4개로 나누고, 1,200 부터는 탭 없이 모두 편다.
+ * 값은 부모(AdminDashboard)가 한 번에 불러온다 — 탭을 바꿔도 다시 부르지 않는다. 권한 없는 값은 부르지도 그리지도 않는다.
+ */
+
+const AREA_VIEW = { 'dash-work': 'work', 'dash-token': 'work', 'dash-jobs': 'ops', 'dash-ai': 'ops', 'dash-content': 'content', 'dash-use': 'use', 'dash-relearn': 'use' };
+const FIRST_AREA = { work: 'dash-work', ops: 'dash-jobs', content: 'dash-content', use: 'dash-use' };
+const NARROW = '(max-width: 1199px)';
+
+/* 휴대폰에서는 시각을 빼 제목과 한 줄에 놓는다 */
+const revised = (at, layout) => (layout === 'is-s' ? revisedLabel(at).split(' · ')[0] : revisedLabel(at));
+
+/* 차트는 폭을 잰 다음 그림에서 높이가 정해진다 — 그려진 뒤에 옮겨야 자리가 맞는다 */
+const scrollTo = (el) => el?.scrollIntoView({ block: 'start', behavior: 'instant' });
+const afterPaint = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+  useEffect(() => {
+    const m = window.matchMedia(NARROW), on = () => setNarrow(m.matches);
+    on(); m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
+function Strip({ tiles, small, onGo }) {
+  return (
+    <ul className={`dash-strip${small ? ' is-small' : ''}`} aria-label="지금 상태">
+      {tiles.map((t) => (
+        <li key={t.k}>
+          <button type="button" className={`is-${t.tone}`} onClick={() => onGo(t.go)}>
+            <span>{!small && <Mark tone={t.tone} />}{small ? t.chip : t.label}{small && t.go.menu && <em aria-hidden="true"> ›</em>}</span>
+            <strong>{small && <Mark tone={t.tone} />}{t.n ?? '–'}</strong>
+            <small>{small ? t.short : t.text}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Tabs({ view, badges, onPick }) {
+  const refs = useRef({});
+  const onKey = (e) => {
+    const i = TABS.findIndex((t) => t.k === view);
+    const to = { ArrowRight: (i + 1) % TABS.length, ArrowLeft: (i + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    onPick(TABS[to].k);
+    refs.current[TABS[to].k]?.focus({ preventScroll: true });
+  };
+  return (
+    <div className="adm-tabs dash-tabs" role="tablist" aria-label="대시보드 영역" onKeyDown={onKey}>
+      {TABS.map((t) => {
+        const on = t.k === view, b = badges[t.k];
+        return (
+          <button type="button" key={t.k} ref={(el) => { refs.current[t.k] = el; }} role="tab" id={`dash-tab-${t.k}`} aria-selected={on} aria-controls={`dash-panel-${t.k}`}
+            tabIndex={on ? 0 : -1} className={`adm-tab${on ? ' active' : ''}`} onClick={() => onPick(t.k)}>
+            {t.label}
+            {b && <><span aria-hidden="true"><Mark tone={b.tone} /></span><span className="dash-hide"> {b.say}</span></>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * @param got   조회 결과 — 없음 불러오는 중 / true 읽음 / false 실패
+ * @param perm  { isSuper, canOp } — 서버가 다시 검사한다. 여기서는 부르지 않은 칸을 그리지 않을 뿐이다
+ * @param at    자동화·AI 응답을 받은 시각(ms). 예정 시각이 지났는지는 이 시각으로 본다
+ */
+export default function Dashboard({ data, got, perm, at, actions }) {
+  const { work, usage, op, jobs, ai, series, relearn, relearnErr, logs, study, pipeline, waymark, meta, stats } = data;
+  const [view, setView] = useState(() => readView(window.location.search));
+  const [jumps, setJumps] = useState(0);   // 같은 탭 안에서 다시 이동할 때도 초점을 옮긴다
+  const [width, boxRef] = useBoxWidth();
+  const narrow = useNarrow();
+  const root = useRef(null), jump = useRef(null);
+  const seen = useRef(view);   // 넓은 화면에서 지금 보고 있는 영역의 탭
+  const now = at || Date.now(), today = kstDay(now);
+
+  const tiles = useMemo(() => {
+    try {
+      return strip({ got, counts: work.data?.counts, waymarkPending: waymark.pending, isSuper: perm.isSuper, jobs: jobs?.jobs, logs, providers: ai?.providers, trial: ai?.trial, now });
+    } catch (err) { console.error('[dashboard] 상태 계산 실패:', err); return null; }
+  }, [got, work.data, waymark.pending, perm.isSuper, jobs, logs, ai, now]);
+
+  const setRoot = useCallback((el) => { root.current = el; boxRef(el); }, [boxRef]);
+
+  /* 머리 높이를 재서 탭 줄과 제목이 그 아래에 멈추게 한다 */
+  useLayoutEffect(() => {
+    const head = document.querySelector('.admin-header'), el = root.current;
+    if (!head || !el) return undefined;
+    const set = () => el.style.setProperty('--dash-top', `${head.offsetHeight}px`);
+    set();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
+    ro?.observe(head);
+    return () => ro?.disconnect();
+  }, []);
+
+  const pick = useCallback((next) => {
+    setView(next);
+    window.history.replaceState(window.history.state, '', withView(window.location.href, next));
+    jump.current = { view: next };
+  }, []);
+
+  /* 상태 칸 → 해당 영역(탭이면 그 탭을 열고) 또는 처리하는 메뉴 */
+  const go = useCallback((to) => {
+    if (to.menu) return actions.openMenu(to.menu);
+    if (narrow) pick(to.view);
+    jump.current = { id: to.id };
+    setJumps((n) => n + 1);
+    return undefined;
+  }, [actions, narrow, pick]);
+
+  useLayoutEffect(() => {
+    const j = jump.current;
+    jump.current = null;
+    if (!j) return;
+    if (j.id) {
+      const h = document.getElementById(j.id);
+      h?.focus({ preventScroll: true });
+      scrollTo(h);
+      afterPaint(() => scrollTo(h));
+      return;
+    }
+    /* 내려서 보다가 탭을 바꾸면 새 탭의 첫 줄이 탭 줄 바로 아래에 오게 한다. 위에서 바꿨으면 그대로 둔다 */
+    const p = document.getElementById(`dash-panel-${j.view}`), tabs = root.current?.querySelector('.dash-tabs');
+    if (p && tabs && p.getBoundingClientRect().top < tabs.getBoundingClientRect().bottom) scrollTo(p);
+  }, [view, jumps]);
+
+  /* 화면을 돌려 탭과 펼친 화면이 바뀌어도 보던 영역을 지킨다 */
+  useEffect(() => {
+    if (narrow) { seen.current = view; return undefined; }
+    const on = () => {
+      const top = [...(root.current?.querySelectorAll('.dash-area h3') || [])].filter((h) => h.getBoundingClientRect().top < window.innerHeight / 2).at(-1);
+      seen.current = window.scrollY > 0 && top ? AREA_VIEW[top.id] : null;
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, [narrow, view]);
+  const was = useRef(narrow);
+  useLayoutEffect(() => {
+    if (was.current === narrow) return;
+    was.current = narrow;
+    const to = seen.current;
+    if (!to) return;
+    if (narrow) { setView(to); window.history.replaceState(window.history.state, '', withView(window.location.href, to)); }
+    if (window.scrollY > 0) afterPaint(() => scrollTo(document.getElementById(narrow ? `dash-panel-${to}` : FIRST_AREA[to])));
+  }, [narrow]);
+
+  const layout = layoutOf(width), wide = layout === 'is-x';
+  const ok = useMemo(() => ({ bl: got.bl, pv: got.pv }), [got.bl, got.pv]);
+  const again = (...keys) => ({ onRetry: () => actions.retry(keys), busy: keys.some((k) => actions.retrying[k]) });
+  const area = {
+    work: <AreaGuard name="작업 현황"><WorkArea work={work} onRetry={actions.retryWork} onOpenWorklog={actions.openWorklog} onOpenItem={actions.openItem} /></AreaGuard>,
+    token: perm.canOp && <AreaGuard name="담당별 토큰 사용량"><TokenArea usage={usage} onRetry={actions.retryUsage} /></AreaGuard>,
+    jobs: <AreaGuard name="자동화 실행"><JobsArea runs={jobs} ok={got.jobs} at={now} again={again('jobs', 'ai')} /></AreaGuard>,
+    content: <AreaGuard name="콘텐츠 조회"><ContentArea meta={meta} stats={stats} ok={ok} today={today} again={again(...['bl', 'pv'].filter((k) => got[k] === false))} /></AreaGuard>,
+    use: <AreaGuard name="제품 이용"><UseAreaBox {...{ series, got, study, pipeline, meta, stats, waymark, ai, perm, wide }} again={again('series')} /></AreaGuard>,
+    relearn: <AreaGuard name="ReLearn 활동"><RelearnArea data={relearn} err={relearnErr} log={logs[0]} mailOk={got.mail} today={today} wide={wide} again={again('relearn')} /></AreaGuard>,
+    ai: <AreaGuard name="AI 한도"><AiArea usage={ai} ok={got.ai} at={now} series={series} seriesOk={got.series} today={today} again={again('jobs', 'ai')} againReads={again('series')} /></AreaGuard>,
+  };
+  const panels = { work: [area.work, area.token], ops: [area.jobs, area.ai], content: [area.content], use: [area.use, area.relearn] };
+
+  return (
+    <div className={`dash ${layout}`} ref={setRoot}>
+      <div className="dash-title">
+        <h2>통합 대시보드</h2>
+        <span>{dateLabel(new Date(now))}</span>
+        {perm.canOp && (
+          <button type="button" className="dash-link" onClick={actions.openOpmodel}>
+            운영 체계 {op.data ? `${op.data.label ? `${op.data.label} · ` : ''}${revised(op.data.updatedAt, layout)}` : op.err ? '개정 시각을 불러오지 못함' : '불러오는 중'} ›
+          </button>
+        )}
+      </div>
+      {tiles ? <Strip tiles={tiles} small={layout === 'is-m' || layout === 'is-s'} onGo={go} />
+        : <p className="adm-note dash-warn" role="status"><Mark tone="warn" />상태를 계산하지 못했습니다. 이상이 없다는 뜻이 아닙니다. 아래 영역에서 확인하세요.</p>}
+
+      {narrow ? (
+        <>
+          <Tabs view={view} badges={Object.fromEntries(TABS.map((t) => [t.k, tiles && tabBadge(t.k, tiles, got)]))} onPick={pick} />
+          {TABS.map((t) => (
+            <div key={t.k} role="tabpanel" id={`dash-panel-${t.k}`} aria-labelledby={`dash-tab-${t.k}`} className="dash-panel" hidden={t.k !== view}>
+              {panels[t.k].map((x, i) => <div key={i}>{x}</div>)}
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          {area.work}
+          <div className="dash-row is-token">{area.token}{area.jobs}</div>
+          <div className="dash-row is-content">{area.content}{area.use}</div>
+          <div className="dash-row">{area.relearn}{area.ai}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function UseAreaBox({ series, got, study, pipeline, meta, stats, waymark, ai, perm, wide, again }) {
+  const products = productRows({ study, pipeline, meta, stats, ok: got, approved: got.waymark ? waymark.approved : null, trialUsers: ai?.trial?.users, isSuper: perm.isSuper });
+  return <UseArea series={series} ok={got.series} products={products} wide={wide} again={again} />;
+}

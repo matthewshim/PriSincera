@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-13
-version: v1.12
+last_updated: 2026-12-14
+version: v1.13
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.13** | 2026-12-14 | **대시보드 개편 3차** — 일곱 영역을 접지 않고 모두 펼치고, 1,199px 이하에서는 탭 4개로 나눈다. 맨 위 상태 7칸의 색 규칙, `?view=` 주소, 불러오지 못한 값의 표시를 [§10](#10-대시보드-v113-2026-12-14)에 정했다. 조회 실패는 `unavailable`로 알리고 자동화 오류 글은 서버에서 40자까지로 줄인다. 새 API와 새 수집은 없다 | AdminDashboard, dashboard/*, admin-api |
 | **v1.12** | 2026-12-13 | **대시보드 개편 2차** — 작업 현황 아래에 「담당별 토큰 사용량」을 넣었다(하루 환산 사용량, 최근 7일 점유율). 읽기 API `/token-usage` 신설. 값은 Service Operator가 하루 한 번 CLI로 올린다([operations_runbook §2-2](operations_runbook.md)) | AdminDashboard, TokenUsage, token-usage-api |
 | **v1.11** | 2026-12-13 | **대시보드 개편 1차** — 맨 위를 「작업 현황」(작업 일지 요약과 날짜별 차트)으로 바꾸고, 기존 Q1~Q5와 ReLearn 활동은 두 칸씩 배치했다. 설명 글과 표는 "자세히"로 접었다. 읽기 API 2종(`/worklog/summary`, `/opmodel/info`) 신설. 이 문서의 나머지 부분에 남은 Q1~Q5는 옛 제목이며 §6 아래 대응표를 따른다 | AdminDashboard, WorkOverview, worklog-api, opmodel-api |
 | **v1.10** | 2026-12-05 | **§9 테스트 발송 신설 · §8-6 저하 사유 코드 3종 추가** — `POST /email/send-test`는 메일 v2를 항상 렌더하고(구독자 발송 플래그 `MAIL_V2_ENABLED`와 무관) 제목에 `[TEST] `를 붙인다. 수신 주소는 정확히 1개만 받고 구독자 목록을 읽지 않는다. 사유 코드 `curation_v2_gate_empty`·`mail_v2_render_fallback`·`mail_render_abort` | admin-api.mjs, daily-email.mjs |
@@ -51,7 +52,7 @@ target_files:
 
 | 그룹 | 탭 id | 라벨 | 기능 요약 | 주요 API (`/admin/api`) |
 | :--- | :--- | :--- | :--- | :--- |
-| Common | `overview` | 대시보드 | **작업 현황**(확인 대기·진행 중·오늘 완료·날짜 지남, 날짜별 차트, 주요 작업 5건, 운영 체계 판) → 담당별 토큰 사용량 → 내가 지금 처리할 것 · 자동화 실행(14일 상태 격자) → 제품 이용 · 콘텐츠 조회(BL+PV) → AI 한도 · ReLearn 활동. 못 불러온 값은 0이 아니라 `–`로 적는다 | `/worklog/summary` `/opmodel/info` `/token-usage` `/stats` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/email/logs` `/waymark/access` |
+| Common | `overview` | 대시보드 | 상태 7칸 → 작업 현황 · 담당별 토큰 사용량 · 자동화 실행 · 콘텐츠 조회 · 제품 이용 · ReLearn 활동 · AI 한도. 규칙은 [§10](#10-대시보드-v113-2026-12-14) | `/worklog/summary` `/opmodel/info` `/token-usage` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/quota/usage` `/metrics/series` `/relearn/activity` `/email/logs` `/waymark/access` |
 | Common | `docs` | 서비스 문서 | docs 허브 — md 인라인 편집·GitHub 커밋 | `/docs/history` `/docs/save` |
 | Common | `admins` | 관리자 (super_admin 전용) | 관리자 계정 CRUD | `/admins` CRUD |
 | ReLearn | `content` | 배움 콘텐츠 | 서브탭 3종 — 아래 §3-1 | `/daily/*` |
@@ -109,13 +110,13 @@ target_files:
 
 v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 발견했습니다. 같은 종류의 드리프트가 API에서도 일어나는지 전수 대조한 결과 **3건이 명세에 없었습니다.** 아래가 `admin-api.mjs`가 노출하는 **36개 라우트 전부**이며(2026-11-30 `POST /daily/tracks/:date` 제거 후 `/metrics/series` 추가), 이 표가 있으면 다음 누락은 표에 없는 줄로 즉시 드러납니다.
 
-대시보드 제목 대응(2026-12-13): Q1 = 자동화 실행 · Q2 = 내가 지금 처리할 것 · Q3 = 제품 이용 · Q4 = 콘텐츠 조회 · Q5 = AI 한도.
+대시보드 제목 대응(2026-12-14): Q1 = 자동화 실행 · Q2 = 맨 위 상태 7칸 · Q3 = 제품 이용 · Q4 = 콘텐츠 조회 · Q5 = AI 한도.
 
 | 라우트 (`/admin/api` 하위) | 메서드 | 소비처 |
 | :--- | :--- | :--- |
 | `/auth/verify` | GET | 전역 — 로그인 직후 롤 확인 |
 | `/profile` | GET | 전역 — 프로필 모달 |
-| `/stats` | GET | `overview` |
+| `/stats` | GET | 없음 — 2026-12-14부터 대시보드가 부르지 않는다. 서버에는 남아 있다 |
 | `/pipeline/status` | GET | `overview` · `content` › 수집 파이프라인 |
 | `/pristudy/stats` | GET | `overview` |
 | `/builderslog/meta` | GET | `overview` — Q3 편수 · Q4 조회 랭킹 |
@@ -249,3 +250,43 @@ ReLearn 개편 2·6단계가 `reportDegraded`에 넘기는 이름이다. Q1에 `
 | 제목 | v2 제목 앞에 `[TEST] ` |
 | 데이터 | 오늘(KST) `daily_signals`·`study_content` + GCS `daily/junior_{오늘}.json`의 첫 카드(실패하면 트랙 카드만 생략) — 정기 발송과 같은 인자 조립(`buildDailyEmailParams`) |
 | 기록 | `email_logs`에 쓰지 않는다(정기 발송의 중복 방지 락과 무관) |
+
+## 10. 대시보드 (v1.13, 2026-12-14)
+
+코드는 `src/components/admin/dashboard/`에 있다. 값은 `AdminDashboard.jsx`가 한 번에 불러오고 화면 부품은 스스로 조회하지 않는다. 탭을 바꿔도 다시 부르지 않는다.
+
+### 1) 배치
+
+| 화면 폭 | 모양 |
+| :--- | :--- |
+| 1,200px 이상 | 탭 없이 일곱 영역을 모두 펼친다. 본문 폭이 1,400px 이상이면 작업 현황 아래의 여섯 영역을 둘씩 나란히 놓는다 |
+| 1,199px 이하 | 상태 7칸 아래를 탭 4개로 나눈다 — 작업(작업 현황, 토큰), 운영(자동화, AI 한도), 콘텐츠(콘텐츠 조회), 이용(제품 이용, ReLearn) |
+
+열린 탭은 주소의 `?view=`에 적는다. `work`, `ops`, `content`, `use`만 받고, 모르는 값이나 같은 이름이 두 번 온 주소는 작업 탭으로 연다. 받은 글자는 화면이나 조회에 쓰지 않는다. 탭을 바꿔도 방문 기록은 늘지 않는다.
+
+### 2) 맨 위 상태 7칸
+
+| 칸 | 빨강 `×` | 주황 `!` | 회색 | 누르면 |
+| :--- | :--- | :--- | :--- | :--- |
+| 날짜 지난 일 | – | 1건 이상 | – | 작업 현황 |
+| 내 확인 대기 | – | – | 1건 이상 | 작업 일지(육안 QA 대기) |
+| 체험신청 승인 (super_admin만) | – | – | 1명 이상 | 체험신청 현황 |
+| 자동화 | 오늘 실패 | 기록 없음, 실행 끊김, 끝나지 않음, 성능 저하 | 오늘 실행 전 | 자동화 실행 |
+| 메일 발송 실패 | 최근 7일 안 | – | 7일보다 오래됨 | 구독·발송 |
+| AI 호출 실패 | – | 오늘 실패했고 아직 복구 안 됨 | – | AI 한도 |
+| 체험 한도 | – | 곧 다 쓸 사람이나 다 쓴 사람이 있음 | – | AI 한도 |
+
+- 해당하는 것이 없으면 초록 체크다. 회색은 할 일이거나 아직 때가 아닌 것이라 탭에 표시를 붙이지 않는다.
+- 자동화 칸에 주황 조건이 겹치면 가장 급한 하나를 적고 나머지는 "외 N종"으로 센다. 순서는 표에 적힌 순서다.
+- 자동화의 예정 시각과 여유 시간은 `jobSchedule.mjs`가 정한다. Cloud Scheduler의 시각을 바꾸면 이 파일도 고친다([operations_runbook §1-1](operations_runbook.md)).
+
+### 3) 불러오지 못한 값
+
+- 숫자 자리에 0이 아니라 `–`를 적고, 영역에는 무엇을 못 불러왔는지와 「다시 불러오기」를 둔다. 누르면 그 영역의 조회만 다시 부른다. 자동화와 AI 한도는 판정 기준 시각이 하나라 함께 부른다.
+- 조회 API는 실패하면 200 응답에 `unavailable: true`를 담는다. 원래 오류 글은 응답에 넣지 않는다.
+- 콘텐츠 조회는 두 곳 중 하나만 실패하면 남은 쪽만 그리고 합계를 `–`로 적는다.
+- 자동화 오류 글은 서버에서 번호만, 또는 이메일과 비밀값을 가린 글의 앞 40자까지만 보낸다(`pipeline/src/lib/redact.mjs`).
+
+### 4) 권한
+
+작업 현황은 작업 일지, 토큰 사용량과 운영 체계 판은 운영 체계 화면과 같은 권한을 서버가 검사한다. 체험신청 승인은 super_admin만 본다. 권한이 없는 값은 부르지도 그리지도 않는다.

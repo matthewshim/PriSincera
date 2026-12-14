@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildRelearnRequests, parseRelearnReports, reportRows, subscriberSummary } from '../pipeline/src/lib/ga4-relearn.mjs';
-import { sliceActivity, funnelNote, subscriberNetLabel, lastSendView, pctAllowed, STAGES } from '../src/components/admin/relearnModel.mjs';
+import { sliceActivity, funnelNote, subscriberChange, lastSendView, pctAllowed, STAGES } from '../src/components/admin/relearnModel.mjs';
 
 const META = { currencyCode: 'KRW', timeZone: 'Etc/GMT-9' };
 const rep = (dims, mets, rows) => ({
@@ -64,11 +64,12 @@ test('20명 미만은 % 미표시 — 문구 어디에도 % 가 없다', () => {
   assert.equal(pctAllowed(20), true);
   const notes = v.stages.slice(0, -1).map((s, i) => funnelNote(s.v, v.stages[i + 1].v));
   assert.ok(notes.every((t) => t === null || !t.includes('%')), notes.join(' / '));
-  /* 화면 컴포넌트도 % 를 만들지 않는다 — 각주의 "% 미표시" 한 곳만 */
-  const jsx = readFileSync(new URL('../src/components/admin/RelearnActivity.jsx', import.meta.url), 'utf8');
-  const body = jsx.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  /* 나머지 연산자(' % ')와 막대 폭(SVG width %)은 표기가 아니다 */
-  assert.deepEqual(body.match(/[^\n]*%[^\n]*/g).filter((l) => !/ % \w|\* 100}%`|100%"|% 미표시/.test(l)), []);
+  /* 화면의 ReLearn 영역도 % 를 만들지 않는다 */
+  const jsx = readFileSync(new URL('../src/components/admin/dashboard/areas.jsx', import.meta.url), 'utf8');
+  const area = jsx.slice(jsx.indexOf('export function RelearnArea'), jsx.indexOf('// ── AI 한도 ──'));
+  assert.ok(area.includes('dr-steps'));
+  /* 막대 폭(SVG width %)은 표기가 아니다 */
+  assert.deepEqual(area.match(/[^\n]*(?:%|percent|pctLabel)[^\n]*/g).filter((l) => !/\* 100}%`/.test(l)), []);
 });
 
 test('퍼널 문구 — 멈춘 사람 / 모두 다음 단계로 / 0명 단계는 문구 없음 / 다음이 더 많아도 음수 없음', () => {
@@ -92,9 +93,9 @@ test('구독 순증감 — KST 날짜로 자르고, 해지·재구독을 센다'
   assert.equal(s.active, 4);
   assert.deepEqual(s.windows[14], { joined: 2, left: 1 });
   assert.deepEqual(s.windows[30], { joined: 3, left: 1 });
-  assert.equal(subscriberNetLabel(s.windows[14], 14), '14일 순증감 +1 (가입 2 · 해지 1)');
-  assert.equal(subscriberNetLabel({ joined: 0, left: 2 }, 30), '30일 순증감 −2 (가입 0 · 해지 2)');
-  assert.equal(subscriberNetLabel({ joined: 1, left: 1 }, 14), '14일 순증감 ±0 (가입 1 · 해지 1)');
+  assert.equal(subscriberChange(s.windows[14]), '가입 2, 해지 1');
+  assert.equal(subscriberChange({ joined: 0, left: 2 }), '가입 0, 해지 2');
+  assert.equal(subscriberChange(undefined), '');
 });
 
 test('어제 발송 칸 — 어제/오늘/그 전, 실패 수', () => {
@@ -107,7 +108,7 @@ test('어제 발송 칸 — 어제/오늘/그 전, 실패 수', () => {
 test('GA4 실패 — 보기는 null(패널이 경고로 바꾼다), 대시보드는 allSettled 에 편입', () => {
   assert.equal(sliceActivity({ ok: false, error: 'PERMISSION_DENIED' }, 14), null);
   const dash = readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8');
-  assert.match(dash, /Promise\.allSettled\(\[[^\]]*fetchApi\('\/relearn\/activity\?days=30'\)/);
+  assert.match(dash, /const DASH_SOURCES = \{[^}]*relearn: '\/relearn\/activity\?days=30'/);
   assert.doesNotMatch(dash, /<LineChart/);
   const api = readFileSync(new URL('../admin-api.mjs', import.meta.url), 'utf8');
   assert.match(api, /router\.get\('\/relearn\/activity'/);

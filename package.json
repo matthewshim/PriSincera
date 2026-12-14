@@ -25,6 +25,7 @@
     "test:quota": "node --test ci/quotaFail.test.mjs",
     "test:relearn-activity": "node --test ci/relearnActivity.test.mjs",
     "test:wltag": "node --test ci/wlTagCheck.test.mjs",
+    "test:admin-failure": "node --test ci/adminFailure.test.mjs ci/emailLogs.test.mjs",
     "test:waymark-access": "node --test ci/waymarkAccess.test.mjs",
     "test:admin-authz": "node --test ci/adminAuthz.test.mjs",
     "test:static-cache": "node --test ci/staticCache.test.mjs",

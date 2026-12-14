@@ -1,50 +1,35 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
-} from 'recharts';
 import './AdminDashboard.css';
 import Icon, { IconOrGlyph } from '../components/common/Icon';
 import { markInternal } from '../lib/internalTraffic';
 /* Planner's View 메타는 API가 아니라 번들 정본을 직접 읽는다 — 공개 지면과 같은 소스다. */
 import plannersViewMeta from '../data/plannersViewMeta.json';
 import { canViewOpmodel } from '../data/opmodelAccess.mjs';
-import ViewsTrend from '../components/admin/ViewsTrend';
-// 「ReLearn이 쓰이고 있나」 — 구 '최근 데일리 발송 추이' 자리(2026-12-08)
-import RelearnActivity from '../components/admin/RelearnActivity';
+// 통합 대시보드 — 불러오기는 여기서, 그리기는 이 컴포넌트가 한다
+import Overview from '../components/admin/dashboard/Dashboard';
 
 // 서비스 문서 허브 — docs 전체를 번들하므로 별도 청크로 lazy 로드
 const ServiceDocs = lazy(() => import('../components/admin/ServiceDocs'));
 // 작업 일지 — 월간 캘린더(시안 v2). 데이터는 /admin/api/worklog
 const WorkLog = lazy(() => import('../components/admin/WorkLog'));
-// 대시보드 맨 위 「작업 현황」 — 데이터는 /worklog/summary · /opmodel/info (요약만)
-import WorkOverview from '../components/admin/WorkOverview';
-import { dateLabel, md } from '../components/admin/workOverviewModel.mjs';
-import TokenUsage from '../components/admin/TokenUsage';
 import { usageRange } from '../components/admin/tokenUsageModel.mjs';
 // 운영 체계 — PD 문서(HTML)를 sandbox iframe 으로 열람. 본문은 Firestore 에만, 레포에는 없다
 const OpModel = lazy(() => import('../components/admin/OpModel'));
 const Reports = lazy(() => import('../components/admin/Reports'));
 
-import { quotaFailState } from '../components/admin/quotaFail.mjs';
 import { countWaymarkAccess } from '../components/admin/waymarkAccess.mjs';
 
 const API_BASE = '/admin/api';
-
-/* 마지막 실패 표기(시각·복구 판정)는 src/components/admin/quotaFail.mjs 로 옮겼다(2026-12-08) */
+/* 조회 결과 — 없음 불러오는 중 / true 읽음 / false 실패 */
+/* 대시보드가 한꺼번에 부르는 조회 — 이름은 got 의 이름과 같다 */
+const DASH_SOURCES = {
+  study: '/pristudy/stats', bl: '/builderslog/stats', pv: '/plannersview/stats', jobs: '/jobs/runs?days=14',
+  ai: '/quota/usage?days=14', series: '/metrics/series?days=30', relearn: '/relearn/activity?days=30',
+};
+const settled = (r) => (r.data ? true : r.err ? false : undefined);
 
 /* LNB 하단 외부 링크. menuGroups 의 items 에 섞으면 안 된다:
    그쪽 항목은 전부 setActiveTab 을 부르는 <button> 이라 새 창으로 열리지 않는다. */
-/* Q1 격자 셀의 상태. 클래스와 title 이 **같은 분기를 두 번** 쓰고 있어서, 상태를
-   하나 늘리려면 두 곳을 고쳐야 했다 — 이 레포가 반복해 당한 모양이라 표로 만든다.
-   'degraded' = 돌긴 했으나 내용이 기본값으로 대체됨(2026-12-01 신설). */
-const CELL_STATE = {
-  success: { cls: ' is-success', word: '성공' },
-  degraded: { cls: ' is-degraded', word: '성능 저하', mark: '!' },
-  failed: { cls: ' is-failed', word: '실패', mark: '×' },
-  running: { cls: ' is-running', word: '실행 중' },
-};
-const cellState = (s) => CELL_STATE[s] || { cls: '', word: '미실행' };
-
 const EXTERNAL_TOOLS = [
   { label: 'GA4 방문자 통계', href: 'https://analytics.google.com/analytics/web/' },
   { label: 'Search Console', href: 'https://search.google.com/search-console' },
@@ -201,7 +186,6 @@ function Dashboard({ token, adminEmail, onLogout }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [navOpen]);
   const [waymarkUsers, setWaymarkUsers] = useState([]);
-  const [stats, setStats] = useState(null);
   const [subscribers, setSubscribers] = useState([]);
   const [emailLogs, setEmailLogs] = useState([]);
   const [pipeline, setPipeline] = useState(null);
@@ -267,8 +251,9 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [opInfo, setOpInfo] = useState({ data: null, err: null });
   const [worklogTarget, setWorklogTarget] = useState(null);
   const [got, setGot] = useState({});               // 조회 결과: 없음 = 불러오는 중, true = 읽음, false = 실패(0 이 아니라 '–' 와 이유)
+  const [retrying, setRetrying] = useState({});     // 지금 부르는 중인 조회
   const mark = (k, ok) => setGot((g) => ({ ...g, [k]: ok }));
-  const [ovReady, setOvReady] = useState(false);   // 개요 조회가 끝나기 전에는 '실패'가 아니라 '불러오는 중'
+  const [loadedAt, setLoadedAt] = useState(0);   // 자동화·AI 응답을 받은 시각 — 예정 시각이 지났는지 이 시각으로 본다
 
   const isSuperAdmin = role === 'super_admin';
 
@@ -289,17 +274,12 @@ function Dashboard({ token, adminEmail, onLogout }) {
   async function loadDashboard() {
     setLoading(true);
     try {
-      const [statsRes, pipelineRes, verifyRes] = await Promise.allSettled([
-        fetchApi('/stats'),
+      const [pipelineRes, verifyRes] = await Promise.allSettled([
         fetchApi('/pipeline/status'),
         fetchApi('/auth/verify'),
       ]);
-      setStats(statsRes.status === 'fulfilled' ? statsRes.value : {
-        subscribers: { active: 0, total: 0, unsubscribed: 0 },
-        emails: { totalSent: 0, lastSentDate: null },
-      });
       setPipeline(pipelineRes.status === 'fulfilled' ? pipelineRes.value : {
-        collector: { status: 'pending', lastRun: null }, totalDates: 0, recentDates: [],
+        collector: { status: 'unknown', lastRun: null }, totalDates: null, recentDates: [], unavailable: true,
       });
       if (verifyRes.status === 'fulfilled') {
         setRole(verifyRes.value.role || 'admin');
@@ -423,38 +403,28 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
   // ─── Study Loaders & Handlers ─────────────────
   
-  async function loadPriStudyStats() {
-    /* 일곱 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08).
-       예전엔 /pristudy/stats 를 먼저 await 하고 그 뒤에 나머지를 불러, 그것 하나가 실패하면
-       조회수·잡·한도 패널이 통째로 비었다. 인증 만료(401)만은 어느 호출에서 나와도 로그아웃한다. */
-    const [studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes] = await Promise.allSettled([
-      fetchApi('/pristudy/stats'),
-      fetchApi('/builderslog/stats'),
-      fetchApi('/plannersview/stats'),
-      fetchApi('/jobs/runs?days=14'),
-      fetchApi('/quota/usage?days=14'),
-      fetchApi('/metrics/series?days=30'),
-      fetchApi('/relearn/activity?days=30'),
-    ]);
-    if ([studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes].some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
+  /* 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08). 인증 만료(401)만은 어느 호출에서 나와도 로그아웃한다.
+     names 를 주면 그것만 다시 부른다(영역의 '다시 불러오기'). */
+  async function loadPriStudyStats(names = Object.keys(DASH_SOURCES)) {
+    const flag = (v) => setRetrying((r) => ({ ...r, ...Object.fromEntries(names.map((k) => [k, v])) }));
+    flag(true);
+    const list = await Promise.allSettled(names.map((k) => fetchApi(DASH_SOURCES[k])));
+    flag(false);
+    if (list.some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
       onLogout();
       return;
     }
-    setOvReady(true);
-    setGot((g) => ({ ...g, bl: logRes.status === 'fulfilled', pv: pvRes.status === 'fulfilled', trial: aiRes.status === 'fulfilled' && Boolean(aiRes.value.trial) }));
-    if (studyRes.status === 'fulfilled') setPriStudyStats(studyRes.value);
-    /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
-    if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
-    /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
-    if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
-    /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
-    if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
-    /* GA4 실패는 200 + ga4.ok=false 로 온다. 여기서 잡히는 건 엔드포인트 자체 실패(구 배포본·5xx) */
-    if (relearnRes.status === 'fulfilled') { setRelearn(relearnRes.value); setRelearnErr(null); }
-    else setRelearnErr(relearnRes.reason?.message || '요청 실패');
-    if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
-    /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
-    if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
+    const res = Object.fromEntries(names.map((k, i) => [k, list[i]]));
+    if (res.jobs && res.ai) setLoadedAt(Date.now());   // 두 응답의 기준 시각이 하나라서 늘 함께 부른다
+    /* 200 으로 와도 unavailable 이면 실패다 — 화면은 0 이 아니라 '–' 와 이유를 적는다 */
+    const read = (r, has = () => true) => r.status === 'fulfilled' && !r.value.unavailable && Boolean(has(r.value));
+    const next = Object.fromEntries(names.map((k) => [k, k === 'relearn' ? read(res[k], (v) => v.ga4?.ok) : read(res[k])]));
+    if (res.ai) Object.assign(next, { trial: read(res.ai, (v) => v.trial), firestore: read(res.ai, (v) => v.firestore && !v.firestore.unavailable) });
+    setGot((g) => ({ ...g, ...next }));
+    const put = { study: setPriStudyStats, bl: setBuildersLogStats, pv: setPlannersViewStats, jobs: setJobRuns, ai: setAiUsage, series: setSeries, relearn: setRelearn };
+    for (const k of names) if (res[k].status === 'fulfilled') put[k](res[k].value);
+    /* GA4 실패는 200 + ga4.ok=false 로 온다. 여기서 잡히는 건 엔드포인트 자체 실패 */
+    if (res.relearn) setRelearnErr(res.relearn.status === 'fulfilled' ? null : res.relearn.reason?.message || '요청 실패');
   }
 
   async function loadWork() {
@@ -691,11 +661,12 @@ function Dashboard({ token, adminEmail, onLogout }) {
   async function loadBuildersLogMeta() {
     try {
       const data = await fetchApi('/builderslog/meta');
-      setBuildersLogMeta(data.meta || []);
+      setBuildersLogMeta(data.meta || []); mark('blMeta', true);
       if (!data.meta || data.meta.length === 0) {
         console.warn('API returned empty meta array.', data);
       }
     } catch (err) { 
+      mark('blMeta', false);
       console.error('[loadBuildersLogMeta error]', err);
       alert(`데이터를 불러오는 중 오류가 발생했습니다: ${err.message}`);
       if (err.message === 'AUTH_EXPIRED') onLogout(); 
@@ -808,127 +779,17 @@ function Dashboard({ token, adminEmail, onLogout }) {
   useEffect(() => {
     if (activeTab !== 'overview' || loading) return;
     if (canViewOpmodel(role)) { loadOpInfo(); loadUsage(); }
-    if (isSuperAdmin) loadWaymarkAccess();   // '내가 지금 처리할 것'의 승인 대기 건수
+    if (isSuperAdmin) loadWaymarkAccess();   // 맨 위 '체험신청 승인' 칸
   }, [activeTab, role, loading]);
 
   useEffect(() => {
     if (activeTab === 'content' && contentSubTab === 'track') loadTrackStatus();
   }, [activeTab, contentSubTab]);
 
-  /* ⚠ 이 메모는 아래 `if (loading) return` **위**에 있어야 한다.
-     아래로 내려가면 첫 렌더(loading=true)에서는 실행되지 않고 다음 렌더에서만
-     실행되어 훅 개수가 늘어난다 → **React #310 "Rendered more hooks than during
-     the previous render"** 로 앱 전체가 ErrorBoundary 로 떨어진다.
-     2026-11-29 어드민 장애가 정확히 이것이었다. 훅은 조기 반환보다 앞이다. */
-  /* ── 통합 대시보드 데이터 (Q1~Q5) — admin_redesign_plan §3-2 ──────────────
-     지면 순서 = 매일 아침 묻는 순서다. 누적 집계가 아니라 **질문의 답**을 만든다.
-     없는 데이터는 빈칸이 아니라 '미집계'로 드러낸다 — Planner's View 가 3개월간
-     대시보드에서 사라져 있던 이유가 '없다는 사실이 아무 데도 없어서'였다. */
-  /* 메모 전체를 try/catch 로 감싼다 — 응답의 모양이 예상과 다르면 여기서 던지고,
-     던지면 **어드민 전체가 ErrorBoundary 로 떨어진다.** 집계 하나가 틀렸다고
-     로그인한 관리자가 아무것도 못 하게 될 이유는 없다. 실패하면 빈 집계를
-     돌려주고 화면이 그 사실을 말한다(ovError). */
-  const ov = useMemo(() => {
-    try {
-      return buildOverview();
-    } catch (err) {
-      console.error('[overview] 집계 실패:', err);
-      return {
-        jobs: [], jobsOk: 0, jobsDegraded: 0, jobsUnavailable: true, jobs7: 0,
-        queue: [], products: [], quota: [],
-        aiUnavailable: true, aiMissing: true, trial: null, todayViews: 0,
-        ovError: String((err && err.message) || err).slice(0, 200),
-      };
-    }
-
-    function buildOverview() {
-    const sumTotal = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.total || 0), 0);
-    const sumDaily = (m) => Object.values(m || {}).reduce((n, v) => n + (v?.daily || 0), 0);
-
-    // Q1 — job_runs 에서 읽는다(G2). 기록 없는 잡은 숨기지 않고 '기록 없음'으로 선다.
-    const okCollector = pipeline?.collector?.status === 'success';
-    const today = jobRuns?.days?.[jobRuns.days.length - 1];
-    const jobs = (jobRuns?.jobs || []).map((j) => {
-      const todayCell = (j.cells || []).find((c) => c.date === today);
-      const st = todayCell?.status || 'none';
-      /* 무엇이 몇 건 대체됐는지까지 적는다 — "성능 저하" 만으로는 조치가 안 선다 */
-      const degText = (todayCell?.degraded || []).map((d) => `${d.what} ${d.count}건`).join(' · ');
-      const state = !j.everRan ? '기록 없음'
-        : st === 'success' ? (todayCell.runs > 1 ? `오늘 ${todayCell.runs}회 성공` : '오늘 성공')
-        : st === 'degraded' ? `성능 저하 — ${degText || '기본값 적용'}`
-        : st === 'failed' ? `실패 — ${todayCell.error || '사유 미기록'}`
-        : st === 'running' ? '실행 중'
-        : `미실행 (최근 ${j.last?.date || '-'})`;
-      return { id: j.job, name: j.label, cells: j.cells || [], state,
-        bad: st === 'failed', degraded: st === 'degraded', everRan: j.everRan };
-    });
-    /* 저하는 '정상'이 아니다 — 이 한 줄이 2026-12-01 에 "오늘 정상"을 말하게 했다 */
-    const jobsOk = jobs.filter((j) => !j.bad && !j.degraded && j.everRan).length;
-    const jobsDegraded = jobs.filter((j) => j.degraded).length;
-
-    // Q2 — 흩어져 있던 대기를 한곳에
-    const { pending: pendingWaymark, approved: approvedWaymark } = countWaymarkAccess(waymarkUsers);
-    /* 캡에 닿은 체험자는 **조용히** AI 를 못 쓰게 된다 — 화면이 말해주지 않으면 이탈로만 보인다 */
-    const aiNearCap = (aiUsage?.trial?.nearCap || 0) + (aiUsage?.trial?.exhausted || 0);
-    const failedSends = emailLogs.reduce(
-      (n, l) => n + Math.max(0, (l.totalRecipients || 0) - (l.successCount || 0)), 0);
-    const queue = [
-      { n: work.data?.counts.qa, ok: work.data ? true : work.err ? false : undefined, label: '육안 QA 대기', open: () => openWorklog({ filter: 'qa' }) },
-      /* 승인 대기는 슈퍼 관리자만 읽을 수 있다 — 권한이 없으면 칸을 두지 않는다('–' 는 고장처럼 읽힌다) */
-      ...(isSuperAdmin ? [{ n: pendingWaymark, ok: got.waymark, label: '체험신청 승인 대기', tab: 'waymark' }] : []),
-      { n: failedSends, ok: got.mail, label: '발송 실패 누적', tab: 'subscribers' },
-      { n: aiNearCap, ok: got.trial, label: '체험 캡 임박·소진', tab: 'waymark', warn: aiNearCap > 0 },
-    ];
-
-    // Q3 — 포트폴리오 5종 전부. 빠진 제품이 생기면 여기에 줄을 추가한다.
-    const blViews = sumTotal(buildersLogStats);
-    const pvViews = sumTotal(plannersViewStats);
-    const products = [
-      { name: 'ReLearn', role: '플래그십 · 성장 루프',
-        size: `콘텐츠 ${priStudyStats?.totalContent || 0}`,
-        active: `학습자 ${priStudyStats?.totalLearners || 0}`,
-        state: okCollector ? '수집 정상' : '수집 대기', gap: false },
-      { name: "Builder's Log", role: '브랜딩 · 제작 기록',
-        size: `${buildersLogMeta.length}편`, active: `조회 ${blViews}`,
-        state: '수집 정상', gap: false },
-      { name: "Planner's View", role: '브랜딩 · 관점 에세이',
-        size: `${plannersViewMeta.length}편`, active: `조회 ${pvViews}`,
-        state: '11/27부터 수집', gap: false },
-      { name: 'Sylphio', role: '확장 제품 · 맥 앱',
-        size: '랜딩 3지면', active: '—', state: '웹 지표 미집계', gap: true },
-      { name: 'Waymark', role: '신제품 · 초대제 베타',
-        size: `승인 ${got.waymark ? approvedWaymark : '–'}`, active: `대기 ${got.waymark ? pendingWaymark : '–'}`,
-        state: 'M1 운영 중', gap: false },
-    ];
-
-    // Q4 — 일자별 추이는 ViewsTrend 가 집계 응답(series)에서 직접 만든다(2026-12-08).
-
-    // Q5 — 한도. 제공자 한도는 관측 불가라 **참고치**이고, 실제 신호는 추세와 범인(byCaller)이다.
-    const quota = (aiUsage?.providers || []).map((pr) => {
-      const cells = pr.cells || [];
-      const today = cells[cells.length - 1]?.calls || 0;
-      const top = Object.entries(pr.byCaller || {}).sort((a, b) => b[1] - a[1])[0] || null;
-      return {
-        ...pr, cells, today,
-        /* 한도가 null 이면 비율을 만들지 않는다 — 분모를 모르면 미터를 그릴 수 없다 */
-        pct: pr.limit ? Math.min(100, Math.round((today / pr.limit) * 100)) : null,
-        topCaller: top ? `${top[0]} ${top[1]}회` : null,
-        fail: quotaFailState(pr),
-      };
-    });
-
-    return {
-      jobs, jobsOk, jobsDegraded, jobsUnavailable: Boolean(jobRuns?.unavailable), jobs7: jobs.length,
-      queue, products, quota,
-      aiUnavailable: Boolean(aiUsage?.unavailable), aiMissing: !aiUsage,
-      trial: aiUsage?.trial || null,
-      firestore: aiUsage?.firestore || null,
-      series,
-      todayViews: sumDaily(buildersLogStats) + sumDaily(plannersViewStats),
-      ovError: null,
-    };
-    }
-  }, [pipeline, waymarkUsers, emailLogs, priStudyStats, buildersLogMeta, buildersLogStats, plannersViewStats, jobRuns, aiUsage, series, work, got, isSuperAdmin]);
+  /* 훅은 아래 `if (loading) return` 보다 **위**에 있어야 한다 — 렌더마다 훅 개수가 달라지면 React #310 으로
+     어드민 전체가 떨어진다(2026-11-29 장애). */
+  const meta = useMemo(() => ({ bl: buildersLogMeta, pv: plannersViewMeta }), [buildersLogMeta]);
+  const viewStats = useMemo(() => ({ bl: buildersLogStats, pv: plannersViewStats }), [buildersLogStats, plannersViewStats]);
 
   if (loading) {
     return <div className="admin-loading"><div className="admin-spinner" />데이터 로딩 중...</div>;
@@ -978,7 +839,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   ].filter(group => group.items.length > 0);
 
   return (
-    <div className="admin-dashboard">
+    <div className={`admin-dashboard${activeTab === 'overview' ? ' is-wide' : ''}`}>
       {/* Header */}
       <header className="admin-header">
         <div className="admin-header-inner">
@@ -1093,244 +954,15 @@ function Dashboard({ token, adminEmail, onLogout }) {
           </div>
         )}
 
-        {activeTab === 'overview' && stats && (
-          <div>
-            <div className="admin-section-header">
-              <h2>통합 대시보드</h2>
-              <span className="adm-panel-aside">{dateLabel()}</span>
-            </div>
-
-            <WorkOverview work={work} op={canViewOpmodel(role) ? opInfo : null} onRetry={loadWork}
-              onOpenWorklog={() => openWorklog()} onOpenItem={(x) => openWorklog({ date: x.date, id: x.id })}
-              onOpenOpmodel={() => setActiveTab('opmodel')} />
-            {canViewOpmodel(role) && <TokenUsage usage={usage} onRetry={loadUsage} />}
-
-            <div className="adm-pair">
-            {/* 내가 지금 처리할 것 */}
-            <section className="adm-panel" aria-labelledby="ov-q2">
-              <div className="adm-panel-head"><h3 id="ov-q2">내가 지금 처리할 것</h3></div>
-              <div className="adm-queue">
-                {ov.queue.map(q => (
-                  <button key={q.label} type="button" className="adm-queue-item"
-                    onClick={() => (q.open ? q.open() : q.tab && setActiveTab(q.tab))}>
-                    <span>{q.label}</span>
-                    <span className={`adm-queue-n${q.warn ? ' is-warn' : ''}`}>{q.ok ? q.n : '–'}</span>
-                    {!q.ok && <span className="adm-queue-why">{q.ok === false ? '불러오지 못했습니다' : '불러오는 중'}</span>}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* 자동화 실행 — 오늘 문제가 있는 잡만 글로 남기고 나머지 설명은 펼친다 */}
-            <section className="adm-panel" aria-labelledby="ov-q1">
-              <div className="adm-panel-head">
-                <h3 id="ov-q1">자동화 실행</h3>
-                <span className="adm-panel-aside">최근 14일</span>
-              </div>
-              {ov.jobs.length > 0 ? (
-                <>
-                  <div className="adm-grid">
-                    {ov.jobs.map(j => (
-                      <div className="adm-grid-row" key={j.id}>
-                        <span className="adm-grid-name" title={j.name}>{j.name}</span>
-                        <span className="adm-cells" role="img" aria-label={`${j.name} ${j.state}`}>
-                          {j.cells.map(c => (
-                            <i key={c.date}
-                              className={`adm-cell${cellState(c.status).cls}`}
-                              title={`${j.name} ${c.date} ${cellState(c.status).word}${c.degradedCount ? ` (${c.degradedCount}건 기본값)` : ''}`}>
-                              {cellState(c.status).mark}
-                            </i>
-                          ))}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="adm-legend">
-                    <span><i className="adm-cell is-success" aria-hidden="true" />성공</span>
-                    <span><i className="adm-cell is-degraded" aria-hidden="true">!</i>성능 저하</span>
-                    <span><i className="adm-cell is-failed" aria-hidden="true">×</i>실패</span>
-                    <span><i className="adm-cell" aria-hidden="true" />미실행</span>
-                  </div>
-                </>
-              ) : <p className="adm-note adm-m0">{ovReady ? '잡 이력을 불러오지 못했습니다. 미실행이라는 뜻이 아닙니다.' : '잡 이력을 불러오는 중입니다.'}</p>}
-              {ov.jobs.filter(j => j.bad || j.degraded).map(j => (
-                <p key={j.id} className={`adm-note adm-grid-state${j.bad ? ' is-bad' : ' is-warn'}`}>{j.name}: {j.state}</p>
-              ))}
-              {ov.ovError && (
-                <p className="adm-note"><strong>집계가 실패했습니다</strong> — 화면은 살아 있고 숫자만 비었습니다. 사유: {ov.ovError}</p>
-              )}
-              {ov.jobs.length > 0 && (
-                <details className="adm-more">
-                  <summary>자세히</summary>
-                  <p className="adm-note">
-                    {ov.jobsUnavailable
-                      ? <>이력 저장소를 읽지 못했습니다 — <strong>기록이 없는 것과 조회가 실패한 것은 다릅니다.</strong> 지금 화면은 후자입니다.</>
-                      : <>잡 {ov.jobs7}종 중 <strong>{ov.jobsOk}종</strong>이 오늘 정상입니다
-                          {ov.jobsDegraded > 0 && <> · <strong>{ov.jobsDegraded}종은 성능 저하</strong>(돌긴 했으나 내용이 기본값으로 대체됐습니다 — 잡은 성공으로 끝나므로 이 줄이 아니면 드러나지 않습니다)</>}.
-                          한 번도 기록이 없는 잡은 <strong>실제로 돌지 않는 잡</strong>일 수 있습니다 — 은퇴 판단의 근거로 씁니다.</>}
-                  </p>
-                  <ul className="adm-joblines">
-                    {ov.jobs.map(j => <li key={j.id}><span>{j.name}</span><span>{j.state}</span></li>)}
-                  </ul>
-                </details>
-              )}
-            </section>
-            </div>
-
-            <div className="adm-pair">
-            {/* 제품 이용 — 사람이 오는가. 웹 요청수는 Cloud Monitoring 이 줄곧 모아온 값이다 */}
-            <section className="adm-panel" aria-labelledby="ov-q3">
-              <div className="adm-panel-head">
-                <h3 id="ov-q3">제품 이용</h3>
-                <span className="adm-panel-aside">웹 요청 30일</span>
-              </div>
-              <TrendChart height={180}
-                points={ov.series?.traffic?.points}
-                unavailable={ov.series?.unavailable}
-                emptyNote="웹 요청 추세를 불러오지 못했습니다." />
-              <details className="adm-more">
-                <summary>자세히</summary>
-                <p className="adm-note">웹 요청수는 Cloud Monitoring 집계입니다. 아래는 제품 5종의 규모와 활성입니다.</p>
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead>
-                      <tr><th>제품</th><th>규모</th><th>활성</th><th>상태</th></tr>
-                    </thead>
-                    <tbody>
-                      {ov.products.map(p => (
-                        <tr key={p.name}>
-                          <td className="admin-subject-cell">
-                            {p.name}<div className="adm-sec-tag">{p.role}</div>
-                          </td>
-                          <td className="adm-muted">{p.size}</td>
-                          <td><strong>{p.active}</strong></td>
-                          <td>
-                            <span className="adm-sec-tag">
-                              {p.gap && <Icon name="warning" size={12} />} {p.state}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            </section>
-
-            {/* 콘텐츠 조회 — 일자별 누적 막대. 조건·글 목록은 자세히. 2026-12-08 */}
-            <ViewsTrend blMeta={buildersLogMeta} pvMeta={plannersViewMeta} blStats={buildersLogStats} pvStats={plannersViewStats} blOk={got.bl} pvOk={got.pv} />
-            </div>
-
-            <div className="adm-pair">
-            {/* AI 한도 — 미복구 실패만 바로 보이고, 추세와 설명은 자세히 */}
-            <section className="adm-panel" aria-labelledby="ov-q5">
-              <div className="adm-panel-head">
-                <h3 id="ov-q5">AI 한도</h3>
-                <span className="adm-panel-aside">
-                  {ov.aiMissing ? (ovReady ? '불러오지 못함' : '불러오는 중') : ov.aiUnavailable ? '조회 실패' : '오늘 사용량'}
-                </span>
-              </div>
-              {ov.aiMissing && ovReady && <p className="adm-note adm-m0">사용량을 불러오지 못했습니다. 0회라는 뜻이 아닙니다.</p>}
-
-              {ov.quota.map(q => (
-                <div className="adm-meter-row" key={q.provider}>
-                  <div className="adm-meter-head">
-                    <span>{q.label}</span>
-                    <em>{q.everCalled ? `오늘 ${q.today}회` : '호출 없음'}{q.pct === null ? ' · 한도를 알 수 없음' : ` · 참고 한도 ${q.limit.toLocaleString()}`}</em>
-                  </div>
-                  {/* 분모를 모르면 미터를 그리지 않는다 — 0% 막대는 '안전하다'로 오독된다 */}
-                  {q.pct !== null && (
-                    <div className="adm-meter" role="img"
-                      aria-label={`${q.label} 오늘 ${q.today}회, 참고 한도 ${q.limit} 대비 ${q.pct}퍼센트`}>
-                      <div className="adm-meter-fill" style={{ width: `${q.pct}%` }} />
-                    </div>
-                  )}
-                  {/* 미복구 실패만 경고로 남긴다. 복구된 실패는 자세히에 둔다(2026-12-08 규칙 유지) */}
-                  {q.fail && !q.fail.recovered && (
-                    <p className="adm-note adm-m0 adm-fail">
-                      <svg className="adm-fail-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                        <path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                        <path d="M8 6v3.5M8 11.5v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                      </svg>
-                      {q.fail.text}
-                    </p>
-                  )}
-                </div>
-              ))}
-
-              {/* Firestore — 분모가 공표된 무료 티어라 미터를 그릴 수 있다(§10-3) */}
-              {ov.firestore && (
-                <div className="adm-meter-row">
-                  <div className="adm-meter-head">
-                    <span>Firestore 읽기</span>
-                    <em>
-                      {ov.firestore.unavailable
-                        ? '조회 실패 — 사용량 0 과 다릅니다'
-                        : `오늘 ${ov.firestore.read.toLocaleString()}회 · 무료 티어 일 ${ov.firestore.limits.read.toLocaleString()}`}
-                    </em>
-                  </div>
-                  {!ov.firestore.unavailable && (
-                    <div className="adm-meter" role="img"
-                      aria-label={`Firestore 읽기 오늘 ${ov.firestore.read}회, 무료 티어 ${ov.firestore.limits.read} 대비 ${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}퍼센트`}>
-                      <div className="adm-meter-fill" style={{ width: `${Math.min(100, Math.round(ov.firestore.read / ov.firestore.limits.read * 100))}%` }} />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* 체험 캡은 서비스 총량이 아니라 사람별이다 — 막대 대신 사람 수를 글로 */}
-              {ov.trial && (
-                <div className="adm-meter-row">
-                  <div className="adm-meter-head">
-                    <span>체험 AI</span>
-                    <em>{ov.trial.exhausted > 0 || ov.trial.nearCap > 0
-                      ? <>다 쓴 사람 <strong>{ov.trial.exhausted}명</strong> · 곧 다 쓸 사람 <strong>{ov.trial.nearCap}명</strong></>
-                      : '다 쓴 사람이 없습니다'}</em>
-                  </div>
-                </div>
-              )}
-
-              {!ov.aiMissing && (
-                <details className="adm-more">
-                  <summary>자세히</summary>
-                  {ov.quota.map(q => (
-                    <p className="adm-note" key={q.provider}>
-                      <strong>{q.label}</strong>: 14일 {q.total}회{q.totalFailures > 0 ? ` · 14일 시도 실패 ${q.totalFailures}` : ''} · {q.limitNote}
-                      {q.topCaller ? ` · 최다 호출 ${q.topCaller}` : ''}
-                      {q.fail && q.fail.recovered ? ` · ${q.fail.text}` : ''}
-                    </p>
-                  ))}
-                  {ov.firestore && !ov.firestore.unavailable && (
-                    <p className="adm-note"><strong>Firestore</strong>: 오늘 쓰기 {ov.firestore.write.toLocaleString()}회</p>
-                  )}
-                  {ov.trial && (
-                    <p className="adm-note"><strong>체험 AI</strong>: 한 사람이 {ov.trial.periodDays}일에 {ov.trial.cap}회 · 체험자 {ov.trial.users} · 창 활성 {ov.trial.active} · 누적 {ov.trial.usedSum}회</p>
-                  )}
-                  {/* 미터는 '오늘 얼마나', 추세는 '새고 있나' 를 답한다 */}
-                  {ov.series?.firestoreRead?.points?.length >= 7 && (
-                    <div className="adm-meter-row">
-                      <TrendChart
-                        points={ov.series.firestoreRead.points}
-                        unavailable={ov.series.unavailable}
-                        emptyNote="추세를 불러오지 못했습니다." />
-                      <p className="adm-note adm-m0">Firestore 읽기 30일</p>
-                    </div>
-                  )}
-                  <p className="adm-note">
-                    <strong>시도 실패는 그 자체로 장애가 아닙니다</strong> — 1순위 모델이 503이면 2순위로 넘겨 다시 시도하므로
-                    흡수된 재시도도 여기 들어갑니다. 내용이 실제로 상했는지는 자동화 실행의 성능 저하로 봅니다.
-                  </p>
-                  <p className="adm-note">
-                    Firestore 수치는 Cloud Monitoring 집계이고, 한도는 공표된 무료 티어 값이라 <strong>참고치</strong>입니다.
-                  </p>
-                </details>
-              )}
-            </section>
-
-            {/* ReLearn 활동 — 구 '최근 데일리 발송 추이' 자리(오너 승인 2026-12-08) */}
-            <RelearnActivity data={relearn} loadError={relearnErr} lastLog={emailLogs?.[0]} logOk={got.mail} />
-            </div>
-          </div>
+        {activeTab === 'overview' && (
+          <Overview at={loadedAt}
+            perm={{ isSuper: isSuperAdmin, canOp: canViewOpmodel(role) }}
+            got={{ ...got, work: settled(work), tokens: canViewOpmodel(role) ? settled(usage) : undefined, pipeline: pipeline ? !pipeline.unavailable : undefined }}
+            data={{ work, usage, op: opInfo, jobs: jobRuns, ai: aiUsage, series, relearn, relearnErr, logs: emailLogs, study: priStudyStats, pipeline, waymark: waymarkAccess, meta, stats: viewStats }}
+            actions={{
+              retryWork: loadWork, retryUsage: loadUsage, retry: loadPriStudyStats, retrying, openWorklog: () => openWorklog(), openItem: (x) => openWorklog({ date: x.date, id: x.id }),
+              openOpmodel: () => setActiveTab('opmodel'), openMenu: (m) => (m === 'qa' ? openWorklog({ filter: 'qa' }) : setActiveTab(m)),
+            }} />
         )}
 
         {activeTab === 'subscribers' && (
@@ -1556,20 +1188,21 @@ function Dashboard({ token, adminEmail, onLogout }) {
               <section className="adm-panel">
                 <div className="adm-panel-head">
                   <h3>수집 파이프라인</h3>
-                  <span className="adm-panel-aside">누적 {pipeline.totalDates}일</span>
+                  <span className="adm-panel-aside">누적 {pipeline.totalDates ?? '–'}일</span>
                 </div>
                 <div className="adm-meter-row">
                   <div className="adm-meter-head">
                     <span>Collector</span>
                     {/* 색 단독 금지(§10-2) — 아이콘 + 단어 + 색 삼중 */}
                     <span className={`adm-tag ${pipeline.collector.status === 'success' ? 'is-ok' : 'is-warn'}`}>
-                      <Icon name={pipeline.collector.status === 'success' ? 'check' : 'timer'} size={12} />
-                      {pipeline.collector.status === 'success' ? '정상' : '대기'}
+                      <Icon name={pipeline.unavailable ? 'warning' : pipeline.collector.status === 'success' ? 'check' : 'timer'} size={12} />
+                      {pipeline.unavailable ? '불러오지 못했습니다' : pipeline.collector.status === 'success' ? '정상' : '대기'}
                     </span>
                   </div>
                 </div>
                 <p className="adm-note adm-m0">최근 7일 수집</p>
                 <div className="admin-recent-dates">
+                  {pipeline.unavailable && <span className="adm-note adm-m0">불러오지 못해 날짜를 알 수 없습니다.</span>}
                   {(pipeline.recentDates || []).map(d => (<span key={d} className="admin-date-chip">{d}</span>))}
                 </div>
                 <p className="adm-note">잡 7종 전체의 실행 이력은 <strong>대시보드 자동화 실행</strong>이 14일 격자로 보여줍니다 — 여기는 수집 하나입니다.</p>
@@ -2141,44 +1774,6 @@ function AdminModal({ mode, form, setForm, action, onSubmit, onClose, showRole }
           </div>
         </form>
       </div>
-    </div>
-  );
-}
-
-/* 단일 시리즈 추세 차트.
-
-   §10-3 규격: 에어리어 + 2px 선 · 실선 헤어라인 격자 · 범례 없음(제목이 말한다) ·
-   축 눈금 11px · 값 라벨 없음. 색은 --admin-accent 하나다 — 두 차트가 서로 다른
-   색을 쓰면 "범주가 다르다"는 신호가 되는데, 둘 다 그냥 **양(量)**이다.
-
-   데이터가 모자라면 그리지 않는다(§10-3). 7점 미만이면 차트 대신 사유를 적는다. */
-function TrendChart({ points, unavailable, emptyNote, height = 140 }) {
-  if (unavailable) return <p className="adm-note adm-m0">조회 실패 — 데이터 없음과 다릅니다.</p>;
-  if (!points || points.length < 7) return <p className="adm-note adm-m0">{emptyNote}</p>;
-  return (
-    <div style={{ width: '100%', height }}>
-      <ResponsiveContainer>
-        <AreaChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id="adm-trend-fill" x1="0" y1="0" x2="0" y2="1">
-              {/* 10% 워시 — 면이 선을 압도하지 않게 */}
-              <stop offset="0%" stopColor="#22D3EE" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="#22D3EE" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-          <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} tickLine={false}
-            interval="preserveStartEnd" minTickGap={28} tickFormatter={md} />
-          <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} width={44} interval={0}
-            tickFormatter={(v) => v.toLocaleString()} />
-          <Tooltip
-            contentStyle={{ backgroundColor: 'var(--bg-void)', borderColor: 'var(--glass-border)', borderRadius: 'var(--radius-sm)', fontSize: 11 }}
-            itemStyle={{ color: 'var(--text-secondary)' }}
-            formatter={(v) => [Number(v).toLocaleString(), '']} />
-          <Area type="monotone" dataKey="value" stroke="#22D3EE" strokeWidth={2}
-            fill="url(#adm-trend-fill)" isAnimationActive={false} dot={false} activeDot={{ r: 4 }} />
-        </AreaChart>
-      </ResponsiveContainer>
     </div>
   );
 }

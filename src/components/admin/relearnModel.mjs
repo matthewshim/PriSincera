@@ -41,12 +41,9 @@ export function funnelNote(cur, next) {
   return `다음 단계로 ${next}명, ${stopped}명은 여기서 멈춤`;
 }
 
-/** 구독 순증감 문구 — "14일 순증감 +2 (가입 3 · 해지 1)" */
-export function subscriberNetLabel(win, n) {
-  if (!win) return '';
-  const net = (win.joined || 0) - (win.left || 0);
-  const sign = net > 0 ? `+${net}` : net < 0 ? `−${-net}` : '±0';
-  return `${n}일 순증감 ${sign} (가입 ${win.joined || 0} · 해지 ${win.left || 0})`;
+/** 구독자 칸 밑의 글 — 14일 동안의 가입과 해지 */
+export function subscriberChange(win) {
+  return win ? `가입 ${win.joined || 0}, 해지 ${win.left || 0}` : '';
 }
 
 /** 최근 발송 칸 — 최신 로그가 어제(KST)가 아니면 날짜를 제목에 쓴다 */
