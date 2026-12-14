@@ -13,6 +13,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server.mjs",
+    "test": "node --import ./pipeline/src/lib/test-net-block.mjs --test ci/*.test.mjs",
     "test:secrets": "node --test ci/secretPatterns.test.mjs ci/maskEmail.test.mjs ci/placeholderEmail.test.mjs",
     "test:waymark-send": "node --test ci/waymarkSend.test.mjs",
     "test:docs": "node --test ci/docStaleness.test.mjs",

@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-10
-version: v2.7
+last_updated: 2026-12-14
+version: v2.8
 target_files:
   - server.mjs
   - src/data/staticCache.mjs
@@ -17,7 +17,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v2.7** | 2026-12-10 | **§6-3 수동 배포 사용 중지** — merge gate(Cloud Build 첫 스텝) 도입. `gcloud builds submit --tag`·새 이미지 `gcloud run deploy` 는 문을 거치지 않으므로 쓰지 않고, 긴급 시 §8-2 방법 1(트래픽 전환)으로 대응. 명령어 표 2행 갱신 | cloudbuild.yaml, ci/merge-gate.mjs |
+| **v2.8** | 2026-12-14 | **§5-4 신설 — 시험 중 바깥 연결 막기.** 시험이 운영에 닿지 않게 하는 방법과 새 모듈·새 시험을 만들 때 할 일 | pipeline/src/lib/test-net-block.mjs, ci/testNetBlock.test.mjs |
+| v2.7 | 2026-12-10 | **§6-3 수동 배포 사용 중지** — merge gate(Cloud Build 첫 스텝) 도입. `gcloud builds submit --tag`·새 이미지 `gcloud run deploy` 는 문을 거치지 않으므로 쓰지 않고, 긴급 시 §8-2 방법 1(트래픽 전환)으로 대응. 명령어 표 2행 갱신 | cloudbuild.yaml, ci/merge-gate.mjs |
 | v2.6 | 2026-12-10 | **§7-4 캐시 정책 현행화(QC-1210-01)** — 1년 immutable은 Vite 해시 산출물(`assets/<이름>-<8자>.js·css`)만, 해시 없는 js·css(예: `firebase-messaging-sw.js`)는 `no-cache`(ETag 재검증), 해시 없는 텍스트(txt·md·json·webmanifest·xml·html)는 5분. 판정은 `src/data/staticCache.mjs`. 오디오 1년 행은 코드와 달라 정정(기본 1일) | server.mjs, src/data/staticCache.mjs |
 | v2.5 | 2026-11-30 | **monitor 잡 제거** — 디렉터리 설명·잡 일람·`prisignal-monitor` 항목 삭제 | monitor 은퇴 |
 | v1.0 | 2026-04-30 | GCP Cloud Run 배포, CI/CD 및 DNS 관리 가이드 최초 구축 | Infrastructure |
@@ -399,6 +400,20 @@ npm run dev
 | `build` | `npm run build` | 프로덕션 빌드 → `dist/` 생성 |
 | `preview` | `npm run preview` | 빌드 결과물 로컬 프리뷰 |
 | `start` | `npm start` | **프로덕션 서버 기동 (`node server.mjs`) — 빌드 후 dist 서빙 + API** |
+
+### 5-4. 시험과 운영 연결
+
+시험은 이 컴퓨터 밖으로 연결하지 않는다. 막힌 연결이 있으면 코드가 오류를 삼켜도 그 시험 파일은 실패한다.
+
+```bash
+npm test                              # 전체
+node --test ci/views.test.mjs         # 파일 하나
+```
+
+- **막는 곳:** `pipeline/src/lib/test-net-block.mjs`. Firestore, 로그인, 저장소, GA4, Gemini, 메일, GitHub이 모두 막힌다. `127.0.0.1`과 `localhost`는 쓸 수 있다.
+- **켜지는 때:** 시험을 돌릴 때만 켜진다. 운영 서버, 배포 잡, `ci/worklog.mjs` 같은 운영 도구에서는 켜지지 않는다.
+- **실패했을 때:** 마지막 줄의 `[test-net-block]`이 연결하려던 주소를 알려 준다. 그 조회에 가짜를 넘긴다.
+- **새 서버·파이프라인 모듈이 밖으로 나갈 때, 새 시험이 `fetch`나 소켓을 쓸 때:** 파일의 첫 import로 `test-net-block.mjs`를 부른다. 빠뜨리면 `ci/testNetBlock.test.mjs`가 파일 이름을 알려 주며 실패한다.
 
 ---
 

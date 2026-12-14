@@ -4,6 +4,7 @@
  * Cloud Run에서는 서비스 계정으로 자동 인증됩니다.
  * 로컬 개발 시 GOOGLE_APPLICATION_CREDENTIALS 환경변수 필요.
  */
+import './test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 export { FieldValue, Timestamp, FieldPath } from 'firebase-admin/firestore'; // db와 동일 인스턴스로 노출(멀티 node_modules sentinel 불일치 방지)

@@ -17,6 +17,7 @@
  * 화면 문구는 여기 두지 않는다 — 이 파일은 서버 런타임에 실리고, 문구는 클라이언트
  * (src/components/admin/relearnModel.mjs)가 만든다.
  */
+import './test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import { GoogleAuth } from 'google-auth-library';
 
 export const GA4_PROPERTY_ID = process.env.GA4_PROPERTY_ID || '533055438';

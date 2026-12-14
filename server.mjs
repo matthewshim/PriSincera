@@ -8,6 +8,7 @@
  * - Admin API (Firebase Auth protected)
  * - SPA fallback for client-side routing
  */
+import './pipeline/src/lib/test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import express from 'express';
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';

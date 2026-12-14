@@ -15,6 +15,7 @@
  * 서비스 계정에 `roles/monitoring.viewer` 가 필요하다(2026-11-30 부여).
  * 메트릭은 수 분 지연된다 — 일 단위 한도 보기에는 무관하다.
  */
+import './test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import { GoogleAuth } from 'google-auth-library';
 
 const PROJECT = process.env.GCP_PROJECT_ID || 'prisincera';

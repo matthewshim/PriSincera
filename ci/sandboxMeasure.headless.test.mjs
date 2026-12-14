@@ -3,6 +3,7 @@
 // 시험 페이지는 레포의 src/data/sandboxMeasure.mjs·sandboxCsp.mjs 를 그대로 싣는다(복제 없음). SandboxDoc 과 같은 배선:
 //   iframe(sandbox=allow-same-origin, border-box, 1px 테두리) · srcdoc=withCsp(문서) · load 때 reset+measure · body ResizeObserver · fonts.ready.
 // Chrome 이 없으면(CHROME 환경변수로 경로 지정 가능) 건너뛴다 — 건너뛴 사실은 테스트 출력에 skip 으로 남는다.
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';

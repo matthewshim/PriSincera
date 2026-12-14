@@ -2,6 +2,7 @@
    네트워크를 쓰지 않는다. fetch를 가짜로 바꿔 어디로 몇 번 보내는지 센다.
    핵심 규칙 1: 본인 키(Claude·Gemini)가 실패하면 어떤 경우에도 체험 AI(우리 서버 → Groq)로 넘기지 않는다.
    핵심 규칙 2: 위기 표현이 있으면 어느 AI에도 보내지 않는다. 서버 쪽 시험은 waymarkCrisis.test.mjs. */
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

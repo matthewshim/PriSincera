@@ -2,6 +2,7 @@
 // 패턴: 클라이언트 Auth(Bearer) → 이 라우터(requireAuth) → firebase-admin Firestore.
 // firestore.rules가 waymark_* 클라이언트 직접 접근을 차단하므로 모든 쓰기는 여기로만.
 // 정본: docs/waymark/mvp_build_plan.md §3 · system_architecture.md §3
+import './pipeline/src/lib/test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import express from 'express';
 import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
 import { recordAiCall, recordAiFailure } from './pipeline/src/lib/ai-usage.mjs';

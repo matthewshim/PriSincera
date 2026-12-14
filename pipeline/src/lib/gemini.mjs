@@ -1,6 +1,7 @@
 /**
  * Gemini Flash API 클라이언트 — 아티클 스코어링 및 콘텐츠 생성
  */
+import './test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { recordAiCall, recordAiFailure, recordAiServed } from './ai-usage.mjs';
 /* 폴백이 조용하면 잡은 성공으로 끝나고 Q1 은 초록을 띄운다(2026-12-01) */
