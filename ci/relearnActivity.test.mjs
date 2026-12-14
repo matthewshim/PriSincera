@@ -108,7 +108,7 @@ test('어제 발송 칸 — 어제/오늘/그 전, 실패 수', () => {
 test('GA4 실패 — 보기는 null(패널이 경고로 바꾼다), 대시보드는 allSettled 에 편입', () => {
   assert.equal(sliceActivity({ ok: false, error: 'PERMISSION_DENIED' }, 14), null);
   const dash = readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8');
-  assert.match(dash, /Promise\.allSettled\(\[[^\]]*fetchApi\('\/relearn\/activity\?days=30'\)/);
+  assert.match(dash, /const DASH_SOURCES = \{[^}]*relearn: '\/relearn\/activity\?days=30'/);
   assert.doesNotMatch(dash, /<LineChart/);
   const api = readFileSync(new URL('../admin-api.mjs', import.meta.url), 'utf8');
   assert.match(api, /router\.get\('\/relearn\/activity'/);

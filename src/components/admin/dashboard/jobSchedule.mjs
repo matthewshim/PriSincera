@@ -48,11 +48,11 @@ export function jobToday(j, now) {
   return c.status === 'degraded' ? 'degraded' : 'ok';
 }
 
-/* 주황 조건이 겹칠 때의 순서 — 글은 맨 앞 하나만 적는다(디자이너 12/14) */
+/* 주황 조건이 겹칠 때의 순서 — 맨 앞 하나를 적고 나머지는 '외 N종'(디자이너 12/14). 네 번째는 '외'가 붙을 때의 짧은 글 */
 const AMBER = [
-  ['missing3', '이틀 넘게 기록 없음', '이틀 넘게 없음'],
-  ['missing2', '이틀째 기록 없음', '이틀째 없음'],
-  ['missing', '오늘 기록 없는 일', '오늘 기록 없음'],
+  ['missing3', '이틀 넘게 기록 없음', '이틀 넘게 없음', '기록 없음'],
+  ['missing2', '이틀째 기록 없음', '이틀째 없음', '기록 없음'],
+  ['missing', '오늘 기록 없는 일', '오늘 기록 없음', '기록 없음'],
   ['broken', '한 시간 넘게 실행 없음', '실행 끊김'],
   ['stuck', '끝나지 않은 일', '끝나지 않음'],
   ['degraded', '성능 저하', '성능 저하'],
@@ -65,10 +65,13 @@ export function jobsTile(jobs, now) {
   const count = (k) => st.filter((x) => x === k).length;
   const failed = count('failed'), degraded = count('degraded');
   if (failed) {
-    return { tone: 'bad', n: failed + degraded, text: `실패 ${failed}종${degraded ? `, 성능 저하 ${degraded}종` : ''}`, short: degraded ? `실패 ${failed}, 저하 ${degraded}` : `실패 ${failed}종` };
+    return { tone: 'bad', n: failed + degraded, text: degraded ? `실패 ${failed}, 성능 저하 ${degraded}` : `실패 ${failed}종`, short: degraded ? `실패 ${failed}, 저하 ${degraded}` : `실패 ${failed}종` };
   }
   const amber = AMBER.find(([k]) => count(k));
-  if (amber) return { tone: 'warn', n: st.filter((x) => AMBER_KEYS.includes(x)).length, text: `${amber[1]} ${count(amber[0])}종`, short: amber[2] };
+  if (amber) {
+    const [key, text, short, brief = short] = amber, n = st.filter((x) => AMBER_KEYS.includes(x)).length, rest = n - count(key);
+    return { tone: 'warn', n, text: `${text} ${count(key)}종${rest ? ` 외 ${rest}종` : ''}`, short: rest ? `${brief} 외 ${rest}` : short };
+  }
   const before = count('before');
   if (before) return { tone: 'none', n: before, text: `오늘 실행 전 ${before}종`, short: '오늘 실행 전' };
   return { tone: 'ok', n: 0, text: '오늘 실패와 성능 저하 없음', short: '문제없음' };

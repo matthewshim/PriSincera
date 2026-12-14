@@ -21,6 +21,11 @@ import { countWaymarkAccess } from '../components/admin/waymarkAccess.mjs';
 
 const API_BASE = '/admin/api';
 /* 조회 결과 — 없음 불러오는 중 / true 읽음 / false 실패 */
+/* 대시보드가 한꺼번에 부르는 조회 — 이름은 got 의 이름과 같다 */
+const DASH_SOURCES = {
+  study: '/pristudy/stats', bl: '/builderslog/stats', pv: '/plannersview/stats', jobs: '/jobs/runs?days=14',
+  ai: '/quota/usage?days=14', series: '/metrics/series?days=30', relearn: '/relearn/activity?days=30',
+};
 const settled = (r) => (r.data ? true : r.err ? false : undefined);
 
 /* LNB 하단 외부 링크. menuGroups 의 items 에 섞으면 안 된다:
@@ -246,6 +251,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   const [opInfo, setOpInfo] = useState({ data: null, err: null });
   const [worklogTarget, setWorklogTarget] = useState(null);
   const [got, setGot] = useState({});               // 조회 결과: 없음 = 불러오는 중, true = 읽음, false = 실패(0 이 아니라 '–' 와 이유)
+  const [retrying, setRetrying] = useState({});     // 지금 부르는 중인 조회
   const mark = (k, ok) => setGot((g) => ({ ...g, [k]: ok }));
   const [loadedAt, setLoadedAt] = useState(0);   // 자동화·AI 응답을 받은 시각 — 예정 시각이 지났는지 이 시각으로 본다
 
@@ -397,43 +403,28 @@ function Dashboard({ token, adminEmail, onLogout }) {
 
   // ─── Study Loaders & Handlers ─────────────────
   
-  async function loadPriStudyStats() {
-    /* 일곱 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08).
-       예전엔 /pristudy/stats 를 먼저 await 하고 그 뒤에 나머지를 불러, 그것 하나가 실패하면
-       조회수·잡·한도 패널이 통째로 비었다. 인증 만료(401)만은 어느 호출에서 나와도 로그아웃한다. */
-    const [studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes] = await Promise.allSettled([
-      fetchApi('/pristudy/stats'),
-      fetchApi('/builderslog/stats'),
-      fetchApi('/plannersview/stats'),
-      fetchApi('/jobs/runs?days=14'),
-      fetchApi('/quota/usage?days=14'),
-      fetchApi('/metrics/series?days=30'),
-      fetchApi('/relearn/activity?days=30'),
-    ]);
-    if ([studyRes, logRes, pvRes, jobRes, aiRes, seriesRes, relearnRes].some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
+  /* 호출은 서로 독립이다 — 한 곳의 실패가 다른 패널을 막지 않는다(2026-12-08). 인증 만료(401)만은 어느 호출에서 나와도 로그아웃한다.
+     names 를 주면 그것만 다시 부른다(영역의 '다시 불러오기'). */
+  async function loadPriStudyStats(names = Object.keys(DASH_SOURCES)) {
+    const flag = (v) => setRetrying((r) => ({ ...r, ...Object.fromEntries(names.map((k) => [k, v])) }));
+    flag(true);
+    const list = await Promise.allSettled(names.map((k) => fetchApi(DASH_SOURCES[k])));
+    flag(false);
+    if (list.some((r) => r.status === 'rejected' && r.reason?.message === 'AUTH_EXPIRED')) {
       onLogout();
       return;
     }
-    setLoadedAt(Date.now());
+    const res = Object.fromEntries(names.map((k, i) => [k, list[i]]));
+    if (res.jobs && res.ai) setLoadedAt(Date.now());   // 두 응답의 기준 시각이 하나라서 늘 함께 부른다
     /* 200 으로 와도 unavailable 이면 실패다 — 화면은 0 이 아니라 '–' 와 이유를 적는다 */
     const read = (r, has = () => true) => r.status === 'fulfilled' && !r.value.unavailable && Boolean(has(r.value));
-    setGot((g) => ({
-      ...g, bl: read(logRes), pv: read(pvRes), study: read(studyRes), jobs: read(jobRes), ai: read(aiRes), trial: read(aiRes, (v) => v.trial),
-      firestore: read(aiRes, (v) => v.firestore && !v.firestore.unavailable), series: read(seriesRes), relearn: read(relearnRes, (v) => v.ga4?.ok),
-    }));
-    if (studyRes.status === 'fulfilled') setPriStudyStats(studyRes.value);   // 조회 실패는 unavailable 로 온다 — 0 이 아니다
-    /* G2 이전 배포본에는 /jobs/runs 가 없다 — 실패해도 나머지 섹션은 돈다. */
-    if (jobRes.status === 'fulfilled') setJobRuns(jobRes.value);
-    /* 구 배포본에는 /quota/usage 가 없다 — 실패해도 나머지 섹션은 돈다. */
-    if (aiRes.status === 'fulfilled') setAiUsage(aiRes.value);
-    /* 구 배포본에는 /metrics/series 가 없다 — 실패해도 나머지는 돈다. */
-    if (seriesRes.status === 'fulfilled') setSeries(seriesRes.value);
-    /* GA4 실패는 200 + ga4.ok=false 로 온다. 여기서 잡히는 건 엔드포인트 자체 실패(구 배포본·5xx) */
-    if (relearnRes.status === 'fulfilled') { setRelearn(relearnRes.value); setRelearnErr(null); }
-    else setRelearnErr(relearnRes.reason?.message || '요청 실패');
-    if (logRes.status === 'fulfilled') setBuildersLogStats(logRes.value);
-    /* G1(2026-11-27) 이전 배포본에는 이 엔드포인트가 없다 — 실패해도 대시보드는 돈다. */
-    if (pvRes.status === 'fulfilled') setPlannersViewStats(pvRes.value);
+    const next = Object.fromEntries(names.map((k) => [k, k === 'relearn' ? read(res[k], (v) => v.ga4?.ok) : read(res[k])]));
+    if (res.ai) Object.assign(next, { trial: read(res.ai, (v) => v.trial), firestore: read(res.ai, (v) => v.firestore && !v.firestore.unavailable) });
+    setGot((g) => ({ ...g, ...next }));
+    const put = { study: setPriStudyStats, bl: setBuildersLogStats, pv: setPlannersViewStats, jobs: setJobRuns, ai: setAiUsage, series: setSeries, relearn: setRelearn };
+    for (const k of names) if (res[k].status === 'fulfilled') put[k](res[k].value);
+    /* GA4 실패는 200 + ga4.ok=false 로 온다. 여기서 잡히는 건 엔드포인트 자체 실패 */
+    if (res.relearn) setRelearnErr(res.relearn.status === 'fulfilled' ? null : res.relearn.reason?.message || '요청 실패');
   }
 
   async function loadWork() {
@@ -969,7 +960,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
             got={{ ...got, work: settled(work), tokens: canViewOpmodel(role) ? settled(usage) : undefined, pipeline: pipeline ? !pipeline.unavailable : undefined }}
             data={{ work, usage, op: opInfo, jobs: jobRuns, ai: aiUsage, series, relearn, relearnErr, logs: emailLogs, study: priStudyStats, pipeline, waymark: waymarkAccess, meta, stats: viewStats }}
             actions={{
-              retryWork: loadWork, retryUsage: loadUsage, openWorklog: () => openWorklog(), openItem: (x) => openWorklog({ date: x.date, id: x.id }),
+              retryWork: loadWork, retryUsage: loadUsage, retry: loadPriStudyStats, retrying, openWorklog: () => openWorklog(), openItem: (x) => openWorklog({ date: x.date, id: x.id }),
               openOpmodel: () => setActiveTab('opmodel'), openMenu: (m) => (m === 'qa' ? openWorklog({ filter: 'qa' }) : setActiveTab(m)),
             }} />
         )}

@@ -91,8 +91,9 @@ test('대시보드 집계 호출은 서로 독립 — /pristudy/stats 실패가 
   const src = fs.readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8');
   const fn = src.slice(src.indexOf('async function loadPriStudyStats'), src.indexOf('async function loadDailyContent'));
   assert.doesNotMatch(fn, /await fetchApi\('\/pristudy\/stats'\)/);
-  const settled = fn.slice(fn.indexOf('Promise.allSettled(['), fn.indexOf(']);'));
-  for (const p of ['/pristudy/stats', '/builderslog/stats', '/plannersview/stats']) assert.ok(settled.includes(`'${p}'`), p);
+  assert.match(fn, /Promise\.allSettled\(names\.map\(\(k\) => fetchApi\(DASH_SOURCES\[k\]\)\)\)/);
+  const list = src.slice(src.indexOf('const DASH_SOURCES = {'), src.indexOf('const settled ='));
+  for (const p of ['/pristudy/stats', '/builderslog/stats', '/plannersview/stats']) assert.ok(list.includes(`'${p}'`), p);
 });
 
 // ── SEC-1210-05: 조회수 기록은 발행 메타 slug 만, limiter 는 전역 하나 ──

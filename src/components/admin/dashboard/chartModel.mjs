@@ -76,11 +76,16 @@ export function trendGeometry(points, width, height) {
   const at = pts.map((p, i) => [x(i), y(p.value)]);
   const line = at.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`).join('');
   const pi = pts.reduce((m, p, i) => (p.value >= pts[m].value ? i : m), 0);
+  /* 마지막 값의 글은 그 글이 덮는 구간(오른쪽 48px)의 선보다 위에 적는다. 최고값 글과 겹치거나 위에 자리가 없으면 선 아래 */
+  const near = at.filter(([a]) => a >= width - 48).map(([, b]) => b);
+  const over = Math.min(...near) - 8, under = Math.max(...near) + 18;
+  const hits = at[pi][0] > width - 130 && Math.abs(over - (at[pi][1] - 8)) < 14;
+  const labelY = over >= 10 && !hits ? over : under;
   const side = (a) => (a < 48 ? 'start' : a > width - 48 ? 'end' : 'middle');
   return {
     base: T + ih, line, area: `${line}L${x(last).toFixed(1)} ${T + ih}L${x(0).toFixed(1)} ${T + ih}Z`,
     peak: { x: at[pi][0], y: at[pi][1], anchor: side(at[pi][0]), value: pts[pi].value },
-    end: pi === last ? null : { x: at[last][0], y: at[last][1], value: pts[last].value, below: at[last][1] + 18 < T + ih },
+    end: pi === last ? null : { x: at[last][0], y: at[last][1], value: pts[last].value, labelY },
     from: pts[0].date,
   };
 }

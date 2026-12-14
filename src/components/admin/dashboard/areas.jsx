@@ -39,9 +39,10 @@ export function WorkArea({ work, onRetry, onOpenWorklog, onOpenItem }) {
       <div className="dw">
         <div className="dw-days">
           <Head title="날짜별 작업">진행 중 <b>{d.counts.inProgress}</b> · 오늘 완료 <b>{d.counts.doneToday}</b> / 오늘 작업 {d.counts.allToday}</Head>
-          <DayBars caption="최근 7일과 앞으로 7일의 완료와 남은 일" dates={dates} today={d.today} series={series} hatch="left" />
-          {started > 0 && <p className="adm-note">기록은 {md(dates[started])}부터 있습니다.</p>}
-          {d.later > 0 && <p className="adm-note">{md(nextDay(dates.at(-1)))} 이후에 {d.later}건이 더 있습니다.</p>}
+          <DayBars caption="최근 7일과 앞으로 7일의 완료와 남은 일" dates={dates} today={d.today} series={series} hatch="left" fill />
+          {(started > 0 || d.later > 0) && (
+            <p className="adm-note">{[started > 0 && `기록은 ${md(dates[started])}부터 있습니다.`, d.later > 0 && `${md(nextDay(dates.at(-1)))} 이후에 ${d.later}건이 더 있습니다.`].filter(Boolean).join(' ')}</p>
+          )}
           {d.truncated && <p className="adm-note adm-fail"><Mark tone="warn" />항목이 많아 일부만 셌습니다. 정확한 수는 작업 일지에서 확인하세요.</p>}
         </div>
         <div className="dw-top">
@@ -117,11 +118,11 @@ export function TokenArea({ usage, onRetry }) {
 // ── 자동화 실행 ──
 const CELL = { o: ['is-ok', '', '성공'], w: ['is-warn', '!', '주의'], f: ['is-bad', '×', '실패'], n: ['', '', '기록 없음'] };
 
-export function JobsArea({ runs, ok, at }) {
+export function JobsArea({ runs, ok, at, again }) {
   const jobs = runs?.jobs || [];
   return (
     <Area id="dash-jobs" title="자동화 실행" aside={<Aside>최근 14일</Aside>}>
-      {!ok ? <Blocked what="자동화 실행 이력을" loading={ok === undefined} /> : jobs.length === 0 ? <p className="adm-note adm-m0">등록된 자동화가 없습니다.</p> : (
+      {!ok ? <Blocked what="자동화 실행 이력을" loading={ok === undefined} {...again} /> : jobs.length === 0 ? <p className="adm-note adm-m0">등록된 자동화가 없습니다.</p> : (
         <>
           <table className="dj">
             <caption className="dash-hide">자동화별 최근 14일의 실행 결과</caption>
@@ -155,16 +156,16 @@ export function JobsArea({ runs, ok, at }) {
 }
 
 // ── 콘텐츠 조회 ──
-export function ContentArea({ meta, stats, ok, today }) {
+export function ContentArea({ meta, stats, ok, today, again }) {
   const v = useMemo(() => contentView({ meta, stats, ok }), [meta, stats, ok]);
   const waiting = ok.bl === undefined || ok.pv === undefined, lost = ok.bl === false || ok.pv === false;
   if (waiting || !v) {
-    return <Area id="dash-content" title="콘텐츠 조회">{waiting || lost ? <Blocked what="조회 기록을" loading={waiting} /> : <p className="adm-note adm-m0">아직 남아 있는 날짜별 기록이 없습니다.</p>}</Area>;
+    return <Area id="dash-content" title="콘텐츠 조회">{waiting || lost ? <Blocked what="조회 기록을" loading={waiting} {...again} /> : <p className="adm-note adm-m0">아직 남아 있는 날짜별 기록이 없습니다.</p>}</Area>;
   }
   const part = v.both ? '' : `${v.series.find((s) => s.values[0] !== null).label}만`;
   return (
     <Area id="dash-content" title="콘텐츠 조회">
-      {!v.both && <p className="adm-note dash-warn" role="status"><Mark tone="warn" />{v.missing.join(', ')} 조회를 불러오지 못해 합계에 없습니다. 0회라는 뜻이 아닙니다.</p>}
+      {!v.both && <p className="adm-note dash-warn" role="status"><Mark tone="warn" />{v.missing.join(', ')} 조회를 불러오지 못해 합계에 없습니다. 0회라는 뜻이 아닙니다. <button type="button" className="dash-link" onClick={again.onRetry} disabled={again.busy}>{again.busy ? '불러오는 중' : '다시 불러오기'}</button></p>}
       <div className="dash-cols is-even">
         <div>
           <Figures items={[
@@ -200,14 +201,14 @@ export function ContentArea({ meta, stats, ok, today }) {
 }
 
 // ── 제품 이용 ──
-export function UseArea({ series, ok, products, wide }) {
+export function UseArea({ series, ok, products, wide, again }) {
   const pts = series?.traffic?.points;
   return (
     <Area id="dash-use" title="제품 이용">
       <div className="dash-cols is-even">
         <div>
           <Head title="웹 요청">최근 30일 · 로봇 방문 포함</Head>
-          {ok ? <Trend30 label="웹 요청" points={pts} endLabel="최근 24시간" unit="회" height={wide ? 230 : 184} showEnd /> : <Blocked what="웹 요청을" loading={ok === undefined} />}
+          {ok ? <Trend30 label="웹 요청" points={pts} endLabel="최근 24시간" unit="회" height={wide ? 230 : 184} showEnd /> : <Blocked what="웹 요청을" loading={ok === undefined} {...again} />}
         </div>
         <div>
           <Head title="제품별 현황" />
@@ -224,7 +225,7 @@ export function UseArea({ series, ok, products, wide }) {
 // ── ReLearn 활동 ──
 const STAGE_SHORT = { view: '보기', add: '담기', done: '완료', ref: '회고' };
 
-export function RelearnArea({ data, err, log, mailOk, today, wide }) {
+export function RelearnArea({ data, err, log, mailOk, today, wide, again }) {
   const v = useMemo(() => sliceActivity(data?.ga4, 14), [data]);
   const loading = !data && !err;
   const subs = data?.subscribers, send = lastSendView(log, today);
@@ -233,7 +234,7 @@ export function RelearnArea({ data, err, log, mailOk, today, wide }) {
     send ? { k: send.label, v: `${send.ok}/${send.total}`, d: send.failed ? `실패 ${send.failed}통` : '모두 보냄', warn: send.failed > 0 }
       : { k: '최근 발송', v: null, d: mailOk ? '발송 기록 없음' : mailOk === false ? '불러오지 못함' : '불러오는 중' },
   ];
-  if (!v) return <Area id="dash-relearn" title="ReLearn 활동"><Blocked what="GA4 집계를" loading={loading} /><Figures items={mail} /></Area>;
+  if (!v) return <Area id="dash-relearn" title="ReLearn 활동"><Blocked what="GA4 집계를" loading={loading} {...again} /><Figures items={mail} /></Area>;
   const dates = v.daily.map((d) => d.date), of = (k) => v.daily.map((d) => d[k]);
   const top = Math.max(1, ...v.stages.map((s) => s.v));
   return (
@@ -283,37 +284,27 @@ function Meter({ label, used, limit }) {
   );
 }
 
-export function AiArea({ usage, ok, at, series, seriesOk, today }) {
+export function AiArea({ usage, ok, at, series, seriesOk, today, again, againReads }) {
   const v = useMemo(() => aiView(usage, at), [usage, at]);
   const reads = (
-    <div>
+    <div className="da-reads">
       <Head title="Firestore 읽기">최근 30일</Head>
-      {seriesOk ? <Trend30 label="Firestore 읽기" points={series?.firestoreRead?.points} endLabel="최근 24시간" unit="회" height={160} showEnd /> : <Blocked what="Firestore 읽기를" loading={seriesOk === undefined} />}
+      {seriesOk ? <Trend30 label="Firestore 읽기" points={series?.firestoreRead?.points} endLabel="최근 24시간" unit="회" height={160} showEnd /> : <Blocked what="Firestore 읽기를" loading={seriesOk === undefined} {...againReads} />}
     </div>
   );
-  if (!v) return <Area id="dash-ai" title="AI 한도"><Blocked what="AI 사용량을" loading={ok === undefined} />{reads}</Area>;
+  if (!v) return <Area id="dash-ai" title="AI 한도"><Blocked what="AI 사용량을" loading={ok === undefined} {...again} />{reads}</Area>;
   const t = v.trial, f = v.firestore;
   return (
     <Area id="dash-ai" title="AI 한도">
-      <div className="dash-cols">
-        <div>
+      {/* 순서는 휴대폰에서 읽는 순서 — 넓은 화면의 자리는 CSS 가 정한다 */}
+      <div className="dash-cols da">
+        <div className="da-daily">
           <Head title="하루 AI 호출">최근 14일</Head>
           <DayBars caption="날짜별 AI 호출과 실패" dates={v.dates} today={today} series={v.series} height={130} rows={[{ k: 'fail', label: '실패', values: v.failures, flag: true }]} />
           {v.last && <p className={`adm-note${v.last.recovered ? '' : ' dash-warn'}`}>{!v.last.recovered && <Mark tone="warn" />}{v.last.text}</p>}
         </div>
-        <div>
-          <Head title="어디서 부르나">최근 14일</Head>
-          {v.callers.length === 0 ? <p className="adm-note adm-m0">최근 14일에 부른 기록이 없습니다.</p>
-            : <ShareRows className="is-stacked" label="부르는 곳별 AI 호출" rows={v.callers.map((c) => ({ k: c.label, label: c.label, n: c.n, pct: percent(c.n, v.callerTotal), count: `${num(c.n)}회` }))} />}
-          <Head title="체험 AI">{t && `한 사람 ${t.periodDays}일 ${t.cap}회`}</Head>
-          {t ? <Figures small items={[{ k: '체험한 사람', v: t.users }, { k: '지금 쓰는 사람', v: t.active }, { k: '곧 다 쓸 사람', v: t.nearCap }, { k: '다 쓴 사람', v: t.exhausted }, { k: `이번 ${t.periodDays}일 호출`, v: num(t.usedSum) }]} />
-            : <p className="adm-note adm-m0">체험 사용량을 불러오지 못했습니다. 0이라는 뜻이 아닙니다.</p>}
-        </div>
-      </div>
-      <hr className="dash-hr" />
-      <div className="dash-cols">
-        {reads}
-        <div>
+        <hr className="dash-hr" />
+        <div className="da-limit">
           <Head title="오늘 한도">쓴 양 / 하루 한도</Head>
           <div className="da-meters">
             {v.meters.filter((m) => m.limit).map((m) => <Meter key={m.label} {...m} />)}
@@ -322,6 +313,15 @@ export function AiArea({ usage, ok, at, series, seriesOk, today }) {
           </div>
           {!f && <p className="adm-note">Firestore 사용량을 불러오지 못했습니다. 0이라는 뜻이 아닙니다.</p>}
         </div>
+        <div className="da-who">
+          <Head title="어디서 부르나">최근 14일</Head>
+          {v.callers.length === 0 ? <p className="adm-note adm-m0">최근 14일에 부른 기록이 없습니다.</p>
+            : <ShareRows className="is-stacked" label="부르는 곳별 AI 호출" rows={v.callers.map((c) => ({ k: c.label, label: c.label, n: c.n, pct: percent(c.n, v.callerTotal), count: `${num(c.n)}회` }))} />}
+          <Head title="체험 AI">{t && `한 사람 ${t.periodDays}일 ${t.cap}회`}</Head>
+          {t ? <Figures small items={[{ k: '체험한 사람', v: t.users }, { k: '지금 쓰는 사람', v: t.active }, { k: '곧 다 쓸 사람', v: t.nearCap }, { k: '다 쓴 사람', v: t.exhausted }, { k: `이번 ${t.periodDays}일 호출`, v: num(t.usedSum) }]} />
+            : <p className="adm-note adm-m0">체험 사용량을 불러오지 못했습니다. 0이라는 뜻이 아닙니다.</p>}
+        </div>
+        {reads}
       </div>
     </Area>
   );

@@ -104,6 +104,12 @@ test('30일 흐름 — 최고값은 같은 값이면 나중 날, 점이 모자�
   const g = trendGeometry(pts, 400, 120);
   assert.equal(g.peak.value, 5); assert.equal(g.end.value, 3); assert.ok(g.peak.x > 200);
   assert.equal(trendGeometry(pts.slice(0, 4), 400, 120).end, null);   // 마지막 날이 최고면 한 번만 적는다
+  /* 마지막 값의 글은 그 자리의 선과 겹치지 않는다 — 위에 적으면 선보다 8 위, 자리가 없으면 선 아래 18 */
+  for (const vals of [[9, 4, 8, 3, 7], [5, 9, 1, 2, 1], [1, 2, 3, 9, 8], Array.from({ length: 30 }, (_, i) => 900 + ((i * 137) % 600))]) {
+    const w = 400, t = trendGeometry(vals.map((value, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, value })), w, 120);
+    const ys = [...t.line.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].filter((m) => Number(m[1]) >= w - 48).map((m) => Number(m[2]));
+    assert.ok(t.end.labelY <= Math.min(...ys) - 7.9 || t.end.labelY >= Math.max(...ys) + 17.9, vals.slice(0, 5).join());
+  }
   assert.equal(trendGeometry(pts, 0, 120), null); assert.equal(trendGeometry([], 400, 120), null); assert.equal(trendGeometry(undefined, 400, 120), null);
   assert.doesNotMatch(JSON.stringify(trendGeometry(pts.map((p) => ({ ...p, value: 0 })), 400, 120)), /NaN/);
 });
@@ -120,7 +126,12 @@ test('화면 — 대시보드 부품은 스스로 조회하지 않고, 권한 �
   assert.match(d, /token: perm\.canOp && /); assert.match(d, /\{perm\.canOp && \(\s*<button/); assert.match(d, /isSuper: perm\.isSuper/);
   assert.equal((d.match(/location\.search/g) || []).length, 1);   // 주소는 readView 로만 읽는다
   assert.match(d, /readView\(window\.location\.search\)/);
+  assert.match(d, /NARROW = '\(max-width: 1199px\)'/);   // 1,199 까지 탭
+  /* 다시 불러오기 — 자동화와 AI 는 기준 시각이 하나라 늘 함께, 콘텐츠는 실패한 곳만 */
+  assert.equal((d.match(/again\('jobs', 'ai'\)/g) || []).length, 2);
+  assert.match(d, /\['bl', 'pv'\]\.filter\(\(k\) => got\[k\] === false\)/);
   const page = readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8');
+  assert.match(page, /if \(res\.jobs && res\.ai\) setLoadedAt/);
   assert.match(page, /if \(canViewOpmodel\(role\)\) \{ loadOpInfo\(\); loadUsage\(\); \}/);
   assert.match(page, /if \(isSuperAdmin\) loadWaymarkAccess\(\);/);
   assert.doesNotMatch(page, /[?&]view=/);

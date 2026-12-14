@@ -992,6 +992,9 @@ button.rp-row,
   .admin-content {
     padding: var(--space-lg) var(--space-md);
   }
+  .admin-dashboard.is-wide .admin-content {
+    padding: var(--space-12) var(--space-md);
+  }
   .admin-test-send-form {
     flex-direction: column;
   }

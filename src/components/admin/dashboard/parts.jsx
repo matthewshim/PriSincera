@@ -1,4 +1,4 @@
-import { Component, useId } from 'react';
+import { Component, useId, useLayoutEffect, useState } from 'react';
 import Icon from '../../common/Icon';
 import useBoxWidth from '../useBoxWidth.mjs';
 import { VERTICAL_BELOW, columnGeometry, countScale, dayLabels, dayTotals, rowParts, trendGeometry, weekday } from './chartModel.mjs';
@@ -41,14 +41,30 @@ export class AreaGuard extends Component {
   }
 }
 
+/** 남는 높이까지 늘어나는 차트 자리 — 그림은 자리 위에 띄워서, 그림이 자리를 다시 키우지 않는다 */
+function Room({ min, children }) {
+  const [h, setH] = useState(min);
+  const [box, ref] = useState(null);
+  useLayoutEffect(() => {
+    if (!box) return undefined;
+    const measure = () => setH(Math.max(min, Math.floor(box.clientHeight)));
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(box);
+    return () => ro?.disconnect();
+  }, [box, min]);
+  return <div className="dash-room" ref={ref} style={{ minHeight: min }}>{children(h)}</div>;
+}
+
 /**
  * 날짜별 막대와 그 밑의 숫자표. 숫자는 실제 표라서 낭독기도 읽는다.
  * 안쪽 폭이 380 보다 좁으면 날짜를 세로로 놓고 막대를 표 안에 눕힌다.
  * @param series [{k,label,short,values}]  쌓는 순서대로. 값이 null 이면 '–'
  * @param rows   [{k,label,short,values,strong,flag}]  막대가 없는 줄. flag 면 0보다 클 때 빨간 밑줄
  * @param cut    이 칸 앞에 세로선을 긋고 cutLabel 을 적는다. hatch 는 빗금으로 칠할 묶음
+ * @param fill   옆 칸이 더 길면 막대 그림을 늘려 끝을 맞춘다
  */
-export function DayBars({ caption, dates, today, series, rows = [], lab = 78, height = 166, scale, fmt = full, cut = -1, cutLabel, hatch, tick = full }) {
+export function DayBars({ caption, dates, today, series, rows = [], lab = 78, height = 166, scale, fmt = full, cut = -1, cutLabel, hatch, tick = full, fill }) {
   const [width, boxRef] = useBoxWidth();
   const pid = useId();
   const n = dates.length, totals = dayTotals(series, n);
@@ -85,10 +101,10 @@ export function DayBars({ caption, dates, today, series, rows = [], lab = 78, he
       </table>
     );
   } else if (width) {
-    const g = columnGeometry({ series, n, width, lab, height, scale: scale || countScale(max) });
-    const names = dayLabels(dates, g.colw), ti = dates.indexOf(today);
-    body = (
-      <>
+    const names = dayLabels(dates, (width - lab) / n), ti = dates.indexOf(today);
+    const chart = (height) => {
+      const g = columnGeometry({ series, n, width, lab, height, scale: scale || countScale(max) });
+      return (
         <svg className="dash-chart" width={width} height={height} aria-hidden="true" focusable="false">
           {defs}
           {ti >= 0 && <path className="dash-today" d={`M${g.cols[ti].x0},${height} V6 q0,-4 4,-4 h${g.colw - 8} q4,0 4,4 V${height} Z`} />}
@@ -107,6 +123,11 @@ export function DayBars({ caption, dates, today, series, rows = [], lab = 78, he
             </>
           )}
         </svg>
+      );
+    };
+    body = (
+      <>
+        {fill ? <Room min={height}>{chart}</Room> : chart(height)}
         <table className="dash-ht">
           <caption className="dash-hide">{caption}</caption>
           <colgroup><col width={lab} />{dates.map((d) => <col key={d} />)}</colgroup>
@@ -123,7 +144,7 @@ export function DayBars({ caption, dates, today, series, rows = [], lab = 78, he
       </>
     );
   }
-  return <div className="dash-box" ref={boxRef}>{body}</div>;
+  return <div className={`dash-box${fill ? ' is-fill' : ''}`} ref={boxRef}>{body}</div>;
 }
 
 /** 30일 흐름 — 최고값과 마지막 값만 글자로 적는다 */
@@ -142,7 +163,7 @@ export function Trend30({ points, label, endLabel, height = 120, unit = '', show
           <circle className="dash-dot" cx={g.peak.x} cy={g.peak.y} r="3.5" />
           <text className="dash-val" x={g.peak.x} y={g.peak.y - 8} textAnchor={g.peak.anchor}>최고 {full(g.peak.value)}</text>
           {g.end && <circle className="dash-dot" cx={g.end.x} cy={g.end.y} r="3.5" />}
-          {g.end && showEnd && <text className="dash-val" x={width} y={g.end.below ? g.end.y + 18 : g.end.y - 8} textAnchor="end">{full(g.end.value)}</text>}
+          {g.end && showEnd && <text className="dash-val" x={width} y={g.end.labelY} textAnchor="end">{full(g.end.value)}</text>}
           <text className="dash-axis" x="0" y={height - 4}>{md(g.from)}</text>
           <text className="dash-axis" x={width} y={height - 4} textAnchor="end">{endLabel}</text>
         </svg>

@@ -55,9 +55,9 @@ test('끝나지 않은 일 40분, 넛지 끊김 70분 — 시작 시각이 없�
 test('맨 위 칸 — 빨강은 실패와 저하를 더하고, 주황은 앞선 조건 하나만 적되 종수는 모두 합친다', () => {
   const now = at('09:00:00');
   const bad = job('collector', { status: 'failed', runs: 1, failures: 1 }), low = job('tech-composer', { status: 'degraded', runs: 1, degradedCount: 4 });
-  assert.deepEqual(jobsTile([bad, low, job('composer')], now), { tone: 'bad', n: 2, text: '실패 1종, 성능 저하 1종', short: '실패 1, 저하 1' });
+  assert.deepEqual(jobsTile([bad, low, job('composer')], now), { tone: 'bad', n: 2, text: '실패 1, 성능 저하 1', short: '실패 1, 저하 1' });
   assert.deepEqual(jobsTile([bad], now), { tone: 'bad', n: 1, text: '실패 1종', short: '실패 1종' });
-  assert.deepEqual(jobsTile([low, job('composer'), job('study-composer', none, [none])], now), { tone: 'warn', n: 3, text: '이틀째 기록 없음 1종', short: '이틀째 없음' });
+  assert.deepEqual(jobsTile([low, job('composer'), job('study-composer', none, [none])], now), { tone: 'warn', n: 3, text: '이틀째 기록 없음 1종 외 2종', short: '기록 없음 외 2' });
   assert.deepEqual(jobsTile([low], now), { tone: 'warn', n: 1, text: '성능 저하 1종', short: '성능 저하' });
   assert.equal(jobsTile([job('composer', ok)], now).tone, 'ok');
   assert.equal(jobsTile([job('composer', { status: 'running', startedAt: new Date(at('08:59:00')).toISOString() })], now).tone, 'ok');   // 실행 중은 오늘 기록이 있는 것

@@ -9,13 +9,13 @@ import './Dashboard.css';
 
 /* 어드민 통합 대시보드 — 모든 정보를 펼쳐 보인다 (WL:5IUR7TskuBK03nnFDefT, 2026-12-14 오너 승인 시안)
  *
- * 맨 위 7칸은 어느 폭에서나 먼저 보인다. 1,024 까지는 그 아래를 탭 4개로 나누고, 1,025 부터는 탭 없이 모두 편다.
+ * 맨 위 7칸은 어느 폭에서나 먼저 보인다. 1,199 까지는 그 아래를 탭 4개로 나누고, 1,200 부터는 탭 없이 모두 편다.
  * 값은 부모(AdminDashboard)가 한 번에 불러온다 — 탭을 바꿔도 다시 부르지 않는다. 권한 없는 값은 부르지도 그리지도 않는다.
  */
 
 const AREA_VIEW = { 'dash-work': 'work', 'dash-token': 'work', 'dash-jobs': 'ops', 'dash-ai': 'ops', 'dash-content': 'content', 'dash-use': 'use', 'dash-relearn': 'use' };
 const FIRST_AREA = { work: 'dash-work', ops: 'dash-jobs', content: 'dash-content', use: 'dash-use' };
-const NARROW = '(max-width: 1024px)';
+const NARROW = '(max-width: 1199px)';
 
 /* 휴대폰에서는 시각을 빼 제목과 한 줄에 놓는다 */
 const revised = (at, layout) => (layout === 'is-s' ? revisedLabel(at).split(' · ')[0] : revisedLabel(at));
@@ -163,14 +163,15 @@ export default function Dashboard({ data, got, perm, at, actions }) {
 
   const layout = layoutOf(width), wide = layout === 'is-x';
   const ok = useMemo(() => ({ bl: got.bl, pv: got.pv }), [got.bl, got.pv]);
+  const again = (...keys) => ({ onRetry: () => actions.retry(keys), busy: keys.some((k) => actions.retrying[k]) });
   const area = {
     work: <AreaGuard name="작업 현황"><WorkArea work={work} onRetry={actions.retryWork} onOpenWorklog={actions.openWorklog} onOpenItem={actions.openItem} /></AreaGuard>,
     token: perm.canOp && <AreaGuard name="담당별 토큰 사용량"><TokenArea usage={usage} onRetry={actions.retryUsage} /></AreaGuard>,
-    jobs: <AreaGuard name="자동화 실행"><JobsArea runs={jobs} ok={got.jobs} at={now} /></AreaGuard>,
-    content: <AreaGuard name="콘텐츠 조회"><ContentArea meta={meta} stats={stats} ok={ok} today={today} /></AreaGuard>,
-    use: <AreaGuard name="제품 이용"><UseAreaBox {...{ series, got, study, pipeline, meta, stats, waymark, ai, perm, wide }} /></AreaGuard>,
-    relearn: <AreaGuard name="ReLearn 활동"><RelearnArea data={relearn} err={relearnErr} log={logs[0]} mailOk={got.mail} today={today} wide={wide} /></AreaGuard>,
-    ai: <AreaGuard name="AI 한도"><AiArea usage={ai} ok={got.ai} at={now} series={series} seriesOk={got.series} today={today} /></AreaGuard>,
+    jobs: <AreaGuard name="자동화 실행"><JobsArea runs={jobs} ok={got.jobs} at={now} again={again('jobs', 'ai')} /></AreaGuard>,
+    content: <AreaGuard name="콘텐츠 조회"><ContentArea meta={meta} stats={stats} ok={ok} today={today} again={again(...['bl', 'pv'].filter((k) => got[k] === false))} /></AreaGuard>,
+    use: <AreaGuard name="제품 이용"><UseAreaBox {...{ series, got, study, pipeline, meta, stats, waymark, ai, perm, wide }} again={again('series')} /></AreaGuard>,
+    relearn: <AreaGuard name="ReLearn 활동"><RelearnArea data={relearn} err={relearnErr} log={logs[0]} mailOk={got.mail} today={today} wide={wide} again={again('relearn')} /></AreaGuard>,
+    ai: <AreaGuard name="AI 한도"><AiArea usage={ai} ok={got.ai} at={now} series={series} seriesOk={got.series} today={today} again={again('jobs', 'ai')} againReads={again('series')} /></AreaGuard>,
   };
   const panels = { work: [area.work, area.token], ops: [area.jobs, area.ai], content: [area.content], use: [area.use, area.relearn] };
 
@@ -209,7 +210,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
   );
 }
 
-function UseAreaBox({ series, got, study, pipeline, meta, stats, waymark, ai, perm, wide }) {
+function UseAreaBox({ series, got, study, pipeline, meta, stats, waymark, ai, perm, wide, again }) {
   const products = productRows({ study, pipeline, meta, stats, ok: got, approved: got.waymark ? waymark.approved : null, trialUsers: ai?.trial?.users, isSuper: perm.isSuper });
-  return <UseArea series={series} ok={got.series} products={products} wide={wide} />;
+  return <UseArea series={series} ok={got.series} products={products} wide={wide} again={again} />;
 }
