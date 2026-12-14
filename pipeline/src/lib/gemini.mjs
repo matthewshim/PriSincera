@@ -2,7 +2,7 @@
  * Gemini Flash API 클라이언트 — 아티클 스코어링 및 콘텐츠 생성
  */
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { recordAiCall, recordAiFailure } from './ai-usage.mjs';
+import { recordAiCall, recordAiFailure, recordAiServed } from './ai-usage.mjs';
 /* 폴백이 조용하면 잡은 성공으로 끝나고 Q1 은 초록을 띄운다(2026-12-01) */
 import { reportDegraded } from './job-run.mjs';
 import { normalizeReaderFit, isValidReaderFit, reconcileTotal } from './scoring.mjs';
@@ -41,17 +41,16 @@ const OVERLOAD_WAITS_MS = [30_000, 60_000, 120_000, 180_000, 300_000];
  * 무료 등급에서 안정적이었고 문서에도 그렇게 적혔다(api_usage_analysis v1.2). 그 근거가
  * 틀린 게 아니라, **별칭이 가리키는 세대가 옮겨갔고 코드의 전제만 그대로 남았다.**
  *
- * 2026-12-01 실측(각 모델 3회 호출):
- *   gemini-2.5-flash       200·200·200 (1.1초)
- *   gemini-3.5-flash-lite  200·200·200 (0.7초)
- *   gemini-flash-latest    503·503·503 (최대 25.8초 끌다 실패)
- *   gemini-3.5-flash       503·503·503 (한 번은 133초)
- *   gemini-3.8-flash       503·503·503
- * 수요가 몰린 최신 세대는 무료 등급에서 상시 과부하다. 따라서 버전을 고정한,
- * 가용성이 실측된 모델만 둔다. 2순위를 lite 로 둔 건 2026-06 과금 사고(비싼 예비 모델
- * 자동 호출, api_usage_analysis §71)를 되풀이하지 않기 위해서다.
+ * 순서(2026-12-12): 1순위 3.5-flash-lite, 예비 3.1-flash-lite.
+ *   - 앞 목록의 gemini-2.5-flash 는 2026-12-01부터 3.5-flash-lite 로 자동 연결된다(공식 종료 안내).
+ *     이름만 둘이고 같은 모델이라 과부하(503) 때 넘어갈 곳이 없었다.
+ *   - 두 모델 모두 무료 등급이 있고, 예비가 1순위보다 싸다. 2026-06 과금 사고(비싼 예비 모델
+ *     자동 호출, api_usage_analysis §71)를 되풀이하지 않기 위해 비싼 모델은 넣지 않는다.
+ *   - 3.8-flash 는 2026-12-01 실측에서 3회 모두 503 이었다.
+ *   - 3.1-flash-lite 는 빠르면 2027-05-07 에 종료된다. 2027년 4월에 예비를 다시 고른다.
+ * 근거: https://ai.google.dev/gemini-api/docs/deprecations · /docs/pricing (2026-12-12 확인)
  */
-export const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 /**
  * prisignal-composer 잡 타임아웃은 1800초. 이 잡의 Gemini 호출은 스코어링
@@ -68,18 +67,14 @@ const COMPOSER_OVERLOAD_MS = 120_000;
  *   0이면 장기 재시도 없음(기존 동작). 호출부가 잡 타임아웃을 고려해 opt-in한다.
  * @param {boolean} [opts.recordUsage=true] false 면 ai_usage 카운터(Firestore)를 적지 않는다.
  *   운영 잡은 넘기지 않는다(기본 true = 기존 동작). 로컬 재채점(curation-rescore-r.mjs)처럼
- *   운영 Firestore 에 한 건도 쓰면 안 되는 호출 전용. 이 함수의 Firestore 접점은 이 두 기록뿐이다.
+ *   운영 Firestore 에 한 건도 쓰면 안 되는 호출 전용. 이 함수의 Firestore 접점은 ai-usage 기록뿐이다.
  */
 export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts = {}) {
   const modelsToTry = GEMINI_MODELS;
   const generationConfig = {
-    temperature: 0.7,
-    topP: 0.9,
-    /* 8192 — 2.5-flash 는 사고(thinking) 모델이고, 사고 토큰이 이 예산을 **먼저** 먹는다.
-       2026-12-01 실측(스코어링 12건 배치): 사고 1368 + 출력 1050 = 2418.
-       사고 예산이 동적(상한 없음)이라 4096 에서는 여유가 1678 뿐이었고, 입력이 길어진
-       배치에서 JSON 이 중간에 잘려 파싱이 실패했다("Unterminated string in JSON at
-       position 292"). 출력 토큰은 쓴 만큼만 과금되므로 상한을 올리는 비용은 0이다. */
+    /* temperature·topP·topK 는 보내지 않는다 — 3.5 세대부터 무시되고 다음 세대에서는 400 이다.
+       생각 수준(thinkingLevel)도 보내지 않는다. 두 모델의 기본은 minimal 이다.
+       8192: 생각 토큰도 이 예산을 쓴다. 4096 에서는 JSON 이 중간에 잘린 적이 있다(2026-12-01). */
     maxOutputTokens: 8192,
     responseMimeType: 'application/json',
     ...genOverrides,   // 호출부 오버라이드
@@ -115,6 +110,7 @@ export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts
       if (recordUsage) await recordAiCall('gemini', { model: modelName, caller: 'pipeline' });
       const result = await model.generateContent(prompt);
       response = result.response;
+      if (recordUsage) await recordAiServed('gemini', response.modelVersion);
       const text = response.text();
       const jsonMatch = text.match(/```json\s*([\s\S]*?)```/) || [null, text];
       return JSON.parse(jsonMatch[1].trim());
