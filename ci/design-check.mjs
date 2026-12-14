@@ -132,7 +132,7 @@ for (const file of cssFiles(ROOT)) {
        제외: CTA **컨테이너**(버튼이 아니라 문구+버튼을 감싸는 패널)와 배지·바 같은 비클릭 요소. */
     {
       const BTN = /(^|[\s,>])\.[a-z0-9_-]*(btn|cta|button)[a-z0-9_-]*(:|\s|,|$)/i;
-      const NOT_A_BUTTON = /rl-login-cta|wm-cta|intro-cta|cross-cta|sim-pro-badge|waveform-bar/;
+      const NOT_A_BUTTON = /rl-login-cta|wm-cta|intro-cta|cross-cta|waveform-bar/;
       const rr = /([^{}]+)\{([^{}]*)\}/g; let m2;
       while ((m2 = rr.exec(code)) !== null) {
         const sel = m2[1].trim().replace(/\s+/g, ' ');

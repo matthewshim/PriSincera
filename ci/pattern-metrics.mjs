@@ -446,7 +446,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
        .rl-login-cta·.pvl-cross-cta·.back-btn-large)·탭·배지·프로필칩은 버튼이 아니므로 제외.
        4단 토큰(--btn-pad-xs/sm/md/lg) 외의 px 패딩을 센다(P1-G3). */
     'btn-raw-padding': (() => {
-      const EXCL = /wm-cta|intro-cta|rl-login-cta|cross-cta|back-btn-large|sim-pro-badge|workspace-tab-btn|daily-nav-btn|admin-profile-btn|rl-af-btn|quick-peek-action-btn/;
+      const EXCL = /wm-cta|intro-cta|rl-login-cta|cross-cta|back-btn-large|workspace-tab-btn|daily-nav-btn|admin-profile-btn|rl-af-btn|quick-peek-action-btn/;
       let c = 0;
       const rr = /([^{}]+)\{([^{}]*)\}/g; let m;
       while ((m = rr.exec(css)) !== null) {

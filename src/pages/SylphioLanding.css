@@ -392,99 +392,61 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
 }
 
 /* --- Pricing Section --- */
-.sylphio-pricing-cards {
-  display: flex;
-  gap: var(--space-lg);
-  justify-content: center;
-  align-items: stretch;
-  flex-wrap: wrap;
-  max-width: var(--container); /* §3-3 v5.5 */ /* 1000px 통일: 두 가격 카드의 넉넉한 수평 밸런스 이식 */
-  margin: 0 auto;
-}
-
+/* 카드는 하나 — 위에 이름·가격·다운로드, 아래에 「기본」과 「API 키를 연결하면」 두 묶음 */
 .sylphio-pricing-card {
-  position: relative;
-  overflow: hidden;
-  flex: 1;
-  min-width: 300px;
+  max-width: var(--container); /* §3-3 v5.5 */
+  margin: 0 auto;
+  text-align: left;
+}
+
+.sylphio-pricing-head {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-sylphio) 20%, transparent);
 }
 
-.sylphio-pricing-card.premium {
-  border-color: color-mix(in srgb, var(--accent-sylphio) 30%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-sylphio) 6%, transparent) 0%, color-mix(in srgb, var(--accent-sylphio) 2%, transparent) 100%), var(--glass-bg);
-  box-shadow: 
-    0 15px 40px color-mix(in srgb, var(--accent-sylphio) 15%, transparent),
-    0 0 1px rgba(255, 255, 255, 0.1);
+.sylphio-pricing-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-xl);
 }
 
-/* Premium Pricing Diagonal Corner Ribbon (Exquisite 3D Placement) */
-.sylphio-pricing-badge {
-  position: absolute;
-  top: 16px;
-  right: -32px;
-  transform: rotate(45deg);
-  /* E — 고아 네이비 #1e3c72를 제품 액센트의 어두운 파생으로 교체(출처 있는 값) */
-  background: linear-gradient(135deg,
-      color-mix(in srgb, var(--accent-sylphio) 35%, var(--bg-void)) 0%,
-      var(--accent-sylphio) 100%);
-  color: var(--bg-void);
-  font-family: var(--font-display);
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  padding: var(--space-xs) var(--space-xl); /* 가로 길이를 넓게 빼서 모서리를 풍성히 채우고 클리핑 유도 */
-  letter-spacing: var(--tracking-widest);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-sylphio) 25%, transparent);
-  z-index: 10;
-  white-space: nowrap;
-  text-align: center;
-}
-
-.sylphio-pricing-badge::before {
-  display: none; /* 코너 리본에서는 불필요하므로 숨김 */
-}
-
-
-
-.sylphio-pricing-card h3 {
+.sylphio-pricing-card h3,
+.sylphio-pricing-card h4 {
   font-family: var(--font-display);
   font-size: var(--fs-lg);
   font-weight: 600;
-  margin: 0 0 var(--space-md) 0;
+  margin: 0 0 var(--space-xs) 0;
   color: var(--text-primary);
 }
+.sylphio-pricing-card h4 { font-size: var(--fs-base); }
 
 .sylphio-price {
   font-family: var(--font-display);
   font-size: var(--fs-4xl);
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: var(--space-xs);
-}
-
-.sylphio-price span {
-  font-size: var(--fs-base);
-  color: var(--text-muted);
-  font-weight: 400;
 }
 
 .sylphio-pricing-card .sylphio-price-desc {
   color: var(--text-secondary);
   font-size: var(--fs-sm);
   line-height: var(--leading-normal);
-  margin-bottom: var(--space-lg); /* 절반으로 피드백 최적화: 덮어쓰기 차단과 동시에 이상적인 24px 여백 확보 */
+  margin-bottom: var(--space-lg);
 }
 
 .sylphio-pricing-features {
   list-style: none;
   padding: 0;
-  margin: 0 0 var(--space-xl) 0;
-  flex-grow: 1;
-  text-align: left;
+  margin: 0 0 var(--space-lg) 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md); /* 각 기능 행 간의 시원하고 정돈된 여백 수립 */
+  gap: var(--space-md);
 }
 
 .sylphio-pricing-features li {
@@ -492,15 +454,7 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
   color: var(--text-secondary);
   display: flex;
   align-items: flex-start; /* 여러 줄 텍스트 배치 시 시작 위치 매핑 */
-  gap: var(--space-12); /* 체크 아이콘과 설명 글자 간의 고급화된 마진 확보 */
-  line-height: var(--leading-normal);
-}
-
-/* Pro 카드 — 기능 목록과 구매 버튼 사이의 키 발급 안내 */
-.sylphio-pro-guide {
-  display: block;
-  margin: calc(-1 * var(--space-sm)) 0 var(--space-lg);
-  font-size: var(--fs-sm);
+  gap: var(--space-12);
   line-height: var(--leading-normal);
 }
 
@@ -588,23 +542,6 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
   gap: var(--space-sm);
 }
 
-.badge-tier {
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  padding: 2.5px var(--space-sm);
-  border-radius: var(--radius-xs);
-  color: white;
-}
-.badge-tier.free {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.65);
-}
-.badge-tier.pro {
-  /* E — 오프시스템 오렌지(#ffb800→#ff8a00)를 브랜드 금색 2단으로(§1-3) */
-  background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold));
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-gold) 32%, transparent);
-}
-
 .badge-source {
   font-size: var(--fs-micro);
   font-weight: 600;
@@ -637,173 +574,7 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-}
-
-/* PRO 뱃지 스타일 */
-.btn-sim-pro-badge {
-  /* 배지는 클릭 대상이 아니다 — 알약을 쓰면 버튼으로 오인된다(§4-4 v6.2 역할표) */
-  border-radius: var(--radius-xs);
-  background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold));
-  color: var(--bg-void);
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  padding: 1.5px var(--space-xs);
-  letter-spacing: var(--tracking-wider);
-  margin-left: var(--space-xs);
-}
-
-/* Paywall Overlay */
-.sylphio-mock-paywall-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-  animation: fadeIn 0.25s ease-out;
-}
-
-/* Paywall Modal */
-.sylphio-mock-paywall-modal {
-  background: var(--bg-surface);
-  border: 1.5px solid rgba(255, 255, 255, 0.15);
-  width: 90%;
-  max-width: 480px;
-  padding: var(--space-xl);
-  border-radius: var(--radius-lg);
-  position: relative;
-  text-align: center;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-  animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.paywall-close {
-  position: absolute;
-  top: 16px;
-  right: 20px;
-  font-size: var(--fs-md);
-  color: rgba(255,255,255,0.4);
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.paywall-close:hover {
-  color: white;
-}
-/* 키보드 포커스 가시화 — 전역 포커스 규범은 P1-G5에서 index.css로 일원화 예정 */
-.paywall-close:focus-visible {
-  outline: 2px solid var(--color-cyan);
-  outline-offset: 3px;
-  border-radius: var(--radius-sm);
-  color: white;
-}
-
-.paywall-title {
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  margin: 0 0 var(--space-sm) 0;
-color: var(--text-primary);  /* P2-1: off-system 그라디언트(#3b82f6→var(--color-success), Tailwind blue→emerald) */
-}
-.paywall-header p {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin: 0 0 var(--space-lg) 0;
-}
-
-.paywall-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-12);
-  margin-bottom: var(--space-lg);
-}
-.paywall-item {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.06);
-  padding: var(--space-12);
-  border-radius: var(--radius-md);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-align: left;
-}
-
-.btn-paywall-purchase {
-  width: 100%;
-  background: #3b82f6;
-  border: none;
-  color: white;
-  padding: var(--btn-pad-md);
-  min-height: var(--btn-h-md);
-  font-weight: 600;
-  font-size: var(--fs-base);
-  transition: background 0.2s, transform 0.1s;
-}
-.btn-paywall-purchase:hover {
-  background: #2563eb;
-  transform: translateY(var(--lift-hover));
-}
-.btn-paywall-purchase:active {
-  transform: translateY(0);
-}
-
-.paywall-status {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  margin-top: var(--space-12);
-  margin-bottom: 0;
-}
-
-/* Success Screen */
-.paywall-success-screen {
-  padding: var(--space-lg) 0;
-}
-
-/* 구 `h3` 기본 스타일을 명시값으로 옮긴다(D — 목업은 헤딩을 쓰지 않는다) */
-.paywall-success-text {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0;
-}
-.success-checkmark {
-  width: 60px;
-  height: 60px;
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-  border: 1.5px solid var(--color-success);
-  color: var(--color-success);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  margin: 0 auto var(--space-md);
-  animation: popSuccess 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-/* Spinner */
-.spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid rgba(255,255,255,0.3);
-  border-top-color: white;
-  border-radius: 50%;
-  display: inline-block;
-  animation: spin 0.8s linear infinite;
-}
-
-/* @keyframes fadeIn — index.css 전역 정의 사용(중복 선언 제거, 동일 값) */
-@keyframes scaleUp {
-  from { transform: scale(0.95); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-@keyframes popSuccess {
-  from { transform: scale(0.6); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  min-width: 0;
+  overflow-wrap: anywhere; /* 전역 keep-all 때문에 띄어쓰기 없는 일본어가 좁은 화면에서 잘린다 */
 }
 
