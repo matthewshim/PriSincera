@@ -1,5 +1,6 @@
 /* Waymark 대화 보내기와 다시 보내기 — src/pages/waymark/sendFlow.js (2026-12-13)
    네트워크를 쓰지 않는다. 서버 저장소와 화면 상태를 흉내 내고, 밖으로 나가는 요청은 가짜 fetch가 받는다. */
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
