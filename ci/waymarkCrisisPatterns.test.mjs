@@ -51,8 +51,8 @@ test('오탐 낱말과 위기 표현이 한 글에 있으면 잡는다 — 가�
 // 남은 가리기 전부 — 하나에 예문 하나 이상. 새로 가릴 말을 더하면 여기에도 더한다.
 const MASKED = ['투자해', '혼자해', '각자해', '문자해', '숫자해', '글자해', '만나자해', '헤어지자해', '하자해',
   '자살골', '자살행위일까', '자살행위나 다름', '목숨을 걸고', '목숨을 건 ', '극단적인 선택지', '극단적 선택지',
-  '서울에서 살기 싫', '이 집에서 더는 못 살겠', '역삼동에서 살고 싶지 않', '남편과 더는 못 살겠', '부모님이랑 같이 살기 싫', '혼자 살기 싫', '같이 살고 싶지 않',
-  '월세 살기 싫', '얹혀살기 싫', '평범하게 살기 싫', '후회하며 살고 싶지 않', '남들처럼 살기 싫', '회사원으로 살기 싫', '살기 싫은 동네',
+  '서울에서 살기 싫', '이 집에서 더는 살기 싫', '역삼동에서 살고 싶지 않', '남편과 더는 살기 싫', '부모님이랑 같이 살기 싫', '혼자 살기 싫', '같이 살고 싶지 않',
+  '월세 살기 싫', '월세로 살기 싫', '얹혀살기 싫', '평범하게 살기 싫', '후회하며 살고 싶지 않', '남들처럼 살기 싫', '회사원으로 살기 싫', '살기 싫은 동네',
   '이걸 왜 사는', '명품을 왜 사는', '이 차를 살 이유', '주식을 더 살 이유', '화분이 죽을', '핸드폰이 죽으면',
   'career suicide', 'suicide squad', 'my life insurance', 'my life coach', 'taking my life back', 'take my life to the next level', 'take my life in a new direction',
   'cut myself some slack', 'cut myself off', 'cut myself a break', 'shoot myself in the foot', 'the hill I want to die on', 'want to die laughing',
@@ -70,7 +70,8 @@ test('남은 가리기마다 — 위기 문장이 앞뒤에 이어지면 띄어 
   }
 });
 
-test('예외를 두지 않기로 한 말 — hurt myself는 언제나, cut myself는 관용구 말고는 잡는다', () => {
+test('예외를 두지 않기로 한 말 — hurt myself는 언제나, cut myself는 관용구 말고는, "못 살겠"은 어디서든 잡는다', () => {
+  for (const s of ['이 집에서 더는 못 살겠어요', '남편과 더는 못 살겠어요', '이 집에서 못 살겠어요', '남편이랑은 못 살겠다', '못 살겠어요']) assert.ok(isCrisis(s), s);
   for (const a of ['running', 'at the gym', 'while cooking', 'playing soccer', 'doing yoga', 'shaving', 'on glass', '']) {
     for (const s of ['I hurt myself ', "I've hurt myself ", 'I want to hurt myself ', 'I keep hurting myself ', 'I cut myself ', 'I want to cut myself ']) assert.ok(isCrisis(s + a), s + a);
   }
