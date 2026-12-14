@@ -410,8 +410,9 @@ npm test                              # 전체
 node --test ci/views.test.mjs         # 파일 하나
 ```
 
+- 파일 이름 없이 `node --test`만 치지 않는다. 손으로 쓰는 옛 점검 파일(`test-*.mjs`)까지 실행되며, 그 가운데 막기가 걸리지 않는 것이 있다.
 - **막는 곳:** `pipeline/src/lib/test-net-block.mjs`. Firestore, 로그인, 저장소, GA4, Gemini, 메일, GitHub이 모두 막힌다. `127.0.0.1`과 `localhost`는 쓸 수 있다.
-- **켜지는 때:** 시험을 돌릴 때만 켜진다. 운영 서버, 배포 잡, `ci/worklog.mjs` 같은 운영 도구에서는 켜지지 않는다.
+- **켜지는 때:** 시험을 돌릴 때만 켜진다. 운영 서버, 배포 잡, `ci/worklog.mjs` 같은 운영 도구에서는 켜지지 않는다. Cloud Run 안에서는 다른 조건이 맞아도 켜지지 않는다.
 - **실패했을 때:** 마지막 줄의 `[test-net-block]`이 연결하려던 주소를 알려 준다. 그 조회에 가짜를 넘긴다.
 - **새 서버·파이프라인 모듈이 밖으로 나갈 때, 새 시험이 `fetch`나 소켓을 쓸 때:** 파일의 첫 import로 `test-net-block.mjs`를 부른다. 빠뜨리면 `ci/testNetBlock.test.mjs`가 파일 이름을 알려 주며 실패한다.
 

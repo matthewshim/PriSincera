@@ -4,6 +4,7 @@
  * 왜: 개발자 Mac 에는 구글 로그인이 있어, 가짜를 빠뜨린 시험이 운영을 읽거나 쓰고도 조용히 통과할 수 있다.
  * 언제: `node --test` 로 돌 때(NODE_TEST_CONTEXT), `*.test.mjs` 를 직접 돌릴 때, 또는 그 시험이 띄운 자식일 때만 켜진다.
  *       운영 서버·배포 잡·운영 도구(worklog, report …)에서는 아무 일도 하지 않는다.
+ *       Cloud Run 안(K_SERVICE·CLOUD_RUN_JOB)에서는 위 조건이 맞아도 켜지 않는다(이중 잠금).
  * 어떻게: 소켓과 이름 조회의 입구를 막는다. Firestore(gRPC)·로그인·저장소·GA4·Gemini·메일·GitHub 이 모두 여기를 지난다.
  *       127.0.0.1 과 ::1, 유닉스 소켓은 허용한다(시험이 띄우는 서버).
  * 실패: 막힌 연결이 하나라도 있으면 코드가 오류를 삼켜도 그 시험 파일은 실패로 끝난다(종료 코드 1).
@@ -21,8 +22,11 @@ import { syncBuiltinESMExports } from 'node:module';
 const LOG_ENV = 'PRISINCERA_TEST_NET_LOG';   // 자식 프로세스의 막힌 연결을 시험 본체에 알리는 파일
 const DONE = Symbol.for('prisincera.testNetBlock');
 
-export const isTestRun = (env = process.env, argv = process.argv) =>
-  Boolean(env.NODE_TEST_CONTEXT || env[LOG_ENV]) || /\.test\.[cm]?js$/.test(argv[1] || '');
+/** Cloud Run 서비스·잡 안에서는 다른 조건이 맞아도 켜지 않는다 — 환경 값이 잘못 들어가 운영 연결이 막히지 않게 */
+const onCloudRun = (env) => Boolean(env.K_SERVICE || env.CLOUD_RUN_JOB);
+
+export const isTestRun = (env = process.env, argv = process.argv) => !onCloudRun(env) && Boolean(
+  env.NODE_TEST_CONTEXT || env[LOG_ENV] || /\.test\.[cm]?js$/.test(argv[1] || ''));
 
 export const isLocal = (host) => {
   const h = String(host ?? 'localhost').toLowerCase().replace(/^\[|\]$/g, '');
@@ -100,8 +104,13 @@ function install() {
   }
   const send = dgram.Socket.prototype.send;
   dgram.Socket.prototype.send = function blockedSend(...args) {
-    const host = args.filter((x) => typeof x === 'string').at(-1);
+    const host = args.slice(1).filter((x) => typeof x === 'string').at(-1);   // 첫 인자는 보낼 내용
     if (isLocal(host)) return send.apply(this, args);
+    throw refuse('UDP', host);
+  };
+  const udpConnect = dgram.Socket.prototype.connect;   // 먼저 이어 두고 주소 없이 보내는 길
+  dgram.Socket.prototype.connect = function blockedUdpConnect(port, host, ...rest) {
+    if (typeof host !== 'string' || isLocal(host)) return udpConnect.call(this, port, host, ...rest);
     throw refuse('UDP', host);
   };
   syncBuiltinESMExports();

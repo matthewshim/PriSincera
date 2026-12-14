@@ -34,6 +34,7 @@ const CASES = {
   'http2(gRPC 가 쓰는 것)': `import http2 from 'node:http2';\n${T(`await new Promise((r) => http2.connect('https://x.invalid').on('error', r));`)}`,
   '이름 조회': `import { lookup } from 'node:dns/promises';\n${T(`await lookup('x.invalid');`)}`,
   '이름 풀이를 직접 넘긴 연결': `import http from 'node:http';\n${T(`await new Promise((r) => http.get({ host: 'x.invalid', lookup: (n, o, cb) => cb(null, o.all ? [{ address: '192.0.2.1', family: 4 }] : '192.0.2.1', 4) }).on('error', r));`)}`,
+  '이어 둔 UDP': `import dgram from 'node:dgram';\n${T(`const s = dgram.createSocket('udp4'); try { await new Promise((r) => s.connect(9, '192.0.2.1', r)); s.send('x'); } finally { s.close(); }`)}`,
   UDP: `import dgram from 'node:dgram';\n${T(`const s = dgram.createSocket('udp4'); try { s.send('x', 9, '192.0.2.1'); } finally { s.close(); }`)}`,
 };
 
@@ -90,6 +91,16 @@ test('운영에서는 켜지지 않는다 — 서버·배포 잡·운영 도구'
   assert.equal(r.code, 0, r.out);
   assert.doesNotMatch(r.out, /blocked/);
   assert.match(r.out, /입구 \S* ?lookup true/);
+});
+
+test('이중 잠금 — Cloud Run 서비스·잡에서는 다른 조건이 모두 맞아도 켜지지 않는다', () => {
+  const on = { NODE_TEST_CONTEXT: 'child-v8', PRISINCERA_TEST_NET_LOG: '/tmp/x' };
+  assert.equal(isTestRun(on, ['node', '/app/a.test.mjs']), true);
+  for (const lock of [{ K_SERVICE: 'web' }, { CLOUD_RUN_JOB: 'composer' }]) {
+    assert.equal(isTestRun({ ...on, ...lock }, ['node', '/app/a.test.mjs']), false);
+    const r = run(`${BLOCK}import net from 'node:net';\nimport dns from 'node:dns';\nconsole.log('입구', net.Socket.prototype.connect.name, dns.lookup.name);\n`, { runner: false, env: { ...on, ...lock } });   // 연결은 하지 않고 입구가 원래 함수인지만 본다
+    assert.equal(r.code, 0, r.out); assert.doesNotMatch(r.out, /blocked/); assert.match(r.out, /입구 .*lookup/);
+  }
 });
 
 test('판정 — 이 컴퓨터 주소와 연결할 곳', () => {
