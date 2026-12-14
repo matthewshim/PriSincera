@@ -391,8 +391,8 @@ function Dashboard({ token, adminEmail, onLogout }) {
   async function loadEmailLogs() {
     try {
       const data = await fetchApi('/email/logs?limit=20');
-      setEmailLogs(data.logs || []); mark('mail', true);
-    } catch (err) { mark('mail', false); if (err.message === 'AUTH_EXPIRED') onLogout(); }
+      setEmailLogs(data.logs || []); mark('mail', !data.unavailable);
+    } catch (err) { setEmailLogs([]); mark('mail', false); if (err.message === 'AUTH_EXPIRED') onLogout(); }
   }
 
   async function exportCsv() {
@@ -1355,7 +1355,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
             <section className="adm-panel">
               <div className="adm-panel-head">
                 <h3>발송 이력</h3>
-                <span className="adm-panel-aside">{emailLogs.length}회</span>
+                <span className="adm-panel-aside">{got.mail ? `${emailLogs.length}회` : '–'}</span>
               </div>
             <div className="admin-table-wrap" >
               <table className="admin-table">
@@ -1370,7 +1370,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
                       <td>{log.sentAt ? new Date(log.sentAt).toLocaleString('ko') : '-'}</td>
                     </tr>
                   ))}
-                  {emailLogs.length === 0 && (
+                  {got.mail === undefined && <tr><td colSpan={5}>불러오는 중</td></tr>}
+                  {got.mail === false && (
+                    <EmptyRow colSpan={5} ok={false} lead="발송 이력을 불러오지 못했습니다."
+                      why="이력이 없다는 뜻이 아닙니다. 발송됐는지는 이 화면만으로 알 수 없습니다.">
+                      <button type="button" className="admin-btn-secondary" onClick={loadEmailLogs}>다시 불러오기</button>
+                    </EmptyRow>
+                  )}
+                  {got.mail && emailLogs.length === 0 && (
                     <EmptyRow colSpan={5} ok={false} lead="발송 이력이 없습니다 — 매일 자동 발송이므로 비어 있으면 어딘가 멈췄습니다."
                       why="Scheduler, composer, 발송 중 어디서 멈췄는지는 대시보드의 자동화 실행이 말합니다.">
                       <button type="button" className="admin-btn-secondary" onClick={() => setActiveTab('overview')}>대시보드 자동화 실행 보기</button>
