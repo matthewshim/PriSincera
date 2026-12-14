@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-12-12
-version: v1.5
+last_updated: 2026-12-14
+version: v1.6
 target_files:
   - src/pages/SylphioLanding.jsx
   - server.mjs
@@ -20,6 +20,7 @@ target_files:
 | v1.3 | 2026-08-05 | §4 히어로 헤드카피를 라이브 정본("듣는 순간 자막이 되는…")으로 현행화 — 구 기획 카피 폐기(랜딩·가이드·개인정보 전 페이지 정합) | 문서 정합 |
 | v1.4 | 2026-12-12 | 정밀 회의록 전송 설명 정정 — 녹음과 함께 자막도 전송되고, Google Gemini를 선택하고 녹음을 켜면 자동 전송된다는 점을 4·7번 항목에 반영 | docs/sylphio/, src/locales/*.json |
 | v1.5 | 2026-12-12 | 1.0 완전 무료 결정 반영 — §3 모의 결제 창 삭제, §4 가격 영역을 무료 카드 하나로 변경, 영어·일본어에 한국 App Store 한정 안내 추가 | src/pages/SylphioLanding.jsx, src/locales/*.json |
+| v1.6 | 2026-12-14 | 앱에 없는 버튼 이름 '정밀 재생성' 삭제 — 정밀 회의록을 만들지 못했을 때 '대화 기록'에서 다시 만든다는 설명으로 7번 항목과 소개 화면 문구(ko·en·ja)를 정정 | docs/sylphio/, src/locales/*.json |
 
 ---
 
@@ -105,7 +106,7 @@ graph TD
 6. **데스크톱 네이티브 프리미엄 UI**
    - 일원화된 레이아웃, 자막 뷰어 내 동적 폰트 스케일업(슬라이더), 대기 인디케이터·회의 제목 입력 등 네이티브 사용성을 제공합니다.
 7. **정밀 회의록 (녹음 재분석)**
-   - 세션 종료 후 녹음된 오디오(.m4a)를 Google Gemini 2.5 멀티모달로 재분석하여 실시간 자막보다 훨씬 정밀한 전사·요약(통역 모드는 번역까지)을 생성합니다. 다중 구간 병합·정밀 재생성 지원. (BYOK Pro · Google Gemini를 선택하고 녹음을 켰다면 회의가 끝난 뒤 녹음과 자막이 본인 API로 Google에 자동 전송)
+   - 세션 종료 후 녹음된 오디오(.m4a)를 Google Gemini 2.5 멀티모달로 재분석하여 실시간 자막보다 훨씬 정밀한 전사·요약(통역 모드는 번역까지)을 생성합니다. 다중 구간 병합을 지원하며, 정밀 회의록을 만들지 못했으면 '대화 기록'에서 다시 만들 수 있습니다. (BYOK Pro · Google Gemini를 선택하고 녹음을 켰다면 회의가 끝난 뒤 녹음과 자막이 본인 API로 Google에 자동 전송)
 
 ### ❖ Section 3: Interactive Web Simulator (가상 데모)
 * **인터랙션 기획**: 
