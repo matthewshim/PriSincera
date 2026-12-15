@@ -448,7 +448,9 @@
   }
 
   .bl-sheet:hover,
-  .bl-feat:hover {
+  .bl-sheet:focus-visible,
+  .bl-feat:hover,
+  .bl-feat:focus-visible {
     transform: none;
   }
 }
