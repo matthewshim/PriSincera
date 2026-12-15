@@ -46,15 +46,6 @@
         }
       },
       {
-        "hash": "57351fc",
-        "type": "feat",
-        "msg": {
-          "ko": "소개 랜딩과 앱 라우팅 분리 — /relearn · /relearn/today",
-          "en": "Split the landing from the app — /relearn and /relearn/today",
-          "ja": "紹介ランディングとアプリのルーティングを分離 — /relearn・/relearn/today"
-        }
-      },
-      {
         "hash": "5e775ed",
         "type": "feat",
         "msg": {
@@ -480,7 +471,7 @@
     "commits": [
       {
         "type": "feat",
-        "hash": "a1f9e2d",
+        "hash": "d841a39",
         "msg": {
           "ko": "Gemini API 비용 — Pro 모델 배제·12개 배치·스로틀",
           "en": "Gemini API cost — Pro model excluded, batches of 12, and throttling",
@@ -705,15 +696,6 @@
           "en": "Dynamic sitemap.xml optimized — per-article SEO meta tags for Builder’s Log",
           "ja": "動的sitemap.xmlを最適化 — Builder’s Log記事ごとのSEOメタタグを有効化"
         }
-      },
-      {
-        "type": "fix",
-        "hash": "ae40f8e",
-        "msg": {
-          "ko": "글 상세 — SPA index.html 폴백 렌더링 문제 처리",
-          "en": "Article detail — handled the SPA index.html fallback rendering issue",
-          "ja": "記事詳細 — SPAのindex.htmlフォールバック描画の問題に対応"
-        }
       }
     ]
   },
@@ -745,53 +727,7 @@
       "PII Protection"
     ],
     "accent": "var(--color-gold)",
-    "commits": [
-      {
-        "type": "fix",
-        "hash": "f1a8e2d",
-        "msg": {
-          "ko": "공개 디버그 API — server.mjs 의 PII 누출 영구 제거",
-          "en": "Public debug API — PII leaks in server.mjs removed for good",
-          "ja": "公開デバッグAPI — server.mjsのPII漏洩を恒久的に除去"
-        }
-      },
-      {
-        "type": "fix",
-        "hash": "9b3c4d7",
-        "msg": {
-          "ko": "study-api.mjs 진척 엔드포인트 — ReferenceError 수정",
-          "en": "study-api.mjs progress endpoint — fixed a ReferenceError",
-          "ja": "study-api.mjsの進捗エンドポイント — ReferenceErrorを修正"
-        }
-      },
-      {
-        "type": "feat",
-        "hash": "7e2a9c3",
-        "msg": {
-          "ko": "pacenote-api.mjs — 커스텀 과제 제목 길이 제한 적용",
-          "en": "pacenote-api.mjs — enforced a length limit on custom task titles",
-          "ja": "pacenote-api.mjs — カスタム課題タイトルの文字数制限を適用"
-        }
-      },
-      {
-        "type": "fix",
-        "hash": "4d1b8f5",
-        "msg": {
-          "ko": "Firestore 규칙 — 사용자 진척 루트 매칭 최적화",
-          "en": "Firestore rules — optimized matching on the user progress root",
-          "ja": "Firestoreルール — ユーザー進捗ルートのマッチングを最適化"
-        }
-      },
-      {
-        "type": "docs",
-        "hash": "c8a3f6e",
-        "msg": {
-          "ko": "보안 감사 보고서 — 2026년 5월 수정 사항 반영해 전면 갱신",
-          "en": "Security audit report — updated across the board for the May 2026 fixes",
-          "ja": "セキュリティ監査報告書 — 2026年5月の修正を反映して全面更新"
-        }
-      }
-    ]
+    "commits": []
   },
   {
     "id": "ep4",
@@ -903,24 +839,6 @@
           "ko": "Builder’s Log 발행 파이프라인 — GitHub API 연동",
           "en": "Builder’s Log publishing pipeline — integrated with the GitHub API",
           "ja": "Builder’s Logの公開パイプライン — GitHub APIと連携"
-        }
-      },
-      {
-        "type": "docs",
-        "hash": "935142d",
-        "msg": {
-          "ko": "어드민 연동 문서 — AI 쿼터 분리와 GitHub 토큰 내용 갱신",
-          "en": "Admin integration doc — updated for AI quota splitting and GitHub token details",
-          "ja": "管理連携のドキュメント — AIクォータ分割とGitHubトークンの内容を更新"
-        }
-      },
-      {
-        "type": "feat",
-        "hash": "c9b0a72",
-        "msg": {
-          "ko": "Gemini API 키 분리 — 어드민과 파이프라인을 나눠 쿼터 2배",
-          "en": "Gemini API keys split — admin and pipeline separated to double the quota",
-          "ja": "Gemini APIキーを分離 — 管理とパイプラインを分けてクォータを2倍に"
         }
       },
       {
