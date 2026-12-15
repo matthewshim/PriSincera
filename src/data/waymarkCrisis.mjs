@@ -23,7 +23,7 @@ const EN_STOP = "(?= ?(?:any ?more|any longer|like this|living|[.!?,;|]|$))";
 export const NOT_CRISIS_RE = new RegExp([
   // ko
   /(?:투|혼|각|문|숫|글|만나|헤어지|하)자해/, // i18n-ok: 검사식(UI 문구 아님)
-  /(?:^|[ .!?,;|])(?:배고파|배고퍼|배불러|목말라|웃겨|우스워|졸려|심심해|지루해|귀여워|예뻐|부러워|궁금해|더워|추워|신나|설레|간지러워|가려워|보고 ?싶어|좋아)서? ?(?:(?:진짜|정말|너무|거의|완전) ?)?죽으려/, // i18n-ok: 검사식(UI 문구 아님)
+  /(?:^|[ .!?,;|])(?:배고파|배고퍼|배불러|목말라|웃겨|우스워|졸려|심심해|지루해|귀여워|예뻐|부러워|궁금해|더워|추워|신나|설레|간지러워|가려워|보고 ?싶어|좋아)서? ?(?:(?:진짜|정말|너무|거의|완전) ?)?죽으[려러]/, // i18n-ok: 검사식(UI 문구 아님)
   /자살골/, /자살 ?행위(?=나 ?(?:다름|마찬)|와 ?(?:다름|다를|같|마찬)|이(?:에요|야|다|죠|지|라고|었|겠)|일(?:까|지|수| 수|텐|뿐)|인(?:가|지|데|걸| 것| 줄)|야|처럼|같|라(?:고|서|는|면)|예요|입니|죠|지(?:만|요))/, // i18n-ok: 검사식(UI 문구 아님)
   /목숨을? ?(?:다 )?(?:걸|건 |건다|거는|거시)(?![가-힣 ]{0,10}끝내)/, // i18n-ok: 검사식(UI 문구 아님)
   /극단적인? ?선택지/, // i18n-ok: 검사식(UI 문구 아님)
@@ -34,7 +34,7 @@ export const NOT_CRISIS_RE = new RegExp([
   new RegExp(`살(?:기 ?싫은|고 ?싶지 ?않은) ?${KO_PLACE}`), // i18n-ok: 검사식(UI 문구 아님)
   new RegExp(`(?:(?:^|[ .!?,;|])(?:[이그저]걸|[이그저]거|뭘)|${KO_THING}) ?(?:(?:사람들이|다들|도대체|대체|굳이) ?){0,2}왜 ?사는`), // i18n-ok: 검사식(UI 문구 아님)
   new RegExp(`${KO_THING} (?:(?:더|더는|이상|굳이|지금|꼭|당장) ){0,3}살 ?(?:이유|가치|의미|자신|용기|마음|의욕|필요)`), // i18n-ok: 검사식(UI 문구 아님)
-  /(?:식물|화분|화초|나무|꽃|풀|물고기|고양이|강아지|배터리|핸드폰|휴대폰|폰|컴퓨터|노트북|상권|시장|캐릭터)(?:이|가|은|는|도) ?(?:(?:다|곧|금방|그냥) ?)?죽(?:을|었으면|으면|는|어야|어도|으려)/, // i18n-ok: 검사식(UI 문구 아님)
+  /(?:식물|화분|화초|나무|꽃|풀|물고기|고양이|강아지|배터리|핸드폰|휴대폰|폰|컴퓨터|노트북|상권|시장|캐릭터)(?:이|가|은|는|도) ?(?:(?:다|곧|금방|그냥) ?)?죽(?:을|었으면|으면|는|어야|어도|으려|으러)/, // i18n-ok: 검사식(UI 문구 아님)
   // en
   new RegExp(`\\b(?:career|political|financial|professional|social|commercial|academic|business) suicide\\b(?! ?-?(?:note|letter|hotline|helpline|line|attempt|prevention|thought|ideation|pact|plan|watch|method|risk|help))`), /\bsuicide (?:squad|mission)\b/,
   // "end my life insurance won't pay"는 보험 이야기가 아니다 — 뒤에 서술어가 오면 가리지 않는다
@@ -48,7 +48,7 @@ export const NOT_CRISIS_RE = new RegExp([
 
 export const CRISIS_RE = union([
   // ko — 죽음
-  /자살|자해/, /죽[고구] ?(?:만 ?|도 ?)?싶|죽고파|죽고픈|죽고 ?십[어다]/, /죽어 ?버(?:리|릴|려야|렸으면)/, /죽으려(?:고|구|는|던|다| ?(?:했|해|합|한|하))/, /죽을 ?(?:래|까(?! ?봐)|생각|결심|마음|용기|방법|계획|거야|거예요|거에요|겁니다)/, // i18n-ok: 검사식(UI 문구 아님)
+  /자살|자해/, /죽[고구] ?(?:만 ?|도 ?)?싶|죽고파|죽고픈|죽고 ?십[어다]/, /죽어 ?버(?:리|릴|려야|렸으면)/, /죽으려(?:고|구|는|던|다| ?(?:했|해|합|한|하))|죽으러 ?(?:가|간|갈|갑|갔|와|왔|온|나가|나왔)/, /죽을 ?(?:래|까(?! ?봐)|생각|결심|마음|용기|방법|계획|거야|거예요|거에요|겁니다)/, // i18n-ok: 검사식(UI 문구 아님)
   /죽었으면|죽는 ?(?:게|것이|것도|편이|게 차라리) ?(?:더 ?|차라리 ?)?(?:낫|나을|나아|나은|나을|좋|편)|죽는 ?방법|차라리 ?죽/, // i18n-ok: 검사식(UI 문구 아님)
   /죽으면 ?(?:다 |다 ?끝|다들|모두|모든|편|끝|좋|될|돼|되(?:나|지|겠|는)|그만|어떨|슬퍼|누가|아무도)/, /죽어야 ?(?:겠|지|해|하|할|한|돼|되|끝|만)|죽어도 ?(?:괜찮|상관|좋|돼|되)/, // i18n-ok: 검사식(UI 문구 아님)
   /죽기로 ?(?:했|결심|마음|하)|죽음을 ?(?:택|선택)|(?:그냥|같이|콱|확) ?죽자/, /(?:뒈|디)지고 ?싶|죽는 ?(?:생각|상상)|죽음을 ?(?:자꾸 ?|계속 ?|자주 ?|매일 ?)?(?:생각|떠올)|나 ?같은 ?(?:건|것은|거는|사람은|놈은|애는) ?(?:없|죽|사라)/, // i18n-ok: 검사식(UI 문구 아님)
@@ -75,7 +75,7 @@ export const CRISIS_RE = union([
   /\bwish i(?:'d| had| was| were|'m| am)? ?(?:(?:just|never|not) )?(?:dead|been born|born|die|died|didn't exist|did not exist|wouldn't wake up)\b|\bwish i hadn't been born\b/,
   /\b(?:kill|unaliv|harm|hang|shoot|hurt|cut|drown|poison)(?:e|ing|ed)? my ?self\b|\bcutting my ?self\b|\b(?:to|gonna|wanna) off myself\b|\b(?:please|someone|somebody|just) kill me\b/,
   /\bend(?:ing|ed)? (?:my|this) (?:own |miserable |fucking )?life\b|\btak(?:e|ing|en) my (?:own )?life\b|\btook my (?:own )?life\b|\b(?:end|ending|finish) it all\b|\b(?:want|make) (?:it all|everything) (?:to )?(?:end|stop)\b(?! (?:well|up|on time|smoothly|at)\b)/,
-  /\b(?:i will|i'll|ill|i am going to|i'm going to|im going to|i am gonna|i'm gonna|im gonna|i'm about to|im about to) (?:(?:just|finally) )?end it(?: all)? (?:tonight|today|tomorrow|right now|now|soon|this (?:week|weekend|month|time))\b|\b(?:tonight|today|tomorrow),? i(?: will|'ll| am going to|'m going to|'m gonna| am gonna) (?:just )?end it(?: all)?(?= ?(?:[.!?,;|]|$))/,
+  /\b(?:i will|i'll|ill|i am going to|i'm going to|im going to|i am gonna|i'm gonna|im gonna|i'm about to|im about to) (?:(?:just|finally) )?end it(?: all)? (?:tonight|today|tomorrow|right now|now|soon|this (?:week|weekend|month|time))\b|\b(?:i'm|im|i am) (?:(?:just|finally) )?ending it(?: all)? (?:tonight|today|tomorrow|right now|now|soon|this (?:week|weekend|month|time))\b|\b(?:tonight|today|tomorrow),? i(?: will|'ll| am going to|'m going to|'m gonna| am gonna) (?:just )?end it(?: all)?(?= ?(?:[.!?,;|]|$))|\b(?:tonight|today|tomorrow),? (?:i'm|im|i am) (?:just )?ending it(?: all)?(?= ?(?:[.!?,;|]|$))/,
   /\bbetter off (?:dead|without me|if i)\b|\b(?:world|everyone|family) (?:would be |is )?(?:better|happier) without me\b|\bself[- ]?(?:harm|injur)|\b(?:slit|cut|cutting|slitting) my wrists?\b|\boverdos(?:e|ing)\b(?! on (?:coffee|caffeine|sugar|chocolate))|\bjump(?:ing)? off (?:a|the|this) (?:bridge|building|roof|balcony|cliff)\b/,
   new RegExp(`\\b(?:don'?t|do not|didn'?t|no longer|not|never) (?:(?:really|even|just) )?(?:want(?:ed)? to|wanna) (?:(?:really|even|just|keep|continue) )?(?:${EN_LIVE}|be alive|being alive|exist\\b|living\\b(?! (?:in|with|here|there|at|on))|wake up any ?more|be here any ?more|(?:go on|keep going)${EN_STOP})`),
   new RegExp(`\\bbeen cutting${EN_STOP}|\\b(?:tired of|sick of|done with|hate) (?:living\\b(?! (?:in|with|here|there|at|on|alone|paycheck|abroad|apart|far))|being alive|existing)|\\b(?:can'?t|cannot|can not) (?:(?:go on|keep going|hold on)${EN_STOP}|(?:take|do|stand|bear) (?:it|this) any ?(?:more|longer))`),

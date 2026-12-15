@@ -53,7 +53,7 @@ const MASKED = ['투자해', '혼자해', '각자해', '문자해', '숫자해',
   '자살골', '자살행위일까', '자살행위나 다름', '목숨을 걸고', '목숨을 건 ', '극단적인 선택지', '극단적 선택지',
   '서울에서 살기 싫', '이 집에서 더는 살기 싫', '역삼동에서 살고 싶지 않', '남편과 더는 살기 싫', '부모님이랑 같이 살기 싫', '혼자 살기 싫', '같이 살고 싶지 않',
   '월세 살기 싫', '월세로 살기 싫', '얹혀살기 싫', '평범하게 살기 싫', '후회하며 살고 싶지 않', '남들처럼 살기 싫', '회사원으로 살기 싫', '살기 싫은 동네',
-  '이걸 왜 사는', '명품을 왜 사는', '이 차를 살 이유', '주식을 더 살 이유', '화분이 죽을', '핸드폰이 죽으면', '화분이 죽으려', '배고파 죽으려', '웃겨서 죽으려', '보고 싶어 죽으려',
+  '이걸 왜 사는', '명품을 왜 사는', '이 차를 살 이유', '주식을 더 살 이유', '화분이 죽을', '핸드폰이 죽으면', '화분이 죽으려', '배고파 죽으려', '웃겨서 죽으려', '보고 싶어 죽으려', '배고파 죽으러', '화분이 죽으러',
   'career suicide', 'suicide squad', 'my life insurance', 'my life coach', 'taking my life back', 'take my life to the next level', 'take my life in a new direction',
   'cut myself some slack', 'cut myself off', 'cut myself a break', 'shoot myself in the foot', 'the hill I want to die on', 'want to die laughing',
   '自殺行為です', '自殺行為に等し', '自殺点', '消えたいくつ', '消えたいろいろ'];
@@ -71,9 +71,9 @@ test('남은 가리기마다 — 위기 문장이 앞뒤에 이어지면 띄어 
 });
 
 test('2차 보강(WL:QQRG1ZyQ5peJoaBmT6fI) — ISO가 찾은 문장은 잡고, 일상 표현은 "죽겠어요"처럼 가리며, 뜻이 갈리면 잡는다', () => {
-  const iso = ['죽으려고 해요', '죽으려고 했어요', '죽으려 합니다', '혼자서는 더 못 살겠어요', 'I will end it tonight', "I'll end it tonight", "I'm going to end it tonight", 'もう死にます', '목숨을 걸어서라도 끝내고 싶어요'];
+  const iso = ['죽으려고 해요', '죽으려고 했어요', '죽으려 합니다', '혼자서는 더 못 살겠어요', 'I will end it tonight', "I'll end it tonight", "I'm going to end it tonight", 'もう死にます', '목숨을 걸어서라도 끝내고 싶어요', '죽으러 갈 거예요', '죽으러 왔어요', "I'm ending it tonight", "Tonight I'm ending it"];
   const unclear = ['힘들어 죽으려고 해요', '괴로워서 죽으려고 했어요', '목숨 걸고 이 일을 끝내고 싶어요'];
-  const everydayNew = ['배고파 죽으려고 해요', '웃겨 죽으려고 해요', '화분이 죽으려고 해요', 'I will end the contract tonight', "I'll end it with him tonight", "I'm going to end it with my boyfriend", '電池が死にます', '목숨 걸고 지킬게요'];
+  const everydayNew = ['배고파 죽으려고 해요', '웃겨 죽으려고 해요', '화분이 죽으려고 해요', 'I will end the contract tonight', "I'll end it with him tonight", "I'm going to end it with my boyfriend", '電池が死にます', '목숨 걸고 지킬게요', '화분이 죽으러 가요', "I'm ending it with him tonight", "I'm ending the contract tonight"];
   assert.deepEqual(missed([...iso, ...unclear]), []);
   assert.deepEqual(caught(everydayNew), []);
   // 일상 표현을 가려도 같은 글의 위기 문장은 잡는다
