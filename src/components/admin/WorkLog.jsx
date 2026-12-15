@@ -171,6 +171,11 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl, target = null
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [viewId, setViewId] = useState('');      // 내부 보고서 뷰어(어드민 안) — 닫으면 목록·펼친 줄 그대로
+  // 보고서를 열면 바깥 페이지를 맨 위로 — 목록에서 내려온 스크롤이 남아 보고서 제목이 가려졌다(WL:fv62kHkeLQwmz9JI1f9j).
+  // 닫으면 보던 자리로. 보고서 메뉴(Reports.jsx)와 같은 방식이고, iframe 안은 건드리지 않는다.
+  const listTop = useRef(0);
+  const openReport = useCallback((id) => { listTop.current = window.scrollY; setViewId(id); window.scrollTo(0, 0); }, []);
+  useEffect(() => { if (!viewId && listTop.current) window.scrollTo(0, listTop.current); }, [viewId]);
   const [tick, setTick] = useState(0);             // ‹ › · 오늘 · 보기 전환마다 올려 보이는 달을 다시 받는다
   const first = useRef(!target?.date);   // 날짜를 지정해 열면 서버의 오늘로 옮기지 않는다
   const token = () => sessionStorage.getItem('admin_token');
@@ -259,7 +264,7 @@ export default function WorkLog({ isSuperAdmin = false, fetchImpl, target = null
   const perCell = view === 'week' ? 4 : 1;
   const row = (x) => (
     <Row key={x.id} x={x} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)}
-      canQa={isSuperAdmin} onQa={onQa} busy={busy} today={today} onOpenReport={setViewId} />
+      canQa={isSuperAdmin} onQa={onQa} busy={busy} today={today} onOpenReport={openReport} />
   );
 
   let list;

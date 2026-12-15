@@ -61,8 +61,12 @@
 
   /* 어드민 셸 폭 — 공개 지면의 --container(1200)와 의도적으로 다른 와이드 대시보드 규격.
      §3-3이 금지하는 대역[880,2000] px 리터럴을 쓰지 않도록 스코프 토큰으로 둔다. */
-  --admin-container: 1400px;
-  --admin-container-wide: 1920px;   /* 대시보드에서만 — 영역을 둘씩 나란히 놓는다 */
+  /* 모든 메뉴가 같은 틀(1920) — 메뉴를 옮겨도 머리줄·왼쪽 메뉴 자리가 뛰지 않는다(WL:zEnd0XlxCHWL7n8QTNvb, 오너 승인 12/15).
+     예전엔 대시보드만 1920, 나머지는 1400이었다. */
+  --admin-container: 1920px;
+  /* 읽는 화면(운영 체계·보고서·서비스 문서)의 본문 최대 폭 — 예전 1400 틀의 본문 폭(1400 − 메뉴 240 − 여백 64)과 같아
+     글자 폭은 그대로이고 자리만 가운데로 온다 */
+  --admin-read: 1096px;
   /* 액센트 패널 안의 헤딩·강조 텍스트. 구 Tailwind purple-200(#E9D5FF) 잔존분을
      브랜드 라벤더로 수렴 — P0-3b 이연분(P3-10). */
   /* 구 값 --prism-lavender(#C7D2FE)는 indigo 보다 더 보라로 읽힌다 */
@@ -170,10 +174,10 @@
   backdrop-filter: blur(12px);
 }
 
-/* 대시보드를 볼 때는 머리·메뉴·본문을 함께 넓힌다. 다른 메뉴의 폭은 그대로다 */
-.admin-dashboard.is-wide { --admin-container: var(--admin-container-wide); }
+/* 읽는 화면 — 탭 제목과 본문을 한 칸에 담아 1096 안에서 가운데로. 넓게 쓰는 화면(대시보드·작업 일지·표)은 칸 끝까지 */
+.admin-read { max-width: var(--admin-read); margin-inline: auto; }
 
-/* LNB+콘텐츠(.admin-layout)와 동일한 max-width 1400px 중앙 정렬 규격.
+/* LNB+콘텐츠(.admin-layout)와 동일한 max-width(--admin-container) 중앙 정렬 규격.
    좌측 16px = 사이드바 패딩(BI를 LNB 메뉴에 정렬),
    우측 48px = 콘텐츠 영역 패딩(로그인/로그아웃을 콘텐츠 카드 우측에 정렬) */
 .admin-header-inner {
@@ -992,7 +996,7 @@ button.rp-row,
   .admin-content {
     padding: var(--space-lg) var(--space-md);
   }
-  .admin-dashboard.is-wide .admin-content {
+  .admin-dashboard.is-dash .admin-content {
     padding: var(--space-12) var(--space-md);
   }
   .admin-test-send-form {
