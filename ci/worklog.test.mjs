@@ -9,60 +9,7 @@ import {
 } from '../src/data/worklogModel.mjs';
 import { createWorklogRouter } from '../worklog-api.mjs';
 import { runCli, parseArgs } from './worklog.mjs';
-
-// ── 가짜 Firestore (이 테스트가 쓰는 만큼만) ──
-function fakeDb() {
-  const cols = new Map(); let seq = 0;
-  const col = (n) => { if (!cols.has(n)) cols.set(n, new Map()); return cols.get(n); };
-  const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
-  const applyUpdate = (cur, upd) => {
-    const next = structuredClone(cur);
-    for (const [k, v] of Object.entries(upd)) {
-      const parts = k.split('.'); let o = next;
-      for (const p of parts.slice(0, -1)) { o[p] = o[p] && typeof o[p] === 'object' ? o[p] : {}; o = o[p]; }
-      o[parts.at(-1)] = structuredClone(v);
-    }
-    return next;
-  };
-  const docRef = (n, id) => ({
-    id,
-    get: async () => { const d = col(n).get(id); return { id, exists: !!d, data: () => structuredClone(d) }; },
-    update: async (u) => { if (!col(n).has(id)) throw new Error('NOT_FOUND'); col(n).set(id, applyUpdate(col(n).get(id), u)); },
-    set: async (d) => { col(n).set(id, structuredClone(d)); },
-  });
-  const query = (n, filters = [], o = {}) => ({
-    where: (f, op, v) => query(n, [...filters, [f, op, v]], o),
-    select: (...fields) => query(n, filters, { ...o, fields }),
-    orderBy: (f, dir = 'asc') => query(n, filters, { ...o, order: [f, dir] }),
-    limit: (k) => query(n, filters, { ...o, limit: k }),
-    get: async () => {
-      let rows = [...col(n).entries()]
-        .filter(([, d]) => filters.every(([f, op, v]) => {
-          const x = get(d, f);
-          return op === '==' ? x === v : op === '>=' ? x >= v : op === '<=' ? x <= v : false;
-        }));
-      if (o.order) { const [f, dir] = o.order; rows.sort((a, b) => (get(a[1], f) < get(b[1], f) ? -1 : 1) * (dir === 'desc' ? -1 : 1)); }
-      if (o.limit) rows = rows.slice(0, o.limit);
-      const pick = (d) => (o.fields ? Object.fromEntries(o.fields.filter((f) => f in d).map((f) => [f, d[f]])) : d);
-      if (o.fields) query.lastSelect = o.fields;
-      return { docs: rows.map(([id, d]) => ({ id, data: () => structuredClone(pick(d)) })) };
-    },
-  });
-  return {
-    _cols: cols,
-    collection: (n) => ({
-      ...query(n),
-      doc: (id) => docRef(n, id),
-      add: async (d) => { const id = `WlItem${String(++seq).padStart(14, '0')}`; /* 운영과 같은 20자 영숫자 */ col(n).set(id, structuredClone(d)); return { id }; },
-    }),
-    runTransaction: async (fn) => {
-      const writes = [];
-      const r = await fn({ get: (ref) => ref.get(), update: (ref, u) => writes.push(['u', ref, u]), set: (ref, d) => writes.push(['s', ref, d]) });
-      for (const [k, ref, u] of writes) await (k === 's' ? ref.set(u) : ref.update(u));
-      return r;
-    },
-  };
-}
+import { fakeDb } from './fakeDb.mjs';
 
 const base = { date: '2026-12-08', title: '묶음 배포', kind: 'feature', product: 'site', grade: 'P2', owner: 'Full-stack Developer' };
 
@@ -266,9 +213,11 @@ test('보고 문서 D5 — url 칸은 어떤 주소든 400(정본 claude.ai 주�
 
 // 내부 보고서 id(WL:iKmUh9WYZZ2IeKlZOvfH) — 형식만 맞는 가짜 id, 존재는 admin_reports 에 심어 둔다
 const RID = (i) => `RptAbcdefghij${String(i).padStart(7, '0')}`;
+// wl = 그 보고서를 올린 작업. 가짜 DB 는 작업 id 를 순서대로 주므로 첫 작업이 기본값이다
+const ITEM1 = 'WlItem00000000000001';
 const seedReports = (db, ...ids) => {
   const m = db._cols.get('admin_reports') || new Map();
-  ids.forEach((id) => m.set(id, { title: 't', html: '<html></html>' }));
+  ids.forEach((id) => m.set(id, { title: 't', wl: ITEM1, html: '<html></html>' }));
   db._cols.set('admin_reports', m);
   return db;
 };
@@ -283,11 +232,11 @@ test('보고 문서 D1·R7 — url 칸은 이미 저장돼 있던 주소라도 �
   assert.deepEqual(validateNew(base).reportDocs, []);
 });
 
-test('보고 문서 D1·R7 — id 형식(영숫자 20자), id·url 동시 금지, 라벨 1~40자, 개수 상한 10, 같은 문서 중복 거절', () => {
+test('보고 문서 D1·R7 — id 형식(영숫자 20자), id·url 동시 금지, 라벨 1~40자, 개수 상한 30, 같은 문서 중복 거절', () => {
   const doc = (i, label = `문서${i}`) => ({ label, id: RID(i) });
-  assert.equal(REPORT_DOCS_MAX, 10);
-  assert.equal(validateNew({ ...base, reportDocs: Array.from({ length: 10 }, (_, i) => doc(i)) }).reportDocs.length, 10);
-  assert.throws(() => validateNew({ ...base, reportDocs: Array.from({ length: 11 }, (_, i) => doc(i)) }), /최대 10개/);
+  assert.equal(REPORT_DOCS_MAX, 30);
+  assert.equal(validateNew({ ...base, reportDocs: Array.from({ length: 30 }, (_, i) => doc(i)) }).reportDocs.length, 30);
+  assert.throws(() => validateNew({ ...base, reportDocs: Array.from({ length: 31 }, (_, i) => doc(i)) }), /최대 30개/);
   assert.throws(() => validateNew({ ...base, reportDocs: [doc(1, '')] }), /label/);
   assert.throws(() => validateNew({ ...base, reportDocs: [doc(1, 'x'.repeat(41))] }), /label/);
   assert.throws(() => validateNew({ ...base, reportDocs: [doc(1, 'a\u0007b')] }), /제어문자/);
@@ -304,9 +253,11 @@ test('보고 문서 D1·R7 — id 형식(영숫자 20자), id·url 동시 금지
 test('보고 문서 D3·R7 — API: id 로 설정·변경·삭제, 없는 보고서 404, claude.ai 400, history 이전값→새값, 상태 그대로', async () => {
   const db = seedReports(fakeDb(), RID(1), RID(2));
   await withApi('admin', async (call) => {
-    assert.equal((await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: RID(9) }] })).status, 404);   // 없는 보고서
-    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: RID(1) }] });
-    assert.equal(c.status, 201); const id = c.body.id;
+    assert.equal((await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: RID(1) }] })).status, 400);   // 새 작업에는 붙일 수 없다
+    const c = await call('POST', '/', base);
+    assert.equal(c.status, 201); const id = c.body.id; assert.equal(id, ITEM1);
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: RID(9) }] })).status, 404);      // 없는 보고서
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: RID(1) }] })).status, 200);
     assert.equal((await call('PATCH', `/${id}`, { status: 'deployed', mergeSha: 'ab4235d' })).status, 200);
     assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: RID(1) }, { label: '결과', id: RID(2) }] })).status, 200);
     assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: RID(1) }, { label: '없음', id: RID(8) }] })).status, 404);
@@ -492,11 +443,10 @@ test("s4NM 메모만 추가 — CLI status <id> - --note 는 상태 유지 1줄,
 // ── WL:sB12oSiowiADQHEIOo7j — 어드민 '보고서' 메뉴: 보고 문서 종류(kind)·CLI 세 번째 값·목록 모으기·화면 (관문 A C1~C6) ──
 import { REPORT_DOC_KINDS, reportDocKind } from '../src/data/worklogModel.mjs';
 import { reportOf } from './worklog.mjs';
-import { collectReports, filterReports, recentMonths, REPORT_KIND_LABEL, REPORT_MONTHS } from '../src/components/admin/reportsModel.mjs';
 
-test('보고서 C3 — kind 허용 목록 6종(모델 한 곳), 목록 밖 400, 없으면 저장하지 않고 읽을 때 other', async () => {
+test('보고서 C3 — kind 허용 목록 7종(모델 한 곳), 목록 밖 400, 없으면 저장하지 않고 읽을 때 other', async () => {
   const ID = RID(1);
-  assert.deepEqual(REPORT_DOC_KINDS, ['plan', 'res', 'mock', 'sec', 'ops', 'other']);
+  assert.deepEqual(REPORT_DOC_KINDS, ['plan', 'res', 'mock', 'sec', 'ops', 'other', 'copy']);
   for (const k of REPORT_DOC_KINDS) assert.deepEqual(reportDocs([{ label: 'a', id: ID, kind: k }]), [{ label: 'a', id: ID, kind: k }]);
   assert.deepEqual(reportDocs([{ label: 'a', id: ID }]), [{ label: 'a', id: ID }]);
   assert.deepEqual(reportDocs([{ label: 'a', id: ID, kind: null }]), [{ label: 'a', id: ID }]);
@@ -512,8 +462,8 @@ test('보고서 C3 — kind 허용 목록 6종(모델 한 곳), 목록 밖 400, 
   assert.throws(() => reportDocs([{ label: 'a', url: GOOD, kind: 'mock' }]), /url 칸 없음/);
   const db = seedReports(fakeDb(), ID);
   await withApi('admin', async (call) => {
-    const c = await call('POST', '/', { ...base, reportDocs: [{ label: '시안', id: ID }] });
-    const id = c.body.id;
+    const id = (await call('POST', '/', base)).body.id;
+    assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: ID }] })).status, 200);
     assert.equal((await call('POST', '/', { ...base, reportDocs: [{ label: 'x', id: ID, kind: 'evil' }] })).status, 400);
     assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: ID, kind: 'zzz' }] })).status, 400);
     assert.equal((await call('PATCH', `/${id}`, { reportDocs: [{ label: '시안', id: ID, kind: 'mock' }] })).status, 200);
@@ -546,70 +496,8 @@ test('보고서 C4 — CLI --add 세 번째 값: 마지막 | 뒤가 종류, 없�
   assert.deepEqual(r.reportDocs, [{ label: '부록', id: RID(2) }]);
 });
 
-test('보고서 목록 — 보고서 한 건 = 한 줄, 날짜는 칸에 들어간 history 시각(KST), 최신순, 중복·삭제 제외, 필터', () => {
-  const u = (s) => RID(Number(s));
-  const h = (at, prev, next) => ({ field: 'reportDocs', from: 'deployed', to: 'deployed', at, prev, next });
-  const A = {
-    id: 'AAAAAAAAAAAA', date: '2026-12-01', title: 'BYOK 후보 조사', product: 'site',
-    reportDocs: [{ label: '조사 v1', id: u('1'), kind: 'res' }, { label: '조사 v2', id: u('2'), kind: 'res' }],
-    history: [h('2026-12-08T15:30:00Z', [], [{ id: u('1') }]), h('2026-12-09T01:00:00Z', [{ id: u('1') }], [{ id: u('1') }, { id: u('2') }])],
-  };
-  const B = { id: 'BBBBBBBBBBBB', date: '2026-12-10', title: '보안 건', product: 'admin', reportDocs: [{ label: '결과 보고', id: u('3') }], history: [] };
-  const D = { id: 'DDDDDDDDDDDD', date: '2026-12-10', title: '지운 항목', product: 'site', deleted: true, reportDocs: [{ label: '숨김', id: u('4') }] };
-  const rows = collectReports([A, B, D, A]);       // A 가 두 달 응답에 겹쳐 와도 한 번
-  assert.deepEqual(rows.map((r) => [r.date, r.label, r.kind]), [
-    ['2026-12-10', '결과 보고', 'other'],            // 종류 없음 → 기타, history 없음 → 항목 날짜
-    ['2026-12-09', '조사 v2', 'res'],               // 같은 날·같은 항목은 나중 칸 먼저(시안 순서)
-    ['2026-12-09', '조사 v1', 'res'],               // 12-08T15:30Z = KST 12-09 00:30
-  ]);
-  assert.equal(rows[1].itemId, 'AAAAAAAAAAAA');
-  assert.equal(REPORT_KIND_LABEL.other, '기타');
-  assert.deepEqual(filterReports(rows, { kind: 'res' }).length, 2);
-  assert.deepEqual(filterReports(rows, { product: 'admin' }).map((r) => r.label), ['결과 보고']);
-  assert.deepEqual(filterReports(rows, { q: ' byok ' }).map((r) => r.label), ['조사 v2', '조사 v1']);   // 작업 이름도 찾는다
-  assert.deepEqual(filterReports(rows, { q: 'V2' }).map((r) => r.label), ['조사 v2']);
-  assert.deepEqual(collectReports(null), []);
-  // C5 조회 범위 — 최근 3개월(해 넘김 포함)
-  assert.equal(REPORT_MONTHS, 3);
-  assert.deepEqual(recentMonths('2026-12-10'), ['2026-12', '2026-11', '2026-10']);
-  assert.deepEqual(recentMonths('2027-01-31'), ['2027-01', '2026-12', '2026-11']);
-});
-
-test('보고서 화면 C1·C2·C5·C6 — 메뉴 권한, 재검사 링크, 텍스트 노드만, 기존 월 API 만, 아티팩트 요청·iframe 없음', () => {
-  const rd = (p) => fsRd.readFileSync(new URL(p, import.meta.url), 'utf8');
-  const view = rd('../src/components/admin/Reports.jsx');
-  const model = rd('../src/components/admin/reportsModel.mjs');
-  const dash = rd('../src/pages/AdminDashboard.jsx');
-  // C1 메뉴·본문 모두 canViewOpmodel(서버는 작업 일지 GET 과 같은 requireAdmin)
-  assert.match(dash, /\.\.\.\(canViewOpmodel\(role\) \? \[\{ id: 'reports', label: '보고서' \}\] : \[\]\)/);
-  assert.match(dash, /activeTab === 'reports' && canViewOpmodel\(role\) &&/);
-  assert.ok(dash.indexOf("id: 'docs'") < dash.indexOf("id: 'reports'"));
-  // C2 — 내부 보고서만 버튼(어드민 안 뷰어), 그 밖은 텍스트. 새 창·외부 링크 없음(claude.ai 칸은 2026-12-11 이관 뒤 삭제)
-  assert.doesNotMatch(view, /REPORT_DOC_URL_RE|isReportDoc|claude\.ai\/artifact/);
-  assert.match(view, /return <div className="rp-row is-text">\{body\}<\/div>;/);
-  assert.equal((view.match(/href=/g) || []).length, 0);
-  assert.equal((view.match(/target="_blank"/g) || []).length, 0);
-  // C5 기존 월 조회 API 만, 검색어는 서버로 가지 않는다
-  const urls = [...view.matchAll(/`(\/admin\/api\/[^`]*)`/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(urls)], ['/admin/api/worklog?month=${ym}']);
-  assert.doesNotMatch(view, /month=\$\{[^}]*\bq\b|encodeURIComponent\(q\)|[?&]q=/);
-  // C2·C6 — 두 새 파일과 작업 일지 화면 모두: innerHTML·iframe 없음, 아티팩트 주소로 fetch 없음
-  for (const [name, src] of [['Reports.jsx', view], ['reportsModel.mjs', model], ['WorkLog.jsx', rd('../src/components/admin/WorkLog.jsx')]]) {
-    assert.doesNotMatch(src, /dangerouslySetInnerHTML|innerHTML/, name);
-    assert.doesNotMatch(src, /<iframe|<embed|<object/i, name);
-    assert.doesNotMatch(src, /reportDocs[^\n]*fetch|fetch[^\n]*(artifact|\.url\b|r\.url)/i, name);
-  }
-  assert.doesNotMatch(model, /fetch\(/);
-  // 작업 일지 줄 「보고서 N」 — 텍스트만
-  assert.match(rd('../src/components/admin/WorkLog.jsx'), /<em className="wl-docs">보고서 \{x\.reportDocs\.length\}<\/em>/);
-});
-
 // ── WL:iKmUh9WYZZ2IeKlZOvfH — 보고서 내재화: 검사(R3~R5·R8)·저장소(R1·R7·R9)·API(R1·R2)·CLI·화면(R6·R7) ──
 import { checkReportHtml, validateReportHtml, decodeEntities, REPORT_MAX_BYTES } from '../src/data/reportHtml.mjs';
-import { putReport, getReport, listReports, newReportId, sha256 } from '../report-store.mjs';
-import { createReportsRouter } from '../reports-api.mjs';
-import { runCli as runReportCli } from './report.mjs';
-import { REPORT_ID_RE } from '../src/data/worklogModel.mjs';
 
 const H = (body, head = '') => `<!doctype html><html><head><meta charset="utf-8">${head}<style>body{color:#111}</style></head><body>${body}</body></html>`;
 const rulesOf = (html) => [...new Set(checkReportHtml(html).findings.map((f) => f.rule.split(':')[0]))];
@@ -654,93 +542,6 @@ test('보고서 R3 — 운영 체계 저장도 같은 검사 함수(이메일·�
   assert.ok(validateHtml(H('<p>운영 체계</p>')) > 0);
 });
 
-test('보고서 R1·R7·R9 — 저장소: 무작위 20자 id, 저장+작업 일지 연결 한 트랜잭션, sec 는 iso-ok 해시, 실패 시 아무것도 안 남음', async () => {
-  const ids = new Set(Array.from({ length: 200 }, () => newReportId()));
-  assert.equal(ids.size, 200); for (const id of ids) assert.match(id, REPORT_ID_RE);
-  const db = fakeDb();
-  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:t' });
-  const html = H('<h1>상세 계획서</h1>');
-  const r = await putReport(db, { html, wl: it.id, kind: 'plan', label: '상세 계획서' }, 'cli:t', { now: new Date('2026-12-11T00:30:00Z') });
-  assert.match(r.id, REPORT_ID_RE); assert.equal(r.sha256, sha256(html));
-  const stored = db._cols.get('admin_reports').get(r.id);
-  assert.deepEqual(Object.keys(stored).sort(), ['bytes', 'createdAt', 'createdBy', 'html', 'kind', 'sha256', 'title', 'wl']);
-  assert.equal(stored.createdBy, 'cli:t'); assert.equal(stored.wl, it.id);
-  const item = db._cols.get('worklog_items').get(it.id);
-  assert.deepEqual(item.reportDocs, [{ label: '상세 계획서', id: r.id, kind: 'plan' }]);
-  assert.equal(item.history.filter((h) => h.field === 'reportDocs').length, 1);
-  const count = () => (db._cols.get('admin_reports') || new Map()).size;
-  const before = count();
-  await assert.rejects(putReport(db, { html: H('<script>x</script>'), wl: it.id, kind: 'plan', label: 'x' }, 'cli:t'), /R3-script/);
-  await assert.rejects(putReport(db, { html, wl: it.id, kind: 'secret', label: 'x' }, 'cli:t'), /kind/);
-  await assert.rejects(putReport(db, { html, wl: 'nope', kind: 'plan', label: 'x' }, 'cli:t'), /--wl/);
-  await assert.rejects(putReport(db, { html, wl: 'A'.repeat(20), kind: 'plan', label: 'x' }, 'cli:t'), /항목이 없습니다/);
-  await assert.rejects(putReport(db, { html, wl: it.id, kind: 'plan', label: '' }, 'cli:t'), /label/);
-  await assert.rejects(putReport(db, { html: H('<p>요약</p>'), wl: it.id, kind: 'sec', label: '보안 요약' }, 'cli:t'), /iso-ok/);
-  await assert.rejects(putReport(db, { html: H('<p>요약</p>'), wl: it.id, kind: 'sec', label: '보안 요약', isoOk: sha256('다른 본문') }, 'cli:t'), /iso-ok/);
-  assert.equal(count(), before);                                    // 실패한 호출은 저장하지 않는다
-  const sec = H('<p>요약판</p>');
-  const s2 = await putReport(db, { html: sec, wl: it.id, kind: 'sec', label: '보안 요약', isoOk: sha256(sec).toUpperCase() }, 'cli:t', { now: new Date('2026-12-11T01:00:00Z') });
-  assert.equal(db._cols.get('worklog_items').get(it.id).reportDocs.length, 2);
-  // 단건·목록
-  assert.equal((await getReport(db, r.id)).html, html);
-  await assert.rejects(getReport(db, '../admin_pages/x'), (e) => e.status === 400);
-  await assert.rejects(getReport(db, 'Z'.repeat(20)), (e) => e.status === 404);
-  const list = await listReports(db);
-  assert.deepEqual(list.map((x) => x.id), [s2.id, r.id]);           // 최신순
-  assert.ok(list.every((x) => !('html' in x)));
-});
-
-test('보고서 R1·R2 — API: 단건 GET 만, 열람 역할 아니면 403, id 형식 400, 없으면 404, no-store, 쓰기 경로 없음', async () => {
-  const db = fakeDb();
-  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:t' });
-  const { id } = await putReport(db, { html: H('<p>본문</p>'), wl: it.id, kind: 'res', label: '조사' }, 'cli:t');
-  const call = async (role, method, path) => {
-    const app = express();
-    app.use((req, _res, next) => { if (role) { req.adminUser = { email: `${role}@t` }; req.adminRole = role; } next(); });
-    app.use('/reports', createReportsRouter({ getDb: async () => db }));
-    const srv = app.listen(0); await once(srv, 'listening');
-    try {
-      const r = await fetch(`http://127.0.0.1:${srv.address().port}/reports${path}`, { method, signal: AbortSignal.timeout(10_000) });
-      const text = await r.text(); let body = null; try { body = JSON.parse(text); } catch { /* 본문이 JSON 이 아닐 수 있다 */ }
-      return { status: r.status, cache: r.headers.get('cache-control'), body };
-    } finally { srv.close(); }
-  };
-  for (const role of ['super_admin', 'admin']) {
-    const r = await call(role, 'GET', `/${id}`);
-    assert.equal(r.status, 200); assert.equal(r.cache, 'no-store'); assert.match(r.body.html, /본문/); assert.equal(r.body.kind, 'res');
-  }
-  for (const role of ['viewer', '', undefined]) assert.equal((await call(role, 'GET', `/${id}`)).status, 403);
-  assert.equal((await call('admin', 'GET', '/..%2Fadmin_pages')).status, 400);
-  assert.equal((await call('admin', 'GET', '/' + 'Z'.repeat(20))).status, 404);
-  assert.equal((await call('admin', 'GET', '/')).status, 404);                      // 목록 API 없음
-  for (const m of ['PUT', 'POST', 'PATCH', 'DELETE']) assert.equal((await call('super_admin', m, `/${id}`)).status, 404, m);
-  const src = fsRd.readFileSync(new URL('../reports-api.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(src.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, ''), /\br\.(put|post|patch|delete)\(/);
-  const admin = fsRd.readFileSync(new URL('../admin-api.mjs', import.meta.url), 'utf8');
-  assert.match(admin, /router\.use\('\/reports', createReportsRouter\(/);
-  const rules = fsRd.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
-  assert.match(rules, /match \/admin_reports\/\{id\} \{ allow read, write: if false; \}/);
-});
-
-test('보고서 CLI — check·hash·put·list·get (put 은 저장소 함수 경유, by 기록)', async () => {
-  const db = fakeDb(); const out = [];
-  const it = await runCli(['add', ...Object.entries(base).flatMap(([k, v]) => [`--${k}`, v])], { db, out: () => {}, by: 'cli:t' });
-  const files = { 'a.html': H('<p>시안</p>'), 'bad.html': H('<p>x@y.io</p><script></script>') };
-  const io = { db, out: (s) => out.push(s), by: 'cli:op', readFile: (p) => files[p], writeFile: (p, s) => { files[p] = s; } };
-  assert.equal((await runReportCli(['check', 'a.html'], io)).ok, true);
-  const bad = await runReportCli(['check', 'bad.html'], io);
-  assert.equal(bad.ok, false); assert.ok(out.some((l) => /R8-email\t줄 1/.test(l))); assert.ok(!out.join('\n').includes('x@y.io'));
-  assert.equal((await runReportCli(['hash', 'a.html'], io)).sha256, sha256(files['a.html']));
-  const p = await runReportCli(['put', 'a.html', '--wl', it.id, '--kind', 'mock', '--label', '시안 v1'], io);
-  assert.equal(db._cols.get('admin_reports').get(p.id).createdBy, 'cli:op');
-  await assert.rejects(runReportCli(['put', 'bad.html', '--wl', it.id, '--kind', 'mock', '--label', 'x'], io), /불통과/);
-  await assert.rejects(runReportCli(['put', 'a.html', '--wl', it.id, '--kind', 'sec', '--label', 'x'], io), /iso-ok/);
-  assert.equal((await runReportCli(['list'], io)).length, 1);
-  await runReportCli(['get', p.id, '--out', 'o.html'], io);
-  assert.equal(files['o.html'], files['a.html']);
-  await assert.rejects(runReportCli(['nope'], io), /명령/);
-});
-
 test('보고서 R6·R7 화면 — 공용 SandboxDoc, 뷰어는 id 재검사 뒤 단건 API 만, 내부 보고서는 새 창 없이 어드민 안에서', () => {
   const rd = (p) => fsRd.readFileSync(new URL(p, import.meta.url), 'utf8');
   const code = (s) => s.replace(/^\s*(\*|\/\*\*|\/\/).*$/gm, '');
@@ -749,14 +550,15 @@ test('보고서 R6·R7 화면 — 공용 SandboxDoc, 뷰어는 id 재검사 뒤 
   assert.doesNotMatch(sd, /allow-scripts|allow-forms|allow-popups|allow-top-navigation/);
   const viewer = rd('../src/components/admin/ReportViewer.jsx');
   assert.match(viewer, /import SandboxDoc from '\.\/SandboxDoc'/);
-  assert.match(viewer, /const ok = typeof id === 'string' && REPORT_ID_RE\.test\(id\);/);
-  assert.match(viewer, /if \(!ok\) return undefined;/);
-  assert.deepEqual([...viewer.matchAll(/`(\/admin\/api\/[^`]*)`/g)].map((m) => m[1]), ['/admin/api/reports/${id}']);
+  assert.match(viewer, /if \(typeof next !== 'string' \|\| !REPORT_ID_RE\.test\(next\)\) \{ setGroup\(null\); setRes\(\{ state: 'bad' \}\); return; \}\n\s+const r = await loadReport\(/);
+  assert.doesNotMatch(viewer, /\/admin\/api\/(?!reports\/<id>)/);
+  const model = rd('../src/components/admin/reportsModel.mjs');
+  assert.deepEqual([...model.matchAll(/`(\/admin\/api\/[^`]*)`/g)].map((m) => m[1]), ['/admin/api/reports/${id}']);
   assert.doesNotMatch(code(viewer), /<iframe|innerHTML|target="_blank"|window\.open/);
   // 공용 뷰어만 iframe 을 그린다(복사 금지)
   for (const f of ['OpModel.jsx', 'ReportViewer.jsx', 'Reports.jsx', 'WorkLog.jsx']) assert.doesNotMatch(code(rd(`../src/components/admin/${f}`)), /<iframe|sandbox=/, f);
   const reports = rd('../src/components/admin/Reports.jsx');
-  assert.match(reports, /if \(REPORT_ID_RE\.test\(r\.reportId\)\) return <button type="button" className="rp-row is-in" onClick=\{\(\) => onOpen\(r\.reportId\)\}>/);
+  assert.match(reports, /onClick=\{\(\) => onOpen\(latestOf\(g\)\.id\)\}/);
   assert.match(reports, /if \(openId\) return <ReportViewer id=\{openId\}/);
   const wl = rd('../src/components/admin/WorkLog.jsx');
   assert.match(wl, /REPORT_ID_RE\.test\(String\(d\.id \|\| ''\)\)\n\s+\? <button key=\{d\.id\} type="button" className="wl-link wl-link-btn" onClick=\{\(\) => onOpenReport\(d\.id\)\}>/);
@@ -764,20 +566,6 @@ test('보고서 R6·R7 화면 — 공용 SandboxDoc, 뷰어는 id 재검사 뒤 
   // 작업 일지 화면이 부르는 API 는 월 조회(+ 뷰어 단건은 ReportViewer 파일 안)
   const urls = [...wl.matchAll(/\/admin\/api\/[a-z-]+/g)].map((m) => m[0]);
   assert.deepEqual([...new Set(urls)], ['/admin/api/worklog']);
-});
-
-test('보고서 목록 — 내부 id 칸: reportId·날짜(history 열쇠=id), id 없는 칸은 reportId·url 없이 한 줄(화면은 텍스트)', () => {
-  const ID = RID(5);
-  const x = {
-    id: 'CCCCCCCCCCCC', date: '2026-12-01', title: '작업', product: 'admin',
-    reportDocs: [{ label: '옛 시안', url: GOOD }, { label: '새 시안', id: ID, kind: 'mock' }],
-    history: [{ field: 'reportDocs', at: '2026-12-11T00:10:00Z', prev: [{ url: GOOD }], next: [{ url: GOOD }, { id: ID }] }],
-  };
-  const rows = collectReports([x]);
-  const byLabel = Object.fromEntries(rows.map((r) => [r.label, r]));
-  assert.equal(byLabel['새 시안'].reportId, ID); assert.equal(byLabel['새 시안'].date, '2026-12-11');
-  assert.equal(byLabel['옛 시안'].reportId, ''); assert.equal(byLabel['옛 시안'].date, '2026-12-01');
-  assert.ok(rows.every((r) => !('url' in r)), '줄에 url 칸 없음');
 });
 
 test('보고서 검사 — 선형 시간(1MB 악성 반복 입력도 각 2초 안), 글 속 코드 예시(&lt;script&gt;)는 거절하지 않음', () => {

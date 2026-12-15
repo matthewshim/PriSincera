@@ -11,6 +11,7 @@ export const COL = {
   DEPLOYS: 'worklog_deploys',
   ALERTS: 'worklog_alerts', // MVP 미사용 — 보안 규칙에서만 명시(후속 배포에서 사용)
   REPORTS: 'admin_reports', // 내부 보고서 원문(report-store.mjs) — 작업 일지는 id 로만 가리킨다
+  REPORT_GROUPS: 'admin_report_groups', // 보고서 묶음(문서 하나 = 여러 판) — report-store.mjs
 };
 
 export const KINDS = ['bug', 'feature', 'content', 'deps', 'security', 'ops'];
@@ -45,13 +46,13 @@ const BRANCH_RE = /^[A-Za-z0-9._\/-]{1,100}$/;
 const REV_RE = /^[a-z0-9-]{1,80}$/;
 const AT_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$/;
 const SCREEN_ORIGIN = 'https://www.prisincera.com';
-export const REPORT_DOCS_MAX = 10;   // screens 와 같은 상한
+export const REPORT_DOCS_MAX = 30;   // 판이 쌓이는 칸이라 screens(10)보다 넉넉히
 /* 보고 문서 종류(선택) — 허용 목록은 여기 한 곳(관문 A C3). 목록 밖 값은 400.
    종류가 없는 기존 항목은 저장값을 바꾸지 않고, 읽을 때 reportDocKind() 로 'other'(기타)로 본다. */
 /* 내부 보고서(admin_reports/<id>) id — 서버(report-store)가 만드는 무작위 20자. 라벨·날짜에서 만들지 않는다(관문 A R1).
    reportDocs 는 {label, id, kind?} 만 받는다(R7). claude.ai 주소 칸은 2026-12-11 이관을 마치고 지웠다. */
 export const REPORT_ID_RE = /^[A-Za-z0-9]{20}$/;
-export const REPORT_DOC_KINDS = ['plan', 'res', 'mock', 'sec', 'ops', 'other'];
+export const REPORT_DOC_KINDS = ['plan', 'res', 'mock', 'sec', 'ops', 'other', 'copy'];   // copy = 문안
 export const reportDocKind = (d) => (d && REPORT_DOC_KINDS.includes(d.kind) ? d.kind : 'other');
 
 export class WorklogError extends Error {

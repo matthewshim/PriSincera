@@ -47,7 +47,7 @@ router.use('/worklog', createWorklogRouter({ getDb: async () => (await import('.
 router.use('/opmodel', createOpmodelRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 // ─── 담당별 토큰 사용량 (token-usage-api.mjs — token_usage_daily, GET 만·열람은 OPMODEL_VIEW_ROLES, 올리기는 CLI ci/token-usage.mjs) ───
 router.use('/token-usage', createTokenUsageRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
-// ─── 내부 보고서 (reports-api.mjs — admin_reports, 단건 GET 만·열람은 OPMODEL_VIEW_ROLES, 업로드는 CLI ci/report.mjs) ───
+// ─── 내부 보고서 (reports-api.mjs — admin_reports·admin_report_groups, 목록·단건 GET 만·열람은 OPMODEL_VIEW_ROLES, 올리기와 승인 기록은 CLI ci/report.mjs) ───
 router.use('/reports', createReportsRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 
 // ─── 인증 확인 (역할 포함) ────────────────────────

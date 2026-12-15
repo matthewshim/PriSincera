@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-14
-version: v1.12
+last_updated: 2026-12-15
+version: v1.13
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -15,6 +15,8 @@ target_files:
   - admin-api.mjs
   - ci/worklog.mjs
   - ci/report.mjs
+  - ci/reportImport.mjs
+  - report-store.mjs
   - ci/token-usage.mjs
 ---
 
@@ -26,6 +28,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.13** | 2026-12-15 | **§2-2 보고서 = 문서와 판** — 같은 질문에 답하는 보고서는 한 문서(묶음)의 1판·2판…으로 올린다. 새 문서는 `put … --new "제목" --category … --kind … --status …`, 새 판은 `put … --group <묶음 id> --note "바뀐 것"`, 승인 기록은 `approve <묶음 id> --ver N`. 보고서는 올린 작업에만 붙고, 새 작업을 등록할 때는 붙일 수 없다. 작업 일지의 보고 문서는 최대 30개 | ci/report.mjs, Admin |
 | **v1.12** | 2026-12-14 | **§1-1 일정 변경 신설** — Cloud Scheduler의 시각을 바꾸면 대시보드의 예정 시각(`jobSchedule.mjs`)도 함께 고친다. §1의 일정을 2026-12-14 확인값으로 정정 | Operations, Admin |
 | **v1.11** | 2026-12-13 | **§2-2 담당별 토큰 사용량 올리기** — `ci/token-usage.mjs collect` → 확인 → `push`, 하루 한 번 | ci/token-usage.mjs |
 | **v1.10** | 2026-12-11 | **§2-2 보고 문서 칸 = 내부 보고서 id** — 보고서 HTML은 `ci/report.mjs put`으로 어드민 저장소(admin_reports)에 저장하면 작업 일지 칸에 `{라벨, id, 종류}`가 함께 붙고, 어드민 안 뷰어로 열린다. 기존 보고서를 붙일 때는 `report <id> --add "라벨\|<보고서 id 20자>[\|종류]"`. claude.ai 주소 칸은 이관(12건)을 마치고 지웠다 — 주소를 넣으면 400 | Operations, Admin |
@@ -131,12 +134,21 @@ node ci/worklog.mjs status <id> - --delete                          # 소프트 
 node ci/worklog.mjs status <id> - --date YYYY-MM-DD                 # 예정일 이월 — history에 날짜 이전값→새값
 node ci/worklog.mjs status <id> - --owner "BX & UX Designer"       # 담당 변경 — history에 담당 이전값→새값
 
-# 보고 문서 칸 — 상태 전이 없이 칸만 고친다(history에 이전값→새값). 최대 10개, 내부 보고서 id(영숫자 20자)만
-# 새 보고서는 저장과 동시에 붙는다(검사 → admin_reports 저장 → 칸 추가, 한 트랜잭션). 어드민 화면에서는 어드민 안 뷰어로 열린다
-node ci/report.mjs put <file.html> --wl <작업일지 id> --kind plan|res|mock|sec|ops|other --label "…"   # sec 는 --iso-ok <sha256> 필수
-node ci/report.mjs check <file.html>                                  # 저장 없이 검사만
-node ci/worklog.mjs report <id> --add "라벨|<보고서 id>[|종류]" [--add …]   # 이미 저장된 보고서를 붙일 때
+# 보고서 — 문서(묶음) 하나에 판이 쌓인다. 같은 질문의 새 답이면 새 판, 정할 것이 새로 생기면 새 문서
+# 올리면 검사 → 본문 저장 → 묶음에 판 추가 → 작업 일지에 "제목 (N판)" 붙이기를 한 트랜잭션으로 한다. 올린 본문은 고치지 않는다
+# 분류: sylphio writing site admin biz · 종류: plan res mock sec ops copy(문안) other · 상태: pending(승인 대기) ref(참고)
+node ci/report.mjs put <file.html> --wl <작업일지 id> --new "제목" --category <분류> --kind <종류> --status pending|ref [--due YYYY-MM-DD] --not-sec
+node ci/report.mjs put <file.html> --wl <작업일지 id> --group <묶음 id> --note "이 판에서 바뀐 것" [--due YYYY-MM-DD] --not-sec
+#   보안 보고(--kind sec)는 --not-sec 대신 --iso-ok <본문 sha256>, 새 문서면 --iso-ok-title <제목 sha256>(ISO가 준다). --note 는 쓰지 않는다
+#   승인했던 문서에 새 판이 오면 승인 대기로 돌아가고 전 기한은 지워진다(--due 를 주면 새 기한)
+node ci/report.mjs approve <묶음 id> --ver N [--at YYYY-MM-DD]       # 오너 승인 기록. N 이 화면에 보이는 최신 판일 때만
+node ci/report.mjs group <묶음 id> [--title "…"] [--category …] [--status pending|ref] [--due …]   # 종류는 못 바꾼다
+node ci/report.mjs groups                                          # 묶음 목록
+node ci/report.mjs check                                           # 묶음·보고서·작업 일지가 서로 맞는지(읽기만)
+node ci/report.mjs check <file.html>                               # 저장 없이 본문 검사만
+# 판을 화면에서 빼려면 그 판을 올린 작업에서 뺀다(본문은 남고, 열면 "볼 수 없는 판입니다"). 다시 붙이면 같은 번호로 돌아온다
 node ci/worklog.mjs report <id> --remove <보고서 id|라벨>             # 하나로 특정돼야 지운다
+node ci/worklog.mjs report <id> --add "라벨|<보고서 id>[|종류]"         # 뺀 판을 다시 붙일 때 — 그 보고서를 올린 작업에만 붙는다
 
 # 조회 — 탭 구분: id·날짜·시각·등급·종류·제품·상태·QA·담당·근거·리비전·제목
 node ci/worklog.mjs list [--month YYYY-MM]
