@@ -79,6 +79,7 @@ test('탭 표시 — × 가 먼저, 할 일과 메일 실패는 탭에 붙지 �
   assert.equal(b('work', { counts: { overdue: 0, qa: 3 }, waymarkPending: 2, logs: [log(T, 5, 1)] }), null);
   assert.deepEqual(b('work', { counts: { overdue: 1, overdueSince: T, qa: 0 }, got: { tokens: false } }), { tone: 'warn', say: '주의: 날짜 지난 일. 불러오지 못함: 담당별 토큰 사용량' });
   assert.deepEqual(b('content', { got: { bl: false, pv: false } }), { tone: 'warn', say: '불러오지 못함: 콘텐츠 조회' });
+  assert.deepEqual(b('content', { got: { blMeta: false } }), { tone: 'warn', say: '불러오지 못함: 글 목록' });
   assert.deepEqual(b('use', { got: { relearn: false } }), { tone: 'warn', say: '불러오지 못함: ReLearn 활동' });
   assert.equal(b('work', { got: { tokens: undefined } }), null);   // 권한이 없어 부르지 않은 조회는 실패가 아니다
 });

@@ -24,6 +24,24 @@ const revised = (at, layout) => (layout === 'is-s' ? revisedLabel(at).split(' ·
 const scrollTo = (el) => el?.scrollIntoView({ block: 'start', behavior: 'instant' });
 const afterPaint = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
 
+/* 지금 보는 영역 — 머리 바로 아래까지 올라온 마지막 제목(맨 끝까지 내렸으면 마지막 줄). 나란히 놓인 영역은 보던 탭의 것, 없으면 왼쪽을 고른다 */
+const REACHED = 160;
+function areaAt(root, keep) {
+  const end = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+  const line = end ? Infinity : (document.querySelector('.admin-header')?.offsetHeight || 0) + REACHED;
+  const up = [...(root?.querySelectorAll('.dash-area h3') || [])].map((h) => ({ view: AREA_VIEW[h.id], top: Math.round(h.getBoundingClientRect().top) })).filter((h) => h.top < line);
+  const top = Math.max(...up.map((h) => h.top)), row = up.filter((h) => h.top === top);
+  return (row.find((h) => h.view === keep) || row[0])?.view || null;
+}
+
+/* 다시 부른 뒤 버튼이 사라졌으면 초점을 그 영역의 제목으로 옮긴다 */
+const keepFocus = (run) => () => {
+  const id = document.activeElement?.closest?.('.dash-area')?.querySelector('h3')?.id;
+  return Promise.resolve(run()).then(() => afterPaint(() => {
+    if (id && (!document.activeElement || document.activeElement === document.body)) document.getElementById(id)?.focus({ preventScroll: true });
+  }));
+};
+
 function useNarrow() {
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
   useEffect(() => {
@@ -89,6 +107,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
   const narrow = useNarrow();
   const root = useRef(null), jump = useRef(null);
   const seen = useRef(view);   // 넓은 화면에서 지금 보고 있는 영역의 탭
+  const placed = useRef(-1);   // 우리가 옮겨 놓은 자리 — 사용자가 움직이기 전에는 seen 을 다시 고르지 않는다
   const now = at || Date.now(), today = kstDay(now);
 
   const tiles = useMemo(() => {
@@ -145,8 +164,9 @@ export default function Dashboard({ data, got, perm, at, actions }) {
   useEffect(() => {
     if (narrow) { seen.current = view; return undefined; }
     const on = () => {
-      const top = [...(root.current?.querySelectorAll('.dash-area h3') || [])].filter((h) => h.getBoundingClientRect().top < window.innerHeight / 2).at(-1);
-      seen.current = window.scrollY > 0 && top ? AREA_VIEW[top.id] : null;
+      if (Math.abs(window.scrollY - placed.current) < 4) return;
+      placed.current = -1;
+      seen.current = window.scrollY > 0 ? areaAt(root.current, seen.current) : null;
     };
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
@@ -158,17 +178,23 @@ export default function Dashboard({ data, got, perm, at, actions }) {
     const to = seen.current;
     if (!to) return;
     if (narrow) { setView(to); window.history.replaceState(window.history.state, '', withView(window.location.href, to)); }
-    if (window.scrollY > 0) afterPaint(() => scrollTo(document.getElementById(narrow ? `dash-panel-${to}` : FIRST_AREA[to])));
+    if (window.scrollY > 0) {
+      afterPaint(() => {
+        scrollTo(document.getElementById(narrow ? `dash-panel-${to}` : FIRST_AREA[to]));
+        placed.current = window.scrollY;
+        seen.current = to;
+      });
+    }
   }, [narrow]);
 
   const layout = layoutOf(width), wide = layout === 'is-x';
-  const ok = useMemo(() => ({ bl: got.bl, pv: got.pv }), [got.bl, got.pv]);
-  const again = (...keys) => ({ onRetry: () => actions.retry(keys), busy: keys.some((k) => actions.retrying[k]) });
+  const ok = useMemo(() => ({ bl: got.bl, pv: got.pv, blMeta: got.blMeta }), [got.bl, got.pv, got.blMeta]);
+  const again = (...keys) => ({ onRetry: keepFocus(() => actions.retry(keys)), busy: keys.some((k) => actions.retrying[k]) });
   const area = {
-    work: <AreaGuard name="작업 현황"><WorkArea work={work} onRetry={actions.retryWork} onOpenWorklog={actions.openWorklog} onOpenItem={actions.openItem} /></AreaGuard>,
-    token: perm.canOp && <AreaGuard name="담당별 토큰 사용량"><TokenArea usage={usage} onRetry={actions.retryUsage} /></AreaGuard>,
+    work: <AreaGuard name="작업 현황"><WorkArea work={work} onRetry={keepFocus(actions.retryWork)} onOpenWorklog={actions.openWorklog} onOpenItem={actions.openItem} /></AreaGuard>,
+    token: perm.canOp && <AreaGuard name="담당별 토큰 사용량"><TokenArea usage={usage} onRetry={keepFocus(actions.retryUsage)} /></AreaGuard>,
     jobs: <AreaGuard name="자동화 실행"><JobsArea runs={jobs} ok={got.jobs} at={now} again={again('jobs', 'ai')} /></AreaGuard>,
-    content: <AreaGuard name="콘텐츠 조회"><ContentArea meta={meta} stats={stats} ok={ok} today={today} again={again(...['bl', 'pv'].filter((k) => got[k] === false))} /></AreaGuard>,
+    content: <AreaGuard name="콘텐츠 조회"><ContentArea meta={meta} stats={stats} ok={ok} today={today} again={again(...['bl', 'pv', 'blMeta'].filter((k) => got[k] === false))} /></AreaGuard>,
     use: <AreaGuard name="제품 이용"><UseAreaBox {...{ series, got, study, pipeline, meta, stats, waymark, ai, perm, wide }} again={again('series')} /></AreaGuard>,
     relearn: <AreaGuard name="ReLearn 활동"><RelearnArea data={relearn} err={relearnErr} log={logs[0]} mailOk={got.mail} today={today} wide={wide} again={again('relearn')} /></AreaGuard>,
     ai: <AreaGuard name="AI 한도"><AiArea usage={ai} ok={got.ai} at={now} series={series} seriesOk={got.series} today={today} again={again('jobs', 'ai')} againReads={again('series')} /></AreaGuard>,
@@ -193,7 +219,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
         <>
           <Tabs view={view} badges={Object.fromEntries(TABS.map((t) => [t.k, tiles && tabBadge(t.k, tiles, got)]))} onPick={pick} />
           {TABS.map((t) => (
-            <div key={t.k} role="tabpanel" id={`dash-panel-${t.k}`} aria-labelledby={`dash-tab-${t.k}`} className="dash-panel" hidden={t.k !== view}>
+            <div key={t.k} role="tabpanel" id={`dash-panel-${t.k}`} aria-labelledby={`dash-tab-${t.k}`} className="dash-panel" tabIndex={0} hidden={t.k !== view}>
               {panels[t.k].map((x, i) => <div key={i}>{x}</div>)}
             </div>
           ))}

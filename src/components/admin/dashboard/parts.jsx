@@ -18,6 +18,11 @@ export function Head({ title, children }) {
   return <div className="dash-sh"><h4>{title}</h4>{children && <span>{children}</span>}</div>;
 }
 
+/** 다시 불러오기 — 부르는 동안 disabled 로 두면 키보드 초점이 사라지므로 aria-disabled 로 알리고 누름만 막는다 */
+export function Retry({ onRetry, busy, className }) {
+  return <button type="button" className={className} aria-disabled={busy || undefined} onClick={() => { if (!busy) onRetry(); }}>{busy ? '불러오는 중' : '다시 불러오기'}</button>;
+}
+
 /** 불러오지 못했거나 불러오는 중 — 0 이라는 뜻이 아니라고 적는다 */
 export function Blocked({ what, loading, onRetry, busy }) {
   if (loading) return <p className="adm-note adm-m0">{what} 불러오는 중입니다.</p>;
@@ -25,7 +30,7 @@ export function Blocked({ what, loading, onRetry, busy }) {
     <div className="dash-empty" role="status">
       <b><Mark tone="warn" />{what} 불러오지 못했습니다</b>
       <span>0이라는 뜻이 아닙니다.</span>
-      {onRetry && <button type="button" className="admin-btn-secondary" onClick={onRetry} disabled={busy}>{busy ? '불러오는 중' : '다시 불러오기'}</button>}
+      {onRetry && <Retry className="admin-btn-secondary" onRetry={onRetry} busy={busy} />}
     </div>
   );
 }

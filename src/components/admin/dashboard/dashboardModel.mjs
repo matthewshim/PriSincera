@@ -97,8 +97,8 @@ const WATCH = { work: ['overdue'], ops: ['jobs', 'ai', 'trial'], content: [], us
 const SOURCES = {
   work: [['work', '작업 현황'], ['tokens', '담당별 토큰 사용량']],
   ops: [['jobs', '자동화 실행'], ['ai', 'AI 한도'], ['firestore', 'Firestore 사용량'], ['series', 'Firestore 읽기']],
-  content: [['bl', '콘텐츠 조회'], ['pv', '콘텐츠 조회']],
-  use: [['series', '웹 요청'], ['study', '제품별 현황'], ['pipeline', '제품별 현황'], ['relearn', 'ReLearn 활동']],
+  content: [['bl', '콘텐츠 조회'], ['pv', '콘텐츠 조회'], ['blMeta', '글 목록']],
+  use: [['series', '웹 요청'], ['study', '제품별 현황'], ['pipeline', '제품별 현황'], ['blMeta', '제품별 현황'], ['relearn', 'ReLearn 활동']],
 };
 
 /** 탭에 붙는 표시 — × 가 있으면 × 만. 회색(할 일·실행 전)은 붙이지 않는다. say 는 낭독기용 */

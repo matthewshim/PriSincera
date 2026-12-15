@@ -15,7 +15,7 @@ const meta = { pv: [{ slug: 'p1', title: '글 하나', date: day(3) }, { slug: '
 const stats = { pv: { p1: st(() => 1, 50), p2: st((i) => (i < 16 ? 2 : 0), 90) }, bl: { b1: st(() => 3, 120), gone: st(() => 0, 7) } };
 
 test('콘텐츠 — 합계·앞선 14일·30일·새 글·글 순서', () => {
-  const v = contentView({ meta, stats, ok: { pv: true, bl: true } });
+  const v = contentView({ meta, stats, ok: { pv: true, bl: true, blMeta: true } });
   assert.deepEqual(v.dates, D14);
   assert.equal(v.sum14, 14 * 4); assert.equal(v.avg, 4);
   assert.equal(v.prev14, 14 * 6); assert.equal(v.sum30, 14 * 4 + 16 * 6);
@@ -33,6 +33,17 @@ test('콘텐츠 — 한 곳이 실패하면 그 줄은 비고(0 아님) 무엇�
   assert.ok(v.top.every((a) => a.sec === 'pv'));
   assert.equal(contentView({ meta, stats: { pv: {}, bl: {} }, ok: { pv: false, bl: false } }), null);
   assert.equal(contentView({ meta, stats: { pv: {}, bl: {} }, ok: { pv: true, bl: true } }), null);
+});
+
+test('콘텐츠 — 글 목록만 실패하면 새 글 수는 0 이나 일부가 아니라 비고, 조회 수는 그대로', () => {
+  const full = contentView({ meta, stats, ok: { pv: true, bl: true, blMeta: true } });
+  for (const blMeta of [false, undefined]) {
+    const v = contentView({ meta: { ...meta, bl: [] }, stats, ok: { pv: true, bl: true, blMeta } });
+    assert.ok(v.fresh.every((x) => x === null), String(blMeta));
+    assert.equal(v.noList, blMeta === false);   // 불러오는 중에는 실패라고 적지 않는다
+    assert.deepEqual([v.both, v.sum14, v.series], [true, full.sum14, full.series]);
+  }
+  assert.equal(full.noList, false);
 });
 
 test('제품 — 불러오지 못한 값은 –, 승인 수는 슈퍼 관리자에게만', () => {
@@ -130,7 +141,7 @@ test('화면 — 대시보드 부품은 스스로 조회하지 않고, 권한 �
   assert.match(d, /NARROW = '\(max-width: 1199px\)'/);   // 1,199 까지 탭
   /* 다시 불러오기 — 자동화와 AI 는 기준 시각이 하나라 늘 함께, 콘텐츠는 실패한 곳만 */
   assert.equal((d.match(/again\('jobs', 'ai'\)/g) || []).length, 2);
-  assert.match(d, /\['bl', 'pv'\]\.filter\(\(k\) => got\[k\] === false\)/);
+  assert.match(d, /\['bl', 'pv', 'blMeta'\]\.filter\(\(k\) => got\[k\] === false\)/);
   const page = readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8');
   assert.match(page, /if \(res\.jobs && res\.ai\) setLoadedAt/);
   assert.match(page, /if \(canViewOpmodel\(role\)\) \{ loadOpInfo\(\); loadUsage\(\); \}/);

@@ -137,5 +137,7 @@ test('화면 — 실패를 0·대기로 바꾸지 않는다', () => {
   const src = read('src/pages/AdminDashboard.jsx');
   assert.doesNotMatch(src, /priStudyStats\?\.\w+ \|\| 0/);
   assert.doesNotMatch(src, /collector: \{ status: 'pending'/);
+  /* 글 목록도 다른 조회와 같은 길로 부른다 — 실패해도 창(alert)으로 막지 않고 영역에 적는다 */
+  assert.match(src, /blMeta: '\/builderslog\/meta'/); assert.equal((src.match(/builderslog\/meta/g) || []).length, 1);
   assert.match(src, /pipeline\.unavailable \? '불러오지 못했습니다'/);
 });
