@@ -23,9 +23,9 @@
  *      Service Operator · Quality Control Manager · Information Security Officer · Content Marketer · Business Manager
  *   기록자는 WORKLOG_BY="Full-stack Developer" 처럼 역할 이름으로 넘긴다.
  *   node ci/worklog.mjs report <id> [--add "라벨|<보고서 id 20자>[|종류]"]... [--remove <보고서 id|라벨>]...
- *      종류(선택): plan res mock sec ops other — 없으면 종류 없이 저장되고 보고서 메뉴에서 '기타'로 보인다.
- *      보고 문서 칸만 고친다(상태 전이 없음, history 에 이전값→새값). 내부 보고서 id 만 받는다(admin_reports 에 있어야 함).
- *      새 보고서는 보통 ci/report.mjs put 이 저장과 동시에 붙인다. 보고 문서 칸은 내부 보고서 id 만 받는다.
+ *      종류(선택): plan res mock sec ops copy other
+ *      보고 문서 칸만 고친다(상태 전이 없음, history 에 이전값→새값). 내부 보고서 id 만 받고, 그 보고서를 올린 작업에만 붙는다.
+ *      새 보고서는 ci/report.mjs put 이 저장과 동시에 붙인다. 여기서는 판을 빼거나 뺀 판을 다시 붙일 때만 쓴다.
  */
 import { createItem, patchItem, listMonth, editReportDocs } from '../src/data/worklogStore.mjs';
 import { WorklogError, todayKST } from '../src/data/worklogModel.mjs';

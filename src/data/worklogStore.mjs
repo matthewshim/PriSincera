@@ -19,16 +19,22 @@ export const docsEntry = (status, prev, next, at, by) => ({
   prev: prev || [], next: next || [], note: `보고 문서 ${(prev || []).length}건 → ${(next || []).length}건`,
 });
 
-/* 새로 붙는 내부 보고서 id 는 admin_reports 에 실제로 있어야 한다(관문 A R7). get = tx.get 또는 (ref)=>ref.get() */
 const newReportIds = (prev, next) => {
   const had = new Set((prev || []).map(reportDocKey));
   return (next || []).filter((d) => d.id && !had.has(d.id)).map((d) => d.id);
 };
-async function assertReportsExist(db, ids, get = (ref) => ref.get()) {
-  for (const id of ids) {
-    const s = await get(db.collection(COL.REPORTS).doc(id));
-    if (!s.exists) throw new WorklogError(`보고서가 없습니다: ${id}`, 404);
-  }
+/**
+ * 새로 붙는 보고서 검사 — 웹 수정(patchItem)과 CLI 수정(editReportDocs)이 이 함수 하나를 트랜잭션 안에서 쓴다.
+ * 실제로 있어야 하고(관문 A R7), **그 보고서를 올린 원래 작업에만** 붙일 수 있다 —
+ * 그래야 한 작업에서 뺀 판이 다른 작업의 링크로 다시 열리지 않는다(SEC-1214-43). 본문은 읽지 않는다.
+ */
+async function assertAttachable(db, tx, itemId, ids) {
+  if (!ids.length) return;
+  const snaps = await tx.getAll(...ids.map((id) => db.collection(COL.REPORTS).doc(id)), { fieldMask: ['wl'] });
+  snaps.forEach((s, i) => {
+    if (!s.exists) throw new WorklogError(`보고서가 없습니다: ${ids[i]}`, 404);
+    if (s.data().wl !== itemId) throw new WorklogError(`보고서는 올린 작업에만 붙일 수 있습니다: ${ids[i]}`, 409);
+  });
 }
 
 /** 월 조회 + 오늘·내일 + 육안 QA 대기(월과 무관하게 전부) */
@@ -73,15 +79,13 @@ export async function workSummary(db, now = new Date(), limit = SUMMARY_READ_LIM
 export async function createItem(db, input, by) {
   const v = validateNew(input);
   const note = validateNote(input.note);
-  await assertReportsExist(db, newReportIds([], v.reportDocs));
+  // 새 작업에는 '올린 작업'이 있을 수 없다 — 보고서는 작업을 만든 뒤 ci/report.mjs put 으로 붙인다(SEC-1214-43)
+  if (v.reportDocs.length) throw new WorklogError('새 작업을 등록할 때는 보고 문서를 붙일 수 없습니다');
   const at = nowIso();
   const doc = {
     ...v,
     ownerQa: { state: 'pending', note: '', at: '' },
-    history: [
-      { from: '', to: v.status, at, by, ...(note ? { note } : {}) },
-      ...(v.reportDocs.length ? [docsEntry(v.status, [], v.reportDocs, at, by)] : []),
-    ],
+    history: [{ from: '', to: v.status, at, by, ...(note ? { note } : {}) }],
     createdAt: at, updatedAt: at, createdBy: by, deleted: false,
   };
   const ref = await db.collection(COL.ITEMS).add(doc);
@@ -96,7 +100,7 @@ export async function patchItem(db, id, input, by) {
     const cur = snap.data();
     const { fields, to } = validatePatch(input, cur);
     const note = memoText(input.note, 200);
-    if ('reportDocs' in fields) await assertReportsExist(db, newReportIds(cur.reportDocs, fields.reportDocs), (r) => tx.get(r));
+    if ('reportDocs' in fields) await assertAttachable(db, tx, ref.id, newReportIds(cur.reportDocs, fields.reportDocs));
     const at = nowIso();
     const upd = { ...fields, updatedAt: at };
     let history = cur.history;
@@ -142,7 +146,7 @@ export async function editReportDocs(db, id, { add = [], remove = [] } = {}, by)
     }
     next = reportDocs([...next, ...add]);
     if (sameDocs(cur.reportDocs, next)) throw new WorklogError('바뀐 것이 없습니다');
-    await assertReportsExist(db, newReportIds(cur.reportDocs, next), (r) => tx.get(r));
+    await assertAttachable(db, tx, ref.id, newReportIds(cur.reportDocs, next));
     const at = nowIso();
     tx.update(ref, { reportDocs: next, updatedAt: at, history: pushHistory(cur.history, docsEntry(cur.status, cur.reportDocs, next, at, by)) });
     return { id, reportDocs: next, status: cur.status };
