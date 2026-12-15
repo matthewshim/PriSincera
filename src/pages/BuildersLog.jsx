@@ -150,10 +150,10 @@ const ChapterCard = ({ chapter, index }) => {
 };
 
 export default function BuildersLog() {
-  const { t } = useTranslation();
+  const { t, localize } = useTranslation();
   useSEO({
-    title: PAGE_META['/builders-log'].pageTitle,
-    description: PAGE_META['/builders-log'].description,
+    title: localize(PAGE_META['/builders-log'].pageTitle),
+    description: localize(PAGE_META['/builders-log'].description),
     keywords: PAGE_META['/builders-log'].keywords,
     ogImage: PAGE_META['/builders-log'].ogImage, // 목록도 섹션 OG — 빠져 있어 하이드레이션 뒤 기본 이미지로 바뀌었다(2026-12-06)
     ogUrl: 'https://www.prisincera.com/builders-log'

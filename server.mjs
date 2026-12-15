@@ -893,7 +893,7 @@ app.use(async (req, res) => {
     console.error('[SEO Proxy] Error generating meta tags:', err.message);
   }
 
-  const meta = resolveMeta(req.originalUrl, { override });
+  const meta = resolveMeta(req.originalUrl, { override, locale: req.locale });
   const title = meta.title;
   const description = meta.description;
   const keywords = meta.keywords;

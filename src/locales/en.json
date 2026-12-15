@@ -92,7 +92,9 @@
     "seriesNavAria": "Series navigation",
     "seriesTocAria": "Notes in this series",
     "seriesLabel": "Series",
-    "seriesTotal": "{n} parts"
+    "seriesTotal": "{n} parts",
+    "shelfMeta": "{min} min · {date}",
+    "shelfRead": "Read"
   },
   "home": {
     "heroLabel": "Matthew Shim · PriSincera",

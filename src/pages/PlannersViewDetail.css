@@ -98,6 +98,69 @@
 .pv-crumb-sep { color: var(--text-muted); opacity: 0.5; }
 .pv-crumb-cur { color: var(--text-secondary); }
 
+/* 연재 이름 = 책장의 그 연재 칸으로 가는 링크, 앞에 지금 편의 작은 표지(책장 2판) */
+.pv-crumb-series {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.pv-crumb-series:hover { color: var(--color-gold); }
+.pv-crumb-link:focus-visible,
+.pv-crumb-series:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: 3px;
+}
+
+/* --- 작은 표지 (§1-3-1 '예외 — 표지 그림'. 바탕 --pv-cover 는 PvCover.jsx 가 준다) --- */
+.pv-crumb-cover,
+.pv-thumb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0 14%, rgba(255, 255, 255, 0.1) 14% 16%, transparent 16%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.08), transparent 45%, rgba(0, 0, 0, 0.25)),
+    var(--pv-cover);
+  box-shadow: inset -1px 0 0 rgba(240, 232, 214, 0.22), 2px 3px 6px rgba(0, 0, 0, 0.45);
+}
+.pv-crumb-cover { width: 12px; height: 17px; }
+.pv-crumb-cover svg,
+.pv-crumb-cover b { display: none; }
+.pv-thumb {
+  width: 62px;
+  height: 86px;
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+.pv-thumb svg {
+  position: absolute;
+  top: 24px; left: 12px; right: 2px;
+  width: 46px; height: 28px;
+  margin: auto;
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-gold) 60%, transparent); /* 흐림은 선 색이 맡는다(opacity 대신) */
+  stroke-width: 2.4;
+}
+.pv-thumb b {
+  position: absolute;
+  top: 7px; left: 14px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wider);
+  color: var(--color-gold);
+}
+.pv-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 4px 4px 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 28%, transparent);
+  pointer-events: none;
+}
+
 /* --- 2단 레이아웃 --- */
 .pv-layout {
   display: flex;
@@ -277,6 +340,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  min-width: 0;
   padding: var(--space-md); /* §9-3 리스트형 실효 패딩 */
   background: rgba(255, 255, 255, 0.015);
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -308,10 +372,17 @@ a.pv-seriesnav-card:focus-visible {
 
 .pv-seriesnav-next { text-align: right; }
 
+/* 표지가 있는 카드 — 이전 편은 표지가 왼쪽, 다음 편은 오른쪽 */
+a.pv-seriesnav-card { flex-direction: row; align-items: center; gap: var(--space-md); }
+a.pv-seriesnav-next { flex-direction: row-reverse; }
+.pv-seriesnav-text { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+a.pv-seriesnav-card:hover .pv-thumb,
+a.pv-seriesnav-card:focus-visible .pv-thumb { transform: translateY(var(--lift-hover)); }
+
 .pv-seriesnav-dir {
   font-size: var(--fs-xs);
-  font-family: var(--font-mono);
-  letter-spacing: var(--tracking-wider);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide); /* 고정폭 글꼴은 한국어 자간을 벌려 본문 글꼴로 바꿨다(책장 2판) */
   color: var(--accent-color, var(--color-gold));
 }
 
@@ -323,17 +394,37 @@ a.pv-seriesnav-card:focus-visible {
   color: var(--text-secondary);
 }
 
+/* 책장의 그 연재 칸으로 — 작은 책장 그림과 테두리로 눈에 띄게(책장 2판). 누르는 것이라 알약 말고 사각(§4-4) */
 .pv-backtolist {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
   margin-top: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   text-decoration: none;
-  transition: color var(--duration-fast) var(--ease-out);
+  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+.pv-backtolist svg {
+  width: 18px; height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 .pv-backtolist:hover,
-.pv-backtolist:focus-visible { color: var(--accent-color, var(--text-primary)); }
+.pv-backtolist:focus-visible {
+  color: var(--color-gold);
+  border-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+.pv-backtolist:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: 3px;
+}
 
 /* --- 사이드바: 목차(主) + 다른 글(副) --- */
 .pv-aside-label {
@@ -364,6 +455,7 @@ a.pv-seriesnav-card:focus-visible {
 .pv-other li a,
 .pv-other li > span {
   display: flex;
+  align-items: center;
   gap: var(--space-sm);
   padding: var(--space-sm) 0;
   font-size: var(--fs-xs);
@@ -382,7 +474,26 @@ a.pv-seriesnav-card:focus-visible {
 
 /* 현재 읽고 있는 편 — 목차 활성과 동일한 액센트 문법 */
 .pv-other-current > span { color: var(--accent-color); }
-.pv-other-current .pv-other-no { color: var(--accent-color); }/* --- 사이드바가 안 들어가는 폭: 숨기고 본문 중앙 복귀 (§9-11) --- */
+.pv-other-current .pv-other-no { color: var(--accent-color); }
+
+/* 각 편 앞의 책등 — 그 편 표지 색. 지금 읽는 편은 조금 길고 금색 테(책장 2판) */
+.pv-spine {
+  flex: none;
+  width: 7px;
+  height: 24px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 60%), var(--pv-cover);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--color-gold) 35%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--color-gold) 35%, transparent);
+}
+.pv-other-current .pv-spine {
+  height: 30px;
+  box-shadow:
+    inset 0 2px 0 var(--color-gold),
+    inset 0 -2px 0 var(--color-gold),
+    0 0 0 1px color-mix(in srgb, var(--color-gold) 45%, transparent);
+}
+/* --- 사이드바가 안 들어가는 폭: 숨기고 본문 중앙 복귀 (§9-11) --- */
 @media (max-width: 1024px) {
   .pv-aside { display: none; }
   .pv-main { max-width: var(--measure); margin-left: auto; margin-right: auto; }
@@ -393,4 +504,6 @@ a.pv-seriesnav-card:focus-visible {
     padding-left: var(--space-md);
     padding-right: var(--space-md);
   }
-  .pv-wrapper { padding-top: 120px; }  .pv-empty .hero-heading { font-size: var(--fs-4xl); } }
+  .pv-wrapper { padding-top: 120px; }
+  .pv-thumb { width: 52px; height: 72px; }
+  .pv-thumb svg { top: 20px; width: 38px; }  .pv-empty .hero-heading { font-size: var(--fs-4xl); } }
