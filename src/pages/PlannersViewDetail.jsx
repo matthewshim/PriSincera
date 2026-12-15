@@ -21,6 +21,7 @@ import notesMeta from '../data/plannersViewMeta.json';
 import seriesMeta from '../data/plannersViewSeries.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { slugify, nodeText, buildToc } from '../lib/toc';
+import { seriesNavOf } from '../lib/articleNav'; // 이전·다음 편 고르기 — 첫 HTML 조각과 같은 함수
 import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
 import useScrollSpy from '../hooks/useScrollSpy';
@@ -47,19 +48,8 @@ export default function PlannersViewDetail() {
 
   // 연재 순서(order)로 정렬한 같은 시리즈의 글 — 목차·이전/다음 내비의 단일 소스
   const seriesInfo = useMemo(() => {
-    if (!article || !article.series) return null;
-    const def = seriesMeta.find((x) => x.id === article.series.id);
-    const items = notesMeta
-      .filter((n) => n.series && n.series.id === article.series.id)
-      .sort((a, b) => a.series.order - b.series.order);
-    const idx = items.findIndex((n) => n.slug === article.slug);
-    return {
-      def,
-      items,
-      index: idx,
-      prev: idx > 0 ? items[idx - 1] : null,
-      next: idx >= 0 && idx < items.length - 1 ? items[idx + 1] : null,
-    };
+    const nav = seriesNavOf(article, notesMeta);
+    return nav && { def: seriesMeta.find((x) => x.id === article.series.id), ...nav };
   }, [article]);
 
   const title = article ? localize(article.title) : "Planner's View";

@@ -27,6 +27,7 @@ import { join } from 'node:path';
 import remarkHighlight from '../src/lib/remarkHighlight.js';
 import { slugify, nodeText } from '../src/lib/toc.js';
 import { stripLeadingTitle } from '../src/lib/mdTitle.js';
+import { seriesNavOf, otherChaptersOf } from '../src/lib/articleNav.js';
 
 const DIST = 'dist';
 const OUT = join(DIST, 'prerender');
@@ -100,11 +101,46 @@ const write = (section, key, l, route, lang, inner) => {
   n++;
 };
 
+/* 글끼리 잇는 링크 — 지면에 있는 이전·다음 편, 시리즈 목록, 다른 챕터를 조각에도 싣는다.
+   없을 때는 글 첫 HTML 에서 다른 글로 가는 링크가 0개라 크롤러가 글에서 글로 옮겨 갈 수 없었다(2026-12-12).
+   지면에 없는 링크는 만들지 않는다. */
+const card = (a, dir, label, l) => (a
+  ? h('a', { href: routeOf('pv', a.slug), className: `pv-seriesnav-card pv-seriesnav-${dir}` },
+    h('span', { className: 'pv-seriesnav-dir' }, t(l, `plannersView.${dir}Part`)),
+    h('span', { className: 'pv-seriesnav-title' }, pick(a.title, l)))
+  : h('span', { className: 'pv-seriesnav-card pv-seriesnav-empty' },
+    h('span', { className: 'pv-seriesnav-dir' }, t(l, `plannersView.${label}`))));
+const pvSeriesNav = (nav, l) => h('section', { className: 'pv-seriesnav', 'aria-label': t(l, 'plannersView.seriesNavAria') },
+  h('div', { className: 'pv-seriesnav-grid' },
+    card(nav && nav.prev, 'prev', 'seriesStart', l),
+    card(nav && nav.next, 'next', 'seriesEnd', l)),
+  h('a', { href: routeOf('pv'), className: 'pv-backtolist' }, t(l, 'plannersView.backToList')));
+const pvSeriesList = (a, nav, l) => (nav && nav.items.length > 1
+  ? h('aside', { className: 'pv-aside' }, h('nav', { className: 'pv-other', 'aria-label': t(l, 'plannersView.seriesTocAria') },
+    h('div', { className: 'pv-aside-label' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l) || t(l, 'plannersView.otherNotes')),
+    h('ul', null, ...nav.items.map((n) => {
+      const label = [
+        h('span', { key: 'no', className: 'pv-other-no' }, t(l, 'plannersView.part', { n: n.series.order })),
+        h('span', { key: 'title', className: 'pv-other-title' }, pick(n.title, l)),
+      ];
+      return n.slug === a.slug
+        ? h('li', { className: 'pv-other-current' }, h('span', { 'aria-current': 'true' }, label))
+        : h('li', null, h('a', { href: routeOf('pv', n.slug) }, label));
+    }))))
+  : null);
+const blOthers = (a, l) => h('aside', { className: 'detail-aside' },
+  h('nav', { className: 'detail-other', 'aria-label': t(l, 'buildersLog.detail.otherChaptersAria') },
+    h('div', { className: 'detail-aside-label' }, t(l, 'buildersLog.detail.otherChapters')),
+    h('ul', null, ...otherChaptersOf(a.slug, bl).map((m) => h('li', null, h('a', { href: routeOf('bl', m.slug) },
+      h('span', { className: 'other-ch-no' }, `Ch.${m.chapterNo}`),
+      h('span', { className: 'other-ch-title' }, pick(m.title, l))))))));
+
 for (const l of LOCALES) {
-  // ── Planner's View 상세 — 지면: pv-wrapper > pv-container > 크럼 · 히어로(h1·서브) · 본문
+  // ── Planner's View 상세 — 지면: pv-wrapper > pv-container > 크럼 · 히어로(h1·서브) · 2단(본문·연재 내비 | 시리즈 목록)
   for (const a of pv) {
     const { md, lang } = readMd('planners-view', a.slug, l);
     const title = pick(a.title, l);
+    const nav = seriesNavOf(a, pv);
     const inner = html(h('div', { className: 'pv-wrapper' }, h('div', { className: 'pv-container' },
       h('nav', { className: 'pv-crumb' },
         h('a', { href: '/planners-view', className: 'pv-crumb-link' }, "Planner's View"),
@@ -113,7 +149,11 @@ for (const l of LOCALES) {
       h('header', { className: 'pv-hero' }, h('div', { className: 'pv-hero-inner' },
         h('h1', { className: 'pv-title' }, title),
         h('p', { className: 'pv-subtitle' }, pick(a.subtitle, l)))),
-      h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(md, pvComponents) } }),
+      h('div', { className: 'pv-layout' },
+        h('div', { className: 'pv-main' },
+          h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(md, pvComponents) } }),
+          pvSeriesNav(nav, l)),
+        pvSeriesList(a, nav, l)),
     )));
     write('pv', a.slug, l, routeOf('pv', a.slug), l, inner);
   }
@@ -130,7 +170,9 @@ for (const l of LOCALES) {
         h('h1', { className: 'detail-title' }, pick(a.title, l)),
         h('p', { className: 'detail-subtitle' }, pick(a.subtitle, l)))),
       h('div', { className: 'detail-layout' }, h('div', { className: 'detail-main' },
-        h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(stripLeadingTitle(md), headingIds) } }))), // 첫 h1 생략 — 지면과 같은 함수(QC-1207-04)
+        h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(stripLeadingTitle(md), headingIds) } }), // 첫 h1 생략 — 지면과 같은 함수(QC-1207-04)
+        h('div', { className: 'detail-footer' }, h('a', { href: routeOf('bl'), className: 'back-btn-large' }, t(l, 'buildersLog.detail.explore')))),
+        blOthers(a, l)),
     )));
     write('bl', a.slug, l, routeOf('bl', a.slug), l, inner);
   }

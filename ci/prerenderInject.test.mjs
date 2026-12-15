@@ -6,6 +6,7 @@ import { stripLeadingTitle } from '../src/lib/mdTitle.js';
 import { readdirSync, readFileSync as rf } from 'node:fs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { seriesNavOf, otherChaptersOf } from '../src/lib/articleNav.js';
 import { normalizePath, pickFragmentFile, injectFragment } from '../src/data/prerenderInject.mjs';
 
 const SHELL = '<html><body><div id="root"></div><script src="/a.js"></script></body></html>';
@@ -104,5 +105,51 @@ test('BL .md 전수 — 생략 뒤 본문 맨 앞에 h1 이 남지 않고, 본�
     const out = stripLeadingTitle(rf(`${dir}/${f}`, 'utf8'));
     assert.ok(out.trim().length > 100, f);
     assert.ok(!/^# /m.test(out.split('\n').find((l) => l.trim()) || ''), f);
+  }
+});
+
+// ── 글끼리 잇는 링크 — 첫 HTML 에서 다른 글로 옮겨 갈 수 있어야 한다(2026-12-12 전에는 0개) ──
+const json = (f) => JSON.parse(rf(f, 'utf8'));
+const PV = json('src/data/plannersViewMeta.json');
+const BL = json('src/data/buildersLogMeta.json');
+
+test('seriesNavOf — 연재 정순, 첫 편은 이전 없음, 끝 편은 다음 없음, 단독 글은 null', () => {
+  const n = (slug, id, order) => ({ slug, series: id ? { id, order } : undefined });
+  const notes = [n('a3', 'a', 3), n('b1', 'b', 1), n('a1', 'a', 1), n('solo'), n('a2', 'a', 2)];
+  const at = (slug) => { const r = seriesNavOf(notes.find((x) => x.slug === slug), notes); return [r.prev && r.prev.slug, r.next && r.next.slug]; };
+  assert.deepEqual(at('a1'), [null, 'a2']);
+  assert.deepEqual(at('a2'), ['a1', 'a3']);
+  assert.deepEqual(at('a3'), ['a2', null]);
+  assert.deepEqual(at('b1'), [null, null]);
+  assert.equal(seriesNavOf(notes[3], notes), null);
+  assert.equal(seriesNavOf(undefined, notes), null);
+});
+
+test('otherChaptersOf — 배열 순서 그대로, 현재 글을 뺀 앞 6편', () => {
+  const logs = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ slug: `c${i}` }));
+  assert.deepEqual(otherChaptersOf('c2', logs).map((m) => m.slug), ['c1', 'c3', 'c4', 'c5', 'c6', 'c7']);
+  assert.deepEqual(otherChaptersOf('c8', logs).map((m) => m.slug), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
+});
+
+test('글 조각 전수 — 이전·다음·다른 글 링크가 규칙대로 있고, 모두 실제 글을 가리킨다', { skip: !hasDist && 'dist 없음' }, () => {
+  const manifest = json(join(DIST, 'prerender', 'manifest.json'));
+  const cut = (h, from, to) => { const i = h.indexOf(from); return i < 0 ? '' : h.slice(i, h.indexOf(to, i)); };
+  const hrefs = (h) => [...h.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  for (const l of ['ko', 'en', 'ja']) {
+    const read = (route) => rf(join(DIST, 'prerender', manifest[route][l]), 'utf8');
+    for (const a of PV) {
+      const body = read(`/planners-view/${a.slug}`);
+      const nav = seriesNavOf(a, PV);
+      const near = [nav && nav.prev, nav && nav.next].filter(Boolean).map((x) => `/planners-view/${x.slug}`);
+      assert.deepEqual(hrefs(cut(body, '<section class="pv-seriesnav"', '</section>')), [...near, '/planners-view'], `${a.slug} ${l}`);
+      const rest = nav ? nav.items.filter((x) => x.slug !== a.slug).map((x) => `/planners-view/${x.slug}`) : [];
+      assert.deepEqual(hrefs(cut(body, '<nav class="pv-other"', '</nav>')), rest, `${a.slug} ${l}`);
+    }
+    for (const a of BL) {
+      const body = read(`/builders-log/${a.slug}`);
+      const links = hrefs(cut(body, '<nav class="detail-other"', '</nav>'));
+      assert.deepEqual(links, otherChaptersOf(a.slug, BL).map((x) => `/builders-log/${x.slug}`), `${a.slug} ${l}`);
+      assert.ok(links.length > 0 && links.every((x) => manifest[x]), `${a.slug} ${l}`);
+    }
   }
 });
