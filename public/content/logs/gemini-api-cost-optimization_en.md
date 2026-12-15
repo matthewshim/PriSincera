@@ -43,15 +43,14 @@ When scoring and translating collected news articles, the previous code split th
 
 To resolve these issues, we executed a refactoring that drastically lowered the number of API calls and token unit prices without sacrificing the system's intelligence.
 
-```mermaid
-graph TD
-    A[Original Pipeline] -->|Diagnosis| B[Identify Leakage Factors]
-    B --> C[1. Complete Pro Model Exclusion]
-    B --> D[2. Single-Model Sequential Retry]
-    B --> E[3. Expand Batch Size 5->12]
-    B --> F[4. 4s Throttle to Bypass Free RPM]
-    C & D & E & F --> G[Run within the Free Tier]
-```
+We diagnosed the original pipeline to identify where costs were leaking, then applied four prescriptions together.
+
+1. Complete Pro model exclusion
+2. Single-model sequential retry
+3. Batch size expanded from 5 to 12
+4. A 4-second throttle to stay within the free RPM limit
+
+With all four in place, the pipeline ran within the free tier.
 
 ### Prescription 1: Complete Pro Model Exclusion and Flash Enforcement
 For routine pipeline tasks like text classification, article summarization, and multilingual translation, ultra-high-performance models like `Gemini Pro` are closer to 'overkill.'
