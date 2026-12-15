@@ -50,6 +50,13 @@ window.__snap = () => Object.fromEntries(Object.entries(res).map(([k, r]) => { c
 window.__ready = true;
 </script></body></html>`;
 
+// 임시 프로필 정리 — 측정 판정과 분리한다. 실패하면 경로를 경고로만 남긴다.
+// fs.rmSync 는 지우는 동안 같은 폴더에 파일이 다시 써지면 재시도 옵션이 있어도 ENOTEMPTY 로 끝났다(2026-12-12 흉내 실험 15/15).
+async function removeProfile(dir) {
+  try { await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+  catch (e) { console.warn(`[경고] 임시 폴더 정리 실패(${e.code || e.message}) — 직접 지워 주세요: ${dir}`); }
+}
+
 async function run() {
   const srv = http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x').pathname;
@@ -86,7 +93,7 @@ async function run() {
     return { a, b, external };
   } finally {
     const gone = new Promise((r) => proc.once('exit', r)); proc.kill(); await Promise.race([gone, sleep(3000)]);
-    srv.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    srv.close(); await removeProfile(dir);
   }
 }
 
