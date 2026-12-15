@@ -15,6 +15,7 @@ import { useTranslation } from '../contexts/LanguageContext';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import { trackRelearn } from '../components/relearn/funnel';
+import { writePref, PREF_CHANNEL } from '../components/relearn/prefs';
 import { TRACK_DOMAIN_LABEL } from '../components/relearn/picks';
 import DiaryHead from '../components/relearn/DiaryHead';
 import Icon from '../components/common/Icon';
@@ -91,6 +92,14 @@ export default function ReLearnLanding() {
     return () => { cancelled = true; };
   }, []);
 
+  // 견본 왼쪽 면의 픽을 누르면 앱의 그 채널로 — 예전 미리보기와 같은 동작·계측(오너 12/15 "견본 링크 권장대로")
+  const previewPath = preview.date && preview.date !== todayKST() ? `/relearn/daily/${preview.date}` : APP_PATH;
+  const openPick = (ch) => {
+    writePref(PREF_CHANNEL, ch); // 앱은 기억한 채널로 열린다(1단계 prefs) — 주소를 늘리지 않는다
+    trackRelearn('relearn_channel_select', { channel: ch, source: 'landing_preview' });
+    trackRelearn('relearn_landing_cta', { cta: 'preview', channel: ch }); // 개편 4단계 — 비히어로 CTA 계측
+  };
+
   // ── 섹션 4: 메일 구독 — 비로그인은 로그인 후 구독, 로그인은 즉시 구독 ──
   const [subState, setSubState] = useState('unknown');
   useEffect(() => {
@@ -161,7 +170,7 @@ export default function ReLearnLanding() {
       </section>
 
       {/* ── 3. 다이어리 한 페이지 견본(WL:YYMHjsPSwESEq2VJUdlA) — 번호 붙은 설명 3개 + 펼친 면 견본.
-            견본은 보기만 한다(누르는 동작 없음, PD 12/15). 왼쪽 면 = 그날 발행된 실제 픽, 오른쪽 면 = 고정 예시 ── */}
+            왼쪽 면 픽은 앱의 그 채널로, 아래 안내 한 줄은 오늘로 연다(오너 12/15 "견본 링크 권장대로"). 오른쪽 면 예시·Deep Dive 줄은 누르지 않는다 ── */}
       <section className="rl-lp-sec rl-lp-sample" aria-labelledby="rlLpSample">
         <h2 className="rl-lp-eyebrow" id="rlLpSample">{t('relearn.landing.loop.sampleEyebrow')}</h2>
         <ol className="rl-lp-notes">
@@ -188,13 +197,19 @@ export default function ReLearnLanding() {
                 {preview.state === 'empty' && <p className="rl-lp-note">{t('relearn.landing.preview.empty')}</p>}
                 {preview.state === 'ready' && (
                   <ul className="rl-lp-items" aria-labelledby="rlLpPicks">
-                    {preview.picks.map(p => (
-                      <li key={p.ch}>
-                        <span className="rl-lp-it-ch">{t(`relearn.landing.preview.ch.${p.ch}`)}</span>
-                        <span className="rl-lp-it-t" lang={p.lang}>{p.titleKey ? t(p.titleKey) : p.title}</span>
-                        {p.sub && <span className="rl-lp-it-s">{p.sub}</span>}
-                      </li>
-                    ))}
+                    {preview.picks.map(p => {
+                      const chName = t(`relearn.landing.preview.ch.${p.ch}`);
+                      const title = p.titleKey ? t(p.titleKey) : p.title;
+                      return (
+                        <li key={p.ch}>
+                          <Link className="rl-lp-it is-link" to={previewPath} onClick={() => openPick(p.ch)} aria-label={`${chName} · ${title}`}>
+                            <span className="rl-lp-it-ch">{chName}</span>
+                            <span className="rl-lp-it-t" lang={p.lang}>{title}</span>
+                            {p.sub && <span className="rl-lp-it-s">{p.sub}</span>}
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
                 {preview.deep.length > 0 && (
@@ -207,7 +222,7 @@ export default function ReLearnLanding() {
                     <h3 className="rl-lp-lab">{t('relearn.app.deepTitle')} · {t('relearn.landing.preview.ch.track')}</h3>
                     <ul className="rl-lp-items">
                       {preview.deep.map(c => (
-                        <li key={c.id}>
+                        <li key={c.id} className="rl-lp-it">
                           <span className="rl-lp-it-ch">{TRACK_DOMAIN_LABEL[c.domain] || c.domain}</span>
                           <span className="rl-lp-it-t">{c.title}</span>
                           {c.sourceName && <span className="rl-lp-it-s">{c.sourceName}</span>}
@@ -243,6 +258,12 @@ export default function ReLearnLanding() {
             </div>
           </div>
         </div>
+        {/* 안내 한 줄 — 견본 날짜와 상관없이 오늘로. 화살표는 그림(aria-hidden), 읽히는 이름은 문장 그대로 */}
+        <p className="rl-lp-open">
+          <Link to={APP_PATH} aria-label={t('relearn.landing.loop.sampleOpen')}>
+            {t('relearn.landing.loop.sampleOpen')} <Icon name="arrowRight" />
+          </Link>
+        </p>
       </section>
 
       {/* ── 4. 매일 아침 메일 — 위·아래 선만(견본 12/15) ── */}

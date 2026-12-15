@@ -115,10 +115,12 @@
   .dy-head { margin-bottom: var(--dy-line); }
   .dy-page .rl-ptitle { align-items: center; min-height: var(--dy-line); margin: 0; row-gap: 0; }
   .dy-page .rl-picks-sec { margin-bottom: var(--dy-line); }
-  /* 추천 한 줄 = 종이 석 줄: 머리 · 제목 · 요약을 각각 한 줄에 앉힌다. 넘치는 제목은 말줄임, 전체는 title 속성으로 */
-  .dy-page .rl-pk { box-sizing: border-box; min-height: calc(var(--dy-line) * 3); padding-block: 0; row-gap: 0; grid-auto-rows: var(--dy-line); border-bottom: 0; }   /* 구분선은 종이 줄이 맡는다 */
-  .dy-page .rl-pk > .rl-badge, .dy-page .rl-pk-t, .dy-page .rl-pk-s { align-self: center; }
-  .dy-page .rl-pk-t, .dy-page .rl-pk-s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 추천 한 줄 = 종이 석 줄(제목이 두 줄이면 넉 줄): 머리 한 줄 · 제목 한두 줄 · 요약 한 줄.
+     제목은 글자 크기를 종이 줄에서 잰다(36 ÷ 1.8 = 20px, --fs-lg 20.8 과 같은 단계) — 줄마다 종이 줄 한 칸(PD 12/15 ②) */
+  .dy-page .rl-pk { box-sizing: border-box; padding-block: 0; row-gap: 0; grid-auto-rows: minmax(var(--dy-line), auto); border-bottom: 0; }   /* 구분선은 종이 줄이 맡는다 */
+  .dy-page .rl-pk > .rl-badge, .dy-page .rl-pk-s { align-self: center; }
+  .dy-page .rl-pk-t { font-size: calc(var(--dy-line) / 1.8); line-height: var(--leading-loose); -webkit-line-clamp: 2; }
+  .dy-page .rl-pk-s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dy-page .rl-tabs { box-sizing: border-box; height: var(--dy-line); padding-top: 0; margin-bottom: 0; align-items: stretch; }
   .dy-page .rl-tab { display: inline-flex; align-items: center; padding-block: 0; }
   .dy-page .rl-ctl { box-sizing: border-box; margin: 0; padding-block: 2px; row-gap: var(--space-xs); min-height: var(--dy-line); }
@@ -188,8 +190,10 @@
   .dy-page .rl-tab { padding-inline: var(--space-12); }
   .dy-page.is-right { position: relative; }
   .dy-page.is-right .rl-lh { box-sizing: border-box; min-height: calc(var(--dy-line) * 2); }   /* 줄 맞춤 — 오른쪽 면 머리 2줄 */
-  .dy-spread { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0; align-items: stretch; }
-  .dy-spread.solo { grid-template-columns: minmax(0, 1fr); }
+  /* 앱의 .rl-split(380px 열·간격)과 우선순위가 같으면 CSS가 실리는 순서에 따라 진다 — 소개 화면도 이 파일을 불러
+     별도 묶음이 먼저 실리게 된 뒤 생긴 회귀(12/15). 클래스 두 개로 올려 순서와 상관없이 이기게 한다 */
+  .rl-split.dy-spread, .rl-lp-spread.dy-spread { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0; align-items: stretch; }
+  .rl-split.dy-spread.solo { grid-template-columns: minmax(0, 1fr); }
   .dy-page { min-height: 720px; }
   .dy-spread > .rl-split-main { border-radius: var(--radius-sm) 0 0 var(--radius-sm); box-shadow: -3px 0 0 var(--dy-edge), -6px 0 0 var(--dy-edge-2), -9px 0 0 var(--dy-edge); }
   .dy-spread.solo > .rl-split-main { border-radius: var(--radius-sm); }

@@ -34,25 +34,41 @@ test('다이어리 그림 색 — 시안은 담기·회고처럼 내가 쓴 것�
   assert.doesNotMatch(css, /font-family/);
 });
 
-test('소개 화면 견본 — 보기만 한다(링크·단추 없음), 새 문구는 세 언어에 다 있다', () => {
+test('소개 화면 견본 — 픽은 앱의 그 채널로(채널 기억·GA 2종), 안내 한 줄은 오늘로, 나머지는 누르지 않는다', () => {
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
   const a = src.indexOf('className="rl-lp-sec rl-lp-sample"'), b = src.indexOf('rl-lp-mailsec');
   assert.ok(a > 0 && b > a, '견본 구역');
   const sample = src.slice(a, b);
-  assert.doesNotMatch(sample, /<Link|<a\s|<button|onClick|href=/);
+  // 링크는 픽 항목과 안내 한 줄, 두 곳뿐 — 단추·href 없음
+  assert.equal((sample.match(/<Link /g) || []).length, 2);
+  assert.doesNotMatch(sample, /<a\s|<button|href=/);
+  assert.match(sample, /<Link className="rl-lp-it is-link" to=\{previewPath\} onClick=\{\(\) => openPick\(p\.ch\)\} aria-label=/);
+  assert.match(sample, /<Link to=\{APP_PATH\} aria-label=\{t\('relearn\.landing\.loop\.sampleOpen'\)\}>/);
+  // 예전 미리보기와 같은 계측
+  assert.match(src, /writePref\(PREF_CHANNEL, ch\)/);
+  assert.match(src, /trackRelearn\('relearn_channel_select', \{ channel: ch, source: 'landing_preview' \}\)/);
+  assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'preview', channel: ch \}\)/);
   // 히어로·닫는 CTA는 그대로
   assert.match(src, /<SectionHero title="ReLearn"/);
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)/);
   const want = {
-    ko: ["마음에 드는 하나를 Today's Run에 더합니다. 담으면 체크 칸이 됩니다.", 'How it works · 다이어리 한 페이지 견본'],
-    en: ["Add the one you like to Today's Run. Once added, it becomes a checkbox.", 'How it works · A sample diary page'],
-    ja: ["気に入ったものを一つToday's Runに加えます。加えるとチェック欄になります。", 'How it works · ダイアリー1ページの見本'],
+    ko: ['How it works · 다이어리 한 페이지 견본', '오늘의 다이어리 펼치기'],
+    en: ['How it works · A sample diary page', "Open today's diary"],
+    ja: ['How it works · ダイアリー1ページの見本', '今日のダイアリーを開く'],
   };
-  for (const [l, [d, eb]] of Object.entries(want)) {
+  for (const [l, [eb, open]] of Object.entries(want)) {
     const j = JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8'));
-    assert.equal(j.relearn.landing.loop.steps[1].d, d, l);
     assert.equal(j.relearn.landing.loop.sampleEyebrow, eb, l);
+    assert.equal(j.relearn.landing.loop.sampleOpen, open, l);
+    assert.doesNotMatch(open, /→/);                      // 화살표는 그림(aria-hidden)
+    assert.equal(j.relearn.landing.loop.steps[1].d.split(/[.。]\s*/).filter(Boolean).length, 3, `${l} 두 번째 설명은 원래 세 문장`);
   }
+});
+
+test('다이어리 양면 열은 CSS 실리는 순서와 상관없이 이긴다 — 앱 .rl-split 보다 높은 우선순위', () => {
+  const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rl-split\.dy-spread, \.rl-lp-spread\.dy-spread \{ grid-template-columns: minmax\(0, 1\.35fr\) minmax\(0, 1fr\); gap: 0; align-items: stretch; \}/);
+  assert.doesNotMatch(css, /^\s*\.dy-spread \{[^}]*grid-template-columns/m);
 });
 
 test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는 무채(PD 12/15 (나))', () => {

@@ -363,6 +363,7 @@
       "loop": {
         "eyebrow": "How it works",
         "sampleEyebrow": "How it works · ダイアリー1ページの見本",
+        "sampleOpen": "今日のダイアリーを開く",
         "title": "Learn, Run, ReLearn",
         "flow": [
           "Learn",
@@ -377,7 +378,7 @@
           },
           {
             "t": "Add to Run",
-            "d": "気に入ったものを一つToday's Runに加えます。加えるとチェック欄になります。"
+            "d": "気に入ったものを一つToday's Runに加えます。トラックカードは実践3ステップがそのまま入ります。追加して終えた分野が明日のおすすめを変えます。"
           },
           {
             "t": "ReLearn",

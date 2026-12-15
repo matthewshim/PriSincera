@@ -363,6 +363,7 @@
       "loop": {
         "eyebrow": "How it works",
         "sampleEyebrow": "How it works · A sample diary page",
+        "sampleOpen": "Open today's diary",
         "title": "Learn, Run, ReLearn",
         "flow": [
           "Learn",
@@ -377,7 +378,7 @@
           },
           {
             "t": "Add to Run",
-            "d": "Add the one you like to Today's Run. Once added, it becomes a checkbox."
+            "d": "Add the one you like to Today's Run. A track card brings its three practice steps along. What you add and finish shapes tomorrow's picks."
           },
           {
             "t": "ReLearn",
