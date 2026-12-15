@@ -35,7 +35,7 @@ export default function TodayPicks({ picks, isToday, loading, addState, onAdd, o
                 <span className="rl-badge">
                   <Icon name={PICK_ICONS[p.ch]} /> {t(`relearn.app.channel.${p.ch}`)}{extra ? ` · ${extra}` : ''}
                 </span>
-                <span className="rl-pk-t" lang={p.lang}>{p.title}</span>
+                <span className="rl-pk-t" lang={p.lang} title={p.title}>{p.title}</span>
                 {(p.ch === 'prompt' ? t('relearn.app.promptPickSub') : p.sub) && (
                   <span className="rl-pk-s">{p.ch === 'prompt' ? t('relearn.app.promptPickSub') : p.sub}</span>
                 )}

@@ -54,3 +54,13 @@ test('소개 화면 견본 — 보기만 한다(링크·단추 없음), 새 문�
     assert.equal(j.relearn.landing.loop.sampleEyebrow, eb, l);
   }
 });
+
+test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는 무채(PD 12/15 (나))', () => {
+  const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/pages/ReLearnLanding.css', import.meta.url), 'utf8');
+  assert.match(src, /<Link className="rl-lp-btn is-ink is-lg haptic-trigger" to=\{APP_PATH\}/);
+  const stmt = css.match(/\.rl-lp-stmt \{[^}]*\}/)[0];
+  assert.doesNotMatch(stmt, /border-left|accent-relearn/);
+  const ink = css.match(/\.rl-lp-btn\.is-ink \{[^}]*\}/)[0];
+  assert.doesNotMatch(ink, /accent-relearn|cyan|gold/);
+});

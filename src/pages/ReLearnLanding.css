@@ -23,7 +23,6 @@
 /* ── 2. 문제 공감: 선언 한 문장 ── */
 .rl-lp-stmt {
   margin: 0 0 var(--space-lg); max-width: var(--measure);
-  padding-left: var(--space-lg); border-left: 2px solid var(--accent-relearn);
   font-size: var(--fs-3xl); font-weight: 400; color: var(--text-primary);
   line-height: var(--leading-snug); letter-spacing: var(--tracking-tight); text-wrap: balance;
 }
@@ -149,6 +148,12 @@
   border-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent);
 }
 .rl-lp-btn.is-cyan:hover { background: color-mix(in srgb, var(--accent-relearn) 24%, transparent); }
+/* 무채 단추 — 닫는 CTA. 시안은 '내가 쓴 것'에만이라 앱으로 가는 단추는 글자·테두리만(디자이너 측정 12/15 (나)) */
+.rl-lp-btn.is-ink {
+  color: var(--dy-print); background: none;
+  border-color: color-mix(in srgb, var(--dy-print) 35%, transparent);
+}
+.rl-lp-btn.is-ink:hover { border-color: color-mix(in srgb, var(--dy-print) 60%, transparent); }
 .rl-lp-btn.is-gold {
   color: var(--color-gold);
   background: color-mix(in srgb, var(--color-gold) 12%, transparent);
@@ -171,7 +176,7 @@
 }
 @media (max-width: 768px) {
   .rl-lp-sec { margin-top: var(--space-xl); padding-top: var(--space-xl); }
-  .rl-lp-stmt { font-size: var(--fs-2xl); padding-left: var(--space-md); }
+  .rl-lp-stmt { font-size: var(--fs-2xl); }
   .rl-lp-sample .rl-lp-pg { padding-top: var(--dy-line); }
   .rl-lp-tabs span { padding: 0 var(--space-sm); }
   .rl-lp-mail { grid-template-columns: minmax(0, 1fr); }

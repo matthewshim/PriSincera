@@ -5,7 +5,7 @@
      — 담기 단추·체크 획·취소선·회고 글씨·뛴 날. 로그인·구독은 지금처럼 금색. 손글씨체 없음.
    글자 대비: 종이 위 가장 흐린 글자 --dy-print-3(#87848F)이 하한(4.5:1 이상).
    ============================================================ */
-.rl-app, .rl-lp-sample {   /* 소개 화면(/relearn)의 다이어리 견본도 같은 그림 토큰을 쓴다 */
+.rl-app, .rl-lp-sample, .rl-lp-close {   /* 소개 화면(/relearn)의 견본·닫는 단추도 같은 그림 토큰을 쓴다 */
   --dy-desk: #020205;
   --dy-cover: #1B1A24;
   --dy-cover-edge: #2A2836;
@@ -108,6 +108,25 @@
   .dy-page .rl-pk-f { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; padding: 0; }
 }
 
+/* 종이 줄에 글줄 맞춤(디자이너 2차 후보 ③ 12/15) — 넓은 화면의 왼쪽 면 뼈대: 날짜 머리 2줄+빈 줄, 소제목 1줄, 추천 한 줄 3줄,
+   Deep Dive 탭 1줄, 수준·칩 1~2줄. 길이가 제각각인 카드 본문은 맞추지 않는다(줄마다 높이를 강제하면 글이 잘린다) */
+@media (min-width: 769px) {
+  .dy-page { padding-top: var(--dy-line); }
+  .dy-head { margin-bottom: var(--dy-line); }
+  .dy-page .rl-ptitle { align-items: center; min-height: var(--dy-line); margin: 0; row-gap: 0; }
+  .dy-page .rl-picks-sec { margin-bottom: var(--dy-line); }
+  /* 추천 한 줄 = 종이 석 줄: 머리 · 제목 · 요약을 각각 한 줄에 앉힌다. 넘치는 제목은 말줄임, 전체는 title 속성으로 */
+  .dy-page .rl-pk { box-sizing: border-box; min-height: calc(var(--dy-line) * 3); padding-block: 0; row-gap: 0; grid-auto-rows: var(--dy-line); border-bottom: 0; }   /* 구분선은 종이 줄이 맡는다 */
+  .dy-page .rl-pk > .rl-badge, .dy-page .rl-pk-t, .dy-page .rl-pk-s { align-self: center; }
+  .dy-page .rl-pk-t, .dy-page .rl-pk-s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dy-page .rl-tabs { box-sizing: border-box; height: var(--dy-line); padding-top: 0; margin-bottom: 0; align-items: stretch; }
+  .dy-page .rl-tab { display: inline-flex; align-items: center; padding-block: 0; }
+  .dy-page .rl-ctl { box-sizing: border-box; margin: 0; padding-block: 2px; row-gap: var(--space-xs); min-height: var(--dy-line); }
+  .dy-page .rl-mseg button { min-height: 30px; }   /* 테두리 1+1 을 더해 32 */
+  .dy-page .rl-chip { min-height: 32px; }
+  .dy-page .rl-chips { row-gap: var(--space-xs); }
+}
+
 /* Deep Dive 채널 탭 — 종이 위로 튀어나온 색인 탭 */
 .dy-page .rl-tabs { flex-wrap: wrap; background: var(--dy-paper); gap: var(--space-xs); border-bottom: 1px solid var(--dy-edge); }
 .dy-page .rl-tab {
@@ -156,13 +175,19 @@
 
 /* ── 오른쪽 면: 손으로 쓴 것(Today's Run) ── */
 .dy-page.is-right .rl-loop { background: none; border: 0; border-radius: 0; }
-.dy-page.is-right .rl-stp { background: none; border-color: var(--dy-rule); }
+/* 단계(Run·ReLearn·Run Log)도 상자 없이 종이 줄로 나눈다 — 비로그인 예시·휴대폰 시트 포함(디자이너 2차 후보 ① 12/15) */
+.dy-page.is-right .rl-stp, .dy-page.is-right .rl-stp.hot {
+  padding-inline: 0; border: 0; border-radius: 0; background: none;
+  border-bottom: 1px solid var(--dy-rule);
+}
+.dy-page.is-right .rl-stp:last-child { border-bottom: 0; }
 .dy-page.is-right .rl-rd { color: var(--orbit-cyan-light); border-left-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
 
 /* ── 넓은 화면: 양면을 펼친다 ── */
 @media (min-width: 1024px) {
   .dy-page .rl-tab { padding-inline: var(--space-12); }
   .dy-page.is-right { position: relative; }
+  .dy-page.is-right .rl-lh { box-sizing: border-box; min-height: calc(var(--dy-line) * 2); }   /* 줄 맞춤 — 오른쪽 면 머리 2줄 */
   .dy-spread { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0; align-items: stretch; }
   .dy-spread.solo { grid-template-columns: minmax(0, 1fr); }
   .dy-page { min-height: 720px; }
@@ -221,5 +246,9 @@
   .dy-page .rl-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .dy-page .rl-chips::-webkit-scrollbar { display: none; }
   .dy-page .rl-chip { flex: none; }
+  /* 추천 카드(옆으로 넘기기)도 상자 없이 — 칸 사이 세로 종이 줄 하나(디자이너 2차 후보 ② 12/15) */
+  .dy-page .rl-pk { padding: var(--space-sm) var(--space-md) var(--space-sm) 0; border: 0; border-radius: 0; background: none; border-right: 1px solid var(--dy-rule); }
+  .dy-page .rl-pk + .rl-pk { padding-left: var(--space-md); }
+  .dy-page .rl-pk:last-child { border-right: 0; }
   .dy-head-w { display: none; }
 }

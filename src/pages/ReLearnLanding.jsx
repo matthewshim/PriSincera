@@ -179,11 +179,6 @@ export default function ReLearnLanding() {
               <span className="dy-ribbon" aria-hidden="true" />
               <span className="dy-stitch" aria-hidden="true" />
               <div className="dy-page rl-lp-pg">
-                <div className="rl-lp-tabs" aria-hidden="true">
-                  {['track', 'signal', 'prompt', 'jp'].map((ch, i) => (
-                    <span key={ch} className={i === 0 ? 'on' : undefined}>{t(`relearn.app.channelShort.${ch}`)}</span>
-                  ))}
-                </div>
                 {preview.date && <DiaryHead date={preview.date} locale={locale} />}
                 <h3 className="rl-lp-lab" id="rlLpPicks">
                   {t('relearn.landing.preview.title')}
@@ -204,6 +199,11 @@ export default function ReLearnLanding() {
                 )}
                 {preview.deep.length > 0 && (
                   <>
+                    <div className="rl-lp-tabs" aria-hidden="true">
+                      {['track', 'signal', 'prompt', 'jp'].map((ch, i) => (
+                        <span key={ch} className={i === 0 ? 'on' : undefined}>{t(`relearn.app.channelShort.${ch}`)}</span>
+                      ))}
+                    </div>
                     <h3 className="rl-lp-lab">{t('relearn.app.deepTitle')} · {t('relearn.landing.preview.ch.track')}</h3>
                     <ul className="rl-lp-items">
                       {preview.deep.map(c => (
@@ -276,7 +276,7 @@ export default function ReLearnLanding() {
       <section className="rl-lp-close">
         <h2>{t('relearn.landing.closing.title')}</h2>
         <p>{t('relearn.landing.closing.desc')}</p>
-        <Link className="rl-lp-btn is-cyan is-lg haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'closing' })}>
+        <Link className="rl-lp-btn is-ink is-lg haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'closing' })}>
           {t('relearn.landing.closing.cta')} <Icon name="arrowRight" />
         </Link>
       </section>
