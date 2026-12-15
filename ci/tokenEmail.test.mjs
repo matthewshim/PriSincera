@@ -1,4 +1,5 @@
 // 구독 API 본인 확인 (SEC-1210-04) — 미들웨어를 실제 express 에 붙여 거절·허용과 server.mjs 연결을 본다.
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';

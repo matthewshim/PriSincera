@@ -1,4 +1,5 @@
 /* 대시보드 「작업 현황」 — 요약 계산 · 읽는 칸과 상한 · 열람 권한 · 판 이름만 내보내기 · 차트 좌표 (가짜 Firestore) */
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';

@@ -1,6 +1,7 @@
 /**
  * RSS Feed Parser — 다중 소스 RSS 피드를 병렬로 가져와 파싱합니다.
  */
+import './test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import Parser from 'rss-parser';
 import { tallyFeedResults } from './rss-tally.mjs';
 import { fetchOgImage, guardedGet } from './og-fetch.mjs';

@@ -1,4 +1,5 @@
 // 정적 파일 Cache-Control (QC-1210-01) — 판정 함수 + 실제 express.static 응답 헤더 + server.mjs 연결 확인.
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';

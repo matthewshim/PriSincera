@@ -1,6 +1,7 @@
 // 마지막 오류 처리기 — 실제 앱(server.mjs)을 NODE_ENV 없이 띄워 요청을 보낸다 (SEC-1211-07 관문 A E1·E2)
 // 외부로 나가는 호출 없음: Firestore·GCS 는 닿지 않는 로컬 주소, 메타데이터 서버는 127.0.0.1:9.
 // 본문 해석 오류는 라우터 앞(express.json)에서 나므로 데이터 계층까지 가지 않는다.
+import '../pipeline/src/lib/test-net-block.mjs';   // 띄우는 서버의 연결도 막는다 — 아래 env 로 이어 준다
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -16,7 +17,8 @@ const freePort = () => new Promise((r) => { const s = net.createServer().listen(
 before(async () => {
   const port = await freePort();
   const env = { PATH: process.env.PATH, HOME: process.env.HOME || ROOT, PORT: String(port),
-    FIRESTORE_EMULATOR_HOST: '127.0.0.1:1', STORAGE_EMULATOR_HOST: 'http://127.0.0.1:1', GCE_METADATA_HOST: '127.0.0.1:9', GCP_PROJECT_ID: 'test' };
+    FIRESTORE_EMULATOR_HOST: '127.0.0.1:1', STORAGE_EMULATOR_HOST: 'http://127.0.0.1:1', GCE_METADATA_HOST: '127.0.0.1:9', GCP_PROJECT_ID: 'test',
+    PRISINCERA_TEST_NET_LOG: process.env.PRISINCERA_TEST_NET_LOG };
   assert.equal(env.NODE_ENV, undefined);   // E2: NODE_ENV 미설정 고정
   srv = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   base = `http://127.0.0.1:${port}`;

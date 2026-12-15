@@ -1,6 +1,7 @@
 /* Q5 실패 표기 복구 판정 — src/components/admin/quotaFail.mjs (2026-12-08)
    시각은 **로컬 생성자**로 만든다: fmtFailAt 이 로컬 시간을 쓰므로 어느 TZ 에서 돌려도
    같은 문자열이 나오게. */
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

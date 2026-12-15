@@ -1,5 +1,6 @@
 // merge gate (문 4) — 순수 판정 + 임시 git 저장소에서 실제 git 으로 범위·롤백·예외·자기 변경을 본다.
 // 서버 경로의 네트워크는 전부 가짜 fetch 로 대신한다(실제 Firestore·메타데이터 호출 없음).
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

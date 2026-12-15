@@ -1,4 +1,5 @@
 // 콘텐츠 조회수 일자별 — 날짜 값 규칙(중첩 + 구 평면 합산)·KST 날짜·API 연결·내부 방문 제외
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';

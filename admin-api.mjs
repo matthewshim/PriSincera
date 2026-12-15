@@ -22,6 +22,7 @@
  *
  * 역할: super_admin (모든 권한) / admin (대시보드 조회만)
  */
+import './pipeline/src/lib/test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import { Router } from 'express';
 import { SECRET_PATTERNS } from './src/data/secretPatterns.mjs';
 import { createWorklogRouter } from './worklog-api.mjs';

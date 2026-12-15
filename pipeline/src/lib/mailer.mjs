@@ -8,6 +8,7 @@
  *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
  *   SMTP_FROM_NAME, SMTP_FROM_EMAIL
  */
+import './test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import nodemailer from 'nodemailer';
 import { maskEmail } from './mask-email.mjs';
 

@@ -7,6 +7,7 @@
  *  - 본문은 스트리밍으로 읽고 상한을 넘으면 끊는다, 전체 제한시간 하나(타이머 → AbortController)
  * 의존성 없음(node: 내장만). 전역 fetch 를 쓰지 않는다 — 리다이렉트·이름 해석을 직접 통제하기 위해서다.
  */
+import './test-net-block.mjs';   // 시험 중 운영 연결 막기 — 맨 앞에 둔다(운영에서는 꺼져 있다)
 import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';

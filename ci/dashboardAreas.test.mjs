@@ -1,4 +1,5 @@
 // 대시보드 영역의 재료와 차트 좌표 — 실패를 0 으로 바꾸지 않는다, 막대와 표가 같은 값 (WL:5IUR7TskuBK03nnFDefT)
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
