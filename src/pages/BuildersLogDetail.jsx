@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { createElement, useState, useEffect, useMemo, useRef } from 'react';
 import Icon from '../components/common/Icon';
 import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -11,7 +11,9 @@ import { PAGE_META } from '../data/seoMeta.mjs';
 import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { slugify, nodeText, buildToc } from '../lib/toc';
-import { otherChaptersOf } from '../lib/articleNav'; // '다른 챕터' 고르기 — 첫 HTML 조각과 같은 함수
+import { chapterNavOf } from '../lib/articleNav'; // 이전·다음 챕터 — 첫 HTML 조각과 같은 함수
+import { revBox, chapterNav, chapterBoard } from '../lib/blSheetView.mjs'; // 도면철 — 첫 HTML 조각과 같은 그리기 함수
+import './BuildersLog.css'; // 도면 종이·표제란·개정 기록 표(.bl-paper 등)는 목록과 같은 규칙
 import { stripLeadingTitle } from '../lib/mdTitle'; // 본문 첫 `# 제목` 은 히어로와 중복 — 빌드 조각과 같은 규칙(QC-1207-04)
 import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
@@ -43,10 +45,14 @@ export default function BuildersLogDetail() {
   const localizedDescription = articleMeta ? localize(articleMeta.description) : t('buildersLog.detail.fallbackDesc');
 
   const toc = useMemo(() => buildToc(content), [content]);
-  const otherChapters = useMemo(
-    () => otherChaptersOf(slug, logMeta),
-    [slug]
-  );
+  const { prev: prevChapter, next: nextChapter } = useMemo(() => chapterNavOf(slug, logMeta), [slug]);
+  const sheetCtx = useMemo(() => ({
+    h: createElement,
+    t,
+    pick: localize,
+    locale,
+    link: (href, props, ...children) => createElement(Link, { to: href, ...props }, ...children),
+  }), [t, localize, locale]);
 
   const markdownComponents = useMemo(() => ({
     h2: ({ children }) => <h2 id={slugify(nodeText(children))}>{children}</h2>,
@@ -168,7 +174,7 @@ export default function BuildersLogDetail() {
           </div>
         </header>
 
-        {/* 본문(860 프로스 단) + 사이드바(목차·다른 챕터) 2단 레이아웃 */}
+        {/* 본문(860 프로스 단) + 사이드바(목차·챕터 번호판) 2단 레이아웃 */}
         <div className="detail-layout">
           <div className="detail-main">
             {loading ? (
@@ -187,14 +193,20 @@ export default function BuildersLogDetail() {
               </article>
             )}
 
+            {/* 도면철 — 개정 기록(표제란 포함) · 이전·다음 챕터(작은 그림 카드). 0건이어도 칸은 남긴다 */}
+            {revBox(sheetCtx, articleMeta)}
+            {chapterNav(sheetCtx, prevChapter, nextChapter)}
+
             <div className="detail-footer">
-              <Link to="/builders-log" className="back-btn-large">
+              {/* 목록의 챕터 목록표로 돌아간다 */}
+              <Link to="/builders-log#index" className="back-btn-large">
+                <svg className="back-shelf" viewBox="0 0 18 14" aria-hidden="true" focusable="false"><rect x="1" y="1" width="16" height="12" rx="1" /><path d="M1 5h16M5 5v8M1 9h4" /></svg>
                 {t('buildersLog.detail.explore')}
               </Link>
             </div>
           </div>
 
-          {/* 사이드바 — 1200 셸의 남는 폭 활용(sticky). 목차가 주(主), 다른 챕터가 부(副) */}
+          {/* 사이드바 — 1200 셸의 남는 폭 활용(sticky). 목차가 주(主), 챕터 번호판이 부(副) */}
           <aside className="detail-aside">
             {toc.length > 0 && (
               <nav className="detail-toc" aria-label={t('buildersLog.detail.tocAria')}>
@@ -208,21 +220,7 @@ export default function BuildersLogDetail() {
                 </ul>
               </nav>
             )}
-            {otherChapters.length > 0 && (
-              <nav className="detail-other" aria-label={t('buildersLog.detail.otherChaptersAria')}>
-                <div className="detail-aside-label">{t('buildersLog.detail.otherChapters')}</div>
-                <ul>
-                  {otherChapters.map(m => (
-                    <li key={m.slug}>
-                      <Link to={`/builders-log/${m.slug}`}>
-                        <span className="other-ch-no">Ch.{m.chapterNo}</span>
-                        <span className="other-ch-title">{localize(m.title)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
+            {chapterBoard(sheetCtx, logMeta, slug)}
           </aside>
         </div>
       </div>

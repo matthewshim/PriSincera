@@ -55,17 +55,40 @@
       "onThisPage": "On this page",
       "otherChapters": "Other chapters",
       "tocAria": "Table of contents",
-      "otherChaptersAria": "Other chapters"
+      "otherChaptersAria": "Other chapters",
+      "board": "Chapter index",
+      "boardCaption": "Pick a number to open that chapter. Gold marks this one.",
+      "prev": "Previous chapter",
+      "next": "Next chapter",
+      "first": "First chapter",
+      "last": "Latest chapter",
+      "chapterNav": "Previous and next chapters"
     },
     "heroParagraph": "A record of every moment an idea becomes a product.\nFrom first commit to launch.",
     "seoDescription": "A tech blog recording PriSincera's product making and business building journey.",
-    "readArticle": "Read Article",
     "backToLog": "Back to Log",
-    "recentShipments": "Recent Shipments",
-    "keyShipments": "Key Shipments",
-    "moreShipments": "+{count} more shipments",
     "journeyContinues": "The journey continues.",
-    "readTime": "{min} min read"
+    "sheet": {
+      "index": "Chapter index",
+      "indexCount": "{n} chapters",
+      "latest": "Latest chapter",
+      "no": "No.",
+      "field": "Field",
+      "date": "Date",
+      "rev": "Rev.",
+      "revHistory": "Revision history",
+      "revMore": "+{n} more",
+      "revCaption": "What changed in this chapter",
+      "revNone": "No public revisions",
+      "fields": {
+        "ui": "Interface",
+        "data": "Data & AI",
+        "sec": "Security",
+        "flow": "Flow & publishing",
+        "prod": "Product & growth",
+        "gfx": "Graphics"
+      }
+    }
   },
   "plannersView": {
     "badge": "Perspective",

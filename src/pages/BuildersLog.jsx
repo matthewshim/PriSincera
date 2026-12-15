@@ -1,156 +1,20 @@
-import React, { useEffect } from 'react';
-import Icon from '../components/common/Icon';
-import { Link } from 'react-router-dom';
+import React, { createElement as h, useEffect, useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import useScrollReveal from '../hooks/useScrollReveal';
-import useMasonry from '../hooks/useMasonry';
 import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
+import { indexTable, featuredSheet, sheetCard } from '../lib/blSheetView.mjs';
 import './BuildersLog.css';
 
-const ChapterCard = ({ chapter, index }) => {
-  const { locale, localize, t } = useTranslation();
-  const [revealRef, revealed] = useScrollReveal({ threshold: 0.1, rootMargin: '0px 0px -100px 0px' });
-  const commits = chapter.commits || [];
-  const isFeatured = index === 0;
-  // 3D 틸트 제거 — 홈 플래그십(Chapter 11)과 동일 절제 철학. 호버 부유는 CSS로 처리(§6-3 v5.14).
-
-  // 한국어 정독 기준 (분당 150자 내외)으로 읽는 시간(Read Time) 산정
-  // 영문은 단어 및 공백으로 인한 문자수 팽창을 고려하여 기준값(Divisor)을 240으로 보정
-  const calculateReadTime = (desc, commitsList) => {
-    // commit.msg 는 문자열(ch.01~12) 또는 로케일 객체(ch.13~)다 — 카드가 보여 주는 것과 같은 localize 값으로 센다.
-    // 이전엔 객체가 "[object Object]"(15자)로 합쳐져 ch.13~17 의 읽기 시간이 짧게 나왔다(2026-12-07).
-    const textLength = (desc || '').length + commitsList.map(c => localize(c.msg)).join(' ').length;
-    const divisor = locale === 'en' ? 240 : 180;
-    const minutes = Math.max(1, Math.round(textLength / divisor));
-    return t('buildersLog.readTime', { min: minutes }); // 로케일 라벨(QC-1207-03) — 영어 하드코딩이었다
-  };
-
-  const readTime = calculateReadTime(localize(chapter.description), commits);
-  
-  return (
-    <div 
-      className={`builder-card builder-card-${index} ${isFeatured ? 'builder-card-featured' : 'builder-card-grid'}${revealed ? ' revealed' : ''}`} 
-      ref={revealRef}
-    >
-      <Link to={`/builders-log/${chapter.slug}`} className="builder-card-link-wrapper">
-        <div
-          className="builder-card-glass haptic-trigger"
-          style={{ '--accent-color': chapter.accent }}
-          data-hover-text="READ"
-        >
-          <div className="card-glow-bg"></div>
-          
-          {/* Featured Card 전용 상단 100% 가로 헤더 */}
-          {isFeatured && (
-            <div className="card-header card-header-featured">
-              <div className="chapter-badge">Chapter {chapter.chapterNo}</div>
-              <h2 className="chapter-title">{localize(chapter.title)}</h2>
-              <h3 className="chapter-subtitle">{localize(chapter.subtitle)}</h3>
-              <div className="chapter-meta">
-                <span className="meta-item">{new Date(chapter.date).toLocaleDateString()}</span>
-                <span className="meta-divider">•</span>
-                <span className="meta-item">{readTime}</span>
-              </div>
-            </div>
-          )}
- 
-          <div className="card-layout-split">
-            <div className="card-main-content">
-              <div>
-                {/* 일반 그리드 카드용 인라인 헤더 */}
-                {!isFeatured && (
-                  <div className="card-header">
-                    <div className="chapter-badge">Chapter {chapter.chapterNo}</div>
-                    <h2 className="chapter-title">{localize(chapter.title)}</h2>
-                    <h3 className="chapter-subtitle">{localize(chapter.subtitle)}</h3>
-                    <div className="chapter-meta">
-                      <span className="meta-item">{new Date(chapter.date).toLocaleDateString()}</span>
-                      <span className="meta-divider">•</span>
-                      <span className="meta-item">{readTime}</span>
-                    </div>
-                  </div>
-                )}
-                
-                <div className="card-body">
-                  <p className="chapter-desc">{localize(chapter.description)}</p>
-                </div>
-              </div>
- 
-              {chapter.tags && chapter.tags.length > 0 && (
-                <div className="card-tags">
-                  {chapter.tags.map((tag, i) => (
-                    <span key={i} className="tag-chip">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
- 
-              {/* Inline Recent Shipments (Static, no longer absolute hover!) */}
-              {!isFeatured && commits.length > 0 && (
-                <div className="card-shipments-static-panel">
-                  <div className="shipments-header">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" className="shipments-icon">
-                      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span>{t('buildersLog.recentShipments')}</span>
-                  </div>
-                  <div className="shipments-list">
-                    {commits.slice(0, 3).map((commit, i) => (
-                      <div key={i} className="shipment-item">
-                        <span className={`shipment-badge badge-${commit.type}`}>
-                          {commit.type}
-                        </span>
-                        <span className="shipment-msg">{localize(commit.msg)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
- 
-            {isFeatured && (
-              <div className="card-visual-content">
-                <div className="visual-meta-card">
-                  <div className="visual-meta-title">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    {t('buildersLog.keyShipments')}
-                  </div>
-                  <div className="visual-meta-commits">
-                    {commits.slice(0, 3).map((commit, i) => (
-                      <div key={i} className="visual-commit-row">
-                        <span className="visual-commit-hash">{commit.hash}</span>
-                        <span className="visual-commit-msg">{localize(commit.msg)}</span>
-                      </div>
-                    ))}
-                    {commits.length > 3 && (
-                      <div className="visual-commit-more">
-                        {t('buildersLog.moreShipments').replace('{count}', commits.length - 3)}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
- 
-          <div className="card-footer">
-            <span className="read-more-btn">
-              {t('buildersLog.readArticle')} <span className="read-more-arrow"><Icon name="arrowRight" /></span>
-            </span>
-          </div>
-        </div>
-      </Link>
-    </div>
-  );
-};
+/* 도면철(WL:DzvPB7qZRBXabUD29WUT) — 챕터 목록표 · 최신 챕터 · 챕터 카드.
+   그리는 함수는 첫 HTML 조각(ci/prerender-articles.mjs)과 같은 src/lib/blSheetView.mjs 다. */
+const linkTo = (href, props, ...children) => h(Link, { to: href, ...props }, ...children);
 
 export default function BuildersLog() {
-  const { t, localize } = useTranslation();
+  const { t, localize, locale } = useTranslation();
+  const ctx = useMemo(() => ({ h, t, pick: localize, locale, link: linkTo }), [t, localize, locale]);
   useSEO({
     title: localize(PAGE_META['/builders-log'].pageTitle),
     description: localize(PAGE_META['/builders-log'].description),
@@ -160,7 +24,18 @@ export default function BuildersLog() {
   });
 
   const [headerRef, headerRevealed] = useScrollReveal();
-  const gridRef = useMasonry('(min-width: 1025px)'); // 데스크톱 2열 지그재그 — ≤1024 는 CSS 1열
+
+  // 글 화면의 '다른 여정 살펴보기'는 /builders-log#index 로 온다 — 챕터 목록표로 내려간다.
+  // Planner's View 연재 칸과 같은 방식: ScrollToTop 뒤로 미뤄 즉시 옮기고, 위 여백은 scroll-margin-top 이 맡는다.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#index') return undefined;
+    const id = setTimeout(() => {
+      const el = document.getElementById('index');
+      if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }, 0);
+    return () => clearTimeout(id);
+  }, [hash]);
   
   useEffect(() => {
     document.body.classList.add('hero-ready');
@@ -185,20 +60,12 @@ export default function BuildersLog() {
 
       <div className="log-container">
         <section className="chapters-section">
-          {logMeta.length > 0 && (
-            <div className="featured-chapter-container">
-              <ChapterCard chapter={logMeta[0]} index={0} />
-            </div>
-          )}
-          
+          {logMeta.length > 0 && indexTable(ctx, logMeta)}
+          {logMeta.length > 0 && featuredSheet(ctx, logMeta[0])}
           {logMeta.length > 1 && (
-            /* 카드 목록은 DOM 하나, 읽는 순서(17 → 16·15 → 14·13 …) 그대로(QC-1207-06). 데스크톱 2열 지그재그 위치는 useMasonry 가 정한다.
-               예전엔 idx % 2 로 두 열 DOM 에 나눠 담고, 모바일용 1열 목록을 또 그려 같은 카드가 DOM 에 두 번 있었다(QC-1208-04). */
-            <div className="builders-log-grid" ref={gridRef}>
-              {logMeta.slice(1).map((chapter, index) => (
-                <ChapterCard key={chapter.id} chapter={chapter} index={index + 1} />
-              ))}
-            </div>
+            <ol className="bl-sheets">
+              {logMeta.slice(1).map((chapter) => <li key={chapter.id}>{sheetCard(ctx, chapter)}</li>)}
+            </ol>
           )}
         </section>
         

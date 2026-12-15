@@ -55,17 +55,40 @@
       "onThisPage": "이 글의 목차",
       "otherChapters": "다른 챕터",
       "tocAria": "목차",
-      "otherChaptersAria": "다른 챕터"
+      "otherChaptersAria": "다른 챕터",
+      "board": "챕터 목록",
+      "boardCaption": "번호를 누르면 그 챕터로 갑니다. 금색이 지금 챕터입니다.",
+      "prev": "이전 챕터",
+      "next": "다음 챕터",
+      "first": "첫 챕터입니다",
+      "last": "가장 최근 챕터입니다",
+      "chapterNav": "이전·다음 챕터"
     },
     "heroParagraph": "아이디어가 프로덕트로 완성되는 모든 순간의 기록.\nFrom first commit to launch.",
     "seoDescription": "PriSincera의 프로덕트 메이킹과 비즈니스 구축 여정을 기록한 기술 블로그입니다.",
-    "readArticle": "아티클 읽기",
     "backToLog": "로그 목록으로",
-    "recentShipments": "최근 배포 사항",
-    "keyShipments": "핵심 배포 사항",
-    "moreShipments": "+{count}개 배포 더 보기",
     "journeyContinues": "여정은 계속됩니다.",
-    "readTime": "{min}분 읽기"
+    "sheet": {
+      "index": "챕터 목록",
+      "indexCount": "{n}장",
+      "latest": "최신 챕터",
+      "no": "번호",
+      "field": "분야",
+      "date": "날짜",
+      "rev": "개정",
+      "revHistory": "개정 기록",
+      "revMore": "외 {n}건",
+      "revCaption": "이 챕터에서 바뀐 것",
+      "revNone": "공개된 개정 기록이 없습니다",
+      "fields": {
+        "ui": "화면 설계",
+        "data": "데이터·AI",
+        "sec": "보안",
+        "flow": "흐름·발행",
+        "prod": "제품·성장",
+        "gfx": "그래픽"
+      }
+    }
   },
   "plannersView": {
     "badge": "관점",

@@ -55,17 +55,40 @@
       "onThisPage": "目次",
       "otherChapters": "ほかのチャプター",
       "tocAria": "目次",
-      "otherChaptersAria": "ほかのチャプター"
+      "otherChaptersAria": "ほかのチャプター",
+      "board": "チャプター一覧",
+      "boardCaption": "番号を押すとそのチャプターへ移動します。金色が現在のチャプターです。",
+      "prev": "前のチャプター",
+      "next": "次のチャプター",
+      "first": "最初のチャプターです",
+      "last": "最新のチャプターです",
+      "chapterNav": "前後のチャプター"
     },
     "heroParagraph": "アイデアがプロダクトとして完成する、すべての瞬間の記録。\nFrom first commit to launch.",
     "seoDescription": "PriSinceraのプロダクトメイキングとビジネス構築の旅を記録した技術ブログです。",
-    "readArticle": "記事を読む",
     "backToLog": "ログ一覧へ戻る",
-    "recentShipments": "最近のデプロイ",
-    "keyShipments": "主要なデプロイ",
-    "moreShipments": "+{count}個のデプロイをさらに表示",
     "journeyContinues": "旅は続きます。",
-    "readTime": "{min}分で読めます"
+    "sheet": {
+      "index": "チャプター一覧",
+      "indexCount": "全{n}章",
+      "latest": "最新のチャプター",
+      "no": "番号",
+      "field": "分野",
+      "date": "日付",
+      "rev": "改訂",
+      "revHistory": "改訂履歴",
+      "revMore": "ほか{n}件",
+      "revCaption": "このチャプターで変わったこと",
+      "revNone": "公開された改訂履歴はありません",
+      "fields": {
+        "ui": "画面設計",
+        "data": "データ・AI",
+        "sec": "セキュリティ",
+        "flow": "フロー・配信",
+        "prod": "プロダクト・成長",
+        "gfx": "グラフィックス"
+      }
+    }
   },
   "plannersView": {
     "badge": "視点",
