@@ -19,6 +19,7 @@ import useScrollSpy from '../hooks/useScrollSpy';
 import '../styles/markdown-body.css';
 import './BuildersLogDetail.css';
 import { shouldRecordView } from '../lib/internalTraffic';
+import { tourLinkProps } from '../data/tourPath.mjs';
 
 /* 히어로 마크 폐지(2026-11-01, design_system §9-1 v5.24) — 타이틀이 이미 섹션을 말하므로
    마크는 정보를 더하지 않는다. 제목 선두 이모지의 '아이콘 승격'(구 v5.21)도 함께 폐지했다.
@@ -50,6 +51,7 @@ export default function BuildersLogDetail() {
   const markdownComponents = useMemo(() => ({
     h2: ({ children }) => <h2 id={slugify(nodeText(children))}>{children}</h2>,
     h3: ({ children }) => <h3 id={slugify(nodeText(children))}>{children}</h3>,
+    a: ({ node: _node, ...rest }) => <a {...rest} {...tourLinkProps(rest.href)} />,
   }), []);
 
   useSEO({

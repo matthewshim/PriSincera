@@ -28,6 +28,7 @@ import { sendUnsubPage } from './src/data/unsubPage.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 import { finalErrorHandler } from './src/data/errorResponse.mjs';
+import { TOUR_FILE, TOUR_PATH, tourHandler } from './src/data/tourPage.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -219,6 +220,9 @@ app.use('/docs-html', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.type('html').send(readFileSync(filePath));
 });
+
+// --- 체험형 대시보드(정적 HTML 한 장) — 이 주소만, 전용 헤더로. 정적 파일 처리보다 앞에 둔다 ---
+app.use(tourHandler(readFileSync(join(__dirname, TOUR_FILE), 'utf8'), TOUR_PATH));
 
 // --- Static files with caching ---
 app.use(express.static(DIST_DIR, {
