@@ -59,7 +59,7 @@
   width: 16px; height: 16px; margin-right: var(--space-xs); border-radius: var(--radius-pill);
   font-size: var(--afs-xs); font-style: normal; font-weight: 600; line-height: var(--leading-none); text-align: center; vertical-align: 1px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--admin-border-hover); color: var(--admin-text);
+  background: color-mix(in srgb, var(--admin-text-muted) 60%, var(--admin-bg)); color: var(--admin-text); /* 시안 #5B6478 가까이 */
 }
 .rp-mk.is-wait::before { content: "•"; }
 .rp-mk.is-ok::before { content: "✓"; }
@@ -82,6 +82,7 @@
 }
 .rp-ver b { font-weight: 600; }
 .rp-ver small { font-size: var(--afs-xs); color: var(--admin-text-muted); font-variant-numeric: tabular-nums; }
+.rp-nw { white-space: nowrap; } /* 좁은 화면에서 날짜와 시각이 갈라지지 않게 — 꺾이면 '최신 ·' 다음에서 */
 .rp-ver:hover { border-color: var(--admin-border-hover); }
 .rp-change { margin: 0; font-size: var(--afs-sm); color: var(--admin-text-muted); }
 .rp-change b { font-weight: 600; color: var(--admin-text-dim); }
@@ -99,9 +100,13 @@
   .rp-seg button { padding: 0 var(--space-sm); }
   .rp-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-xs) var(--space-12); }
   .rp-main { grid-column: 1 / -1; }
+  /* 셋째 줄: 상태는 왼쪽, 판 수와 날짜는 오른쪽(시안 390) */
+  .rp-st { grid-column: 1; grid-row: 2; }
+  .rp-vn { grid-column: 2; grid-row: 2; }
+  .rp-dy { grid-column: 3; grid-row: 2; }
   .rp-view-bar { flex-direction: column; align-items: flex-start; gap: var(--space-12); }
-  .rp-vers { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
-  .rp-ver { flex-direction: column; gap: 0; padding: var(--space-sm) var(--space-12); text-align: left; }
+  .rp-vers { flex-wrap: wrap; }
+  .rp-ver { flex: 1 1 100px; max-width: 160px; flex-direction: column; gap: 0; padding: var(--space-sm) var(--space-12); text-align: left; }
   .rp-old { flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
   .rp-old button { min-height: 40px; }
 }

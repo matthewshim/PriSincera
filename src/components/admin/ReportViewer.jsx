@@ -72,7 +72,7 @@ export default function ReportViewer({ id, onClose, fetchImpl }) {
         <div className="rp-vers" role="group" aria-label="판 고르기">
           {[...group.versions].reverse().map((v) => (
             <button key={v.id} type="button" className={`rp-ver${v.id === cur ? ' is-on' : ''}`} aria-pressed={v.id === cur} onClick={() => { if (v.id !== cur) open(v.id); }}>
-              <b>{v.ver}판</b><small>{v.id === newest.id ? '최신 · ' : ''}{timeText(v.createdAt)}</small>
+              <b>{v.ver}판</b><small>{v.id === newest.id ? '최신 · ' : ''}<span className="rp-nw">{timeText(v.createdAt)}</span></small>
             </button>
           ))}
         </div>
