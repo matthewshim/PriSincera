@@ -11,14 +11,17 @@
  *   iframe 은 문서 높이만큼 늘어나 자체 스크롤이 없으므로 움직일 것은 창이고, 고정 헤더 높이만큼 위를 띄운다.
  *   #가 아닌 링크도 iframe 안에서는 열지 않는다(http/https 만 새 탭, noopener). 그래도 가로채지 못한 경로로
  *   iframe 이 about:srcdoc 를 벗어나면 load 때 알아채 문서를 다시 넣는다(문서가 사라지지 않게).
+ * 목차: 문서가 로드될 때마다 rev 를 올려 ReadToc 가 문서 안 h2·h3 를 다시 읽게 한다(읽기만 — 문서·sandbox·srcdoc·CSP 는 그대로).
+ *   문서 안 nav(문서 스스로 둔 가로 목차) 속 제목은 뺀다(WL:FJ3oejE9jOGjYmNpkgsc).
  * CSP: 넣는 문서마다 doctype 바로 뒤에 CSP meta(default-src 'none' · 이미지·글꼴은 data: · 인라인 style 만)를 붙인다(withCsp).
  *   저장 전 검사를 빠져나간 외부 로드가 있어도 브라우저가 막는다(SEC-1211-01 심층 방어). 다시 넣을 때도 같은 문자열.
  */
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './OpModel.css';
 import { linkAction, anchorScrollTop, shouldRestore } from '../../data/opmodelNav.mjs';
 import { withCsp } from '../../data/sandboxCsp.mjs';
 import { createFrameSizer } from '../../data/sandboxMeasure.mjs';
+import ReadToc from './ReadToc';
 
 export default function SandboxDoc({ html, title }) {
   const frame = useRef(null);
@@ -27,6 +30,13 @@ export default function SandboxDoc({ html, title }) {
   // 문서 높이 = iframe 높이(측정 규칙·수렴 상한은 sandboxMeasure.mjs). 새 문서 로드·창 크기 변경 때 변경 횟수를 초기화한다.
   const sizer = useMemo(() => createFrameSizer(() => frame.current), []);
   const measure = sizer.measure;
+  const [rev, setRev] = useState(0);
+  const collect = useCallback(() => {
+    const el = frame.current;
+    const d = el && el.contentDocument;
+    if (!d || d.URL !== 'about:srcdoc') return null;
+    return { frame: el, els: [...d.querySelectorAll('h2, h3')].filter((h) => !h.closest('nav')) };
+  }, []);
 
   // 문서 안 링크 클릭 — iframe 안 내비게이션은 언제나 막는다.
   //  #링크 → 창 스크롤(대상이 없으면 그대로), http/https → 새 탭(noopener·noreferrer), 그 밖 → 아무것도 안 함.
@@ -60,7 +70,7 @@ export default function SandboxDoc({ html, title }) {
       const d = el.contentDocument;
       // 가로채지 못한 경로로 iframe 이 다른 주소로 갔다면 문서를 다시 넣는다(무한 반복 방지 3회)
       if (d && shouldRestore(d.URL, restores)) { restores += 1; detach(); el.setAttribute('srcdoc', doc); return; }
-      sizer.reset(); measure();
+      sizer.reset(); measure(); setRev((n) => n + 1);
       if (attached !== d) { detach(); attached = d; if (d) { d.addEventListener('click', onDocClick); d.addEventListener('auxclick', onDocClick); } }
       if (d && d.body && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(measure); ro.observe(d.body); }
       if (d && d.fonts && d.fonts.ready) d.fonts.ready.then(measure).catch(() => {});
@@ -77,12 +87,15 @@ export default function SandboxDoc({ html, title }) {
   }, [doc, measure, sizer, onDocClick]);
 
   return (
-    <iframe
-      ref={frame}
-      className="opm-frame"
-      title={title}
-      sandbox="allow-same-origin"
-      srcDoc={doc}
-    />
+    <>
+      <ReadToc collect={collect} rev={rev} />
+      <iframe
+        ref={frame}
+        className="opm-frame"
+        title={title}
+        sandbox="allow-same-origin"
+        srcDoc={doc}
+      />
+    </>
   );
 }
