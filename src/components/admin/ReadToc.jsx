@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import './ReadToc.css';
-import { SIDE_QUERY, STICK, BAR_H, railWidth, tocItems, spyLine, currentIndex, visibleItem, cleanText } from '../../data/readToc.mjs';
+import { SIDE_QUERY, STICK, BAR_H, railWidth, tocItems, spyLine, currentIndex, visibleItem, cleanText, lockStep } from '../../data/readToc.mjs';
 
 const headerH = () => { const h = document.querySelector('.admin-header'); return h ? h.getBoundingClientRect().height : 0; };
 const sideNow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(SIDE_QUERY).matches;
@@ -23,6 +23,7 @@ export default function ReadToc({ collect, rev }) {
   const btn = useRef(null);
   const src = useRef({ frame: null, els: [] });
   const lock = useRef(-1);                // 목차로 옮긴 항목 — 사용자가 직접 굴리면 -1
+  const trip = useRef(null);              // 목차 이동의 목표·도착 자리(lockStep) — iframe 위 휠도 스크롤로 알아챈다
   const [items, setItems] = useState([]);
   const [side, setSide] = useState(sideNow);
   const [cur, setCur] = useState(0);
@@ -34,7 +35,7 @@ export default function ReadToc({ collect, rev }) {
     const els = r && Array.isArray(r.els) ? r.els : [];
     const list = tocItems(els.map((h) => ({ lv: h.tagName === 'H2' ? 2 : 3, text: headingText(h) })));
     src.current = list.length ? { frame: r.frame || null, els } : { frame: null, els: [] };
-    lock.current = -1;
+    lock.current = -1; trip.current = null;
     setItems(list); setCur(0); setOpen(false);
   }, [collect, rev]);
 
@@ -81,16 +82,24 @@ export default function ReadToc({ collect, rev }) {
       const atEnd = window.scrollY + vh >= document.documentElement.scrollHeight - 2;
       setCur(currentIndex(tops(), spyLine(headerH(), vh, !side), atEnd, vh));
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
-    const unlock = () => { lock.current = -1; };
+    const step = (ended) => {
+      if (lock.current < 0) return;
+      const r = lockStep(trip.current, window.scrollY, ended);
+      trip.current = r.trip;
+      if (r.unlock) lock.current = -1;
+    };
+    const onScroll = () => { step(false); if (!raf) raf = requestAnimationFrame(paint); };
+    const onEnd = () => step(true);
+    const unlock = () => { lock.current = -1; trip.current = null; };
     const kinds = ['wheel', 'touchmove', 'keydown', 'mousedown'];
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scrollend', onEnd);
     window.addEventListener('resize', onScroll);
     kinds.forEach((k) => window.addEventListener(k, unlock, { passive: true, capture: true }));
     paint();
     return () => {
       if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', onScroll); window.removeEventListener('scrollend', onEnd); window.removeEventListener('resize', onScroll);
       kinds.forEach((k) => window.removeEventListener(k, unlock, { capture: true }));
     };
   }, [items, side, tops]);
@@ -115,10 +124,13 @@ export default function ReadToc({ collect, rev }) {
   const go = (i) => {
     const t = tops()[i];
     if (t == null) return;
-    lock.current = i; setCur(i);
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const line = headerH() + STICK + (side ? 0 : BAR_H);
-    window.scrollTo({ top: Math.max(0, window.scrollY + t - line), behavior: reduce ? 'auto' : 'smooth' });
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const target = Math.min(maxY, Math.max(0, Math.round(window.scrollY + t - line)));
+    lock.current = i; setCur(i);
+    trip.current = { target, rest: Math.abs(window.scrollY - target) <= 1 ? window.scrollY : null };
+    window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
     if (!side) { setOpen(false); if (btn.current) btn.current.focus({ preventScroll: true }); }
   };
 

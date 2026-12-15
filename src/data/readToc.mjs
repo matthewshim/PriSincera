@@ -59,6 +59,21 @@ export function visibleItem(items, i, cur) {
   return it.parent !== -1 && it.parent === top;
 }
 
+/**
+ * 목차로 옮긴 뒤 고정을 풀지 판단한다. 문서 본문이 iframe 이면 그 안의 휠·터치·키는 부모 창으로 오지 않는다
+ * (iframe 에는 아무것도 달지 않는다). 그래서 신호 대신 스크롤 자체로 판단한다:
+ * 목표 위치에 닿거나 이동이 끝나면(scrollend) 그 자리를 기억하고, 그 뒤 2px 넘게 움직이면 사용자가 굴린 것이다.
+ * trip = { target, rest } — rest 가 null 이면 아직 이동 중. 반환: { trip, unlock }.
+ */
+export function lockStep(trip, y, ended) {
+  if (!trip) return { trip: null, unlock: false };
+  if (trip.rest == null) {
+    if (ended || Math.abs(y - trip.target) <= 1) return { trip: { target: trip.target, rest: y }, unlock: false };
+    return { trip, unlock: false };
+  }
+  return Math.abs(y - trip.rest) > 2 ? { trip: null, unlock: true } : { trip, unlock: false };
+}
+
 /** 제목 글자 정리 — 공백을 한 칸으로. 상태 꼬리표 제거는 DOM 쪽(ReadToc.jsx)에서 한다. */
 export function cleanText(s) {
   return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();

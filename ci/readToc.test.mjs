@@ -59,3 +59,20 @@ test('목차는 새 요청·저장소 쓰기를 하지 않고, iframe 문서를 
   // iframe 의 sandbox 속성은 allow-same-origin 하나뿐(스크립트 허용 없음)
   assert.deepEqual(sb.match(/^\s+sandbox=.*$/gm).map((l) => l.trim()), ['sandbox="allow-same-origin"']);
 });
+
+test('목차 이동 뒤 고정: 도착(또는 scrollend) 전엔 유지, 도착 뒤 2px 넘게 움직이면 푼다 — iframe 위 휠도 스크롤로 잡힌다', async () => {
+  const { lockStep } = await import('../src/data/readToc.mjs');
+  let r = lockStep({ target: 5000, rest: null }, 3000, false);   // 부드럽게 가는 중
+  assert.deepEqual([r.trip.rest, r.unlock], [null, false]);
+  r = lockStep(r.trip, 5000, false);                              // 도착
+  assert.deepEqual([r.trip.rest, r.unlock], [5000, false]);
+  r = lockStep(r.trip, 5001, false);                              // 흔들림 1px 은 그대로
+  assert.equal(r.unlock, false);
+  r = lockStep(r.trip, 5500, false);                              // 사용자가 굴림(본문 iframe 위 휠 포함)
+  assert.deepEqual([r.trip, r.unlock], [null, true]);
+  // 목표에 못 닿고 멈춘 경우(문서 끝·중간에 끊김) — scrollend 자리가 기준
+  r = lockStep({ target: 9000, rest: null }, 7000, true);
+  assert.equal(r.trip.rest, 7000);
+  assert.equal(lockStep(r.trip, 7400, false).unlock, true);
+  assert.deepEqual(lockStep(null, 1, false), { trip: null, unlock: false });
+});

@@ -60,7 +60,7 @@
 }
 .adm-toc-btn b { flex: none; font-size: var(--afs-xs); font-weight: 600; color: var(--admin-text-muted); }
 .adm-toc-btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adm-toc-btn i { flex: none; font-style: normal; color: var(--admin-text-muted); }
+.adm-toc-btn i { flex: none; font-size: var(--afs-md); font-style: normal; color: var(--admin-text-muted); }
 .adm-toc-btn[aria-expanded="true"] i { transform: rotate(180deg); }
 .adm-toc-drop {
   position: absolute;
