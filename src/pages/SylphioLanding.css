@@ -16,6 +16,10 @@
 /* 셸(.sylphio-landing)에 옆 여백이 없어 히어로 칸에만 준다 — 예전 .sylphio-hero 와 같은 값 */
 .sylphio-landing > .section-hero { padding-left: var(--space-lg); padding-right: var(--space-lg); }
 
+/* 버튼 글자 접힘 — .rl-hero-cta 와 같은 처리(좁은 화면 옆 여백 축소 + 일본어 구 단위 접힘) */
+.sylphio-hero-ctas .btn-primary { text-wrap: balance; }
+:lang(ja) .sylphio-hero-ctas .btn-primary { word-break: keep-all; word-break: auto-phrase; }
+@media (max-width: 640px) { .sylphio-hero-ctas .btn-primary { padding-left: var(--space-md); padding-right: var(--space-md); } }
 .sylphio-hero-ctas {
   display: flex;
   gap: var(--space-md);
