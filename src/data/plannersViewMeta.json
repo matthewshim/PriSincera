@@ -1,5 +1,50 @@
 [
   {
+    "id": "pv15",
+    "slug": "evaluation-without-proof-of-work",
+    "title": {
+      "ko": "평가를 다시 배웁니다",
+      "en": "Relearning How We Evaluate",
+      "ja": "評価を学びなおします"
+    },
+    "subtitle": {
+      "ko": "결과물이 실력을 보증하던 시절이 끝났다 — 평가는 AI가 틀리는 자리에서 무엇을 알아보았는지를 봐야 한다",
+      "en": "The days when output vouched for ability are over — evaluation has to look at what someone noticed where AI goes wrong",
+      "ja": "成果物が実力を保証していた時代は終わった — 評価は、AIが間違える場面で何に気づいたかを見なければならない"
+    },
+    "description": {
+      "ko": "AI가 실력이 다른 사람들의 결과물을 비슷하게 만들자, 결과물은 더 이상 실력을 보증하지 못합니다. 컨설턴트 758명 실험에서 AI는 잘하는 과제의 품질을 높였지만, 범위 밖 과제의 정답률은 낮췄습니다. 평가는 AI가 틀리는 자리에서 무엇을 알아봤는지 봐야 합니다.",
+      "en": "When AI makes everyone’s output look alike, output stops vouching for ability. Evaluation now has to ask what each person noticed where AI went wrong.",
+      "ja": "AIが実力の違う人たちの成果物を似たものにしたことで、成果物はもう実力を保証しなくなりました。コンサルタント758人の実験では、AIは得意な課題の品質を高めた一方、範囲外の課題では正答率を下げました。評価はこれから、AIが間違える場面でその人が何に気づいたかを見なければなりません。"
+    },
+    "pullQuote": {
+      "ko": "이제 평가는 무엇을 만들었는지가 아니라, 무엇을 믿지 않았는지를 물어야 합니다.",
+      "en": "Evaluation now has to ask not what someone made, but what they chose not to trust.",
+      "ja": "これからの評価は、何をつくったかではなく、何を信じなかったかを問わなければなりません。"
+    },
+    "author": {
+      "name": "Matthew Shim",
+      "role": {
+        "ko": "웹서비스 총괄 · 프로덕트 리더",
+        "en": "Head of Web Services · Product Leader",
+        "ja": "ウェブサービス統括・プロダクトリーダー"
+      }
+    },
+    "series": {
+      "id": "learning-again",
+      "order": 4
+    },
+    "tags": [
+      "Product Planning",
+      "Evaluation",
+      "AI",
+      "Organization"
+    ],
+    "accent": "var(--color-gold)",
+    "date": "2026-12-21",
+    "readMinutes": 5
+  },
+  {
     "id": "pv14",
     "slug": "growth-without-starter-work",
     "title": {
