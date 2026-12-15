@@ -6,7 +6,7 @@
  * - react-markdown(remark-gfm, rehype-highlight) 재사용 — BuildersLog와 동일 렌더
  * - 문서 간 .md 링크는 뷰어 내에서 전환(내부 네비게이션)
  */
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkCjkFriendly from 'remark-cjk-friendly'; // 한·중·일 문장 강조(**…**) 규칙 보정 — 닫는 ** 뒤 한글이 붙어도 굵게 (CommonMark 맹점)
@@ -14,6 +14,7 @@ import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/atom-one-dark.css';
 import './ServiceDocs.css';
 import Icon from '../common/Icon';
+import ReadToc from './ReadToc';
 
 // 빌드 타임에 docs 마크다운 전체를 raw 문자열로 번들
 const RAW = import.meta.glob('/docs/**/*.md', { query: '?raw', import: 'default', eager: true });
@@ -159,6 +160,9 @@ export default function ServiceDocs() {
   const [summary, setSummary] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState(null); // { type:'ok'|'err', text }
+  // 읽는 화면 목차(WL:FJ3oejE9jOGjYmNpkgsc) — 그려진 마크다운의 h2·h3
+  const mdRef = useRef(null);
+  const collectHeads = useCallback(() => (mdRef.current ? { frame: null, els: [...mdRef.current.querySelectorAll('h2, h3')] } : null), []);
 
   // ── 수정 이력 ──
   const [history, setHistory] = useState([]);
@@ -349,7 +353,9 @@ export default function ServiceDocs() {
                 <p className="svc-editor-hint">저장 시 GitHub main에 커밋되며 약 3~4분 후 배포에 반영됩니다. 편집자는 로그인 계정으로 자동 기록됩니다.</p>
               </div>
             ) : (
-              <article className="markdown-body svc-markdown">
+              <>
+              <ReadToc collect={collectHeads} rev={`${selected}|${doc.body.length}`} />
+              <article className="markdown-body svc-markdown" ref={mdRef}>
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm, remarkCjkFriendly]}
                   rehypePlugins={[rehypeHighlight]}
@@ -366,6 +372,7 @@ export default function ServiceDocs() {
                   {doc.body}
                 </ReactMarkdown>
               </article>
+              </>
             )}
 
             {!editing && !doc.html && (

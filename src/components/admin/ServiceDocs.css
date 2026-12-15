@@ -281,6 +281,23 @@
 }
 
 /* 반응형 */
+/* 읽는 화면 목차가 옆에 서는 폭(design_system §10-5 `.adm-toc`, WL:FJ3oejE9jOGjYmNpkgsc) —
+   문서 목록을 1,096 칸 왼쪽 여백으로 내보내(폭은 목차와 같게) 칸 전체를 본문에 준다.
+   글 문단은 최대 760, 표와 코드는 내용이 760보다 넓을 때만 본문 칸 안쪽 폭(1,030)까지 펼치고 그 밖은 상자 안에서 가로로 굴린다. */
+@media (min-width: 1864px) {
+  .svc-docs {
+    grid-template-columns: var(--toc-w) minmax(0, 1fr);
+    column-gap: var(--space-xl);
+    margin-left: calc(-1 * (var(--toc-w) + var(--space-xl)));
+  }
+  .svc-docs-nav {
+    top: calc(var(--adm-hdr) + var(--space-lg));
+    max-height: calc(100vh - var(--adm-hdr) - 2 * var(--space-lg));
+  }
+  .svc-markdown > :not(table, pre) { max-width: 760px; }
+  .svc-markdown > table, .svc-markdown > pre { width: max-content; min-width: min(100%, 760px); max-width: 100%; }
+}
+
 @media (max-width: 1024px) {
   .svc-docs { grid-template-columns: 1fr; }
   .svc-docs-nav { position: static; max-height: none; }

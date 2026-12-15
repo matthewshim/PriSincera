@@ -1,0 +1,75 @@
+/* 읽는 화면 목차 — design_system §10-5 `.adm-toc`(WL:FJ3oejE9jOGjYmNpkgsc).
+   .adm-toc 목록 · .adm-toc-rail 옆 자리(창 1,864 이상, 1,096 칸 오른쪽 여백) · .adm-toc-bar 막대(그보다 좁을 때).
+   --toc-w(200~240)·--adm-hdr(머리줄 높이)는 ReadToc.jsx 가 읽는 칸에 얹는다. */
+
+/* 옆 자리는 읽는 칸을 기준으로 선다 — 칸 오른쪽에서 32 띄운다 */
+:is(.admin-read, .admin-worklog):has(.adm-toc-rail) { position: relative; }
+.adm-toc-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + var(--space-xl));
+  width: var(--toc-w);
+}
+.adm-toc-rail .adm-toc {
+  position: sticky;
+  top: calc(var(--adm-hdr) + var(--space-lg));
+  max-height: calc(100vh - var(--adm-hdr) - 2 * var(--space-lg));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 25%, transparent) transparent;
+}
+
+.adm-toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.adm-toc-h { margin: 0 0 var(--space-xs); padding-left: var(--space-12); font-size: var(--afs-xs); font-weight: 600; color: var(--admin-text-muted); }
+.adm-toc-a {
+  display: block;
+  padding: var(--space-xs) var(--space-12);
+  font-size: var(--afs-sm);
+  line-height: var(--leading-snug);
+  color: var(--admin-text-muted);
+  text-decoration: none;
+  box-shadow: inset 2px 0 0 var(--admin-border);
+}
+/* 한 항목은 두 줄까지, 넘치면 말줄임(전체 제목은 title 로) */
+.adm-toc-a span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.adm-toc-a.is-sub { padding-left: var(--space-lg); font-size: var(--afs-xs); }
+.adm-toc-a:hover { color: var(--admin-text); }
+/* 현재 위치 — 글자색·굵기·왼쪽 띠 세 가지(색만으로 알리지 않는다) */
+.adm-toc-a.is-on { color: var(--admin-text); font-weight: 600; box-shadow: inset 2px 0 0 var(--admin-accent); }
+.adm-toc-a:focus-visible, .adm-toc-btn:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: -2px; }
+
+/* 막대 — 본문 칸 맨 위, 머리줄 바로 밑에 붙는다 */
+.adm-toc-bar { position: sticky; top: var(--adm-hdr); z-index: 20; }
+.adm-toc-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-12);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--afs-sm);
+  color: var(--admin-text);
+  text-align: left;
+  cursor: pointer;
+}
+.adm-toc-btn b { flex: none; font-size: var(--afs-xs); font-weight: 600; color: var(--admin-text-muted); }
+.adm-toc-btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-toc-btn i { flex: none; font-size: var(--afs-md); font-style: normal; color: var(--admin-text-muted); }
+.adm-toc-btn[aria-expanded="true"] i { transform: rotate(180deg); }
+.adm-toc-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--space-xs));
+  padding: var(--space-sm) 0;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius-md);
+}
+.adm-toc-drop .adm-toc { max-height: min(60vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
