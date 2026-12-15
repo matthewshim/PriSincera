@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-15
-version: v7.27
+version: v7.28
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -13,6 +13,8 @@ target_files:
   - src/components/hero/TelescopeCursor.css
   - src/pages/BuildersLog.jsx
   - src/pages/DailyView.jsx
+  - src/components/common/SectionHero.jsx
+  - src/components/common/SectionHero.css
 ---
 
 # 디자인 시스템 (Design System)
@@ -21,6 +23,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.28** | 2026-12-15 | **§9-1 서비스 지면 히어로 공통 컴포넌트화** (오너 지시 12/15: "히어로 영역을 공통 소스가 활용될 수 있도록 진행. 향후 추가가되어도 기존 공통을 활용할 수 있도록 규정 업데이트.") — 서비스 지면(목록·랜딩) 5곳(PV·BL 목록, ReLearn·Waymark·Sylphio 랜딩)의 h1·서브카피를 `SectionHero` 하나로 그린다. 기준은 PV 목록 히어로. 진입 애니메이션 없음, h1 박스 위 끝 140/120px을 히어로가 정하고 셸 위쪽 패딩 0. 지면 CSS의 h1·서브카피 재선언은 `hero-redeclare` 0 고정, 예외 표 밖 h1은 시험 실패. 정정: 타이틀 웨이트 600→500(실제 지면과 다른 문구였다), 서브카피 opacity 0.9·rl-hero line-height 1.2 허용 조항 삭제. 부수: 앞쪽 Chrono-Calendar 절의 번호 9-1~9-5가 본 규범 절과 겹쳐 9-C1~9-C5로 옮김, §3-4 산술 성분 4→2, §3-5 서비스 지면 해소 기록 | §9-1, §3-4, §3-5, §9-6, SectionHero, 서비스 지면 5곳 |
 | **v7.27** | 2026-12-15 | **§1-3-1 예외 '도면 그림' 신설** (오너 확정 12/15, Builder's Log 도면철) — 목록의 챕터 카드·챕터 목록표, 글 화면의 개정 기록·작은 그림·번호판 바탕은 화면 요소의 색이 아니라 그림으로 본다. 종이는 어두운 남청 하나(`--dw-paper`), 모눈·선은 금색을 옅게(`--dw-*`), 그림 종류는 분야가·요소 수는 개정 수가 정한다. 그림 위 글자는 크림·금색·흐린 회색만, 대비 4.5:1 이상. 링크·키보드 포커스는 예외 밖 | §1-3-1, index.css `--dw-*`, BuildersLog*, blDrawing.mjs, blSheetView.mjs |
 | **v7.26** | 2026-12-15 | **§1-3-1 '표지 그림'에 기본 문양 추가** (디자이너 제안 12/15) — 문양을 정하지 않은 연재는 편 수를 세는 표시(세로 4줄+사선 묶음)를 기본 문양으로 쓰고, 새 연재의 고유 문양은 연재가 정해질 때 디자이너가 정한다 | §1-3-1, PvCover.jsx |
 | **v7.25** | 2026-12-15 | **§1-3-1 예외 '표지 그림' 신설** (오너 확정 12/15, 책장 2판 표지 색 가안) — Planner's View 책 표지 바탕은 화면 요소의 색이 아니라 그림으로 본다. 연재마다 색 계열 하나, 편이 뒤로 갈수록 한 단계 어둡게, 표지 위 글자는 크림·금색만 쓰고 대비 4.5:1 이상. 링크·NEW·포커스·연재 제목은 예외 밖 | §1-3-1, PlannersView*(개발 예정) |
@@ -365,20 +368,20 @@ padding: 20px 24px;                         /* ✗ 20px 단계가 없다 */
 
 **산술 성분은 스냅하지 않습니다.** 주석에 식이 적힌 값은 다른 값과 **합으로** 맞춰져 있습니다.
 1차 스냅이 이것을 토큰으로 바꿔 **§9-1 표준 보정이 140→142px · 120→116px, sticky 정렬이 68→69px로
-어긋났습니다**(2026-11-03 자가 발각 — 산술이 적힌 주석을 전수 훑어 되돌렸다). 현재 잔존 4건:
+어긋났습니다**(2026-11-03 자가 발각 — 산술이 적힌 주석을 전수 훑어 되돌렸다). 현재 잔존 2건(2026-12-15 v7.28: 서비스 지면 히어로가 공통 컴포넌트로 바뀌며 `.rl-hero` 두 건이 사라졌다):
 
 | 자리 | 값 | 식 |
 | :--- | :--- | :--- |
-| `.rl-hero` 상단(데스크톱) | `30px` | `.rl-page` 110 + 30 = **140**(§9-1 표준) |
-| `.rl-hero` 상단(모바일) | `28px` | `.rl-page` 92 + 28 = **120**(§9-1 표준) |
 | `.rl-bm-tabs` 상단 | `15px` | `53 + 15 = 68`(sticky) · `16 + 15 = 31`(pill 시각상단) |
 | `.rl-split-side` 상단 | `31px` | 위 식의 결과 |
 
-§9-1 보정값이 통일되면(§3-5) 이 4건은 함께 사라집니다.
+남은 2건은 히어로 보정이 아니라 ReLearn 앱의 sticky 정렬 산술입니다.
 
 ---
 
-### 3-5. GNB 상단 보정값이 지면마다 다르다 — 미해결(발견 기록 v7.1)
+### 3-5. GNB 상단 보정값이 지면마다 다르다 — 서비스 지면은 해소(v7.28), 나머지 기록 유지(발견 기록 v7.1)
+
+> **v7.28 (2026-12-15)**: 서비스 지면(목록·랜딩) 5곳은 공통 히어로가 h1 위 끝을 140/120px로 정하고 셸 위쪽 패딩을 0으로 두어 **한 값으로 통일**했습니다(§9-1). 아래 표는 발견 당시 기록이며, 글 상세·문서형 화면(Sylphio 가이드·개인정보 등)의 보정은 아직 지면별입니다.
 
 히어로 상단 보정이 **6가지**입니다. 전부 주석에 "GNB 높이 보정"으로 적혀 있는데 값이 다릅니다.
 
@@ -685,11 +688,13 @@ PriSincera의 공간 디자인은 2D 평면을 넘어 Three.js 기반의 3D WebG
 
 ---
 
-## 9. Bento Chrono-Calendar & Themed Workstation System (v2.5)
+## 9-C. Bento Chrono-Calendar & Themed Workstation System (v2.5)
+
+> 번호 정리(v7.28): 이 절의 소절은 원래 9-1~9-5였으나 뒤의 **§9 표준 컴포넌트 규격**과 번호가 겹쳐 9-C1~9-C5로 옮겼습니다. 문서 곳곳의 `§9-n` 참조는 뒤쪽 규범 절을 가리킵니다.
 
 Daily Digest 아카이브 개편과 3-Tab 워크스페이스 리뉴얼 과정에서 정립된 **Bento Chrono-Calendar**와 **3-Tab 워크스테이션 테마 시스템**의 표준 가이드라인입니다. 다른 개발자나 AI가 즉시 이해하고 코드로 이식할 수 있도록 구현 패턴과 세부 설계 토큰을 완벽히 규격화합니다.
 
-### 9-1. Chrono-Calendar Grid Specification (레이아웃 시프트 방지)
+### 9-C1. Chrono-Calendar Grid Specification (레이아웃 시프트 방지)
 * **CLS(Cumulative Layout Shift) 제어**: 달 변경(Prev/Next Navigation) 시 화면 높이가 출렁이는 것을 방지하기 위해, 모든 연/월에 관계없이 항상 6주 분량인 **42개의 격자 셀(Grid Cells)**을 유지합니다. 이전 달의 잔여일과 다음 달의 시작일을 더미 셀로 패딩하되, 불투명도(`opacity: 0.2` 또는 `0.05`)로 시각 계층을 구별합니다.
 * **그리드 레이아웃**: `display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;`
 * **셀 상태 정의 (Cell States)**:
@@ -701,13 +706,13 @@ Daily Digest 아카이브 개편과 3-Tab 워크스페이스 리뉴얼 과정에
   * `.hotspot-glow`는 `scale(1.0)` -> `scale(1.4)`로 2초 주기의 부드러운 키프레임 맥박 애니메이션(`hotspotPulse`)을 지속 수행합니다.
   * **마우스 호버**: 셀 자체는 `scale(1.08)` 물리 바운스 효과(`--ease-spring`), 테두리는 보라색(`rgba(167, 139, 250, 0.4)`)으로 빛나며, 내부의 `.hotspot-dot`은 `scale(1.5)`로 확장되고 흰색(`#ffffff`)으로 모핑 전환됩니다.
 
-### 9-2. 150ms Hover Debounce & Lazy-Load Architecture
+### 9-C2. 150ms Hover Debounce & Lazy-Load Architecture
 * **API 호출 과부하 방지**: 아카이브 메인 진입 시 고용량의 전체 아티클 리스트를 한번에 가져오는 대신, 발행일 인덱스(`/api/daily/index`)만 가볍게 1회 페치합니다.
 * **디바운싱 지연 로드 (Debounce Lazy Load)**:
   * 마우스가 활성 날짜를 스쳐 지나갈 때마다 API를 유발하지 않도록, `150ms` 디바운싱 타이머를 적용합니다.
   * 마우스 진입(`onMouseEnter`) 시 이전 타이머를 즉각 `clearTimeout`하고, `150ms` 동안 커서가 머물 때에만 백그라운드로 `/api/daily/{date}`를 호출하여 우측 퀵 피크 상세 정보를 동적 바인딩합니다.
 
-### 9-3. 3-Tab Workstation Segmented & Ambient Morphing
+### 9-C3. 3-Tab Workstation Segmented & Ambient Morphing
 상세 페이지(`/daily/{date}`)에서 IT Tech, AI Workstation, Language Dojo의 3개 워크스페이스를 즉각 스캔하기 위한 벨트 레이아웃입니다.
 * **Segmented Belt**: `display: flex; gap: 16px; justify-content: center; width: 100%;`
 * **벨트 버튼 인터랙션**: 호버 시 아이콘은 미세 회전(`rotate(3deg) scale(1.12)`), 액티브 상태 돌입 시 `translateY(-2px)`와 함께 개별 테마 컬러가 은은한 글로우로 번집니다.
@@ -719,7 +724,7 @@ Daily Digest 아카이브 개편과 3-Tab 워크스페이스 리뉴얼 과정에
     * **Language Dojo (Japanese)**: 스타라이트 실버 아우라 (`rgba(241, 245, 249, 0.06)`)
   * 트랜지션 필터: `transition: background 0.8s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.8s ease-in-out;`
 
-### 9-4. 2-Stage Mobile Tap UX Flow (모바일 오터치 차단)
+### 9-C4. 2-Stage Mobile Tap UX Flow (모바일 오터치 차단)
 * **모바일 그리드 리플로우**: 768px 미만 미디어 쿼리 적용 시 데스크톱의 6:4 분할 그리드를 `grid-template-columns: 1fr` 세로 1열 종대로 전환합니다.
 * **Accidental Navigation 방지**: 모바일 터치 실수로 상세 분석 페이지로 다이렉트 이탈하는 피로도를 해소하기 위해 2단계 검증 플로우를 적용합니다.
   1. **1단계 (1st Tap)**: 모바일에서 캘린더의 활성 날짜를 터치하면 이동하는 대신 하단의 **Quick Peek 요약 패널**에 데이터를 바인딩한 후, 해당 퀵 피크 위치로 `scrollIntoView({ behavior: 'smooth' })` 부드러운 스크롤을 시동합니다.
@@ -727,7 +732,7 @@ Daily Digest 아카이브 개편과 3-Tab 워크스페이스 리뉴얼 과정에
 
 ---
 
-### 9-5. PaceNote Bento Weekly Calendar & Voyage Horizon (v2.6)
+### 9-C5. PaceNote Bento Weekly Calendar & Voyage Horizon (v2.6)
 
 PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식을 극대화하기 위해 설계된 **분기별 13주차 벤트 매트릭스(Chrono-Quarterly Bento Matrix)** 디자인 시스템 가이드라인입니다.
 
@@ -749,7 +754,14 @@ PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식�
 
 > 신규 페이지·섹션 제작 시 아래 규격을 그대로 사용합니다. 각 페이지 CSS에 흩어져 있던 암묵지를 명문화한 것으로, **이 규격과 다른 형식을 새로 발명하지 않습니다.** (실사례 환류: 2026-07 ReLearn 히어로·호버·여백 이탈)
 
-### 9-1. 표준 서비스 히어로 (Service Hero)
+### 9-1. 표준 서비스 히어로 (Service Hero) — 공통 컴포넌트 · 개정 v7.28
+- **[적용 범위 — v7.28]** **모든 서비스 지면(목록·랜딩) 히어로**는 공통 컴포넌트 하나로 그립니다. 지금은 Planner's View 목록 · Builder's Log 목록 · ReLearn 랜딩 · Waymark 랜딩 · Sylphio 랜딩 5곳입니다. **새 서비스 지면도 같은 컴포넌트를 씁니다** — 지면마다 히어로를 새로 만들지 않습니다(오너 지시 2026-12-15).
+  - **컴포넌트**: 화면은 `src/components/common/SectionHero.jsx`, 마크업은 `heroMarkup.mjs`의 `sectionHero()` 하나, 스타일은 `SectionHero.css` 한 곳입니다. PV·BL 목록의 첫 HTML 조각(`ci/prerender-articles.mjs`)도 같은 함수로 그립니다 — 조각과 화면의 히어로가 따로 놀지 않습니다.
+  - **쓰는 법**: `<SectionHero title={…} copy={…}>{아래 칸}</SectionHero>`. 제목·서브카피는 **텍스트로만** 받습니다(HTML 문자열·`dangerouslySetInnerHTML` 금지 — 문자열이 아닌 값은 빈 값으로 그립니다). 지면마다 달라도 되는 것은 **서브카피 아래 칸**(CTA·안내 문구 등)뿐이고, 요소로 넘깁니다.
+  - **지면 CSS는 h1·서브카피를 다시 선언하지 않습니다.** `.section-hero-title`·`.section-hero-copy`를 대상으로 하는 규칙은 `SectionHero.css` 밖에 0건입니다(`ci/pattern-metrics.mjs` `hero-redeclare`, 기준선 **0 고정**). 아래 칸과의 간격은 아래 칸 요소의 여백으로 줍니다.
+  - **진입 애니메이션 없음** — 히어로는 처음부터 제자리에 그려집니다(BL 목록의 스크롤 리빌 등 지면별 등장 효과 폐지).
+  - **집행**: `ci/heroMarkup.test.mjs` — 예외 표(`H1_EXCEPTIONS`) 밖의 파일이 `h1`을 직접 그리면 시험이 실패합니다. 서비스 지면 5곳이 공통 컴포넌트를 쓰는지, 히어로 아래 칸의 버튼 동작이 그대로인지도 함께 봅니다.
+  - **예외 표**(이유와 함께 시험 파일에 둡니다): 홈(브랜드 첫 화면, 별도 히어로) · 글 상세(h1=글 제목, 아래 '상세 히어로') · 문서형 화면 머리(`ApiKeyGuide`·`LegalCenter`) · 앱 화면(ReLearn `DailyView`·`WaymarkApp`) · 오류 화면 · 내부 어드민. 새 화면이 예외에 들어가려면 서비스 지면이 아니라는 이유가 있어야 합니다.
 - 구성 순서: **h1 타이틀 → 서브카피** (eyebrow·별도 영문 서브라인 등 추가 형식 금지)
 - **[v5.24 개정 — 히어로 마크 전면 폐지]** 구 규격은 '**아이콘 → h1 → 서브카피**'의 3요소였고, 아이콘을 **이모지 `3rem` + `float 6s infinite` 부유 애니메이션**으로 못박았습니다. 이 조항을 **폐지**합니다.
   - **폐지 사유 ①(정보 중복)** — 책 글리프 위에 "Planner's View", 공구 글리프 위에 "Builder's Log", 행성 글리프 위에 날짜. **타이틀이 이미 말하는 것을 마크가 반복**했고, 더하는 정보가 없었습니다.
@@ -758,15 +770,15 @@ PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식�
   - **예외 없음** — 제품 은유가 강한 지면(Waymark 나침반)도 포함해 전부 제거했습니다. **예외가 드리프트의 시작점**이고, 일관성이 사용자에게 가장 좋은 답입니다(오너 결정 2026-11-01).
   - **[제품 자산도 예외 아님 — 2026-11-01 오너 결정]** 처음에는 제품의 **실제 앱 아이콘 이미지**(Sylphio `sylphio-icon.png`)를 '장식이 아닌 제품 식별 자산'으로 보아 예외로 두었습니다. **철회합니다.** 히어로 영역에는 **어떤 마크도 두지 않습니다** — 자작 SVG·이모지·제품 이미지 전부. 예외를 하나 허용하면 §9-1에 '단, …인 경우' 조항이 생기고 그것이 리비전 25회가 밟은 경로입니다. (부수 결과: P0-5에서 3중 복제를 통합해 만든 `styles/sylphio-shell.css`가 전 규칙 고아가 되어 파일을 삭제했습니다.)
   - **상세 히어로의 '제목 선두 이모지 아이콘 승격'(구 v5.21)도 함께 폐지** — 승격은 제목에서 이모지를 떼어내는 조작이었습니다. **[v6.3 후속 — 2026-11-01]** 당시 이 조항은 "마크가 없어진 지금은 제목에 그대로 두는 것이 작성자 의도에 맞다"로 끝났으나, 같은 날 **발행물 이모지 금지**가 정립되어 전제가 사라졌습니다. 이제 **제목에 이모지가 없습니다** — 승격할 대상도, 둘 대상도 없습니다. 정본: [builders-log/publishing_guide §6](../builders-log/publishing_guide.md) · [planners-view/content_guide §2-6](../planners-view/content_guide.md).
-- 타이틀: `--font-display` / `--fs-display`(모바일 `--fs-4xl`) / 600(§P1-H5: 3rem에서 700은 과함) / `--gradient-brand` 텍스트 클립 · **`display: inline-block` 필수** — 그라디언트가 글자 폭에 맞춰 클립되도록 한다. 풀폭 블록(h1 기본)이면 텍스트가 넓은 그라디언트의 **중간색(lavender)만 샘플**해 gold가 사라진다(2026-08-26 Candela 환류). 강제 line-height 없이 본문 1.6 상속(rl-hero는 1.2 허용, 단 inline-block 전제)
-- 서브카피: `--fs-md` / `--crystal-light` / lh 1.6 / opacity 0.9 · **`word-break: keep-all`·`overflow-wrap: break-word`**(CJK 단어 중간 줄바꿈 방지) · **`white-space: pre-line`**(언어팩 `\n` 줄바꿈 보존). **콘텐츠 규약: 1행=로케일별 핵심 한 문장 + 2행=로케일 불변 짧은 영문 태그라인**(예: Builder's Log "From first commit to launch.", Sylphio "Hear it once, read it instantly."). 장문 다문장 금지
-- 상단 보정: 데스크톱 **140px** / 모바일 **120px** (GNB 높이 포함)
-- 페이지 마운트 시 `body.hero-ready` 클래스 부여(GNB 노출 조건) 필수
+- 타이틀: `--font-display` / `--fs-display`(모바일 ≤768px `--fs-4xl`) / **500** / `--gradient-brand` 텍스트 클립 / 아래 여백 `--space-sm` · **`display: inline-block` 필수** — 그라디언트가 글자 폭에 맞춰 클립되도록 한다. 풀폭 블록(h1 기본)이면 텍스트가 넓은 그라디언트의 **중간색(lavender)만 샘플**해 gold가 사라진다(2026-08-26 Candela 환류). **line-height·letter-spacing은 두지 않습니다**(본문 상속). (v7.28 정정: 구 문구의 웨이트 600은 실제 지면 다수와 달랐고, 기준 지면 PV 목록이 500이다 — §9-2와 같이 위계는 크기로 세운다. 'rl-hero line-height 1.2 허용' 조항은 삭제했다.)
+- 서브카피: `--fs-md` / `--crystal-light` / `--leading-relaxed` / 여백 0 · **`white-space: pre-line`**(언어팩 `\n` 줄바꿈 보존) · `word-break: keep-all`·`overflow-wrap: break-word`(CJK 단어 중간 줄바꿈 방지)는 전역(`index.css`)에서 상속합니다. (v7.28: 'opacity 0.9' 조항 삭제 — 흐리게 할 일이 있으면 색 토큰으로 정한다.) **콘텐츠 규약: 1행=로케일별 핵심 한 문장 + 2행=로케일 불변 짧은 영문 태그라인**(예: Builder's Log "From first commit to launch.", Sylphio "Hear it once, read it instantly."). 장문 다문장 금지
+- 위치: **h1 박스의 위 끝**(`getBoundingClientRect().top + scrollY`)이 데스크톱 **140px** / 모바일(≤768px) **120px**입니다(GNB 높이 포함). **히어로가 스스로 정합니다**(`.section-hero` 위쪽 패딩) — 지면 셸의 위쪽 패딩은 0이고, 지면 CSS로 보정하지 않습니다. 새 지면도 같습니다.
+- `body.hero-ready`(GNB 노출 조건)는 공통 컴포넌트가 붙이고 뗍니다 — 지면에서 따로 붙이지 않습니다.
 - **[v5.25 — 제품 브랜드 예외 폐지]** 구 규격은 독립 제품 페이지(Sylphio)에 **타이틀 그라디언트에 한해** 제품 고유 팔레트를 허용했습니다. **폐지합니다.** 전 지면 히어로 타이틀은 **`--gradient-brand` 단일**입니다.
   - **폐지 사유** — 예외가 하나 열려 있자 실제로는 **3종**이 생겼습니다: ① 서비스 랜딩 4곳 `--gradient-brand` ② Sylphio 3곳 제품 사파이어(예외 조항이 허용) ③ **콘텐츠 상세 2곳 흰색→반투명 흰색**(어떤 조항도 허용하지 않은 제3의 변종). **예외 조항은 자기 범위를 지키지 않습니다** — 허용의 존재 자체가 이탈의 근거가 됩니다.
   - 구조(타이틀→서브, v5.24)·크기·웨이트·보정 수치는 종전과 같습니다.
   - **부수 교정(2026-11-01)**: Sylphio 3지면은 §9-1 v5.18 필수 `display: inline-block`이 **누락**돼 있어 짧은 타이틀이 풀폭 그라디언트의 중간 구간만 샘플해 **거의 단색으로** 렌더되고 있었습니다(오너 발견). 같은 위반을 블록 엘리먼트 3곳에서 더 찾아 교정했고, 이 결함 유형을 `ci/pattern-metrics.mjs`의 `gradient-text-no-inline` 지표로 **게이트화**했습니다 — 빌드가 절대 못 잡는 종류입니다.
-- **[적용 범위 — v5.9]** 본 규격은 서비스 랜딩뿐 아니라 **콘텐츠 상세 페이지의 최상위 히어로에도 적용**됩니다(예: 리런 아카이브 상세 — `.rl-hero` 클래스 재사용으로 정합, Builder's Log 상세·Planner's View — v5.21 정합). **상세 히어로의 h1은 글 제목**입니다(v5.24: 선두 이모지의 아이콘 승격 폐지. v6.3: 발행물 이모지 금지로 **제목 자체에 이모지가 없습니다** — 승격도 보존도 성립하지 않습니다). 배지·날짜·태그 등 메타는 서브카피 **아래**에 둡니다(§9-1은 아이콘→h1→서브카피 위에 다른 형식을 얹는 것을 금지). 상세 특성상 히어로 아래 보조 요소(주간 달력·브레드크럼 등) 추가는 허용하되, 2요소 구조(v5.24)와 토큰 수치는 불변입니다. 축소 변형 헤더를 새로 발명하지 않습니다.
+- **[상세 히어로 — v5.9, v7.28 정리]** 콘텐츠 상세(글) 화면의 최상위 히어로는 공통 컴포넌트의 대상이 아니라 **예외 표**에 있습니다(h1이 글 제목이라 길이·언어가 변한다). 대신 아래 원칙과 구성·토큰 수치는 그대로 따릅니다(Builder's Log 상세·Planner's View 상세 — v5.21 정합. 리런 아카이브 상세는 개편 4단계에서 앱 화면으로 바뀌었습니다). **상세 히어로의 h1은 글 제목**입니다(v5.24: 선두 이모지의 아이콘 승격 폐지. v6.3: 발행물 이모지 금지로 **제목 자체에 이모지가 없습니다** — 승격도 보존도 성립하지 않습니다). 배지·날짜·태그 등 메타는 서브카피 **아래**에 둡니다(§9-1은 아이콘→h1→서브카피 위에 다른 형식을 얹는 것을 금지). 상세 특성상 히어로 아래 보조 요소(주간 달력·브레드크럼 등) 추가는 허용하되, 2요소 구조(v5.24)와 토큰 수치는 불변입니다. 축소 변형 헤더를 새로 발명하지 않습니다.
 - **[가변 콘텐츠 타이틀 예외 — v5.13]** 히어로 타이틀이 **고정 라벨**(서비스명 등 텍스트 불변)이면 고정 토큰(`--fs-display`/모바일 `--fs-4xl`)을 씁니다. 그러나 타이틀이 **가변 길이 사용자 콘텐츠**(아티클 제목처럼 길이·언어·CJK/라틴 폭이 크게 변동)인 경우, 이산 2단 고정은 브레이크포인트 직상단에서 긴 제목이 뭉개지므로 **토큰 endpoint clamp**를 허용합니다: `font-size: clamp(var(--fs-하한), Nvw, var(--fs-상한))`. **조건**: ① 상·하한은 반드시 `--fs-*` 토큰(임의 rem/px 금지), ② 상한은 콘텐츠 특성에 맞춘 `--fs-*` 토큰으로 **대응 고정 히어로 이하** — 짧은 라벨성 제목은 히어로값(`--fs-display`)까지, **긴 편집형 제목(아티클 제목 등)은 여러 줄 래핑 시 과대해지므로 히어로보다 낮춥니다**(예: `--fs-4xl`), ③ clamp가 전 뷰포트 범위를 담당하므로 **별도 모바일 미디어쿼리 오버라이드를 중첩하지 않습니다**(이중 반응형 부채 금지). 예: Builder's Log 상세 타이틀 `clamp(var(--fs-2xl), 3vw, var(--fs-4xl))`(긴 편집형 제목). 이 예외는 **가변 길이 콘텐츠 타이틀에 한정**하며, 고정 라벨·섹션 타이틀·카드 헤더로 확대 적용하지 않습니다(드리프트 방지). `design-check`가 clamp 내부 비토큰 리터럴을 검출합니다 — **v5.17에서 선재 raw clamp 8곳을 전수 토큰화(endpoint를 `var(--fs-*)`로, 시각 무변경)하고 ERROR로 승격 완료**(v5.6 폰트 리터럴 WARN→ERROR 선례와 동일 단계). (v6.0에서 디스플레이 대역은 `--fs-3xl`/`--fs-4xl`/`--fs-display` 3단으로 통합됐습니다.) 이후 clamp에 비토큰 리터럴을 쓰면 빌드가 차단됩니다.
 
 ### 9-2. 섹션 타이틀
@@ -809,7 +821,7 @@ PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식�
 
 ### 9-6. 신규 페이지 제작 체크리스트 (Self-QA)
 - [ ] font-size가 전부 `--fs-*` 스케일 값인가 (px·임의 rem 없음)
-- [ ] 히어로가 §9-1 표준 구성·수치와 일치하는가 (+`hero-ready`)
+- [ ] 서비스 지면(목록·랜딩)이면 히어로를 `SectionHero`로 그렸는가 — 지면 CSS에 h1·서브카피 재선언 없음, 셸 위쪽 패딩 0(§9-1)
 - [ ] 섹션 타이틀이 §9-2 규격인가
 - [ ] 카드 **실효 패딩(중첩 래퍼 합산)** 이 계층 규격(리스트형 18px / 컨테이너형 24px)인가
 - [ ] 카드 그리드 gap 14px·호버 단일 규격(**기본 그림자 유지**)·CTA 여백 14px인가

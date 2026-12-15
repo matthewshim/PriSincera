@@ -2,9 +2,8 @@
  * ReLearnLanding (/relearn) — ReLearn 소개 랜딩
  *
  * 개편 3단계(추진계획서 v1.7.1 §구조·라우팅 · §랜딩): 소개는 랜딩이, 매일의 사용은 앱(/relearn/today)이 맡는다.
- * · 섹션 1 히어로 — 구 DailyView 오늘 분기의 히어로를 **마크업·클래스·CSS·로케일 키 그대로** 옮겼다.
- *   (`.rl-page` > `header.rl-daily-head` > `.rl-hero` 계층까지 동일 — 픽셀 대조 0이 완료 기준)
- *   바뀐 것은 승인 항목 A3 하나: CTA로 로그인에 성공하면 /relearn/today 로 이동한다.
+ * · 섹션 1 히어로 — 서비스 지면 공통 히어로(SectionHero, design_system §9-1). 문구·로케일 키·로그인 CTA는 그대로이며,
+ *   CTA로 로그인에 성공하면 /relearn/today 로 이동한다(승인 항목 A3).
  * · 섹션 2~7 — 문제 공감 · 루프 원리 · 오늘의 미리보기 · 루프 예시 · 메일 · 닫는 CTA
  * 로그인 사용자도 이 지면을 그대로 본다(자동 이동 없음). 로그인 사용자의 지름길은 GNB가 맡는다.
  * 색 배정(design_system §9-18): cyan = 나의 것 · gold = 로그인 · green = 완료 · 보라 미사용.
@@ -18,6 +17,7 @@ import { PAGE_META } from '../data/seoMeta.mjs';
 import { trackRelearn } from '../components/relearn/funnel';
 import { writePref, PREF_CHANNEL } from '../components/relearn/prefs';
 import Icon from '../components/common/Icon';
+import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 import './ReLearn.css';
 import './ReLearnDaily.css';
 import './ReLearnLanding.css';
@@ -66,12 +66,6 @@ export default function ReLearnLanding() {
     ogImage: PAGE_META['/relearn'].ogImage,
     ogUrl: 'https://www.prisincera.com/relearn',
   });
-
-  // 헤더(GNB) 노출을 위한 hero-ready 클래스 제어 — 타 페이지와 동일 패턴
-  useEffect(() => {
-    document.body.classList.add('hero-ready');
-    return () => document.body.classList.remove('hero-ready');
-  }, []);
 
   // ── 섹션 4: 오늘의 미리보기 — 오늘 데이터가 아직 없으면 가장 최근 발행일로 ──
   const [preview, setPreview] = useState({ state: 'loading', date: null, picks: [] });
@@ -153,21 +147,14 @@ export default function ReLearnLanding() {
 
   return (
     <div className="rl-page rl-landing">
-      {/* ── 1. 히어로 (원형 보존 — 구 DailyView 오늘 분기와 동일 마크업) ── */}
-      <header className="rl-daily-head">
-          <div className="rl-hero">
-            <h1 className="rl-hero-title">ReLearn</h1>
-            {/* 형제 히어로(Builder's Log·Planner's View·Waymark)와 동일 패턴 —
-                영문 2행도 언어팩에 담고 `white-space: pre-line`으로 받는다.
-                구 구조는 JSX에 영문을 하드코딩했다(i18n 게이트는 한국어만 검출한다). */}
-            <p className="rl-hero-tagline">{t('relearn.hero.tagline')}</p>
-            {!user && (
-              <button className="rl-hero-cta haptic-trigger" onClick={onHeroLogin}>
-                {t('relearn.hero.loginCta')}
-              </button>
-            )}
-          </div>
-      </header>
+      {/* ── 1. 히어로 — 공통 히어로(§9-1). 아래 칸은 로그인 CTA(비로그인일 때만) ── */}
+      <SectionHero title="ReLearn" copy={t('relearn.hero.tagline')}>
+        {!user && (
+          <button key="cta" className="rl-hero-cta haptic-trigger" onClick={onHeroLogin}>
+            {t('relearn.hero.loginCta')}
+          </button>
+        )}
+      </SectionHero>
 
       {/* ── 2. 문제 공감 — 선언 한 문장 + 짧은 본문 ── */}
       <section className="rl-lp-sec">

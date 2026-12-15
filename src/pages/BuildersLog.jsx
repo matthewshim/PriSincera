@@ -2,10 +2,10 @@ import React, { createElement as h, useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
-import useScrollReveal from '../hooks/useScrollReveal';
 import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { indexTable, featuredSheet, sheetCard } from '../lib/blSheetView.mjs';
+import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 import './BuildersLog.css';
 
 /* 도면철(WL:DzvPB7qZRBXabUD29WUT) — 챕터 목록표 · 최신 챕터 · 챕터 카드.
@@ -23,7 +23,6 @@ export default function BuildersLog() {
     ogUrl: 'https://www.prisincera.com/builders-log'
   });
 
-  const [headerRef, headerRevealed] = useScrollReveal();
 
   // 글 화면의 '다른 여정 살펴보기'는 /builders-log#index 로 온다 — 챕터 목록표로 내려간다.
   // Planner's View 연재 칸과 같은 방식: ScrollToTop 뒤로 미뤄 즉시 옮기고, 위 여백은 scroll-margin-top 이 맡는다.
@@ -36,29 +35,12 @@ export default function BuildersLog() {
     }, 0);
     return () => clearTimeout(id);
   }, [hash]);
-  
-  useEffect(() => {
-    document.body.classList.add('hero-ready');
-    return () => {
-      document.body.classList.remove('hero-ready');
-    };
-  }, []);
 
   return (
     <div className="builders-log-wrapper">
-      <section 
-        className={`log-hero-section${headerRevealed ? ' revealed' : ''}`} 
-        ref={headerRef}
-      >
-        <div className="log-hero-content">
-          <h1 className="hero-heading">Builder's Log</h1>
-          <p className="hero-paragraph">
-            {t('buildersLog.heroParagraph')}
-          </p>
-        </div>
-      </section>
-
       <div className="log-container">
+        <SectionHero title="Builder's Log" copy={t('buildersLog.heroParagraph')} />
+
         <section className="chapters-section">
           {logMeta.length > 0 && indexTable(ctx, logMeta)}
           {logMeta.length > 0 && featuredSheet(ctx, logMeta[0])}

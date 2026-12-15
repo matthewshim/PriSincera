@@ -5,6 +5,7 @@ import './SylphioLanding.css';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import Icon from '../components/common/Icon';
+import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 
 /* 이 지면의 문의 경로 — 히어로 아래 2단 탭(SylphioNav)을 걷어내며 본문 링크·페이지 끝 지원 블록으로 옮겼다.
    App Store 지원 URL·앱 「지원」 버튼이 이 페이지로 오므로 문의 메일이 끝에서 바로 보여야 한다. */
@@ -80,14 +81,6 @@ export default function SylphioLanding() {
   });
   const d = t('sylphio.landing');
   
-  // GNB activation hook (adds hero-ready class to document.body)
-  useEffect(() => {
-    document.body.classList.add('hero-ready');
-    return () => {
-      document.body.classList.remove('hero-ready');
-    };
-  }, []);
-
   // Alert handler for preparing app Store / downloads
   const handleAlert = (e) => {
     e.preventDefault();
@@ -156,15 +149,9 @@ export default function SylphioLanding() {
   return (
     <div className="sylphio-landing">
       {/* --- HERO SECTION --- */}
-      <section className="sylphio-hero">
-        
-        <h1>{d.heroTitle}</h1>
-        
-        <p className="tagline u-prewrap">
-          {d.heroTagline}
-        </p>
-        
-        <div className="sylphio-hero-ctas">
+      {/* 서비스 지면 공통 히어로(§9-1). 아래 칸은 다운로드 CTA와 요구사항 잔글씨 */}
+      <SectionHero title={d.heroTitle} copy={d.heroTagline}>
+        <div key="cta" className="sylphio-hero-ctas">
           <a 
             href="#" 
             onClick={handleAlert} 
@@ -174,8 +161,8 @@ export default function SylphioLanding() {
             <Icon name="download" /><span>{d.heroCtaDownload}</span>
           </a>
         </div>
-        <p className="u-fineprint">{d.heroSysReq}</p>
-      </section>
+        <p key="req" className="u-fineprint">{d.heroSysReq}</p>
+      </SectionHero>
       
       {/* --- CORE FEATURES SECTION --- */}
       <section className="sylphio-section">

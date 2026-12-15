@@ -17,55 +17,10 @@
   z-index: 1;
   max-width: var(--container); /* §3-3 v5.5 */
   margin: 0 auto;
-  padding: var(--space-xl) var(--space-xl) 0;
+  padding: 0 var(--space-xl); /* 위쪽 위치는 공통 히어로가 정한다(§9-1) */
 }
 
-/* --- Hero Section (Matched with Daily Digest) --- */
-.log-hero-section {
-  text-align: center;
-  padding: 160px var(--space-lg) var(--space-xl); /* GNB 높이(80px)를 보정한 웅장한 히어로 패딩 */
-  position: relative;
-  opacity: 0;
-  transform: translateY(30px) scale(0.98);
-  /* P2-5: transition: all → 속성 명시. all은 의도 외 속성까지 전이시키고
-     레이아웃 속성이 섞이면 스래싱을 유발한다 */
-  transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
-  overflow: hidden; /* Prevent light leakage outside the hero section */
-}
-
-.log-hero-section.revealed {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-.log-hero-content {
-  position: relative;
-  z-index: 1;
-}
-
-
-
-.hero-heading {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-size: var(--fs-display);
-  font-weight: 500;
-  margin: 0 0 var(--space-sm);
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.hero-paragraph {
-  font-size: var(--fs-md);
-  color: var(--crystal-light);
-  line-height: var(--leading-relaxed);
-  margin: 0;
-  white-space: pre-line; /* 언어팩 줄바꿈 보존 — JSX 인라인 제거(§9-10) */
-  /* 텍스트 `opacity` 제거(2026-11-01) — 중첩 시 실효 대비가 떨어지고 측정이 불가해진다
-     (P2-6에서 AA 미달 4건의 원인). 흐림은 색 토큰이 맡는다(§4-4). */
-}
+/* --- 히어로 — 공통 컴포넌트(src/components/common/SectionHero)가 맡는다(§9-1). 등장 효과 없음, 여기서 다시 선언하지 않는다 --- */
 
 /* 챕터 목록 상단 여백 — JSX 인라인 marginTop:20px 제거(§9-10, 20px 비토큰 → --space-lg) */
 .chapters-section {
@@ -464,10 +419,6 @@
 @media (max-width: 768px) {
   .log-container {
     padding: 0 var(--space-md);
-  }
-
-  .hero-heading {
-    font-size: var(--fs-4xl); /* §9-1 히어로 모바일 표준 — 리런 정합(데스크톱 --fs-300 → 모바일 --fs-220) */
   }
 
   .bl-index {

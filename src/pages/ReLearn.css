@@ -7,30 +7,7 @@
   color: var(--text-secondary);
 }
 
-/* ── 히어로 ── */
-/* 표준 서비스 히어로 규격(Daily/PaceNote/Builder's Log와 동일 패턴):
-   아이콘(3rem float) → 타이틀(--font-display 3rem 700, --gradient-brand) →
-   서브카피(1.15rem --crystal-light). .rl-page 상단 110px + 30px = 표준 140px 보정 */
-.rl-hero { text-align: center; padding: 30px 0 var(--space-xl); }  /* 상단 30px는 §9-1 표준 140px 보정의 산술 성분(110+30) — 토큰 스냅 금지 */
-.rl-hero-title {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-size: var(--fs-display); font-weight: 500; line-height: var(--leading-tight);
-  margin: 0 0 var(--space-sm);
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-.rl-hero-tagline {
-  margin: 0;
-  font-size: var(--fs-md);
-  color: var(--crystal-light);
-  line-height: var(--leading-relaxed);
-  /* 텍스트 `opacity` 제거(2026-11-01) — 중첩 시 실효 대비가 떨어지고 측정이 불가해진다
-     (P2-6에서 AA 미달 4건의 원인). 흐림은 색 토큰이 맡는다(§4-4). */
-  white-space: pre-line;   /* 언어팩 줄바꿈 보존 — 형제 히어로 정합 */
-}
+/* ── 히어로 — 공통 컴포넌트(src/components/common/SectionHero)가 맡는다(§9-1). 아래 칸의 로그인 CTA 만 여기 둔다 ── */
 .rl-hero-cta {
   margin-top: var(--space-lg); padding: var(--btn-pad-lg);
   min-height: var(--btn-h-lg);
@@ -93,8 +70,7 @@ transition: background 0.15s, box-shadow 0.15s;
 .rl-status { text-align: center; color: var(--text-muted); padding: var(--space-lg) 0; font-size: var(--fs-sm); }
 @media (max-width: 768px) {
   .rl-page { padding: 92px var(--space-md) var(--space-2xl); }
-  .rl-hero { padding-top: 28px; } /* 92+28 = 표준 모바일 120px 보정 — 산술 성분이라 토큰 스냅 금지 */
-  .rl-hero-title { font-size: var(--fs-4xl); }}
+}
 
 /* [P2-9] reduced-motion 킬스위치 제거 — index.css가 이미 `*, *::before, *::after`에
    전역으로 걸고 있다(동일 미디어쿼리). 지면별 재선언은 중복이다. */

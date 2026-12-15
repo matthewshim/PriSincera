@@ -31,6 +31,7 @@ import { seriesNavOf, chapterNavOf } from '../src/lib/articleNav.js';
 import { BL_FIELDS, BL_FIELD_FALLBACK } from '../src/data/blDrawing.mjs';
 import { indexTable, featuredSheet, sheetCard, revBox, chapterNav, chapterBoard } from '../src/lib/blSheetView.mjs';
 import { hueTable, coverColor, bookHeight } from '../src/data/pvCover.mjs';
+import { sectionHero } from '../src/components/common/heroMarkup.mjs'; // 서비스 지면 공통 히어로 — 지면과 같은 함수(§9-1)
 
 const DIST = 'dist';
 const OUT = join(DIST, 'prerender');
@@ -201,9 +202,7 @@ for (const l of LOCALES) {
   const standalone = pv.filter((x) => !x.series);
   if (standalone.length) groups.push({ def: null, items: standalone });
   write('pv', '_index', l, routeOf('pv'), l, html(h('div', { className: 'pvl-wrapper' }, h('div', { className: 'pvl-container' },
-    h('header', { className: 'pvl-hero' },
-      h('h1', { className: 'pvl-hero-title' }, "Planner's View"),
-      h('p', { className: 'pvl-hero-copy' }, t(l, 'plannersView.heroParagraph'))),
+    sectionHero(h, { title: "Planner's View", copy: t(l, 'plannersView.heroParagraph') }),
     // 책장 2판과 같은 구조(연재 칸·책·표지 색) — 문양 그림은 화면이 마운트하며 채운다
     ...groups.map((g) => h('section', { className: 'pvl-series', id: g.def ? `series-${g.def.id}` : undefined },
       h('div', { className: 'pvl-series-head' },
@@ -222,9 +221,7 @@ for (const l of LOCALES) {
 
   // ── Builder's Log 목록 — 도면철: 챕터 목록표 · 최신 챕터 · 챕터 카드(지면과 같은 함수, 같은 배열 순서)
   write('bl', '_index', l, routeOf('bl'), l, html(h('div', { className: 'log-container' },
-    h('section', { className: 'log-hero-section' }, h('div', { className: 'log-hero-content' },
-      h('h1', { className: 'hero-heading' }, "Builder's Log"),
-      h('p', { className: 'hero-paragraph' }, t(l, 'buildersLog.heroParagraph')))),
+    sectionHero(h, { title: "Builder's Log", copy: t(l, 'buildersLog.heroParagraph') }),
     h('section', { className: 'chapters-section' },
       indexTable(blCtx(l), bl),
       featuredSheet(blCtx(l), bl[0]),

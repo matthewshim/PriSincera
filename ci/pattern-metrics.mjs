@@ -173,6 +173,20 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
      '그라디언트인데 inline-block 없음' 검사를 통과했다. `.flagship-cta-btn.indigo`는
      뒤 선언이 앞을 덮어 violet 블록이 **사문**이 됐는데 아무도 몰랐다(P1-A1 발견).
      규칙 전체를 한눈에 못 보게 만드는 구조다. @media 내부는 의도적 오버라이드이므로 제외. */
+  /* 서비스 지면 히어로 재선언 — 공통 히어로(src/components/common/SectionHero.css) 밖에서
+     h1·서브카피(.section-hero-title·.section-hero-copy)를 다시 선언한 셀렉터 수(design_system §9-1, 2026-12-15).
+     지면마다 히어로 활자가 조금씩 갈라진 원인(굵기 600·행간 1.2·휴대폰 크기 미축소)이 지면별 재선언이었다.
+     셀렉터의 **대상(마지막 단위)**만 본다 — `.section-hero + .wm-section` 처럼 히어로 옆 칸을 고르는 것은 세지 않는다. */
+  let heroRedeclare = 0;
+  for (const [p, c] of perFile) {
+    if (p.replace(/\\/g, '/').endsWith('components/common/SectionHero.css')) continue;
+    for (const m of c.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
+      for (const sel of m[1].split(',')) {
+        const subject = sel.trim().split(/[\s>+~]+/).pop() || '';
+        if (/\.section-hero-(?:title|copy)(?![\w-])/.test(subject)) heroRedeclare++;
+      }
+    }
+  }
   let dupSelector = 0;
   for (const [, fileCss] of perFile) {
     /* 파일 단위로 센다 — 전 파일을 이어붙인 뒤 첫 @media에서 자르면 대부분이 누락된다
@@ -626,6 +640,7 @@ export function collect({ noAdmin = false, root = 'src' } = {}) {
     'offpalette-color': rgbaOffPalette,
     'gradient-text-no-inline': gradNoInline,
     'duplicate-selector': dupSelector,
+    'hero-redeclare': heroRedeclare,
     'undeclared-token-ref': undeclaredRef,
     'dead-var-fallback': deadFallback,
   };
