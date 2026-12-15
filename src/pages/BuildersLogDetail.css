@@ -53,14 +53,17 @@
   scrollbar-width: thin;
 }
 
-/* --- Sidebar: 목차(主) + 다른 챕터(副) --- */
+/* --- Sidebar: 목차(主) + 챕터 번호판(副) --- */
+/* 머리는 본문 글꼴 — 공용 라벨의 넓은 자간·대문자가 한글·일본어에서 벌어져 보였다(도면철 시안 12/15) */
 .detail-aside-label {
   margin-bottom: var(--space-sm);
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-wide);
+  text-transform: none;
 }
 
 .detail-toc { margin-bottom: var(--space-xl); }
-.detail-toc ul,
-.detail-other ul { list-style: none; margin: 0; padding: 0; }
+.detail-toc ul { list-style: none; margin: 0; padding: 0; }
 
 .toc-item a {
   display: block;
@@ -78,19 +81,6 @@
   color: var(--accent-color);
   border-left-color: var(--accent-color);
 }
-
-.detail-other li a {
-  display: flex;
-  gap: var(--space-sm);
-  padding: var(--space-sm) 0;
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color var(--duration-fast) ease;
-}
-.detail-other li a:hover { color: var(--accent-color); }
-.other-ch-no { color: var(--text-muted); font-family: var(--font-mono); flex-shrink: 0; }
-.other-ch-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 사이드바가 안 들어가는 폭: 사이드바 숨기고 본문 중앙 복귀 */
 @media (max-width: 1024px) {
@@ -271,6 +261,196 @@
   transform: scale(0.97);
 }
 
+/* 목록으로 — 챕터 목록표 아이콘 */
+.back-shelf {
+  width: 18px;
+  height: 14px;
+  margin-right: var(--space-sm);
+  vertical-align: -2px;
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 1.2;
+}
+
+/* ==========================================================================
+   도면철 — 개정 기록 · 이전·다음 챕터 · 번호판 (WL:DzvPB7qZRBXabUD29WUT)
+   종이·표제란·개정 기록 표는 BuildersLog.css 의 .bl-paper·.bl-tb·.bl-rev 를 쓴다.
+   ========================================================================== */
+.bl-revbox {
+  margin: var(--space-2xl) 0 0;
+  padding: var(--space-md) var(--space-lg) var(--space-sm);
+}
+
+.bl-revbox h2 {
+  position: relative;
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bl-revbox .bl-rev {
+  margin-top: var(--space-sm);
+  font-size: var(--fs-sm);
+}
+
+.bl-revbox .bl-tb {
+  margin-left: calc(var(--space-lg) * -1);
+  margin-right: calc(var(--space-lg) * -1);
+}
+
+/* 이전·다음 — 작은 그림 카드 */
+.bl-cn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-md);
+  margin-top: var(--space-xl);
+}
+
+.bl-cn-prev,
+.bl-cn-next,
+.bl-cn-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.015);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-spring), border-color var(--duration-fast) var(--ease-out);
+}
+
+.bl-cn-prev:hover,
+.bl-cn-prev:focus-visible,
+.bl-cn-next:hover,
+.bl-cn-next:focus-visible {
+  transform: translateY(var(--lift-hover));
+  border-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+
+.bl-cn-next {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.bl-cn-empty {
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.bl-cn-empty-end {
+  justify-content: flex-end;
+}
+
+.bl-mini {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 96px;
+  height: 68px;
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.bl-mini .dw {
+  height: 34px;
+}
+
+.bl-mini b {
+  position: relative;
+  margin-top: auto;
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--dw-line);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--fs-micro);
+  color: var(--color-gold);
+}
+
+.bl-cn-txt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.bl-cn-dir {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-gold);
+}
+
+.bl-cn-tl {
+  font-size: var(--fs-base);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+}
+
+/* 번호판 — 모든 챕터로 가는 번호. 지금 챕터는 금색 칸 */
+.bl-board-wrap {
+  margin-top: var(--space-xl);
+}
+
+.bl-board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.bl-board a,
+.bl-board span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  text-decoration: none;
+  border: 1px solid var(--dw-edge);
+  border-radius: var(--radius-xs);
+  background: var(--dw-paper);
+  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+
+.bl-board a:hover {
+  color: var(--color-gold);
+  border-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
+}
+
+.bl-board span {
+  color: var(--dw-paper);
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+}
+
+.bl-board-cap {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--fs-micro);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-cn-prev,
+  .bl-cn-next {
+    transition: none;
+  }
+
+  .bl-cn-prev:hover,
+  .bl-cn-next:hover {
+    transform: none;
+  }
+}
+
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
   /* .detail-title/.detail-subtitle 모바일 폰트 오버라이드 제거 — 토큰 endpoint clamp가 전 뷰포트 담당(§9-1 v5.13, 이중 반응형 부채 해소) */
@@ -278,5 +458,22 @@
     padding-top: 120px; /* §9-1 히어로 상단 보정(모바일) */
     padding-left: var(--space-md);
     padding-right: var(--space-md);
+  }
+
+  .bl-cn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bl-cn-empty-end {
+    justify-content: flex-start;
+  }
+
+  .bl-mini {
+    width: 80px;
+    height: 58px;
+  }
+
+  .bl-mini .dw {
+    height: 26px;
   }
 }

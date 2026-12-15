@@ -6,7 +6,7 @@ import { stripLeadingTitle } from '../src/lib/mdTitle.js';
 import { readdirSync, readFileSync as rf } from 'node:fs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { seriesNavOf, otherChaptersOf } from '../src/lib/articleNav.js';
+import { seriesNavOf, chapterNavOf } from '../src/lib/articleNav.js';
 import { normalizePath, pickFragmentFile, injectFragment } from '../src/data/prerenderInject.mjs';
 
 const SHELL = '<html><body><div id="root"></div><script src="/a.js"></script></body></html>';
@@ -125,10 +125,13 @@ test('seriesNavOf — 연재 정순, 첫 편은 이전 없음, 끝 편은 다음
   assert.equal(seriesNavOf(undefined, notes), null);
 });
 
-test('otherChaptersOf — 배열 순서 그대로, 현재 글을 뺀 앞 6편', () => {
-  const logs = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ slug: `c${i}` }));
-  assert.deepEqual(otherChaptersOf('c2', logs).map((m) => m.slug), ['c1', 'c3', 'c4', 'c5', 'c6', 'c7']);
-  assert.deepEqual(otherChaptersOf('c8', logs).map((m) => m.slug), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
+test('chapterNavOf — 번호 순서로 이전·다음, 끝에서는 null (메타 배열은 최신순이어도)', () => {
+  const logs = ['03', '01', '02'].map((n) => ({ slug: `c${n}`, chapterNo: n }));
+  const at = (s) => { const r = chapterNavOf(s, logs); return [r.prev && r.prev.slug, r.next && r.next.slug]; };
+  assert.deepEqual(at('c01'), [null, 'c02']);
+  assert.deepEqual(at('c02'), ['c01', 'c03']);
+  assert.deepEqual(at('c03'), ['c02', null]);
+  assert.deepEqual(at('없음'), [null, null]);
 });
 
 test('글 조각 전수 — 이전·다음·다른 글 링크가 규칙대로 있고, 모두 실제 글을 가리킨다', { skip: !hasDist && 'dist 없음' }, () => {
@@ -149,9 +152,18 @@ test('글 조각 전수 — 이전·다음·다른 글 링크가 규칙대로 �
     }
     for (const a of BL) {
       const body = read(`/builders-log/${a.slug}`);
-      const links = hrefs(cut(body, '<nav class="detail-other"', '</nav>'));
-      assert.deepEqual(links, otherChaptersOf(a.slug, BL).map((x) => `/builders-log/${x.slug}`), `${a.slug} ${l}`);
-      assert.ok(links.length > 0 && links.every((x) => manifest[x]), `${a.slug} ${l}`);
+      // 번호판 — 지금 챕터를 뺀 모든 챕터(번호 순), 지금 챕터는 링크 없이 aria-current
+      const board = cut(body, '<nav class="bl-board-wrap"', '</nav>');
+      const asc = [...BL].sort((x, y) => Number(x.chapterNo) - Number(y.chapterNo));
+      assert.deepEqual(hrefs(board), asc.filter((x) => x.slug !== a.slug).map((x) => `/builders-log/${x.slug}`), `${a.slug} ${l} 번호판`);
+      assert.match(board, new RegExp(`<span aria-current="page"[^>]*>${a.chapterNo}</span>`), `${a.slug} ${l} 지금 챕터`);
+      // 이전·다음 — 번호 순서
+      const { prev, next } = chapterNavOf(a.slug, BL);
+      const near = [prev, next].filter(Boolean).map((x) => `/builders-log/${x.slug}`);
+      assert.deepEqual(hrefs(cut(body, '<nav class="bl-cn"', '</nav>')), near, `${a.slug} ${l} 이전·다음`);
+      // '다른 여정 살펴보기' → 목록의 챕터 목록표
+      assert.deepEqual(hrefs(cut(body, '<div class="detail-footer"', '</div>')), ['/builders-log#index'], `${a.slug} ${l} 목록으로`);
+      assert.ok([...hrefs(board), ...near].every((x) => manifest[x]), `${a.slug} ${l}`);
     }
   }
 });

@@ -27,7 +27,9 @@ import { join } from 'node:path';
 import remarkHighlight from '../src/lib/remarkHighlight.js';
 import { slugify, nodeText } from '../src/lib/toc.js';
 import { stripLeadingTitle } from '../src/lib/mdTitle.js';
-import { seriesNavOf, otherChaptersOf } from '../src/lib/articleNav.js';
+import { seriesNavOf, chapterNavOf } from '../src/lib/articleNav.js';
+import { BL_FIELDS, BL_FIELD_FALLBACK } from '../src/data/blDrawing.mjs';
+import { indexTable, featuredSheet, sheetCard, revBox, chapterNav, chapterBoard } from '../src/lib/blSheetView.mjs';
 import { hueTable, coverColor, bookHeight } from '../src/data/pvCover.mjs';
 
 const DIST = 'dist';
@@ -134,12 +136,17 @@ const pvSeriesList = (a, nav, l) => (nav && nav.items.length > 1
         : h('li', null, h('a', { href: routeOf('pv', n.slug) }, label));
     }))))
   : null);
-const blOthers = (a, l) => h('aside', { className: 'detail-aside' },
-  h('nav', { className: 'detail-other', 'aria-label': t(l, 'buildersLog.detail.otherChaptersAria') },
-    h('div', { className: 'detail-aside-label' }, t(l, 'buildersLog.detail.otherChapters')),
-    h('ul', null, ...otherChaptersOf(a.slug, bl).map((m) => h('li', null, h('a', { href: routeOf('bl', m.slug) },
-      h('span', { className: 'other-ch-no' }, `Ch.${m.chapterNo}`),
-      h('span', { className: 'other-ch-title' }, pick(m.title, l))))))));
+/* Builder's Log 도면철 — 지면과 같은 그리기 함수(src/lib/blSheetView.mjs)에 조각용 ctx 를 넘긴다 */
+const blCtx = (l) => ({
+  h,
+  t: (key, vars) => t(l, key, vars),
+  pick: (v) => pick(v, l),
+  locale: l,
+  link: (href, props, ...children) => h('a', { href, ...props }, ...children),
+});
+/* 새 챕터의 분야(field)는 발행 때 넣는다(PD 12/15) — 없으면 흐름도로 그리고 경고 한 줄만 남긴다(빌드는 막지 않는다) */
+const noField = bl.filter((c) => !BL_FIELDS.includes(c.field)).map((c) => c.chapterNo);
+if (noField.length) console.warn(`[prerender-articles] ⚠ Builder's Log 분야(field) 없음 — ch.${noField.join(', ch.')} 은 기본(${BL_FIELD_FALLBACK})으로 그림`);
 
 for (const l of LOCALES) {
   // ── Planner's View 상세 — 지면: pv-wrapper > pv-container > 크럼 · 히어로(h1·서브) · 2단(본문·연재 내비 | 시리즈 목록)
@@ -177,8 +184,10 @@ for (const l of LOCALES) {
         h('p', { className: 'detail-subtitle' }, pick(a.subtitle, l)))),
       h('div', { className: 'detail-layout' }, h('div', { className: 'detail-main' },
         h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(stripLeadingTitle(md), headingIds) } }), // 첫 h1 생략 — 지면과 같은 함수(QC-1207-04)
-        h('div', { className: 'detail-footer' }, h('a', { href: routeOf('bl'), className: 'back-btn-large' }, t(l, 'buildersLog.detail.explore')))),
-        blOthers(a, l)),
+        revBox(blCtx(l), a),
+        chapterNav(blCtx(l), chapterNavOf(a.slug, bl).prev, chapterNavOf(a.slug, bl).next),
+        h('div', { className: 'detail-footer' }, h('a', { href: `${routeOf('bl')}#index`, className: 'back-btn-large' }, t(l, 'buildersLog.detail.explore')))),
+        h('aside', { className: 'detail-aside' }, chapterBoard(blCtx(l), bl, a.slug))),
     )));
     write('bl', a.slug, l, routeOf('bl', a.slug), l, inner);
   }
@@ -211,15 +220,15 @@ for (const l of LOCALES) {
       }))))),
   ))));
 
-  // ── Builder's Log 목록 — 지면과 같은 배열 순서(맨 앞이 대표 카드)
+  // ── Builder's Log 목록 — 도면철: 챕터 목록표 · 최신 챕터 · 챕터 카드(지면과 같은 함수, 같은 배열 순서)
   write('bl', '_index', l, routeOf('bl'), l, html(h('div', { className: 'log-container' },
     h('section', { className: 'log-hero-section' }, h('div', { className: 'log-hero-content' },
       h('h1', { className: 'hero-heading' }, "Builder's Log"),
       h('p', { className: 'hero-paragraph' }, t(l, 'buildersLog.heroParagraph')))),
-    h('section', { className: 'chapters-section' }, ...bl.map((c) => h('a', { href: `/builders-log/${c.slug}`, className: 'builder-card-link-wrapper' },
-      h('h2', { className: 'chapter-title' }, pick(c.title, l)),
-      h('h3', { className: 'chapter-subtitle' }, pick(c.subtitle, l)),
-      h('p', { className: 'chapter-desc' }, pick(c.description, l))))),
+    h('section', { className: 'chapters-section' },
+      indexTable(blCtx(l), bl),
+      featuredSheet(blCtx(l), bl[0]),
+      h('ol', { className: 'bl-sheets' }, ...bl.slice(1).map((c) => h('li', { key: c.id }, sheetCard(blCtx(l), c))))),
   )));
 }
 
