@@ -1,4 +1,5 @@
-/* 글 하단의 이전·다음 카드 — Planner's View(연재 편)와 Builder's Log(챕터)가 함께 쓴다.
+/* 글 하단의 이전·다음 카드 — 지금은 Builder's Log(챕터) 전용. Planner's View 는 책장 2판의
+   표지 카드(.pv-seriesnav)를 쓴다. 함께 쓸지는 디자이너가 정한다.
    마크업은 components/common/ArticleNav.jsx, 첫 HTML 조각은 ci/prerender-articles.mjs. */
 .article-nav {
   margin-top: var(--space-2xl);
@@ -37,9 +38,10 @@ a.article-nav-card:focus-visible {
 }
 
 /* 양 끝(첫 편·마지막 편)은 자리를 비우지 않고 상태를 알린다 — 레이아웃 흔들림 방지 */
+/* 흐리게는 투명도 대신 글자색(--text-muted, 아래)과 바탕 없앰으로 — 장식 예산(opacity-text) */
 .article-nav-empty {
   justify-content: center;
-  opacity: 0.5;
+  background: none;
   box-shadow: none;
 }
 
