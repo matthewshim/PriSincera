@@ -31,8 +31,10 @@ const PageFallback = (
 function ScrollToTop() {
   const { pathname } = useLocation();
 
+  // 즉시 이동 — 전역 scroll-behavior: smooth 를 따르면, 부드럽게 올라가는 사이에 새 지면의 본문이
+  // 늦게 들어와 페이지가 길어질 때 WebKit(사파리)이 맨 위가 아니라 아래쪽에서 멈췄다(글을 열면 본문 끝 근처에서 열림).
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
 
   return null;
