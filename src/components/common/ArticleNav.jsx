@@ -30,7 +30,7 @@ export default function ArticleNav({ prev, next, labels, children }) {
             <span className="article-nav-title">{next.title}</span>
           </Link>
         ) : (
-          <span className="article-nav-card article-nav-empty">
+          <span className="article-nav-card article-nav-empty article-nav-end">
             <span className="article-nav-dir">{labels.end}</span>
           </span>
         )}

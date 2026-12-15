@@ -125,7 +125,7 @@ const navCard = (a, dir, section, label, empty, l) => (a
   ? h('a', { href: routeOf(section, a.slug), className: `article-nav-card article-nav-${dir}` },
     h('span', { className: 'article-nav-dir' }, t(l, label)),
     h('span', { className: 'article-nav-title' }, pick(a.title, l)))
-  : h('span', { className: 'article-nav-card article-nav-empty' },
+  : h('span', { className: `article-nav-card article-nav-empty${dir === 'next' ? ' article-nav-end' : ''}` },
     h('span', { className: 'article-nav-dir' }, t(l, empty))));
 // components/common/ArticleNav.jsx 와 같은 구조(화살표 아이콘만 뺀다) — 지금은 Builder's Log 전용
 const articleNav = (nav, section, aria, keys, l, after = null) => h('section', { className: 'article-nav', 'aria-label': t(l, aria) },

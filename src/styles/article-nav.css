@@ -3,6 +3,7 @@
    마크업은 components/common/ArticleNav.jsx, 첫 HTML 조각은 ci/prerender-articles.mjs. */
 .article-nav {
   margin-top: var(--space-2xl);
+  container-type: inline-size; /* 카드가 두 칸일 때만 빈 '다음' 칸을 오른쪽으로(아래) */
 }
 
 .article-nav-grid {
@@ -47,10 +48,16 @@ a.article-nav-card:focus-visible {
 
 .article-nav-next { text-align: right; }
 
+/* 가장 최근 챕터의 빈 칸은 '다음 챕터' 자리라 두 칸일 때 오른쪽 정렬. 한 칸(좁은 화면)은 왼쪽 그대로.
+   496px = 카드 최소 폭 240 × 2 + 간격 16 — 격자가 두 칸이 되는 폭 */
+@container (min-width: 496px) {
+  .article-nav-end { text-align: right; }
+}
+
 .article-nav-dir {
   font-size: var(--fs-xs);
-  font-family: var(--font-mono);
-  letter-spacing: var(--tracking-wider);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide); /* PV .pv-seriesnav-dir 와 같게 — 고정폭 글꼴은 한국어 자간을 벌린다 */
   color: var(--accent-color, var(--color-gold));
 }
 
