@@ -176,6 +176,8 @@
 
 /* 읽는 화면 — 탭 제목과 본문을 한 칸에 담아 1096 안에서 가운데로. 넓게 쓰는 화면(대시보드·작업 일지·표)은 칸 끝까지 */
 .admin-read { max-width: var(--admin-read); margin-inline: auto; }
+/* 작업 일지는 넓은 화면이지만, 안에서 보고서를 연 동안에는 탭 제목까지 읽는 칸으로 — 보고서는 어디서 열든 같은 폭·자리로 읽힌다 */
+.admin-worklog:has(.rp-view) { max-width: var(--admin-read); margin-inline: auto; }
 
 /* LNB+콘텐츠(.admin-layout)와 동일한 max-width(--admin-container) 중앙 정렬 규격.
    좌측 16px = 사이드바 패딩(BI를 LNB 메뉴에 정렬),

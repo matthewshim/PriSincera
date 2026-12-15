@@ -915,7 +915,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'worklog' && (
-          <div>
+          <div className="admin-worklog">
             <div className="admin-section-header"><h2>작업 일지</h2></div>
             <Suspense fallback={<div className="admin-empty">작업 일지 불러오는 중…</div>}>
               <WorkLog isSuperAdmin={isSuperAdmin} target={worklogTarget} />
