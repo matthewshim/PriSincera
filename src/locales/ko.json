@@ -362,6 +362,8 @@
       },
       "loop": {
         "eyebrow": "How it works",
+        "sampleEyebrow": "How it works · 다이어리 한 페이지 견본",
+        "sampleOpen": "오늘의 다이어리 펼치기",
         "title": "Learn, Run, ReLearn",
         "flow": [
           "Learn",

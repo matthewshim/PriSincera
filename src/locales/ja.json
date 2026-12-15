@@ -362,6 +362,8 @@
       },
       "loop": {
         "eyebrow": "How it works",
+        "sampleEyebrow": "How it works · ダイアリー1ページの見本",
+        "sampleOpen": "今日のダイアリーを開く",
         "title": "Learn, Run, ReLearn",
         "flow": [
           "Learn",

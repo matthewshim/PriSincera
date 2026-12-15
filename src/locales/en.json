@@ -362,6 +362,8 @@
       },
       "loop": {
         "eyebrow": "How it works",
+        "sampleEyebrow": "How it works · A sample diary page",
+        "sampleOpen": "Open today's diary",
         "title": "Learn, Run, ReLearn",
         "flow": [
           "Learn",

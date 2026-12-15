@@ -4,7 +4,7 @@
  * 개편 3단계(추진계획서 v1.7.1 §구조·라우팅 · §랜딩): 소개는 랜딩이, 매일의 사용은 앱(/relearn/today)이 맡는다.
  * · 섹션 1 히어로 — 서비스 지면 공통 히어로(SectionHero, design_system §9-1). 문구·로케일 키·로그인 CTA는 그대로이며,
  *   CTA로 로그인에 성공하면 /relearn/today 로 이동한다(승인 항목 A3).
- * · 섹션 2~7 — 문제 공감 · 루프 원리 · 오늘의 미리보기 · 루프 예시 · 메일 · 닫는 CTA
+ * · 섹션 2~5 — 문제 공감 · 다이어리 한 페이지 견본(설명 3개 + 펼친 면, 보기만) · 메일 · 닫는 CTA (WL:YYMHjsPSwESEq2VJUdlA)
  * 로그인 사용자도 이 지면을 그대로 본다(자동 이동 없음). 로그인 사용자의 지름길은 GNB가 맡는다.
  * 색 배정(design_system §9-18): cyan = 나의 것 · gold = 로그인 · green = 완료 · 보라 미사용.
  */
@@ -16,17 +16,18 @@ import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
 import { trackRelearn } from '../components/relearn/funnel';
 import { writePref, PREF_CHANNEL } from '../components/relearn/prefs';
+import { TRACK_DOMAIN_LABEL } from '../components/relearn/picks';
+import DiaryHead from '../components/relearn/DiaryHead';
 import Icon from '../components/common/Icon';
 import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 import './ReLearn.css';
 import './ReLearnDaily.css';
+import '../components/relearn/ReLearnDiary.css';
 import './ReLearnLanding.css';
 
 const todayKST = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const APP_PATH = '/relearn/today';
 
-const STEP_ICONS = ['book', 'plus', 'pen'];
-const PICK_ICONS = { track: 'satellite', signal: 'news', prompt: 'prompt', jp: 'globe' };
 const DEMO_WEEK = [true, true, false, true, true, false, true]; // 최근 7일 예시 — 5일
 
 // 일본어 문장의 읽기 괄호 "今期(こんき)" → "今期" (미리보기는 한 줄 요약이라 후리가나를 뺀다)
@@ -56,7 +57,7 @@ function buildPicks(daily, trackFeed) {
 
 export default function ReLearnLanding() {
   const { user, loginWithGoogle } = useAuth();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const navigate = useNavigate();
 
   useSEO({
@@ -67,8 +68,8 @@ export default function ReLearnLanding() {
     ogUrl: 'https://www.prisincera.com/relearn',
   });
 
-  // ── 섹션 4: 오늘의 미리보기 — 오늘 데이터가 아직 없으면 가장 최근 발행일로 ──
-  const [preview, setPreview] = useState({ state: 'loading', date: null, picks: [] });
+  // ── 섹션 3 견본 왼쪽 면: 오늘의 픽 — 오늘 데이터가 아직 없으면 가장 최근 발행일로 ──
+  const [preview, setPreview] = useState({ state: 'loading', date: null, picks: [], deep: [] });
   useEffect(() => {
     let cancelled = false;
     const getJson = (url) => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
@@ -80,15 +81,18 @@ export default function ReLearnLanding() {
         const latest = idx?.dates?.[0];
         if (latest && latest !== date) { date = latest; daily = await getJson(`/api/daily/${date}`); }
       }
-      if (!daily) { if (!cancelled) setPreview({ state: 'empty', date: null, picks: [] }); return; }
+      if (!daily) { if (!cancelled) setPreview({ state: 'empty', date: null, picks: [], deep: [] }); return; }
       const trackFeed = await getJson(`/api/daily/${date}/track/junior`);
       if (cancelled) return;
       const picks = buildPicks(daily, trackFeed);
-      setPreview({ state: picks.length ? 'ready' : 'empty', date, picks });
+      // Deep Dive 견본 — 트랙 카드 두 장(첫 장은 위 픽과 같아 다음 두 장)
+      const deep = (trackFeed?.cards || []).slice(1, 3).filter(c => c?.id && c?.title);
+      setPreview({ state: picks.length ? 'ready' : 'empty', date, picks, deep });
     })();
     return () => { cancelled = true; };
   }, []);
 
+  // 견본 왼쪽 면의 픽을 누르면 앱의 그 채널로 — 예전 미리보기와 같은 동작·계측(오너 12/15 "견본 링크 권장대로")
   const previewPath = preview.date && preview.date !== todayKST() ? `/relearn/daily/${preview.date}` : APP_PATH;
   const openPick = (ch) => {
     writePref(PREF_CHANNEL, ch); // 앱은 기억한 채널로 열린다(1단계 prefs) — 주소를 늘리지 않는다
@@ -96,7 +100,7 @@ export default function ReLearnLanding() {
     trackRelearn('relearn_landing_cta', { cta: 'preview', channel: ch }); // 개편 4단계 — 비히어로 CTA 계측
   };
 
-  // ── 섹션 6: 메일 구독 — 비로그인은 로그인 후 구독, 로그인은 즉시 구독 ──
+  // ── 섹션 4: 메일 구독 — 비로그인은 로그인 후 구독, 로그인은 즉시 구독 ──
   const [subState, setSubState] = useState('unknown');
   useEffect(() => {
     if (!user?.email) { setSubState('unknown'); return; }
@@ -165,114 +169,105 @@ export default function ReLearnLanding() {
         </div>
       </section>
 
-      {/* ── 3. 루프 원리 — 가로 3단계(모바일 세로) ── */}
-      <section className="rl-lp-sec" aria-labelledby="rlLpLoop">
-        <p className="rl-lp-eyebrow">{t('relearn.landing.loop.eyebrow')}</p>
-        {/* Learn → Run → ReLearn — 화살표는 글리프 대신 아이콘(emoji-jsx 예산), 읽기 이름은 aria-label */}
-        <h2 className="rl-lp-title rl-lp-flow" id="rlLpLoop" aria-label={t('relearn.landing.loop.title')}>
+      {/* ── 3. 다이어리 한 페이지 견본(WL:YYMHjsPSwESEq2VJUdlA) — 번호 붙은 설명 3개 + 펼친 면 견본.
+            왼쪽 면 픽은 앱의 그 채널로, 아래 안내 한 줄은 오늘로 연다(오너 12/15 "견본 링크 권장대로"). 오른쪽 면 예시·Deep Dive 줄은 누르지 않는다 ── */}
+      <section className="rl-lp-sec rl-lp-sample" aria-labelledby="rlLpSample">
+        <h2 className="rl-lp-eyebrow" id="rlLpSample">{t('relearn.landing.loop.sampleEyebrow')}</h2>
+        <ol className="rl-lp-notes">
           {[0, 1, 2].map(i => (
-            <span key={i} aria-hidden="true">{i > 0 && <Icon name="arrowRight" />}{t(`relearn.landing.loop.flow.${i}`)}</span>
-          ))}
-        </h2>
-        <p className="rl-lp-desc">{t('relearn.landing.loop.desc')}</p>
-        <ol className="rl-lp-steps">
-          {STEP_ICONS.map((ic, i) => (
-            <li className="rl-lp-step" key={ic}>
-              <span className="rl-lp-step-node" aria-hidden="true"><Icon name={ic} size={20} /></span>
-              <div>
-                <h3>{t(`relearn.landing.loop.steps.${i}.t`)}</h3>
-                <p>{t(`relearn.landing.loop.steps.${i}.d`)}</p>
-              </div>
+            <li key={i}>
+              <b>{t(`relearn.landing.loop.steps.${i}.t`)}</b>
+              {t(`relearn.landing.loop.steps.${i}.d`)}
             </li>
           ))}
         </ol>
-      </section>
-
-      {/* ── 4. 오늘의 미리보기 — 채널별 대표 1개, 읽기 전용. 누르면 앱의 그 채널로 ── */}
-      <section className="rl-lp-sec" aria-labelledby="rlLpPicks">
-        <div className="rl-lp-ptitle">
-          <h2 id="rlLpPicks">{t('relearn.landing.preview.title')}</h2>
-          {preview.date && <span>{t('relearn.landing.preview.sub', { date: preview.date })}</span>}
-        </div>
-        {preview.state === 'loading' && <p className="rl-lp-note">{t('relearn.landing.preview.loading')}</p>}
-        {preview.state === 'empty' && <p className="rl-lp-note">{t('relearn.landing.preview.empty')}</p>}
-        {preview.state === 'ready' && (
-          <ul className="rl-lp-picks">
-            {preview.picks.map(p => (
-              <li key={p.ch}>
-                <Link className="rl-lp-pick" to={previewPath} onClick={() => openPick(p.ch)}>
-                  <span className="rl-lp-pick-ch"><Icon name={PICK_ICONS[p.ch]} /> {t(`relearn.landing.preview.ch.${p.ch}`)}</span>
-                  <span className="rl-lp-pick-t" lang={p.lang}>{p.titleKey ? t(p.titleKey) : p.title}</span>
-                  {p.sub && <span className="rl-lp-pick-s">{p.sub}</span>}
-                  <span className="rl-lp-pick-go">{t('relearn.landing.preview.open')} <Icon name="arrowRight" /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* ── 5. 루프 예시 — 고정 샘플. 화면 안에 "예시"를 한 번 표기 ── */}
-      <section className="rl-lp-sec rl-lp-demo" aria-labelledby="rlLpDemo">
-        <div>
-          <p className="rl-lp-eyebrow">{t('relearn.landing.demo.eyebrow')}</p>
-          <h2 className="rl-lp-title" id="rlLpDemo">{t('relearn.landing.demo.title')}</h2>
-          <p className="rl-lp-desc">{t('relearn.landing.demo.desc')}</p>
-          <ul className="rl-lp-bullets">
-            {[0, 1, 2].map(i => (
-              <li key={i}>
-                <Icon name="check" />
-                <span><strong>{t(`relearn.landing.demo.points.${i}.t`)}</strong> {t(`relearn.landing.demo.points.${i}.d`)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="rl-lp-panel" aria-label={t('relearn.landing.demo.ariaPanel')}>
-          <div className="rl-lp-panel-h">
-            <span className="rl-lp-panel-t"><Icon name="loop" /> {t('relearn.landing.demo.panel')}</span>
-            <span className="u-badge rl-lp-sample">{t('relearn.landing.demo.sample')}</span>
-          </div>
-          <div className="rl-lp-stage">
-            <div className="rl-lp-stage-h">
-              <span><span className="rl-lp-no">1</span>{t('relearn.landing.demo.s1')} <small>{t('relearn.landing.demo.s1d')}</small></span>
-              <span className="rl-lp-meta">{t('relearn.landing.demo.progress', { done: 1, total: 2 })}</span>
-            </div>
-            <div className="rl-lp-bar" aria-hidden="true"><i /></div>
-            <ul className="rl-lp-tasks">
-              <li className="done">
-                <span className="rl-lp-ck" aria-hidden="true"><Icon name="check" /></span>
-                <span className="rl-lp-tt">{t('relearn.landing.demo.task1')}</span>
-                <span className="rl-lp-cat">{t('relearn.landing.demo.task1Cat')}</span>
-              </li>
-              <li>
-                <span className="rl-lp-ck" aria-hidden="true" />
-                <span className="rl-lp-tt">{t('relearn.landing.demo.task2')}</span>
-                <span className="rl-lp-cat">{t('relearn.landing.demo.task2Cat')}</span>
-              </li>
-            </ul>
-          </div>
-          <div className="rl-lp-stage">
-            <div className="rl-lp-stage-h">
-              <span><span className="rl-lp-no">2</span>{t('relearn.landing.demo.s2')} <small>{t('relearn.landing.demo.s2d')}</small></span>
-              <span className="rl-lp-meta is-ok">{t('relearn.landing.demo.saved')}</span>
-            </div>
-            <p className="rl-lp-reflect">{t('relearn.landing.demo.reflect')}</p>
-          </div>
-          <div className="rl-lp-stage">
-            <div className="rl-lp-stage-h">
-              <span><span className="rl-lp-no">3</span>{t('relearn.landing.demo.s3')}</span>
-              <span className="rl-lp-meta">{t('relearn.landing.demo.month', { n: 4 })}</span>
-            </div>
-            <div className="rl-lp-week">
-              {DEMO_WEEK.map((on, i) => <i key={i} className={on ? 'on' : ''} aria-hidden="true" />)}
-              <span>{t('relearn.landing.demo.recent', { n: DEMO_WEEK.filter(Boolean).length })}</span>
+        <div className="rl-lp-desk">
+          <span className="rl-lp-tag">{t('relearn.landing.demo.sample')}</span>
+          <div className="dy-cover">
+            <div className="dy-spread rl-lp-spread">
+              <span className="dy-ribbon" aria-hidden="true" />
+              <span className="dy-stitch" aria-hidden="true" />
+              <div className="dy-page rl-lp-pg">
+                {preview.date && <DiaryHead date={preview.date} locale={locale} />}
+                <h3 className="rl-lp-lab" id="rlLpPicks">
+                  {t('relearn.landing.preview.title')}
+                  {preview.date && <span>{t('relearn.landing.preview.sub', { date: preview.date })}</span>}
+                </h3>
+                {preview.state === 'loading' && <p className="rl-lp-note">{t('relearn.landing.preview.loading')}</p>}
+                {preview.state === 'empty' && <p className="rl-lp-note">{t('relearn.landing.preview.empty')}</p>}
+                {preview.state === 'ready' && (
+                  <ul className="rl-lp-items" aria-labelledby="rlLpPicks">
+                    {preview.picks.map(p => {
+                      const chName = t(`relearn.landing.preview.ch.${p.ch}`);
+                      const title = p.titleKey ? t(p.titleKey) : p.title;
+                      return (
+                        <li key={p.ch}>
+                          <Link className="rl-lp-it is-link" to={previewPath} onClick={() => openPick(p.ch)} aria-label={`${chName} · ${title}`}>
+                            <span className="rl-lp-it-ch">{chName}</span>
+                            <span className="rl-lp-it-t" lang={p.lang}>{title}</span>
+                            {p.sub && <span className="rl-lp-it-s">{p.sub}</span>}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {preview.deep.length > 0 && (
+                  <>
+                    <div className="rl-lp-tabs" aria-hidden="true">
+                      {['track', 'signal', 'prompt', 'jp'].map((ch, i) => (
+                        <span key={ch} className={i === 0 ? 'on' : undefined}>{t(`relearn.app.channelShort.${ch}`)}</span>
+                      ))}
+                    </div>
+                    <h3 className="rl-lp-lab">{t('relearn.app.deepTitle')} · {t('relearn.landing.preview.ch.track')}</h3>
+                    <ul className="rl-lp-items">
+                      {preview.deep.map(c => (
+                        <li key={c.id} className="rl-lp-it">
+                          <span className="rl-lp-it-ch">{TRACK_DOMAIN_LABEL[c.domain] || c.domain}</span>
+                          <span className="rl-lp-it-t">{c.title}</span>
+                          {c.sourceName && <span className="rl-lp-it-s">{c.sourceName}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+              <div className="dy-page rl-lp-pg is-run" aria-label={t('relearn.landing.demo.ariaPanel')} role="group">
+                <p className="rl-lp-runhead">{t('relearn.landing.demo.panel')}<b>{t('relearn.landing.demo.progress', { done: 1, total: 2 })}</b></p>
+                <h3 className="rl-lp-lab">{t('relearn.landing.demo.s1')} <span>{t('relearn.landing.demo.s1d')}</span></h3>
+                <ul className="rl-lp-tasks">
+                  <li className="done">
+                    <span className="rl-lp-ck" aria-hidden="true"><Icon name="check" /></span>
+                    <span className="rl-lp-tt">{t('relearn.landing.demo.task1')}</span>
+                    <span className="rl-lp-cat">{t('relearn.landing.demo.task1Cat')}</span>
+                  </li>
+                  <li>
+                    <span className="rl-lp-ck" aria-hidden="true" />
+                    <span className="rl-lp-tt">{t('relearn.landing.demo.task2')}</span>
+                    <span className="rl-lp-cat">{t('relearn.landing.demo.task2Cat')}</span>
+                  </li>
+                </ul>
+                <h3 className="rl-lp-lab">{t('relearn.landing.demo.s2')} <span>{t('relearn.landing.demo.s2d')}</span></h3>
+                <p className="rl-lp-reflect">{t('relearn.landing.demo.reflect')}</p>
+                <h3 className="rl-lp-lab">{t('relearn.landing.demo.s3')}</h3>
+                <div className="rl-lp-week">
+                  {DEMO_WEEK.map((on, i) => <i key={i} className={on ? 'on' : ''} aria-hidden="true" />)}
+                  <span>{t('relearn.landing.demo.month', { n: 4 })} · {t('relearn.landing.demo.recent', { n: DEMO_WEEK.filter(Boolean).length })}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+        {/* 안내 한 줄 — 견본 날짜와 상관없이 오늘로. 화살표는 그림(aria-hidden), 읽히는 이름은 문장 그대로 */}
+        <p className="rl-lp-open">
+          <Link to={APP_PATH} aria-label={t('relearn.landing.loop.sampleOpen')}>
+            {t('relearn.landing.loop.sampleOpen')} <Icon name="arrowRight" />
+          </Link>
+        </p>
       </section>
 
-      {/* ── 6. 매일 아침 메일 — 푸터에서 꺼낸 독립 섹션 ── */}
-      <section className="rl-lp-sec">
+      {/* ── 4. 매일 아침 메일 — 위·아래 선만(견본 12/15) ── */}
+      <section className="rl-lp-sec rl-lp-mailsec">
         <div className="rl-lp-mail">
           <div>
             <h2><Icon name="mail" /> {t('relearn.landing.mail.title')}</h2>
@@ -298,11 +293,11 @@ export default function ReLearnLanding() {
         </div>
       </section>
 
-      {/* ── 7. 닫는 CTA — 로그인 상태와 관계없이 앱으로 ── */}
+      {/* ── 5. 닫는 CTA — 로그인 상태와 관계없이 앱으로 ── */}
       <section className="rl-lp-close">
         <h2>{t('relearn.landing.closing.title')}</h2>
         <p>{t('relearn.landing.closing.desc')}</p>
-        <Link className="rl-lp-btn is-cyan is-lg haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'closing' })}>
+        <Link className="rl-lp-btn is-ink is-lg haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'closing' })}>
           {t('relearn.landing.closing.cta')} <Icon name="arrowRight" />
         </Link>
       </section>

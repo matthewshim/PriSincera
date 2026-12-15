@@ -16,7 +16,7 @@
  * 날짜 없음 = 오늘(KST). 오늘 날짜의 /relearn/daily/:date 는 /relearn/today 로 수렴(3단계).
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, Navigate } from 'react-router-dom';
+import { useParams, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../contexts/LanguageContext';
 import useSEO from '../hooks/useSEO';
@@ -29,6 +29,7 @@ import {
   readPending, writePending, clearPending,
 } from '../components/relearn/picks';
 import AppHeader from '../components/relearn/AppHeader';
+import DiaryHead from '../components/relearn/DiaryHead';
 import TodayPicks from '../components/relearn/TodayPicks';
 import TodayLoop from '../components/relearn/TodayLoop';
 import AddButton from '../components/relearn/AddButton';
@@ -39,6 +40,7 @@ import TrackSignalFeed from '../components/daily/TrackSignalFeed';
 import './ReLearn.css';
 import './ReLearnDaily.css';
 import '../components/relearn/ReLearnApp.css';
+import '../components/relearn/ReLearnDiary.css';
 import Icon from '../components/common/Icon';
 
 const todayKST = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -426,9 +428,16 @@ export default function DailyView() {
       />
       {isToday && <h1 className="u-sr-only">{t('relearn.today.title')}</h1>}
 
-      <div className={`rl-split${solo ? ' solo' : ''}`}>
-        <div className="rl-split-main">
+      {/* 펼친 훈련 다이어리(WL:YYMHjsPSwESEq2VJUdlA) — 표지·제본·리본은 그림, 내용과 동작은 그대로 */}
+      <div className="dy-cover">
+      <div className={`rl-split dy-spread${solo ? ' solo' : ''}`}>
+        {isToday
+          ? <span className="dy-ribbon" aria-hidden="true" />
+          : <Link className="dy-totoday haptic-trigger" to="/relearn/today">{t('relearn.app.toToday')}</Link>}
+        {!solo && <span className="dy-stitch" aria-hidden="true" />}
+        <div className="rl-split-main dy-page">
           {!isToday && <h1 className="rl-past-title">{t('relearn.app.pastTitle', { date: formatDay(date, locale) })}</h1>}
+          <DiaryHead date={date} locale={locale} />
           {dailyError && <p className="rl-status">{dailyError}</p>}
           {!dailyError && (
             <TodayPicks
@@ -479,7 +488,7 @@ export default function DailyView() {
         </div>
 
         {!solo && (
-          <div className="rl-split-side">
+          <div className="rl-split-side dy-page is-right">
             <TodayLoop
               isToday={isToday} date={date} todayStr={todayStr}
               user={user} token={token} onLogin={onLogin} paceLoading={paceLoading}
@@ -490,6 +499,7 @@ export default function DailyView() {
             />
           </div>
         )}
+      </div>
       </div>
 
       {toast && (
