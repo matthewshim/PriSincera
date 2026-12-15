@@ -1,3 +1,4 @@
+import '../pipeline/src/lib/test-net-block.mjs'; // 외부로 나가는 요청 차단(iwKv) — 이 시험은 로컬 git 만 부른다
 /**
  * Builder's Log 도면철 — 개정 기록 공개 규칙과 그림 규칙 (WL:DzvPB7qZRBXabUD29WUT, SEC-1215-31)
  *
