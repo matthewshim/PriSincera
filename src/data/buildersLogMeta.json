@@ -3,6 +3,7 @@
     "id": "ep18",
     "slug": "ai-agents-roles-and-dashboard",
     "chapterNo": "18",
+    "field": "flow",
     "title": {
       "ko": "AI의 역할을 나누고, 대시보드를 다시 그렸습니다",
       "en": "We Split Our AI Agents' Roles and Redrew the Dashboard",
@@ -25,7 +26,7 @@
       "Quality"
     ],
     "accent": "var(--color-gold)",
-    "date": "2026-12-17",
+    "date": "2026-12-15",
     "commits": [
       {
         "hash": "6a61313",
