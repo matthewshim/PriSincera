@@ -16,6 +16,18 @@
   justify-content: center;
   position: relative;
   overflow-x: clip;
+  /* 책장 그림의 재료 — 아래 「책장 2판」 머리말 참고 */
+  --pv-cream: #F4EEE2;     /* 표지 제목 */
+  --pv-cream-2: #D9D2C4;   /* 표지 날짜·읽는 시간 */
+  --pv-wood-top: #3B2F21;  /* 선반판 윗면 */
+  --pv-wood-front: #1A140D;/* 선반판 앞면·기둥 */
+  --pv-wood-edge: #2A2117; /* 선반판 모서리 */
+  --pv-wood-deep: #08060A; /* 선반판 밑 그늘 */
+  --pv-case-back: #141018; /* 뒤판 */
+  --pv-case-side: #0D0B09; /* 뒤판 양끝 */
+  --pv-case-top: #2B2117;  /* 기둥 위쪽 */
+  --pv-case-foot: #15100B; /* 기둥 아래쪽 */
+  --pv-read-band: #0A0910; /* 읽기 띠 */
 }
 
 .pvl-wrapper::after {
@@ -65,7 +77,8 @@
 
 /* --- 시리즈 묶음 --- */
 .pvl-series {
-  margin-bottom: var(--space-3xl); /* 묶음 사이 큰 여백 = 박스 없는 구분 */
+  scroll-margin-top: 96px; /* 고정 머리 메뉴 밑으로 숨지 않게 — #series-… 로 올 때 */
+  margin-bottom: var(--space-2xl); /* 묶음 사이 여백 = 박스 없는 구분(책장 2판 시안 64px) */
 }
 
 /* --- 시리즈 헤더 ---
@@ -121,98 +134,215 @@
   text-wrap: pretty;
 }
 
-/* --- 카드 그리드 (§9-3 리스트형) --- */
-.pvl-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-md); /* §9-3 카드 그리드 gap */
+/* --- 책장 2판 (WL:vJXFqbzb7UxgoN04rXvg, 시안 shelf_mock_v2) ---
+   연재 하나 = 책장 한 칸(양옆 기둥 + 뒤판 + 칸마다 선반판), 글 하나 = 책 한 권.
+   표지 바탕(--pv-cover)은 §1-3-1 '예외 — 표지 그림'이다 — 화면 요소의 색이 아니라 그림.
+   표지 위 글자는 크림색(제목·날짜)과 금색(편 번호)만, 대비는 ci/pvCover.test.mjs 가 잰다.
+   링크·NEW·포커스는 예외 밖이라 지금 규칙(포커스 남보라, NEW 중립 + 금색 점)을 따른다.
+   나무·크림은 책장 그림의 재료라 이 지면에만 두는 값이다(전역 토큰으로 올리지 않는다). */
+
+.pvl-case {
+  position: relative;
+  border: 10px solid var(--pv-wood-front);
+  border-bottom: 0;
+  border-image: linear-gradient(180deg, var(--pv-case-top), var(--pv-case-foot)) 1;
+  background: linear-gradient(90deg, var(--pv-case-side), var(--pv-case-back) 50%, var(--pv-case-side));
+  box-shadow:
+    inset 0 18px 30px rgba(0, 0, 0, 0.55),
+    inset 14px 0 22px rgba(0, 0, 0, 0.45),
+    inset -14px 0 22px rgba(0, 0, 0, 0.45),
+    0 24px 40px rgba(0, 0, 0, 0.45);
 }
 
-.pvl-card {
+/* 칸 높이(--pv-pitch)가 일정해 선반판을 배경 한 장으로 되풀이해 그린다 */
+.pvl-row {
+  --pv-pitch: 300px;
+  --pv-board: 24px;
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-lg);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 170px);
+  grid-auto-rows: var(--pv-pitch);
+  column-gap: var(--space-lg);
+  align-items: end;
+  background:
+    linear-gradient(180deg,
+      transparent 0 calc(var(--pv-pitch) - var(--pv-board)),
+      var(--pv-wood-edge) calc(var(--pv-pitch) - var(--pv-board)) calc(var(--pv-pitch) - var(--pv-board) + 2px),
+      var(--pv-wood-top) calc(var(--pv-pitch) - var(--pv-board) + 2px) calc(var(--pv-pitch) - var(--pv-board) + 9px),
+      color-mix(in srgb, var(--color-gold) 40%, var(--pv-wood-front)) calc(var(--pv-pitch) - var(--pv-board) + 9px) calc(var(--pv-pitch) - var(--pv-board) + 10px),
+      var(--pv-wood-front) calc(var(--pv-pitch) - var(--pv-board) + 10px) calc(var(--pv-pitch) - 3px),
+      var(--pv-wood-deep) calc(var(--pv-pitch) - 3px) var(--pv-pitch))
+    0 0 / 100% var(--pv-pitch) repeat-y;
+}
+
+.pvl-book {
+  position: relative;
+  height: 100%;
+  padding-bottom: var(--pv-board);
+  display: flex;
+  align-items: flex-end;
+}
+
+/* 책 밑 그림자 — 선반판 윗면에 닿는 타원 */
+.pvl-book::before {
+  content: '';
+  position: absolute;
+  left: 2px; right: -10px;
+  bottom: calc(var(--pv-board) - 6px);
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  filter: blur(3px);
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.pvl-book a {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md); /* §9-3 리스트형 실효 패딩 */
-  background: rgba(255, 255, 255, 0.015);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
-  border-radius: var(--radius-md);
+  width: 170px;
+  height: var(--pv-book-h);
+  padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  overflow: hidden;
   text-decoration: none;
+  color: var(--pv-cream);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0 9px, rgba(255, 255, 255, 0.1) 9px 10px, rgba(0, 0, 0, 0.18) 10px 12px, transparent 12px),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.08), transparent 45%, rgba(0, 0, 0, 0.25)),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
+    var(--pv-cover);
+  box-shadow:
+    inset -2px 0 0 color-mix(in srgb, var(--pv-cream) 22%, transparent),
+    inset -3px 0 0 rgba(0, 0, 0, 0.4),
+    0 2px 0 rgba(0, 0, 0, 0.4),
+    6px 8px 16px rgba(0, 0, 0, 0.45);
   transition: transform var(--duration-fast) var(--ease-spring),
-              border-color var(--duration-fast) var(--ease-out);
+              box-shadow var(--duration-fast) var(--ease-out);
 }
 
-/* 호버 단일 규격 — 배경 변화·스케일 금지, 기본 그림자 유지 (§9-3) */
-.pvl-card:hover,
-.pvl-card:focus-visible {
-  transform: translateY(var(--lift-hover));
-  border-color: var(--glass-border-hover);
+/* 표지 안쪽 금색 테 */
+.pvl-book a::after {
+  content: '';
+  position: absolute;
+  inset: var(--space-sm) 7px var(--space-sm) 17px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
+  border-radius: 0;
+  pointer-events: none;
 }
 
-/* 키보드 패리티 (§9-3) */
-.pvl-card:focus-visible {
-  outline: 2px solid var(--color-indigo);
-  outline-offset: 2px;
+.pvl-glyph {
+  position: absolute;
+  top: 44px; left: 10px; right: 0;
+  width: 140px; height: 80px;
+  margin: 0 auto;
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 1.1;
+  opacity: 0.55; /* 장식 그림(글자 아님) */
 }
 
-.pvl-card-meta {
+.pvl-book-top {
+  position: relative;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-sm);
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
-
-.pvl-part {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: var(--tracking-wider);
   color: var(--color-gold);
-  background: color-mix(in srgb, var(--color-gold) 6%, transparent); /* §9-4 틴트 단계 */
-  border: 1px solid color-mix(in srgb, var(--color-gold) 16%, transparent);
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-pill);
 }
+.pvl-book-top b { font-weight: 600; letter-spacing: var(--tracking-widest); }
 
-.pvl-sep { opacity: 0.5; }
-
-.pvl-date,
-.pvl-read { font-family: var(--font-mono); }
-
+/* NEW — 표지 위에 얹힌 화면 요소라 예외 밖: 중립 + 금색 점 */
 .pvl-new {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
+  padding: 0 var(--space-sm);
   font-family: var(--font-display);
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: var(--tracking-wider);
   color: var(--text-primary);
-  background: transparent; /* 색 = 종류 개정 — 글 칩(편 번호)이 골드라 NEW는 중립 + 골드 점 */
-  border: 1px solid var(--glass-border-hover);
-  padding: 2px var(--space-sm);
+  background: color-mix(in srgb, var(--bg-void) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-indigo) 45%, transparent);
   border-radius: var(--radius-pill);
 }
-.pvl-new::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--color-gold); }
+.pvl-new::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--color-gold); }
 
-.pvl-card-title {
-  font-size: var(--fs-md);
+.pvl-book-title {
+  position: relative;
+  margin-top: auto;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-tight);
-  color: var(--text-primary);
-  margin: 0;
+  color: var(--pv-cream);
   text-wrap: pretty;
 }
 
-.pvl-card-sub {
-  font-size: var(--fs-sm);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
+.pvl-book-meta {
+  position: relative;
+  margin-top: var(--space-12);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--pv-cream-2);
+}
+
+/* 올렸을 때 아래에서 올라오는 '읽기 →' 띠 */
+.pvl-book-read {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-lg);
+  background: var(--pv-read-band);
+  border-top: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-gold);
+  transform: translateY(100%);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.pvl-book-read::after { content: " →"; } /* 조판 기호 — 언어팩에 두면 emoji-jsx 예산을 넘는다 */
+
+/* 부제 — 화면에서는 빼고 링크 설명으로 남긴다(글 화면에는 그대로) */
+.pvl-book-sub {
+  position: absolute;
+  width: 1px; height: 1px;
   margin: 0;
-  text-wrap: pretty;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pvl-book:hover a,
+.pvl-book:focus-within a {
+  transform: translateY(var(--lift-hover-card));
+  box-shadow:
+    inset -2px 0 0 color-mix(in srgb, var(--pv-cream) 22%, transparent),
+    inset -3px 0 0 rgba(0, 0, 0, 0.4),
+    0 0 0 1px color-mix(in srgb, var(--color-gold) 55%, transparent),
+    8px 16px 26px rgba(0, 0, 0, 0.6);
+}
+.pvl-book:hover::before,
+.pvl-book:focus-within::before { opacity: 0.6; }
+.pvl-book:hover .pvl-book-read,
+.pvl-book:focus-within .pvl-book-read { transform: none; }
+
+/* 키보드 패리티 — 포커스는 남보라(예외 밖) */
+.pvl-book a:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: 3px;
+}
+
+/* 영어 제목은 길어서(최대 60자) 한 단계 작은 문양으로 자리를 비운다 */
+:lang(en) .pvl-glyph { top: 40px; height: 60px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pvl-book a, .pvl-book-read, .pvl-book::before { transition: none; }
+  .pvl-book:hover a, .pvl-book:focus-within a { transform: none; }
 }
 
 /* --- 빈 상태 (글이 0건일 때의 탈출 경로) --- */
@@ -257,5 +387,13 @@
   .pvl-wrapper {
     padding: 120px var(--space-md) var(--space-2xl); /* §9-1 히어로 상단 보정(모바일) */
   }
-  .pvl-hero-title { font-size: var(--fs-4xl); }   .pvl-grid { grid-template-columns: 1fr; }
+  .pvl-hero-title { font-size: var(--fs-4xl); }
+  /* 휴대폰: 한 칸에 두 권, 위아래로만 넘긴다. '읽기 →' 띠는 숨긴다 */
+  .pvl-case { border-width: 7px 7px 0; }
+  .pvl-row { --pv-pitch: 270px; --pv-board: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-md); padding: 0 var(--space-12); }
+  .pvl-book a { width: 100%; height: calc(var(--pv-book-h) * 0.88); padding: var(--space-md) var(--space-12) var(--space-md) var(--space-lg); }
+  .pvl-glyph { top: 38px; width: 118px; height: 62px; }
+  :lang(en) .pvl-glyph { top: 36px; height: 34px; }
+  :lang(en) .pvl-book-title { font-size: var(--fs-xs); }
+  .pvl-book-read { display: none; }
 }

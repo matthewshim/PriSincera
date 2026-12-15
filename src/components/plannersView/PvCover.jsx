@@ -1,0 +1,46 @@
+/**
+ * Planner's View 표지 부품 — 책장(목록)과 글 화면이 함께 쓴다 (WL:vJXFqbzb7UxgoN04rXvg)
+ *
+ * - PvGlyph: 연재 문양. 연재마다 모양 하나, 편 번호만큼 도형이 늘어난다(1편은 하나, 3편은 셋).
+ *   색을 구분하기 어려운 사람도 연재를 알아보게 하는 장치다. 문양을 정하지 않은 연재는 그리지 않는다.
+ * - PvMiniCover: 글 화면의 작은 표지(경로, 이전·다음 편 카드).
+ * 표지 바탕색은 src/data/pvCover.mjs 가 정한다. 모두 장식이라 aria-hidden 이다.
+ */
+import { coverColor } from '../../data/pvCover.mjs';
+
+const ARCH = [[60, 30], [90, 30], [75, 56], [45, 56], [105, 56]];
+
+/** 연재 id → 편 번호를 받아 도형 목록을 돌려준다. 정하지 않은 연재는 빈 목록. */
+function shapes(seriesId, part) {
+  const n = Math.max(1, Math.min(part, 8));
+  if (seriesId === 'cheap-execution') {
+    return Array.from({ length: n }, (_, i) => <circle key={i} cx="75" cy="42" r={7 + 8 * i} />);
+  }
+  if (seriesId === 'endless-launch') {
+    return [
+      ...Array.from({ length: n }, (_, i) => <path key={i} d={`M8 ${82 - 12 * i} Q80 ${82 - 12 * i} 140 ${22 - 4 * i}`} />),
+      <circle key="dot" cx="140" cy="22" r="2.5" />,
+    ];
+  }
+  if (seriesId === 'learning-again') {
+    return ARCH.slice(0, Math.min(n, ARCH.length)).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="24" />);
+  }
+  return [];
+}
+
+export function PvGlyph({ seriesId, part, className }) {
+  return (
+    <svg className={className} viewBox="0 0 150 86" aria-hidden="true" focusable="false">
+      {shapes(seriesId, part)}
+    </svg>
+  );
+}
+
+export function PvMiniCover({ seriesId, part, hue, className }) {
+  return (
+    <span className={className} style={{ '--pv-cover': coverColor(hue, part) }} aria-hidden="true">
+      <PvGlyph seriesId={seriesId} part={part} />
+      <b>{String(part).padStart(2, '0')}</b>
+    </span>
+  );
+}

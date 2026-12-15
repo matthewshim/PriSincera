@@ -92,7 +92,9 @@
     "seriesNavAria": "連載ナビゲーション",
     "seriesTocAria": "この連載の記事",
     "seriesLabel": "連載",
-    "seriesTotal": "全{n}回"
+    "seriesTotal": "全{n}回",
+    "shelfMeta": "{min}分 · {date}",
+    "shelfRead": "読む"
   },
   "home": {
     "heroLabel": "Matthew Shim · PriSincera",
