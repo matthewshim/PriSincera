@@ -126,16 +126,37 @@ test('밖으로 나가는 서버·파이프라인 모듈은 막기를 맨 앞에
   assert.deepEqual(bad, []);
 });
 
+/* 밖으로 나갈 수 있는 것 — node: 를 붙이든 안 붙이든, 따옴표가 어느 쪽이든, import·동적 import·require 모두. 위 OUT 식의 패키지도 */
+const NET = /(?<![.\w])fetch\b|(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"](?:(?:node:)?(?:https?|http2|net|tls|dgram|dns(?:\/promises)?)['"]|(?:firebase-admin|google-auth-library|nodemailer|web-push|rss-parser)['"/]|@google\/|@google-cloud\/|@octokit\/)/;
+const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+test('시험 파일 점검의 판정 — 이름을 어떻게 써도 밖으로 나갈 수 있는 것을 알아챈다(SEC-1215-14)', () => {
+  const yes = [
+    "import https from 'https';", 'import https from "https";', "import http from 'http';", "import * as net from 'net';", "import tls from 'tls';",
+    "import dns from 'dns';", "import { lookup } from 'dns/promises';", "import dgram from 'dgram';", "import http2 from 'http2';",
+    "import https from 'node:https';", 'import net from "node:net";', "const https = require('https');", 'const net = require("net");',
+    "const { request } = require('node:http');", "const m = await import('https');", 'const m = await import("node:tls");', "import 'net';",
+    "import admin from 'firebase-admin';", 'import { getFirestore } from "firebase-admin/firestore";', "const nodemailer = require('nodemailer');",
+    "const w = await import('web-push');", "import { Octokit } from '@octokit/rest';", "import { Storage } from '@google-cloud/storage';",
+    "import { GoogleAuth } from 'google-auth-library';", "import Parser from 'rss-parser';", 'await fetch(url);',
+  ];
+  const no = [
+    "import fs from 'node:fs';", "import path from 'path';", "import { test } from 'node:test';", "import x from './net.mjs';", "import y from 'netlify-cli';",
+    "import z from 'https-proxy-agent-free';", "const a = 'https';", "obj.fetch(x);", "import admin from './firebase-admin-fake.mjs';",
+  ];
+  for (const s of yes) assert.ok(NET.test(strip(s)), s);
+  for (const s of no) assert.ok(!NET.test(strip(s)), s);
+  assert.ok(!NET.test(strip("// import https from 'https';\n/* require('net') */")), '주석은 보지 않는다');
+});
+
 test('시험 파일 — 밖으로 나갈 수 있는 것은 모두 막기가 켜진다(새 시험도 여기서 걸린다)', () => {
-  const NET = /(?<![.\w])fetch\b|'node:(?:https?|http2|net|tls|dgram|dns(?:\/promises)?)'/;
-  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const walk = (start) => {   // 시험 파일에서 import 로 닿는 레포 파일 전부
     const seen = new Set(), todo = [start];
     while (todo.length) {
       const f = todo.pop();
       if (seen.has(f) || !fs.existsSync(f) || !fs.statSync(f).isFile()) continue;
       seen.add(f);
-      for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\s*(?:import|export)\s[^;]*?'(\.[^']+)'|^import '(\.[^']+)'|import\('(\.[^']+)'\)/gm)) todo.push(path.resolve(path.dirname(f), m[1] || m[2] || m[3]));
+      for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\s*(?:import|export)\s[^;]*?['"](\.[^'"]+)['"]|^import ['"](\.[^'"]+)['"]|(?:import|require)\(\s*['"](\.[^'"]+)['"]\s*\)/gm)) todo.push(path.resolve(path.dirname(f), m[1] || m[2] || m[3]));
     }
     return [...seen];
   };
