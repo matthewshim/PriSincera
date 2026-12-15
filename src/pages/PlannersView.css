@@ -240,9 +240,8 @@
   width: 140px; height: 80px;
   margin: 0 auto;
   fill: none;
-  stroke: var(--color-gold);
+  stroke: color-mix(in srgb, var(--color-gold) 55%, transparent); /* 흐림은 선 색이 맡는다(opacity 대신) */
   stroke-width: 1.1;
-  opacity: 0.55; /* 장식 그림(글자 아님) */
 }
 
 .pvl-book-top {

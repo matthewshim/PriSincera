@@ -21,7 +21,8 @@ import notesMeta from '../data/plannersViewMeta.json';
 import seriesMeta from '../data/plannersViewSeries.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { slugify, nodeText, buildToc } from '../lib/toc';
-import { seriesNavOf } from '../lib/articleNav'; // 이전·다음 편 고르기 — 첫 HTML 조각과 같은 함수
+import { seriesNavOf } from '../lib/articleNav';
+import { PvMiniCover, PvSpine } from '../components/plannersView/PvCover'; // 이전·다음 편 고르기 — 첫 HTML 조각과 같은 함수
 import remarkHighlight from '../lib/remarkHighlight';
 import useMarkReveal from '../hooks/useMarkReveal';
 import useScrollSpy from '../hooks/useScrollSpy';
@@ -147,14 +148,22 @@ export default function PlannersViewDetail() {
   const authorRole = article.author && article.author.role ? localize(article.author.role) : '';
   const { text: heroTitleText } = splitTitle(title);
 
+  // 책장의 그 연재 칸 — 경로의 연재 이름과 '전체 글 살펴보기'가 이리로 간다(책장 2판, WL:vJXFqbzb7UxgoN04rXvg)
+  const shelfHref = seriesInfo && seriesInfo.def ? `/planners-view#series-${seriesInfo.def.id}` : '/planners-view';
+  const sid = article.series ? article.series.id : '';
+
   // 하단 연재 내비 — 사이드바가 숨겨지는 폭(≤1100px)에서 유일한 순서 이동 수단이므로 상시 배치(§9-11 v5.22)
+  // 카드마다 그 편의 작은 표지(책장과 같은 색·문양)를 둔다
   const seriesNav = (
     <section className="pv-seriesnav" aria-label={t('plannersView.seriesNavAria')}>
       <div className="pv-seriesnav-grid">
         {seriesInfo && seriesInfo.prev ? (
           <Link to={`/planners-view/${seriesInfo.prev.slug}`} className="pv-seriesnav-card pv-seriesnav-prev">
-            <span className="pv-seriesnav-dir"><Icon name="arrowLeft" /> {t('plannersView.prevPart')}</span>
-            <span className="pv-seriesnav-title">{localize(seriesInfo.prev.title)}</span>
+            <PvMiniCover className="pv-thumb" seriesId={sid} part={seriesInfo.prev.series.order} />
+            <span className="pv-seriesnav-text">
+              <span className="pv-seriesnav-dir"><Icon name="arrowLeft" /> {t('plannersView.prevPart')}</span>
+              <span className="pv-seriesnav-title">{localize(seriesInfo.prev.title)}</span>
+            </span>
           </Link>
         ) : (
           <span className="pv-seriesnav-card pv-seriesnav-empty">
@@ -163,8 +172,11 @@ export default function PlannersViewDetail() {
         )}
         {seriesInfo && seriesInfo.next ? (
           <Link to={`/planners-view/${seriesInfo.next.slug}`} className="pv-seriesnav-card pv-seriesnav-next">
-            <span className="pv-seriesnav-dir">{t('plannersView.nextPart')} <Icon name="arrowRight" /></span>
-            <span className="pv-seriesnav-title">{localize(seriesInfo.next.title)}</span>
+            <PvMiniCover className="pv-thumb" seriesId={sid} part={seriesInfo.next.series.order} />
+            <span className="pv-seriesnav-text">
+              <span className="pv-seriesnav-dir">{t('plannersView.nextPart')} <Icon name="arrowRight" /></span>
+              <span className="pv-seriesnav-title">{localize(seriesInfo.next.title)}</span>
+            </span>
           </Link>
         ) : (
           <span className="pv-seriesnav-card pv-seriesnav-empty">
@@ -172,23 +184,29 @@ export default function PlannersViewDetail() {
           </span>
         )}
       </div>
-      <Link to="/planners-view" className="pv-backtolist">{t('plannersView.backToList')}</Link>
+      <Link to={shelfHref} className="pv-backtolist">
+        <svg viewBox="0 0 20 16" aria-hidden="true" focusable="false"><path d="M2 14h16M4 13V4m3 9V2m3 11V5m4.5 8L12 4.6" /></svg>
+        {t('plannersView.backToList')}
+      </Link>
     </section>
   );
 
   return (
     <div className="pv-wrapper">
       <div className="pv-container" style={{ '--accent-color': article.accent }}>
-        {/* 상단 내비 — 상위는 목록, 현재 노드는 연재물이면 시리즈명(§9-9).
-            시리즈 전용 URL이 없으므로 3뎁스로 늘리지 않고 2뎁스를 유지한다. */}
+        {/* 상단 내비 — 상위는 목록, 연재물이면 시리즈명(§9-9). 2뎁스를 유지한다.
+            시리즈명은 책장의 그 연재 칸으로 가는 링크이고, 앞에 지금 편의 작은 표지를 둔다(책장 2판). */}
         <nav className="pv-crumb" aria-label={t('plannersView.ariaPath')}>
           <Link to="/planners-view" className="pv-crumb-link">Planner&apos;s View</Link>
           <span className="pv-crumb-sep" aria-hidden="true">›</span>
-          <span className="pv-crumb-cur" aria-current="page">
-            {seriesInfo && seriesInfo.def
-              ? localize(seriesInfo.def.title)
-              : t('plannersView.crumbCurrent')}
-          </span>
+          {seriesInfo && seriesInfo.def ? (
+            <Link to={shelfHref} className="pv-crumb-series">
+              <PvMiniCover className="pv-crumb-cover" seriesId={sid} part={article.series.order} />
+              {localize(seriesInfo.def.title)}
+            </Link>
+          ) : (
+            <span className="pv-crumb-cur" aria-current="page">{t('plannersView.crumbCurrent')}</span>
+          )}
         </nav>
 
         {/* 뷰 히어로 — §9-1 표준(아이콘 → h1 → 서브카피) */}
@@ -276,11 +294,13 @@ export default function PlannersViewDetail() {
                       <li key={n.slug} className={isCurrent ? 'pv-other-current' : undefined}>
                         {isCurrent ? (
                           <span aria-current="true">
+                            <PvSpine seriesId={sid} part={n.series.order} />
                             <span className="pv-other-no">{t('plannersView.part', { n: n.series.order })}</span>
                             <span className="pv-other-title">{localize(n.title)}</span>
                           </span>
                         ) : (
                           <Link to={`/planners-view/${n.slug}`}>
+                            <PvSpine seriesId={sid} part={n.series.order} />
                             <span className="pv-other-no">{t('plannersView.part', { n: n.series.order })}</span>
                             <span className="pv-other-title">{localize(n.title)}</span>
                           </Link>

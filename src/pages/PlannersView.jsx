@@ -17,12 +17,10 @@ import { PAGE_META } from '../data/seoMeta.mjs';
 import notesMeta from '../data/plannersViewMeta.json';
 import seriesMeta from '../data/plannersViewSeries.json';
 import { useTranslation } from '../contexts/LanguageContext';
-import { hueTable, coverColor, bookHeight } from '../data/pvCover.mjs';
-import { PvGlyph } from '../components/plannersView/PvCover';
+import { coverColor, bookHeight } from '../data/pvCover.mjs';
+import { PvGlyph, PV_HUES as HUES } from '../components/plannersView/PvCover';
 import './PlannersView.css';
 
-/* 연재 id → 표지 색 계열. 연재 목록 순서로 정해져 화면마다 같다 */
-const HUES = hueTable(seriesMeta.map((s) => s.id));
 /* 표지의 날짜 — 'M/D'. 연도는 목록 순서와 글 화면이 말해 준다 */
 const shortDate = (iso) => { const [, m, d] = String(iso).slice(0, 10).split('-').map(Number); return m && d ? `${m}/${d}` : ''; };
 
@@ -43,15 +41,18 @@ export default function PlannersView() {
   }, []);
 
   // 글 화면의 경로·'전체 글 살펴보기'는 /planners-view#series-연재id 로 온다 — 그 연재 칸으로 내려간다.
-  // App 의 ScrollToTop 이 먼저 맨 위로 올린 뒤라 다음 프레임에 옮긴다. 칸 위 여백은 CSS scroll-margin-top 이 맡는다.
+  // App 의 ScrollToTop(부드럽게 맨 위로)이 같은 커밋에서 먼저 돌므로, 그 뒤 작업으로 미뤄 즉시 옮긴다.
+  // requestAnimationFrame 은 쓰지 않는다 — 가려진 창·탭에서는 불리지 않아 칸으로 가지 않았다(WebKit 실측).
+  // 'instant' 는 전역 scroll-behavior: smooth 와 맨 위로 가는 애니메이션을 끊고 바로 그 칸에 선다.
+  // 칸 위 여백은 CSS scroll-margin-top 이 맡는다.
   const { hash } = useLocation();
   useEffect(() => {
     if (!/^#series-[a-z0-9-]+$/.test(hash)) return undefined;
-    const id = requestAnimationFrame(() => {
+    const id = setTimeout(() => {
       const el = document.getElementById(hash.slice(1));
-      if (el) el.scrollIntoView({ block: 'start' });
-    });
-    return () => cancelAnimationFrame(id);
+      if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }, 0);
+    return () => clearTimeout(id);
   }, [hash]);
 
   // 배열 맨 앞이 최신 — NEW 배지 기준

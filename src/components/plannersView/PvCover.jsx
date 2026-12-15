@@ -4,9 +4,14 @@
  * - PvGlyph: 연재 문양. 연재마다 모양 하나, 편 번호만큼 도형이 늘어난다(1편은 하나, 3편은 셋).
  *   색을 구분하기 어려운 사람도 연재를 알아보게 하는 장치다. 문양을 정하지 않은 연재는 그리지 않는다.
  * - PvMiniCover: 글 화면의 작은 표지(경로, 이전·다음 편 카드).
+ * - PvSpine: 글 화면 오른쪽 연재 목록의 책등.
  * 표지 바탕색은 src/data/pvCover.mjs 가 정한다. 모두 장식이라 aria-hidden 이다.
  */
-import { coverColor } from '../../data/pvCover.mjs';
+import { coverColor, hueTable } from '../../data/pvCover.mjs';
+import seriesMeta from '../../data/plannersViewSeries.json';
+
+/** 연재 id → 표지 색 계열. 연재 목록 순서로 정해져 책장과 글 화면이 같은 색을 쓴다 */
+export const PV_HUES = hueTable(seriesMeta.map((s) => s.id));
 
 const ARCH = [[60, 30], [90, 30], [75, 56], [45, 56], [105, 56]];
 
@@ -36,11 +41,16 @@ export function PvGlyph({ seriesId, part, className }) {
   );
 }
 
-export function PvMiniCover({ seriesId, part, hue, className }) {
+export function PvMiniCover({ seriesId, part, className }) {
+  const hue = PV_HUES[seriesId];
   return (
     <span className={className} style={{ '--pv-cover': coverColor(hue, part) }} aria-hidden="true">
       <PvGlyph seriesId={seriesId} part={part} />
       <b>{String(part).padStart(2, '0')}</b>
     </span>
   );
+}
+
+export function PvSpine({ seriesId, part }) {
+  return <i className="pv-spine" style={{ '--pv-cover': coverColor(PV_HUES[seriesId], part) }} aria-hidden="true" />;
 }
