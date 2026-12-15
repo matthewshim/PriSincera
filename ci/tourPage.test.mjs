@@ -1,4 +1,5 @@
 // 체험형 대시보드 — 파일 검사기, 응답 헤더, 주소 하나만 열리는지, 글 링크 (WL:rDCaIHUQ9tfccHHEkK8c)
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
