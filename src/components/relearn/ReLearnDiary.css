@@ -123,9 +123,36 @@
 .dy-page .rl-tab-long { display: none; }
 .dy-page .rl-tab-short { display: inline; }
 
-/* 카드·행은 종이 위 인쇄물 — 상자를 겹치지 않는다 */
-.dy-page .rl-tcard, .dy-page .rl-rows { background: none; border-color: var(--dy-rule); }
-.dy-page .rl-srow { border-top-color: var(--dy-rule); }
+/* Deep Dive 항목은 종이 위 인쇄물 — 상자를 그리지 않고 종이 줄 한 줄로 나눈다(디자이너 측정 ① 12/15) */
+.dy-page .rl-tcard, .dy-page .rl-feat > * {
+  padding: var(--space-md) 0; border: 0; border-radius: 0; background: none;
+  border-bottom: 1px solid var(--dy-rule);
+}
+.dy-page .rl-cards, .dy-page .rl-feat { gap: 0; }
+.dy-page .rl-rows { border: 0; border-radius: 0; background: none; }
+.dy-page .rl-srow { padding-inline: 0; border-top: 0; border-bottom: 1px solid var(--dy-rule); }
+/* 작은 상자(분야·해시태그 배지)도 테두리 없는 작은 글자 머리로 */
+.dy-page .rl-badge { border: 0; background: none; padding: 0; }
+.dy-page .rl-learn-box, .dy-page .rl-ec { background: none; }
+
+/* 시안은 '내가 쓴 것'에만(디자이너 측정 ③) — 선택 상태는 인쇄 글자색·굵기·밑줄, 링크는 흐린 인쇄색에 밑줄 */
+.dy-page .rl-mseg button[aria-pressed='true'], .dy-page .rl-chip.on {
+  background: none; border-color: var(--dy-print-3); color: var(--dy-print); font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.dy-page .rl-src { color: var(--dy-print-2); text-decoration: underline; text-underline-offset: 3px; }
+.dy-page .rl-src:hover { color: var(--dy-print); }
+.rl-app .rl-dchip-td { color: var(--dy-print-2); }
+
+/* 비로그인 오른쪽 면 — 상자 없이 종이 위 흐린 예시 글씨, 안내 카드 한 장만(디자이너 측정 ②) */
+.dy-page .rl-ghost-cta {
+  inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  width: min(100% - var(--space-lg), 320px); padding: var(--space-lg) var(--space-md);
+  border-radius: var(--radius-sm); background: var(--dy-paper-2);
+  border: 1px solid var(--dy-edge); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.dy-page .rl-ghost-cta p { color: var(--dy-print); }
+.dy-page .rl-ghost-cta small { color: var(--dy-print-3); }
 
 /* ── 오른쪽 면: 손으로 쓴 것(Today's Run) ── */
 .dy-page.is-right .rl-loop { background: none; border: 0; border-radius: 0; }
@@ -190,5 +217,9 @@
   .dy-head-m { display: flex; align-items: baseline; gap: var(--space-sm); padding: 0; }
   .dy-head-m b { display: inline; font-size: var(--fs-sm); }
   .dy-page .rl-pk-s { display: none; }
+  /* 분야 칩은 한 줄 가로 스크롤(두 줄로 접히며 쓰던 약 38을 돌려받는다 — 디자이너 제안) */
+  .dy-page .rl-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .dy-page .rl-chips::-webkit-scrollbar { display: none; }
+  .dy-page .rl-chip { flex: none; }
   .dy-head-w { display: none; }
 }
