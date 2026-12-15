@@ -3,6 +3,7 @@
     "id": "color-by-kind",
     "slug": "color-by-kind-icon-by-product",
     "chapterNo": "17",
+    "field": "ui",
     "title": {
       "ko": "디자인 시스템에서 색은 종류, 아이콘은 제품입니다",
       "en": "In a Design System, Color Means Kind and Icons Mean Product",
@@ -96,6 +97,7 @@
     "id": "ep16",
     "slug": "building-a-companion-that-wont-decide",
     "chapterNo": "16",
+    "field": "prod",
     "title": {
       "ko": "대신 결정하지 않기로 했는데, AI를 붙였습니다",
       "en": "We promised not to decide for you — then we added AI",
@@ -171,6 +173,7 @@
     "id": "ep15",
     "slug": "design-gates-and-what-only-eyes-catch",
     "chapterNo": "15",
+    "field": "ui",
     "title": {
       "ko": "게이트를 세운 주에, 눈이 더 많이 찾았습니다",
       "en": "The week we built the gates, our eyes found more",
@@ -236,6 +239,7 @@
     "id": "ep14",
     "slug": "introducing-waymark",
     "chapterNo": "14",
+    "field": "prod",
     "title": {
       "ko": "Waymark을 시작합니다 — 결정의 갈림길에서, 혼자이지 않도록",
       "en": "Starting Waymark — So you're not alone at the fork of a decision",
@@ -274,6 +278,7 @@
     "id": "ep13",
     "slug": "relearn-grand-unification-daily-digest-pacenote-successor",
     "chapterNo": "13",
+    "field": "flow",
     "title": {
       "ko": "두 서비스를 하나의 여정으로: Daily Digest·Pace Note를 ReLearn으로 대통합한 승계기",
       "en": "Two Services, One Journey: How We Unified Daily Digest & Pace Note into ReLearn",
@@ -340,6 +345,7 @@
     "id": "ep12",
     "slug": "seo-meta-ssot-unified-titles-and-brand-og",
     "chapterNo": "12",
+    "field": "flow",
     "title": {
       "ko": "하나의 진실(SSOT): 카테고리별로 흩어진 페이지 타이틀·메타 통일기",
       "en": "One Source of Truth (SSOT): Unifying Scattered Page Titles & Meta Across Categories",
@@ -397,6 +403,7 @@
     "id": "ep11",
     "slug": "scroll-linked-interaction-and-minimal-focus",
     "chapterNo": "11",
+    "field": "ui",
     "title": {
       "ko": "과유불급(過猶不及)의 미학: 스크롤 인터랙션 고도화 및 초정제 미니멀 포커스 설계기",
       "en": "Aesthetic of Moderation: Scroll-linked Interaction Overhaul & Ultra-Refined Minimal Focus Design",
@@ -445,6 +452,7 @@
     "id": "ep10",
     "slug": "gemini-api-cost-optimization",
     "chapterNo": "10",
+    "field": "data",
     "title": {
       "ko": "노이즈 속의 최적화: 월 0원 청구서로 향하는 제미나이(Gemini) API 비용 처방전",
       "en": "Optimization in Noise: Gemini API Cost Prescription Towards $0 Bill",
@@ -484,6 +492,7 @@
     "id": "ep9",
     "slug": "daily-digest-email-engine-overhaul-v4",
     "chapterNo": "09",
+    "field": "flow",
     "title": {
       "ko": "노이즈 속의 나침반: 데일리 다이제스트(Daily Digest) 이메일 엔진 v4.0 개편기",
       "en": "Compass in Noise: Daily Digest Email Engine v4.0 Overhaul Log",
@@ -523,6 +532,7 @@
     "id": "ep8",
     "slug": "celestial-simulation-strategy",
     "chapterNo": "08",
+    "field": "gfx",
     "title": {
       "ko": "낭만을 코딩하다: 극사실주의 천체 시뮬레이션(Celestial Simulation) 개발기",
       "en": "Coding Romance: Photorealistic Celestial Simulation Development Log",
@@ -562,6 +572,7 @@
     "id": "ep7",
     "slug": "prisincera-design-system-v4-aura-neutral-semantic-interaction",
     "chapterNo": "07",
+    "field": "ui",
     "title": {
       "ko": "PriSincera Design System (v4.0: Aura-Neutral & Semantic Interaction)",
       "en": "PriSincera Design System (v4.0: Aura-Neutral & Semantic Interaction)",
@@ -637,6 +648,7 @@
     "id": "ep6",
     "slug": "seo-deep-dive-spa-crawling-blind-spots-dynamic-sitemap-proxy",
     "chapterNo": "06",
+    "field": "flow",
     "title": {
       "ko": "SEO Deep Dive: SPA의 크롤링 맹점 극복 및 동적 사이트맵 연동기",
       "en": "SEO Deep Dive: Overcoming SPA Crawling Blind Spots and Integrating Dynamic Sitemaps",
@@ -703,6 +715,7 @@
     "id": "ep5",
     "slug": "prisincera-web-service-security-audit-remediation-report",
     "chapterNo": "05",
+    "field": "sec",
     "title": {
       "ko": "서비스가 커질 때 백엔드가 맞이하는 위협: PriSincera 웹 서비스 보안 정밀 진단 및 5가지 취약점 격퇴기",
       "en": "Threats Backend Faces as Service Scales: PriSincera Web Service Security Deep Dive and 5 Vulnerability Countermeasures",
@@ -733,6 +746,7 @@
     "id": "ep4",
     "slug": "mastering-your-growth-journey-with-prisincera-pace-note",
     "chapterNo": "04",
+    "field": "prod",
     "title": {
       "ko": "나만의 속도로 완성하는 성장 여정: PriSincera Pace Note",
       "en": "Achieving a Growth Journey at Your Own Speed: PriSincera Pace Note",
@@ -808,6 +822,7 @@
     "id": "ep3",
     "slug": "prisincera-builders-log-admin-integration-pipeline-enhancement",
     "chapterNo": "03",
+    "field": "data",
     "title": {
       "ko": "서버리스 환경에서 정적 블로그(Static CMS) 완벽 제어하기: GitHub API와 AI의 만남",
       "en": "Perfect Control over a Static Blog (Static CMS) in a Serverless Environment: GitHub API Meets AI",
@@ -865,6 +880,7 @@
     "id": "ep1",
     "slug": "ai-pacenote-expansion",
     "chapterNo": "02",
+    "field": "data",
     "title": {
       "ko": "고인물은 어떻게 AI를 망치는가? 150개 추천 풀 한계 돌파기",
       "en": "How Do Experts Break AI? Overcoming the Limits of the 150 Recommendation Pool",
@@ -913,6 +929,7 @@
     "id": "ep2",
     "slug": "authentication-architecture",
     "chapterNo": "01",
+    "field": "sec",
     "title": {
       "ko": "구글 원클릭 로그인의 숨겨진 함정: 유저와 관리자 세션 완벽히 격리하기",
       "en": "The Hidden Pitfall of Google One-Click Login: Perfectly Isolating User and Admin Sessions",
