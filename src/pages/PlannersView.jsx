@@ -30,8 +30,8 @@ export default function PlannersView() {
   const { t, localize } = useTranslation();
 
   useSEO({
-    title: PAGE_META['/planners-view'].pageTitle,
-    description: PAGE_META['/planners-view'].description,
+    title: localize(PAGE_META['/planners-view'].pageTitle),
+    description: localize(PAGE_META['/planners-view'].description),
     keywords: PAGE_META['/planners-view'].keywords,
     ogImage: PAGE_META['/planners-view'].ogImage,
     ogUrl: 'https://www.prisincera.com/planners-view',

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { buildMetaTags, injectBeforeHead } from '../src/data/ssrMeta.mjs';
-import { resolveMeta, DEFAULT_OG_IMAGE } from '../src/data/seoMeta.mjs';
+import { resolveMeta, pickLocale, PAGE_META, DEFAULT_OG_IMAGE } from '../src/data/seoMeta.mjs';
 import { safeHttpsUrl, SAFE_URL_MAX } from '../pipeline/src/lib/safe-url.mjs';
 
 const EVIL = [`</title><script>alert(1)</script>`, `a"b`, `a'b`, `$&x`, '$`x', `$'x`, `<b>&amp;</b>`];
@@ -109,4 +109,47 @@ test('server.mjs — 메타는 buildMetaTags 한 곳, 날 보간·문자열 </he
   assert.ok(!/<title>\$\{/.test(src));
   assert.ok(!/content="\$\{(title|image|safeDesc|safeKeywords)\}"/.test(src));
   assert.ok(!/\.replace\(\s*'<\/head>'\s*,\s*`/.test(src));
+});
+
+// ── 목록 지면의 언어별 제목·설명 (WL:hAYCcLljLUFxXmJzcPba) ──
+const HANGUL = /[가-힣]/;
+const LISTS = ['/planners-view', '/builders-log'];
+
+test('목록 제목·설명 — 언어마다 다른 값이 title·og·twitter·description 에 똑같이 나간다', () => {
+  for (const path of LISTS) {
+    const seen = new Set();
+    for (const loc of ['ko', 'en', 'ja']) {
+      const meta = resolveMeta(loc === 'ko' ? path : `${path}?lang=${loc}`, { locale: loc });
+      const html = buildMetaTags({ ...base, title: meta.title, description: meta.description, keywords: 'k', image: meta.ogImage, locale: loc, ogType: 'website' });
+      const p = parse(html);
+      const want = `${PAGE_META[path].pageTitle[loc]} | PriSincera`;
+      const all = (sel) => unesc(new RegExp(`<meta ${sel} content="([^"]*)">`).exec(html)[1]);
+      assert.equal(p.title, want); assert.equal(p.ogTitle, want); assert.equal(p.twTitle, want);
+      for (const d of [p.desc, all('property="og:description"'), all('name="twitter:description"')]) assert.equal(d, PAGE_META[path].description[loc]);
+      assert.equal(HANGUL.test(p.title + p.desc), loc === 'ko', `${path} ${loc}`);
+      seen.add(p.title).add(p.desc);
+    }
+    assert.equal(seen.size, 6);
+  }
+});
+
+test('언어별 값이 없는 지면은 어느 언어로 불러도 문자열 그대로다', () => {
+  for (const [path, v] of Object.entries(PAGE_META)) {
+    if (LISTS.includes(path)) continue;
+    assert.ok(v.pageTitle === null || typeof v.pageTitle === 'string', path);
+    assert.equal(typeof v.description, 'string', path);
+    for (const locale of [undefined, 'ko', 'en', 'ja']) assert.deepEqual(resolveMeta(path, { locale }), resolveMeta(path), path);
+    assert.equal(resolveMeta(path).description, v.description);
+  }
+  assert.equal(pickLocale({ ko: 'a' }, 'ja'), 'a');
+  assert.equal(pickLocale(null, 'en'), null); // 홈 — 루트 브랜드 타이틀로 이어진다
+});
+
+test('PAGE_META 의 언어별 값을 날것으로 쓰는 화면이 없다(객체가 탭 제목에 실린다)', () => {
+  for (const f of fs.readdirSync('src/pages').filter((x) => x.endsWith('.jsx'))) {
+    const src = fs.readFileSync(`src/pages/${f}`, 'utf8');
+    const raw = src.match(/(?<!localize\()PAGE_META\['\/(?:planners-view|builders-log)'\]\.(?:pageTitle|description)/g);
+    assert.equal(raw, null, f);
+  }
+  assert.ok(fs.readFileSync('server.mjs', 'utf8').includes('resolveMeta(req.originalUrl, { override, locale: req.locale })'));
 });

@@ -54,7 +54,7 @@ export default function PlannersViewDetail() {
 
   const title = article ? localize(article.title) : "Planner's View";
   const subtitle = article ? localize(article.subtitle) : '';
-  const description = article ? localize(article.description) : PAGE_META['/planners-view'].description;
+  const description = article ? localize(article.description) : localize(PAGE_META['/planners-view'].description);
   const canonical = article ? `${BASE_URL}/planners-view/${article.slug}` : `${BASE_URL}/planners-view`;
 
   const toc = useMemo(() => buildToc(content), [content]);

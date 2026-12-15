@@ -14,6 +14,8 @@ export const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image.png`;
 export const DEFAULT_KEYWORDS = "PriSincera, 프리싱케라, Daily Digest, Pace Note, Builder's Log, Planner's View, Sylphio";
 
 // pageTitle = 브랜드 접미어를 제외한 키워드형 페이지명 (홈은 null → 루트 브랜드 타이틀)
+// pageTitle·description 은 문자열 하나이거나 { ko, en, ja } 다. 언어별 값은 resolveMeta({ locale }) 또는
+// 화면의 localize() 로 읽는다. 값이 없는 언어는 ko 로 떨어진다.
 export const PAGE_META = {
   '/': {
     pageTitle: null,
@@ -38,14 +40,30 @@ export const PAGE_META = {
   },
   '/planners-view': {
     ogImage: `${BASE_URL}/og-plannersview-v2.png`, // -v2: 골드판(색 = 종류, 2026-12-06) — 파일명을 바꿔 CDN·SNS 캐시 키를 새로
-    pageTitle: "Planner's View — 기획자의 시선",
-    description: 'AI가 실행의 비용을 무너뜨려 만드는 일이 쉬워진 시대에, 무엇이 어려워졌는가. 무엇을·누구를 위해·왜 지금 만들 것인가, 그리고 출시 이후 무엇을 볼 것인가. 서비스를 만들고 운영하며 얻은 판단의 기준을 기획자의 시선으로 기록합니다.',
+    pageTitle: {
+      ko: "Planner's View — 기획자의 시선",
+      en: "Planner's View — Product Planning in the AI Era",
+      ja: "Planner's View — AI時代のプロダクト企画",
+    },
+    description: {
+      ko: 'AI가 실행의 비용을 무너뜨려 만드는 일이 쉬워진 시대에, 무엇이 어려워졌는가. 무엇을·누구를 위해·왜 지금 만들 것인가, 그리고 출시 이후 무엇을 볼 것인가. 서비스를 만들고 운영하며 얻은 판단의 기준을 기획자의 시선으로 기록합니다.',
+      en: 'AI made building easier. What got harder? Essays on deciding what to build, for whom and why now, and on what to watch once a product has launched.',
+      ja: 'AIによって、作ることは易しくなりました。では、何が難しくなったのでしょうか。何を、誰のために、なぜ今作るのか。そして公開したあとに何を見るのか。サービスを作り、運営するなかで得た判断の基準を、AIとの働き方や失敗からの学び方、リリース後の運営も交えて、企画者の視点から書き留めています。',
+    },
     keywords: '기획자, 프로덕트 기획, 기술 리더십, CPO, 라이브 서비스, 프로덕트 운영, 조직문화, PriSincera',
   },
   '/builders-log': {
     ogImage: `${BASE_URL}/og-builderslog-v2.png`,
-    pageTitle: "Builder's Log — 서비스 구축의 기록",
-    description: 'PriSincera 프로덕트가 만들어지는 과정과 디자인, 기술적 의사결정을 날것 그대로 기록하는 빌더스 로그입니다.',
+    pageTitle: {
+      ko: "Builder's Log — 서비스 구축의 기록",
+      en: "Builder's Log — Product Engineering Notes",
+      ja: "Builder's Log — プロダクト開発の記録",
+    },
+    description: {
+      ko: 'PriSincera 프로덕트가 만들어지는 과정과 디자인, 기술적 의사결정을 날것 그대로 기록하는 빌더스 로그입니다.',
+      en: 'How PriSincera is built, and why. Notes on design and engineering decisions: login, search visibility, AI API costs, email and the design system.',
+      ja: 'PriSinceraのプロダクトをどのように作り、なぜそう決めたのかを書き留める開発記録です。ログインの分離、検索エンジンへの対応、AI APIの費用、メールの表示、デザインシステムなど、実際に直した問題とそのときの判断を、うまくいかなかった点も含めて、コードや図とともに紹介しています。',
+    },
     keywords: 'PriSincera, 빌더스 로그, 개발 일지, 프로덕트, 기술 블로그, 아키텍처',
   },
   '/sylphio': {
@@ -124,11 +142,18 @@ export function matchStaticPath(pathname) {
   return prefixes[0] || '/';
 }
 
+/** 문자열이면 그대로, { ko, en, ja } 면 해당 언어(없으면 ko). 화면의 localize() 와 같은 규칙. */
+export function pickLocale(value, locale = 'ko') {
+  if (value && typeof value === 'object') return value[locale] || value.ko || '';
+  return value;
+}
+
 /**
  * SSOT 메타 리졸버.
  * @param {string} pathname URL 경로(쿼리 포함 가능)
  * @param {object} [opts]
  * @param {object} [opts.override] 동적 페이지(글 상세/날짜)용 { pageTitle, description, keywords?, ogImage? }
+ * @param {string} [opts.locale] 'ko'(기본) · 'en' · 'ja' — 언어별 값이 있는 항목에만 쓰인다
  * @param {string} [opts.canonical] 명시 canonical(없으면 경로 기반 자기참조, 쿼리 제거)
  * @returns {{title,description,keywords,ogImage,canonical,noindex}}
  */
@@ -136,8 +161,8 @@ export function resolveMeta(pathname, opts = {}) {
   const cleanPath = (pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
   const base = opts.override || PAGE_META[matchStaticPath(pathname)] || PAGE_META['/'];
   return {
-    title: brandTitle(base.pageTitle),
-    description: base.description,
+    title: brandTitle(pickLocale(base.pageTitle, opts.locale)),
+    description: pickLocale(base.description, opts.locale),
     keywords: base.keywords || DEFAULT_KEYWORDS,
     ogImage: base.ogImage || DEFAULT_OG_IMAGE,
     // canonicalPath: 같은 원문을 다른 주소로도 여는 지면(/legal → /privacy 등)은 정본 주소를 가리킨다
