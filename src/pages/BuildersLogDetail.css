@@ -241,7 +241,9 @@
 }
 
 .back-btn-large {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
   padding: var(--space-md) var(--space-lg);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -265,8 +267,7 @@
 .back-shelf {
   width: 18px;
   height: 14px;
-  margin-right: var(--space-sm);
-  vertical-align: -2px;
+  flex: none;
   fill: none;
   stroke: var(--color-gold);
   stroke-width: 1.2;
