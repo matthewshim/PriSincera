@@ -448,7 +448,9 @@
   }
 
   .bl-cn-prev:hover,
-  .bl-cn-next:hover {
+  .bl-cn-prev:focus-visible,
+  .bl-cn-next:hover,
+  .bl-cn-next:focus-visible {
     transform: none;
   }
 }
