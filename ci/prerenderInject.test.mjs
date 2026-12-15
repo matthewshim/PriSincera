@@ -141,7 +141,9 @@ test('글 조각 전수 — 이전·다음·다른 글 링크가 규칙대로 �
       const body = read(`/planners-view/${a.slug}`);
       const nav = seriesNavOf(a, PV);
       const near = [nav && nav.prev, nav && nav.next].filter(Boolean).map((x) => `/planners-view/${x.slug}`);
-      assert.deepEqual(hrefs(cut(body, '<section class="pv-seriesnav"', '</section>')), [...near, '/planners-view'], `${a.slug} ${l}`);
+      const shelf = a.series ? `/planners-view#series-${a.series.id}` : '/planners-view'; // 책장의 그 연재 칸(책장 2판)
+      assert.deepEqual(hrefs(cut(body, '<section class="pv-seriesnav"', '</section>')), [...near, shelf], `${a.slug} ${l}`);
+      if (a.series) assert.deepEqual(hrefs(cut(body, '<nav class="pv-crumb"', '</nav>')), ['/planners-view', shelf], `${a.slug} ${l} 경로`);
       const rest = nav ? nav.items.filter((x) => x.slug !== a.slug).map((x) => `/planners-view/${x.slug}`) : [];
       assert.deepEqual(hrefs(cut(body, '<nav class="pv-other"', '</nav>')), rest, `${a.slug} ${l}`);
     }
@@ -151,5 +153,18 @@ test('글 조각 전수 — 이전·다음·다른 글 링크가 규칙대로 �
       assert.deepEqual(links, otherChaptersOf(a.slug, BL).map((x) => `/builders-log/${x.slug}`), `${a.slug} ${l}`);
       assert.ok(links.length > 0 && links.every((x) => manifest[x]), `${a.slug} ${l}`);
     }
+  }
+});
+
+test('PV 목록 조각 — 연재마다 책장 칸 id 가 있고, 책 하나가 그 글 링크 하나다(책장 2판)', { skip: !hasDist && 'dist 없음' }, () => {
+  const manifest = json(join(DIST, 'prerender', 'manifest.json'));
+  for (const l of ['ko', 'en', 'ja']) {
+    const body = rf(join(DIST, 'prerender', manifest['/planners-view'][l]), 'utf8');
+    const ids = [...body.matchAll(/<section class="pvl-series" id="(series-[a-z0-9-]+)"/g)].map((m) => m[1]);
+    const series = [...new Set(PV.filter((x) => x.series).map((x) => x.series.id))];
+    assert.deepEqual([...ids].sort(), series.map((s) => `series-${s}`).sort(), l);
+    const links = [...body.matchAll(/<li class="pvl-book"[^>]*><a href="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual([...links].sort(), PV.map((x) => `/planners-view/${x.slug}`).sort(), l);
+    assert.ok(!/pvl-card|pvl-grid/.test(body), `${l} 옛 카드 클래스가 남았다`);
   }
 });

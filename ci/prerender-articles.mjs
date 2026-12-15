@@ -28,6 +28,7 @@ import remarkHighlight from '../src/lib/remarkHighlight.js';
 import { slugify, nodeText } from '../src/lib/toc.js';
 import { stripLeadingTitle } from '../src/lib/mdTitle.js';
 import { seriesNavOf, otherChaptersOf } from '../src/lib/articleNav.js';
+import { hueTable, coverColor, bookHeight } from '../src/data/pvCover.mjs';
 
 const DIST = 'dist';
 const OUT = join(DIST, 'prerender');
@@ -58,6 +59,8 @@ const pick = (v, l) => (v && typeof v === 'object' ? v[l] || v.ko || '' : v || '
 
 const pv = JSON.parse(readFileSync('src/data/plannersViewMeta.json', 'utf-8'));
 const pvSeries = JSON.parse(readFileSync('src/data/plannersViewSeries.json', 'utf-8'));
+const pvHues = hueTable(pvSeries.map((x) => x.id)); // 책장 표지 색 — 화면(PvCover.jsx PV_HUES)과 같은 표
+const shortDate = (iso) => { const [, m, d] = String(iso).slice(0, 10).split('-').map(Number); return m && d ? `${m}/${d}` : ''; };
 const bl = JSON.parse(readFileSync('src/data/buildersLogMeta.json', 'utf-8'));
 
 // 지면과 같은 렌더 설정 — 헤딩 id 규칙(toc.slugify)과 Planner's View 의 외부 링크 처리까지 맞춘다
@@ -106,15 +109,18 @@ const write = (section, key, l, route, lang, inner) => {
    지면에 없는 링크는 만들지 않는다. */
 const card = (a, dir, label, l) => (a
   ? h('a', { href: routeOf('pv', a.slug), className: `pv-seriesnav-card pv-seriesnav-${dir}` },
-    h('span', { className: 'pv-seriesnav-dir' }, t(l, `plannersView.${dir}Part`)),
-    h('span', { className: 'pv-seriesnav-title' }, pick(a.title, l)))
+    h('span', { className: 'pv-seriesnav-text' },
+      h('span', { className: 'pv-seriesnav-dir' }, t(l, `plannersView.${dir}Part`)),
+      h('span', { className: 'pv-seriesnav-title' }, pick(a.title, l))))
   : h('span', { className: 'pv-seriesnav-card pv-seriesnav-empty' },
     h('span', { className: 'pv-seriesnav-dir' }, t(l, `plannersView.${label}`))));
-const pvSeriesNav = (nav, l) => h('section', { className: 'pv-seriesnav', 'aria-label': t(l, 'plannersView.seriesNavAria') },
+/* 책장의 그 연재 칸 — 화면의 경로·'전체 글 살펴보기'와 같은 주소(책장 2판) */
+const shelfOf = (a) => (a && a.series ? `${routeOf('pv')}#series-${a.series.id}` : routeOf('pv'));
+const pvSeriesNav = (nav, l, a) => h('section', { className: 'pv-seriesnav', 'aria-label': t(l, 'plannersView.seriesNavAria') },
   h('div', { className: 'pv-seriesnav-grid' },
     card(nav && nav.prev, 'prev', 'seriesStart', l),
     card(nav && nav.next, 'next', 'seriesEnd', l)),
-  h('a', { href: routeOf('pv'), className: 'pv-backtolist' }, t(l, 'plannersView.backToList')));
+  h('a', { href: shelfOf(a), className: 'pv-backtolist' }, t(l, 'plannersView.backToList')));
 const pvSeriesList = (a, nav, l) => (nav && nav.items.length > 1
   ? h('aside', { className: 'pv-aside' }, h('nav', { className: 'pv-other', 'aria-label': t(l, 'plannersView.seriesTocAria') },
     h('div', { className: 'pv-aside-label' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l) || t(l, 'plannersView.otherNotes')),
@@ -145,14 +151,14 @@ for (const l of LOCALES) {
       h('nav', { className: 'pv-crumb' },
         h('a', { href: '/planners-view', className: 'pv-crumb-link' }, "Planner's View"),
         a.series ? h(Fragment, null, h('span', { className: 'pv-crumb-sep', 'aria-hidden': 'true' }, '›'),
-          h('span', { className: 'pv-crumb-cur', 'aria-current': 'page' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l))) : null),
+          h('a', { href: shelfOf(a), className: 'pv-crumb-series' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l))) : null),
       h('header', { className: 'pv-hero' }, h('div', { className: 'pv-hero-inner' },
         h('h1', { className: 'pv-title' }, title),
         h('p', { className: 'pv-subtitle' }, pick(a.subtitle, l)))),
       h('div', { className: 'pv-layout' },
         h('div', { className: 'pv-main' },
           h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(md, pvComponents) } }),
-          pvSeriesNav(nav, l)),
+          pvSeriesNav(nav, l, a)),
         pvSeriesList(a, nav, l)),
     )));
     write('pv', a.slug, l, routeOf('pv', a.slug), l, inner);
@@ -189,13 +195,20 @@ for (const l of LOCALES) {
     h('header', { className: 'pvl-hero' },
       h('h1', { className: 'pvl-hero-title' }, "Planner's View"),
       h('p', { className: 'pvl-hero-copy' }, t(l, 'plannersView.heroParagraph'))),
-    ...groups.map((g) => h('section', { className: 'pvl-series' },
+    // 책장 2판과 같은 구조(연재 칸·책·표지 색) — 문양 그림은 화면이 마운트하며 채운다
+    ...groups.map((g) => h('section', { className: 'pvl-series', id: g.def ? `series-${g.def.id}` : undefined },
       h('div', { className: 'pvl-series-head' },
         h('h2', { className: 'pvl-series-title' }, g.def ? pick(g.def.title, l) : t(l, 'plannersView.standalone')),
         g.def ? h('p', { className: 'pvl-series-desc' }, pick(g.def.description, l)) : null),
-      h('div', { className: 'pvl-grid' }, ...g.items.map((x) => h('a', { href: `/planners-view/${x.slug}`, className: 'pvl-card' },
-        h('h3', { className: 'pvl-card-title' }, pick(x.title, l)),
-        h('p', { className: 'pvl-card-sub' }, pick(x.subtitle, l))))))),
+      h('div', { className: 'pvl-case' }, h('ol', { className: 'pvl-row' }, ...g.items.map((x) => {
+        const part = x.series ? x.series.order : 1;
+        return h('li', { className: 'pvl-book', style: { '--pv-cover': coverColor(pvHues[g.def ? g.def.id : ''], part), '--pv-book-h': `${bookHeight(x.readMinutes)}px` } },
+          h('a', { href: `/planners-view/${x.slug}`, 'aria-describedby': `pvl-sub-${x.slug}` },
+            h('span', { className: 'pvl-book-top' }, x.series ? h('b', null, String(part).padStart(2, '0')) : null),
+            h('span', { className: 'pvl-book-title' }, pick(x.title, l)),
+            h('span', { className: 'pvl-book-meta' }, t(l, 'plannersView.shelfMeta', { min: x.readMinutes || 1, date: shortDate(x.date) }))),
+          h('p', { className: 'pvl-book-sub', id: `pvl-sub-${x.slug}` }, pick(x.subtitle, l)));
+      }))))),
   ))));
 
   // ── Builder's Log 목록 — 지면과 같은 배열 순서(맨 앞이 대표 카드)
