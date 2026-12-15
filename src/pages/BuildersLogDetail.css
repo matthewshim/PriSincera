@@ -422,7 +422,8 @@
   transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
-.bl-board a:hover {
+.bl-board a:hover,
+.bl-board a:focus-visible {
   color: var(--color-gold);
   border-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
 }

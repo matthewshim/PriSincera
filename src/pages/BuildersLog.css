@@ -281,7 +281,8 @@
   text-decoration: none;
 }
 
-.bl-index li a:hover .bl-index-t {
+.bl-index li a:hover .bl-index-t,
+.bl-index li a:focus-visible .bl-index-t {
   color: var(--color-gold);
 }
 
