@@ -5,7 +5,7 @@
      — 담기 단추·체크 획·취소선·회고 글씨·뛴 날. 로그인·구독은 지금처럼 금색. 손글씨체 없음.
    글자 대비: 종이 위 가장 흐린 글자 --dy-print-3(#87848F)이 하한(4.5:1 이상).
    ============================================================ */
-.rl-app {
+.rl-app, .rl-lp-sample {   /* 소개 화면(/relearn)의 다이어리 견본도 같은 그림 토큰을 쓴다 */
   --dy-desk: #020205;
   --dy-cover: #1B1A24;
   --dy-cover-edge: #2A2836;
@@ -27,8 +27,8 @@
   --dy-print-2: #A8A5AE;
   --dy-print-3: #87848F;
   --dy-line: 36px;          /* 줄 친 종이 한 줄 */
-  background: var(--dy-desk);
 }
+.rl-app { background: var(--dy-desk); }
 
 /* ── 표지와 펼친 면 ── */
 .dy-cover {

@@ -33,3 +33,24 @@ test('다이어리 그림 색 — 시안은 담기·회고처럼 내가 쓴 것�
   // 손글씨체 없음
   assert.doesNotMatch(css, /font-family/);
 });
+
+test('소개 화면 견본 — 보기만 한다(링크·단추 없음), 새 문구는 세 언어에 다 있다', () => {
+  const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
+  const a = src.indexOf('className="rl-lp-sec rl-lp-sample"'), b = src.indexOf('rl-lp-mailsec');
+  assert.ok(a > 0 && b > a, '견본 구역');
+  const sample = src.slice(a, b);
+  assert.doesNotMatch(sample, /<Link|<a\s|<button|onClick|href=/);
+  // 히어로·닫는 CTA는 그대로
+  assert.match(src, /<SectionHero title="ReLearn"/);
+  assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)/);
+  const want = {
+    ko: ["마음에 드는 하나를 Today's Run에 더합니다. 담으면 체크 칸이 됩니다.", 'How it works · 다이어리 한 페이지 견본'],
+    en: ["Add the one you like to Today's Run. Once added, it becomes a checkbox.", 'How it works · A sample diary page'],
+    ja: ["気に入ったものを一つToday's Runに加えます。加えるとチェック欄になります。", 'How it works · ダイアリー1ページの見本'],
+  };
+  for (const [l, [d, eb]] of Object.entries(want)) {
+    const j = JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8'));
+    assert.equal(j.relearn.landing.loop.steps[1].d, d, l);
+    assert.equal(j.relearn.landing.loop.sampleEyebrow, eb, l);
+  }
+});

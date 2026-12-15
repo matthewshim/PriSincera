@@ -18,14 +18,6 @@
 
 /* ── 섹션 머리 ── */
 .rl-lp-eyebrow { margin: 0 0 var(--space-sm); font-size: var(--fs-xs); font-weight: 600; color: var(--orbit-cyan-light); }
-.rl-lp-title {
-  margin: 0 0 var(--space-sm); font-size: var(--fs-2xl); font-weight: 500;
-  color: var(--text-primary); line-height: var(--leading-snug); text-wrap: balance;
-}
-.rl-lp-flow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
-.rl-lp-flow span { display: inline-flex; align-items: center; gap: var(--space-sm); }
-.rl-lp-flow .ui-icon { color: var(--orbit-cyan-light); }
-.rl-lp-desc { margin: 0 0 var(--space-lg); max-width: var(--measure); font-size: var(--fs-base); color: var(--text-secondary); }
 .rl-lp-note { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 
 /* ── 2. 문제 공감: 선언 한 문장 ── */
@@ -39,109 +31,101 @@
 .rl-lp-prose p { margin: 0 0 var(--space-md); font-size: var(--fs-md); color: var(--text-secondary); line-height: var(--leading-loose); }
 .rl-lp-prose p:last-child { margin-bottom: 0; }
 
-/* ── 3. 루프 원리: 가로 3단계 ── */
-.rl-lp-steps {
-  list-style: none; margin: 0; padding: 0;
+/* ── 3. 다이어리 한 페이지 견본(WL:YYMHjsPSwESEq2VJUdlA) ──
+   번호 붙은 설명 3개 + 펼친 면. 그림 토큰(--dy-*)과 표지·종이·리본·제본은 ReLearnDiary.css 를 그대로 쓴다.
+   보기만 하는 견본이라 단추·링크가 없다. 글줄은 종이 한 줄(--dy-line 36px)에 맞춰 쌓는다:
+   탭 1줄 · 날짜 머리 3줄 · 소제목 1줄 · 항목 2줄(머리+제목 / 요약). 시안은 '내가 쓴 것'(체크 획·회고·뛴 날)에만. */
+.rl-lp-sample .rl-lp-eyebrow { font-size: var(--fs-xs); font-weight: 500; letter-spacing: var(--tracking-widest); color: var(--dy-print-3); }
+.rl-lp-notes {
+  list-style: none; margin: var(--space-md) 0 var(--space-lg); padding: 0; counter-reset: rl-note;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg);
 }
-.rl-lp-step {
-  padding: var(--space-lg); border-radius: var(--radius-md);
-  background: var(--glass-bg); border: 1px solid var(--glass-border);
+.rl-lp-notes li {
+  position: relative; padding-left: var(--space-xl); counter-increment: rl-note;
+  font-size: var(--fs-sm); color: var(--dy-print-2); line-height: var(--leading-relaxed);
 }
-.rl-lp-step-node {
-  width: 40px; height: 40px; margin-bottom: var(--space-md); border-radius: 50%;
-  display: grid; place-items: center; color: var(--orbit-cyan-light);
-  background: color-mix(in srgb, var(--accent-relearn) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-relearn) 45%, transparent);
+.rl-lp-notes li::before {
+  content: counter(rl-note); position: absolute; left: 0; top: 1px;
+  width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font-size: var(--fs-micro); color: var(--dy-print);
+  border: 1px solid color-mix(in srgb, var(--dy-print) 35%, transparent);
 }
-.rl-lp-step h3 { margin: 0 0 var(--space-xs); font-size: var(--fs-lg); font-weight: 600; color: var(--text-primary); }
-.rl-lp-step p { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); line-height: var(--leading-relaxed); }
+.rl-lp-notes b { display: block; font-size: var(--fs-base); font-weight: 600; color: var(--dy-print); }
 
-/* ── 4. 오늘의 미리보기: 픽 4장(읽기 전용 링크 카드) ──
-   4장이 모두 추천이므로 배지는 무채색(§9-18 — 한 장만 칠하면 거짓 위계) */
-.rl-lp-ptitle {
-  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
-  gap: var(--space-sm); margin: 0 0 var(--space-md);
+.rl-lp-desk { position: relative; padding-top: var(--space-lg); }
+.rl-lp-tag {
+  position: absolute; top: 0; right: 0; padding: 0 var(--space-sm);
+  font-size: var(--fs-xs); color: var(--dy-print-3);
+  border: 1px solid color-mix(in srgb, var(--dy-print) 18%, transparent); border-radius: var(--radius-xs);
 }
-.rl-lp-ptitle h2 { margin: 0; font-size: var(--fs-xl); font-weight: 500; color: var(--text-primary); }
-.rl-lp-ptitle span { font-size: var(--fs-sm); color: var(--text-muted); }
-.rl-lp-picks {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-12);
-}
-.rl-lp-picks li { display: flex; min-width: 0; }
-.rl-lp-pick {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-sm);
-  padding: var(--space-md); border-radius: var(--radius-md); text-decoration: none;
-  background: var(--glass-bg); border: 1px solid var(--glass-border);
-  transition: border-color var(--duration-fast) var(--ease-out);
-}
-.rl-lp-pick:hover,
-.rl-lp-pick:focus-visible { border-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
-.rl-lp-pick-ch { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
-.rl-lp-pick-t {
-  font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); line-height: var(--leading-snug);
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
-}
-.rl-lp-pick-s {
-  font-size: var(--fs-sm); color: var(--text-muted); line-height: var(--leading-normal);
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
-}
-.rl-lp-pick-go { margin-top: auto; display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--fs-sm); color: var(--orbit-cyan-light); }
+.rl-lp-spread { display: grid; }
+.rl-lp-sample .rl-lp-pg { padding-top: var(--dy-line); padding-bottom: var(--dy-line); min-height: 0; }
+.rl-lp-pg.is-run { background-color: var(--dy-paper-2); }
 
-/* ── 5. 루프 예시: 설명 + Today's Run 패널 예시 ── */
-.rl-lp-demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: var(--space-xl); align-items: center; }
-.rl-lp-bullets { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-12); }
-.rl-lp-bullets li { display: flex; gap: var(--space-12); font-size: var(--fs-base); color: var(--text-secondary); }
-.rl-lp-bullets li > .ui-icon { margin-top: var(--space-xs); color: var(--orbit-cyan-light); }
-.rl-lp-bullets strong { font-weight: 600; color: var(--text-primary); }
+/* 색인 탭 — 그림(읽기 대상 아님) */
+.rl-lp-tabs { display: flex; flex-wrap: wrap; gap: var(--space-xs); height: var(--dy-line); overflow: hidden; }
+.rl-lp-tabs span {
+  display: flex; align-items: center; height: var(--dy-line); padding: 0 var(--space-12); border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-size: var(--fs-xs); color: var(--dy-print-2); background: var(--dy-tab);
+}
+.rl-lp-tabs span.on { color: var(--dy-print); font-weight: 600; background: var(--dy-tab-on); }
 
-.rl-lp-panel {
-  padding: var(--space-md); border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--accent-relearn) 4.5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-relearn) 16%, transparent);
-  display: grid; gap: var(--space-12);
+/* 날짜 머리 = 종이 석 줄 */
+.rl-lp-sample .dy-head { align-items: flex-end; min-height: calc(var(--dy-line) * 2); margin: 0 0 var(--dy-line); padding-bottom: 0; }
+.rl-lp-pg > :last-child { margin-bottom: 0; }
+.rl-lp-runhead {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-sm);
+  height: calc(var(--dy-line) * 2); margin: var(--dy-line) 0; padding-bottom: var(--space-sm);
+  border-bottom: 2px solid color-mix(in srgb, var(--dy-print) 22%, transparent);
+  font-size: var(--fs-xl); color: var(--dy-print);
 }
-.rl-lp-panel-h { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
-.rl-lp-panel-t { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); }
-.rl-lp-sample { color: var(--text-muted); }
-.rl-lp-stage { padding: var(--space-12); border-radius: var(--radius-sm); background: var(--glass-bg); border: 1px solid var(--glass-border); }
-.rl-lp-stage-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); }
-.rl-lp-stage-h small { font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
-.rl-lp-no {
-  display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: var(--space-sm);
-  border-radius: 50%; font-size: var(--fs-micro); color: var(--orbit-cyan-light);
-  border: 1px solid color-mix(in srgb, var(--accent-relearn) 45%, transparent);
+.rl-lp-runhead b { font-size: var(--fs-sm); font-weight: 500; color: var(--dy-print-2); }
+
+/* 소제목 한 줄 */
+.rl-lp-lab {
+  display: flex; align-items: baseline; gap: var(--space-sm); flex-wrap: nowrap; overflow: hidden;
+  align-items: center; height: var(--dy-line); margin: 0; white-space: nowrap;
+  font-size: var(--fs-xs); font-weight: 500; letter-spacing: var(--tracking-wider); color: var(--dy-print-3);
 }
-.rl-lp-meta { font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); white-space: nowrap; }
-.rl-lp-meta.is-ok { color: var(--color-success); }
-.rl-lp-bar { height: 4px; margin: var(--space-sm) 0; border-radius: var(--radius-pill); background: var(--glass-border); overflow: hidden; }
-.rl-lp-bar i { display: block; width: 50%; height: 100%; background: var(--accent-relearn); }
-.rl-lp-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
-.rl-lp-tasks li { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--fs-sm); color: var(--text-secondary); }
-.rl-lp-tasks li.done .rl-lp-tt { color: var(--text-muted); text-decoration: line-through; }
+.rl-lp-lab span { overflow: hidden; text-overflow: ellipsis; }
+.rl-lp-sample .rl-lp-note { display: flex; align-items: center; min-height: var(--dy-line); color: var(--dy-print-3); }
+
+/* 항목 두 줄 — 줄 친 종이가 곧 구분선(상자·테두리 없음) */
+.rl-lp-items { list-style: none; margin: 0 0 var(--dy-line); padding: 0; }
+.rl-lp-items li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-12); min-width: 0; }
+.rl-lp-it-ch, .rl-lp-it-t, .rl-lp-it-s { display: block; box-sizing: border-box; height: var(--dy-line); line-height: var(--leading-none); padding-block: calc((var(--dy-line) - 1em) / 2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-lp-it-ch { font-size: var(--fs-micro); letter-spacing: var(--tracking-wider); color: var(--dy-print-3); }
+.rl-lp-it-t { font-size: var(--fs-base); font-weight: 600; color: var(--dy-print); }
+.rl-lp-it-s { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--dy-print-2); }
+
+/* 오른쪽 면 — 손으로 쓴 것 */
+.rl-lp-tasks { list-style: none; margin: 0 0 var(--dy-line); padding: 0; }
+.rl-lp-tasks li { display: flex; align-items: center; gap: var(--space-sm); height: var(--dy-line); font-size: var(--fs-sm); color: var(--dy-print); }
+.rl-lp-tasks li.done .rl-lp-tt { color: var(--dy-print-2); text-decoration: line-through; text-decoration-color: var(--orbit-cyan-light); }
 .rl-lp-ck {
   flex-shrink: 0; width: 18px; height: 18px; border-radius: var(--radius-xs);
-  display: grid; place-items: center; font-size: var(--fs-micro);
-  border: 1px solid var(--glass-border-hover);
+  display: grid; place-items: center; font-size: var(--fs-sm);
+  border: 1px solid var(--dy-print-3);
 }
-.rl-lp-tasks li.done .rl-lp-ck { color: var(--bg-void); background: var(--color-success); border-color: var(--color-success); }
-.rl-lp-tt { flex: 1; min-width: 0; }
-.rl-lp-cat { font-size: var(--fs-micro); color: var(--text-muted); white-space: nowrap; }
-.rl-lp-reflect { margin: var(--space-sm) 0 0; font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--leading-relaxed); }
-.rl-lp-week { display: flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); }
-.rl-lp-week i { width: 10px; height: 10px; border-radius: 50%; background: var(--glass-border); }
-.rl-lp-week i.on { background: var(--accent-relearn); }
-.rl-lp-week span { margin-left: var(--space-sm); font-size: var(--fs-xs); color: var(--text-muted); }
+.rl-lp-tasks li.done .rl-lp-ck { color: var(--orbit-cyan-light); }
+.rl-lp-tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-lp-cat { font-size: var(--fs-micro); color: var(--dy-print-3); white-space: nowrap; }
+/* 회고는 여러 줄일 수 있어 글자 크기를 종이 줄에서 잰다: 36 ÷ 1.8(leading-loose) = 20px — 줄마다 종이 줄 위에 앉는다 */
+.rl-lp-reflect { margin: 0 0 var(--dy-line); font-size: calc(var(--dy-line) / 1.8); line-height: var(--leading-loose); color: var(--orbit-cyan-light); }
+.rl-lp-week { display: flex; align-items: center; gap: var(--space-sm); height: var(--dy-line); }
+.rl-lp-week i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--dy-print-3); }
+.rl-lp-week i.on { background: var(--accent-relearn); border-color: var(--accent-relearn); }
+.rl-lp-week span { margin-left: var(--space-sm); font-size: var(--fs-xs); color: var(--dy-print-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ── 6. 메일 ── */
+/* ── 4. 메일 — 상자 없이 위·아래 선만 ── */
+.rl-lp-sec.rl-lp-mailsec { border-top: 0; padding-top: 0; }
 .rl-lp-mail {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-lg); align-items: center;
-  padding: var(--space-xl); border-radius: var(--radius-md);
-  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  padding: var(--space-lg) 0;
+  border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border);
 }
-.rl-lp-mail h2 { display: flex; align-items: center; gap: var(--space-sm); margin: 0 0 var(--space-xs); font-size: var(--fs-xl); font-weight: 500; color: var(--text-primary); }
-.rl-lp-mail p { margin: 0; font-size: var(--fs-base); color: var(--text-muted); }
+.rl-lp-mail h2 { display: flex; align-items: center; gap: var(--space-sm); margin: 0 0 var(--space-xs); font-size: var(--fs-lg); font-weight: 500; color: var(--text-primary); }
+.rl-lp-mail p { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .rl-lp-mail-act { display: grid; justify-items: end; gap: var(--space-sm); }
 .rl-lp-mail-ok { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: var(--fs-sm); color: var(--color-success); }
 .rl-lp-mail .rl-lp-mail-err { font-size: var(--fs-sm); color: var(--color-danger); }
@@ -174,17 +158,23 @@
 .rl-lp-btn:disabled { opacity: 0.7; cursor: default; }
 
 /* ── 반응형 ── */
-@media (max-width: 1024px) {
-  .rl-lp-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rl-lp-demo { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .rl-lp-spread > .rl-lp-pg:not(.is-run) { border-radius: var(--radius-sm) 0 0 var(--radius-sm); box-shadow: -3px 0 0 var(--dy-edge), -6px 0 0 var(--dy-edge-2), -9px 0 0 var(--dy-edge); }
+  .rl-lp-spread > .rl-lp-pg.is-run { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; box-shadow: 3px 0 0 var(--dy-edge), 6px 0 0 var(--dy-edge-2), 9px 0 0 var(--dy-edge); }
+}
+@media not all and (min-width: 1024px) {
+  .rl-lp-spread { gap: var(--space-sm); }
+  /* 한 면씩 쌓이는 폭: 리본은 탭을 덮으므로 넓은 화면에서만, 오른쪽 면 머리는 첫 줄부터 */
+  .rl-lp-sample .dy-ribbon { display: none; }
+  .rl-lp-runhead { margin-top: 0; }
+  .rl-lp-notes { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
 }
 @media (max-width: 768px) {
   .rl-lp-sec { margin-top: var(--space-xl); padding-top: var(--space-xl); }
   .rl-lp-stmt { font-size: var(--fs-2xl); padding-left: var(--space-md); }
-  .rl-lp-title { font-size: var(--fs-xl); }
-  .rl-lp-steps { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
-  .rl-lp-picks { grid-template-columns: minmax(0, 1fr); }
-  .rl-lp-mail { grid-template-columns: minmax(0, 1fr); padding: var(--space-lg); }
+  .rl-lp-sample .rl-lp-pg { padding-top: var(--dy-line); }
+  .rl-lp-tabs span { padding: 0 var(--space-sm); }
+  .rl-lp-mail { grid-template-columns: minmax(0, 1fr); }
   .rl-lp-mail-act { justify-items: start; }
   .rl-lp-close { padding-top: var(--space-xl); }
 }

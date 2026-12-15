@@ -362,6 +362,7 @@
       },
       "loop": {
         "eyebrow": "How it works",
+        "sampleEyebrow": "How it works · 다이어리 한 페이지 견본",
         "title": "Learn, Run, ReLearn",
         "flow": [
           "Learn",
@@ -376,7 +377,7 @@
           },
           {
             "t": "Add to Run",
-            "d": "마음에 드는 하나를 Today's Run에 더합니다. 트랙 카드는 실습 3단계가 그대로 들어갑니다. 담고 끝낸 분야가 내일의 추천을 바꿉니다."
+            "d": "마음에 드는 하나를 Today's Run에 더합니다. 담으면 체크 칸이 됩니다."
           },
           {
             "t": "ReLearn",
