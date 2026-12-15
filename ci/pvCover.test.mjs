@@ -80,6 +80,7 @@ test('기본 문양 — 문양을 정하지 않은 연재는 편 수를 센다(1
     assert.equal(ls.filter((m) => m[1] !== m[2]).length, tally, `${part}편 사선 수`);
     assert.equal(count(glyph('series-not-defined', part), 'circle') + count(glyph('series-not-defined', part), 'path'), 0);
   }
+  assert.doesNotMatch(glyph('__standalone', 1), /<(line|circle|path)[ />]/, '연재 없는 단독 글은 도형 0개');
   const xs = (svg) => [...svg.matchAll(/x[12]="([\d.]+)"/g)].map((m) => +m[1]);
   const one = xs(glyph('series-not-defined', 1));
   assert.deepEqual(one, [75, 75], '1편은 한가운데 세로 한 줄');

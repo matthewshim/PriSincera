@@ -30,6 +30,7 @@ function shapes(seriesId, part) {
   if (seriesId === 'learning-again') {
     return ARCH.slice(0, Math.min(n, ARCH.length)).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="24" />);
   }
+  if (seriesId === '__standalone') return []; // 연재 없는 단독 글 — 셀 편 수가 없다
   // 기본 문양 — 문양을 정하지 않은 연재는 편 수를 세는 표시(세로 4줄 + 사선 묶음)를 쓴다 (디자인 규칙 §1-3-1, v7.26)
   const cols = [...Array(Math.min(n, 4)).keys()].map((i) => i * 10)
     .concat(Array.from({ length: Math.max(0, n - 5) }, (_, k) => 58 + k * 10));
