@@ -9,7 +9,7 @@
 
 .pvl-wrapper {
   min-height: 100vh;
-  padding: 140px var(--space-lg) var(--space-2xl); /* §9-1 히어로 상단 보정(데스크톱) */
+  padding: 0 var(--space-lg) var(--space-2xl); /* 위쪽 위치는 공통 히어로가 정한다(§9-1) */
   background: var(--bg-void);
   color: var(--text-primary);
   display: flex;
@@ -47,33 +47,7 @@
   z-index: 1;
 }
 
-/* --- 섹션 히어로 (§9-1: 아이콘 → h1 → 서브카피) --- */
-.pvl-hero {
-  text-align: center;
-  margin-bottom: var(--space-2xl);
-}
-
-.pvl-hero-title {
-  display: inline-block; /* §9-1 — 그라디언트가 글자 폭에 맞춰 클립되도록 */
-  font-family: var(--font-display);
-  font-size: var(--fs-display);
-  font-weight: 500;
-  margin: 0 0 var(--space-sm);
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.pvl-hero-copy {
-  font-size: var(--fs-md);
-  color: var(--crystal-light);
-  line-height: var(--leading-relaxed);
-  margin: 0;
-  white-space: pre-line; /* 언어팩 \n 보존 */
-  /* 텍스트 `opacity` 제거(2026-11-01) — 중첩 시 실효 대비가 떨어지고 측정이 불가해진다
-     (P2-6에서 AA 미달 4건의 원인). 흐림은 색 토큰이 맡는다(§4-4). */
-}
+/* --- 섹션 히어로 — 공통 컴포넌트(src/components/common/SectionHero)가 맡는다(§9-1). 여기서 다시 선언하지 않는다 --- */
 
 /* --- 시리즈 묶음 --- */
 .pvl-series {
@@ -384,9 +358,8 @@
 
 @media (max-width: 768px) {
   .pvl-wrapper {
-    padding: 120px var(--space-md) var(--space-2xl); /* §9-1 히어로 상단 보정(모바일) */
+    padding: 0 var(--space-md) var(--space-2xl); /* 위쪽 위치는 공통 히어로가 정한다(§9-1) */
   }
-  .pvl-hero-title { font-size: var(--fs-4xl); }
   /* 휴대폰: 한 칸에 두 권, 위아래로만 넘긴다. '읽기 →' 띠는 숨긴다 */
   .pvl-case { border-width: 7px 7px 0; }
   .pvl-row { --pv-pitch: 270px; --pv-board: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-md); padding: 0 var(--space-12); }

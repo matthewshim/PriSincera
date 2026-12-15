@@ -19,6 +19,7 @@ import seriesMeta from '../data/plannersViewSeries.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { coverColor, bookHeight } from '../data/pvCover.mjs';
 import { PvGlyph, PV_HUES as HUES } from '../components/plannersView/PvCover';
+import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 import './PlannersView.css';
 
 /* 표지의 날짜 — 'M/D'. 연도는 목록 순서와 글 화면이 말해 준다 */
@@ -35,10 +36,6 @@ export default function PlannersView() {
     ogUrl: 'https://www.prisincera.com/planners-view',
   });
 
-  useEffect(() => {
-    document.body.classList.add('hero-ready');
-    return () => { document.body.classList.remove('hero-ready'); };
-  }, []);
 
   // 글 화면의 경로·'전체 글 살펴보기'는 /planners-view#series-연재id 로 온다 — 그 연재 칸으로 내려간다.
   // App 의 ScrollToTop(부드럽게 맨 위로)이 같은 커밋에서 먼저 돌므로, 그 뒤 작업으로 미뤄 즉시 옮긴다.
@@ -86,10 +83,7 @@ export default function PlannersView() {
   return (
     <div className="pvl-wrapper">
       <div className="pvl-container">
-        <header className="pvl-hero">
-          <h1 className="pvl-hero-title">Planner&apos;s View</h1>
-          <p className="pvl-hero-copy">{t('plannersView.heroParagraph')}</p>
-        </header>
+        <SectionHero title="Planner's View" copy={t('plannersView.heroParagraph')} />
 
         {groups.length === 0 ? (
           <div className="pvl-empty">

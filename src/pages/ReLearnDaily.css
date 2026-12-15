@@ -1,5 +1,4 @@
-/* ReLearnDaily — 아카이브 상세 헤더 (§9-1 표준 히어로 = ReLearn.css .rl-hero 재사용) */
-.rl-daily-head { position: relative; padding: 0 0 var(--space-lg); }
+/* ReLearnDaily — 주간 달력 (랜딩 히어로는 공통 SectionHero, §9-1) */
 /* 지난 날짜 히어로·브레드크럼은 개편 4단계에서 앱 헤더(날짜 칩·오늘로)로 대체 — 규칙 제거 */
 
 /* ── 주간 달력 스트립 (PaceNote Bento Weekly 선례 계승) — 개편 4단계부터 앱 헤더 달력 팝오버 안에서 쓴다 ── */

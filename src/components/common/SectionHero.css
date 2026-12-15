@@ -1,0 +1,42 @@
+/* ==========================================================================
+   서비스 지면 공통 히어로 — design_system §9-1 (WL:kSj3Sbw5W3rbwS0m0yUX)
+   기준: Planner's View. 등장 효과 없음. h1 박스 상단 140px(≤768 120px)은 히어로 자신이 정한다 —
+   지면 셸의 위쪽 패딩은 0 이어야 한다(셸마다 패딩이 달라도 위치가 같아야 하므로).
+   지면 CSS 는 .section-hero-title·.section-hero-copy 를 다시 선언하지 않는다(pattern-budget hero-redeclare = 0).
+   ========================================================================== */
+.section-hero {
+  position: relative;
+  text-align: center;
+  padding-top: 140px;
+  margin-bottom: var(--space-2xl);
+}
+
+.section-hero-title {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  font-weight: 500;
+  margin: 0 0 var(--space-sm);
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.section-hero-copy {
+  font-size: var(--fs-md);
+  color: var(--crystal-light);
+  line-height: var(--leading-relaxed);
+  margin: 0;
+  white-space: pre-line;
+}
+
+@media (max-width: 768px) {
+  .section-hero {
+    padding-top: 120px;
+  }
+
+  .section-hero-title {
+    font-size: var(--fs-4xl);
+  }
+}

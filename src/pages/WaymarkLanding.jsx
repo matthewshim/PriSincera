@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META } from '../data/seoMeta.mjs';
@@ -6,6 +5,7 @@ import { useTranslation } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import './WaymarkLanding.css';
 import Icon from '../components/common/Icon';
+import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 
 /**
  * Waymark 서비스 소개 랜딩 (/waymark).
@@ -40,24 +40,17 @@ export default function WaymarkLanding() {
     ogImage: PAGE_META['/waymark'].ogImage, // 서버 메타와 같은 og-waymark.png — 빠져 있어 하이드레이션 뒤 기본 이미지로 바뀌었다(2026-12-06)
   });
 
-  useEffect(() => {
-    document.body.classList.add('hero-ready');
-    return () => document.body.classList.remove('hero-ready');
-  }, []);
-
   return (
     <div className="wm-page">
 
-      {/* HERO — 중앙(§9-1): 아이콘 → 타이틀(그라디언트 클립) → 서브카피(1행 로케일 + 2행 고정 EN — 형제 히어로와 동일 활자) → CTA → 기대 칩 */}
-      <header className="wm-hero">
-        <h1 className="wm-hero-title">Waymark</h1>
-        <p className="wm-hero-sub">{t('waymark.hero.sub')}</p>
-        <div className="wm-hero-cta">
+      {/* HERO — 서비스 지면 공통 히어로(§9-1). 아래 칸은 CTA 두 개와 기대 칩 */}
+      <SectionHero title="Waymark" copy={t('waymark.hero.sub')}>
+        <div key="cta" className="wm-hero-cta">
           <button type="button" className="wm-btn wm-btn-primary" onClick={tryBeta}>{t('waymark.hero.ctaTry')}<Icon name="arrowRight" size={15} /></button>
           <Link to="/builders-log/introducing-waymark" className="wm-btn wm-btn-ghost">{t('waymark.hero.ctaPrimary')}</Link>
         </div>
-        <div className="wm-chip"><span className="wm-chip-dot" aria-hidden="true"></span> {t('waymark.hero.chip')}</div>
-      </header>
+        <div key="chip" className="wm-chip"><span className="wm-chip-dot" aria-hidden="true"></span> {t('waymark.hero.chip')}</div>
+      </SectionHero>
 
       {/* 문제 공감 — 선언 블록. eyebrow·리드를 떼고 한 문장을 크게 세운다(P3-1 형식 ①/4) */}
       <section className="wm-section">

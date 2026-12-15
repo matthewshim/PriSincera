@@ -12,50 +12,9 @@
   position: relative;
 }
 
-/* --- Hero Section (Aura & Cinema) --- */
-.sylphio-hero {
-  min-height: 460px; /* 타 카테고리와 완벽히 일치하는 570px 수준의 웅장한 히어로 높이 고정 확보 */
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  padding: 160px var(--space-lg) var(--space-2xl); /* GNB 높이(80px)를 보정한 웅장한 히어로 패딩 */
-  z-index: 2;
-  text-align: center;
-  overflow: hidden; /* Prevent light leakage outside the hero section */
-}
-
-.sylphio-hero h1 {
-  font-family: var(--font-display);
-  font-size: var(--fs-display); /* Builders Log 'hero-heading'과 100% 규격 일치 */
-  font-weight: 500;
-  line-height: var(--leading-tight);
-  margin: 0 0 var(--space-sm) 0;
-  /* 🔴 [2026-11-01 결함 교정] §9-1 v5.18이 필수로 규정한 `display: inline-block`이
-     Sylphio 3지면에만 빠져 있었다(다른 4지면은 전부 준수). h1은 기본 block이라 풀폭이고,
-     그러면 짧은 "Sylphio" 텍스트가 1200px 폭 그라디언트의 **중간 구간만 샘플**해
-     의도한 흰색→사파이어→네이비 스윕이 **거의 흰색 단색으로** 렌더됐다.
-     (v5.18이 Candela에서 똑같은 증상을 잡고 명문화했는데 여기엔 적용되지 않았다.)
-     함께 교정: 그라디언트 꼬리가 #1e3c72(다크 네이비)여서 다크 배경에서 **사라졌다** →
-     밝은 쪽으로 끝내고, 생hex를 `--accent-sylphio`로 토큰화(2026-11-01 — P1-A1은 토큰만 선언하고
-     사용처를 옮기지 않아 이 주석이 2개월간 거짓이었다). */
-  display: inline-block;
-  background: var(--gradient-brand);  /* 히어로 타이틀 그라디언트 단일화(2026-11-01) — 지면마다 달랐다 */
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  letter-spacing: var(--tracking-tight);
-}
-
-.sylphio-hero p.tagline {
-  font-size: var(--fs-md); /* Builders Log 'hero-paragraph'와 100% 규격 일치 */
-  color: var(--text-secondary);
-  max-width: var(--measure);
-  line-height: var(--leading-relaxed);
-  margin: 0 0 var(--space-xl) 0;
-  font-weight: 400;
-}
+/* --- Hero — 공통 컴포넌트(src/components/common/SectionHero)가 맡는다(§9-1). 아래 칸(CTA·요구사항)만 여기 둔다 --- */
+/* 셸(.sylphio-landing)에 옆 여백이 없어 히어로 칸에만 준다 — 예전 .sylphio-hero 와 같은 값 */
+.sylphio-landing > .section-hero { padding-left: var(--space-lg); padding-right: var(--space-lg); }
 
 .sylphio-hero-ctas {
   display: flex;
@@ -63,6 +22,7 @@
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
+  margin-top: var(--space-xl); /* 서브카피 아래 간격 — 예전엔 서브카피의 margin-bottom 이 맡았다 */
 }
 
 /* ==========================================================================
