@@ -16,6 +16,10 @@
 /* 셸(.sylphio-landing)에 옆 여백이 없어 히어로 칸에만 준다 — 예전 .sylphio-hero 와 같은 값 */
 .sylphio-landing > .section-hero { padding-left: var(--space-lg); padding-right: var(--space-lg); }
 
+/* 버튼 글자 접힘 — .rl-hero-cta 와 같은 처리(좁은 화면 옆 여백 축소 + 일본어 구 단위 접힘) */
+.sylphio-hero-ctas .btn-primary { text-wrap: balance; }
+:lang(ja) .sylphio-hero-ctas .btn-primary { word-break: keep-all; word-break: auto-phrase; }
+@media (max-width: 640px) { .sylphio-hero-ctas .btn-primary { padding-left: var(--space-md); padding-right: var(--space-md); } }
 .sylphio-hero-ctas {
   display: flex;
   gap: var(--space-md);
@@ -80,7 +84,9 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
 
 .sylphio-features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); /* 1000px 안에서 3열 배치를 매끄럽게 수용하기 위해 300px로 미세 보정 */
+  /* 1000px 안에서 3열 배치를 매끄럽게 수용하기 위해 300px로 미세 보정.
+     min(…, 100%) — 300px보다 좁은 화면(320 폭: 셸 옆 여백 24×2를 빼면 272px)에서 카드가 4px 넘쳐 가로 스크롤이 생기던 것을 막는다 */
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--space-md); /* Compacter v4.0 gap */
   max-width: var(--container); /* §3-3 v5.5 */ /* 프런트엔드 디자인 시스템 1000px 가로 폭 정합성 수립 */
   margin: 0 auto;

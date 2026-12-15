@@ -14,8 +14,13 @@
   border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
   background: color-mix(in srgb, var(--color-gold) 12%, transparent);
   color: var(--color-gold); font-size: var(--fs-base); font-weight: 600;
+  text-wrap: balance;
 transition: background 0.15s, box-shadow 0.15s;
 }
+/* 버튼 글자 접힘 — 좁은 화면은 옆 여백을 줄여 한 줄에 담고, 그래도 넘치면 일본어는 구 단위로 접는다.
+   auto-phrase 를 모르는 브라우저는 keep-all(띄어쓰기에서만 접힘)로 남는다. 한국어는 본문 keep-all 그대로 */
+:lang(ja) .rl-hero-cta { word-break: keep-all; word-break: auto-phrase; }
+@media (max-width: 640px) { .rl-hero-cta { padding-left: var(--space-md); padding-right: var(--space-md); } }
 .rl-hero-cta:hover { background: color-mix(in srgb, var(--color-gold) 20%, transparent); box-shadow: 0 4px 24px color-mix(in srgb, var(--color-gold) 15%, transparent); }
 /* ── Deep Dive 채널 패널 공용 (개편 4단계) ──
    채널 탭·트랙·시그널·Today's Run의 새 표면은 ReLearnApp.css가 소유한다.
