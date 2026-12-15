@@ -826,7 +826,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   ].filter(group => group.items.length > 0);
 
   return (
-    <div className={`admin-dashboard${activeTab === 'overview' ? ' is-wide' : ''}`}>
+    <div className={`admin-dashboard${activeTab === 'overview' ? ' is-dash' : ''}`}>
       {/* Header */}
       <header className="admin-header">
         <div className="admin-header-inner">
@@ -906,7 +906,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {/* Content */}
         <main className="admin-content">
         {activeTab === 'opmodel' && canViewOpmodel(role) && (
-          <div>
+          <div className="admin-read">
             <div className="admin-section-header"><h2>운영 체계</h2></div>
             <Suspense fallback={<div className="admin-empty">운영 체계 불러오는 중…</div>}>
               <OpModel />
@@ -915,7 +915,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'worklog' && (
-          <div>
+          <div className="admin-worklog">
             <div className="admin-section-header"><h2>작업 일지</h2></div>
             <Suspense fallback={<div className="admin-empty">작업 일지 불러오는 중…</div>}>
               <WorkLog isSuperAdmin={isSuperAdmin} target={worklogTarget} />
@@ -924,7 +924,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'docs' && (
-          <div>
+          <div className="admin-read">
             <div className="admin-section-header"><h2>서비스 문서</h2></div>
             <Suspense fallback={<div className="admin-empty">문서 불러오는 중…</div>}>
               <ServiceDocs />
@@ -933,7 +933,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
         )}
 
         {activeTab === 'reports' && canViewOpmodel(role) && (
-          <div>
+          <div className="admin-read">
             <div className="admin-section-header"><h2>보고서</h2></div>
             <Suspense fallback={<div className="admin-empty">보고서 불러오는 중…</div>}>
               <Reports />
