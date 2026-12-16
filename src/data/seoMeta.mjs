@@ -80,8 +80,8 @@ export const PAGE_META = {
   },
   '/privacy': {
     pageTitle: '개인정보 처리방침',
-    description: 'PriSincera 사이트(ReLearn·데일리 메일)가 처리하는 개인정보의 항목과 목적, 보유 기간과 파기, 처리위탁·국외 이전, 방문 통계, 이용자의 권리와 문의처를 안내합니다.',
-    keywords: 'PriSincera 개인정보 처리방침, ReLearn 개인정보, 데일리 메일, 프라이버시',
+    description: "PriSincera 사이트(Thinker's Diary·데일리 메일)가 처리하는 개인정보의 항목과 목적, 보유 기간과 파기, 처리위탁·국외 이전, 방문 통계, 이용자의 권리와 문의처를 안내합니다.",
+    keywords: "PriSincera 개인정보 처리방침, Thinker's Diary 개인정보, ReLearn 개인정보, 데일리 메일, 프라이버시",
   },
   /* 약관 및 정책 센터 — /legal 은 /privacy 와 같은 화면, /legal/sylphio 는 Sylphio 처리방침의 정본(자기참조 canonical) —
      구 주소 /sylphio/privacy 는 server.mjs 가 301 로 넘긴다. canonicalPath 로 정본 주소를 가리킨다. */
