@@ -191,6 +191,12 @@
 }
 .dy-page.is-right .rl-stp:last-child { border-bottom: 0; }
 .dy-page.is-right .rl-rd { color: var(--orbit-cyan-light); border-left-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
+/* 로그인 회고 입력도 '내가 쓴 것' — 비로그인 예시(.rl-rd)와 같은 시안 글씨(PD 12/16, 함께 담기: OO7a). 안내문(placeholder)은 그대로 흐린 색 */
+.dy-page.is-right .rl-reflect-area { color: var(--orbit-cyan-light); }
+/* 끝낸 체크도 '내가 쓴 것' — 칸을 초록으로 채우지 않고 체크 획만 시안(소개 견본 .rl-lp-ck 와 같은 모양, PD 12/16 ③) */
+.dy-page.is-right .rl-ck.on { background: none; border-color: var(--dy-print-3); color: var(--orbit-cyan-light); }
+/* 오른쪽 면 본문 열은 면 너비를 넘지 않는다 — auto 열은 textarea 기본 너비(min-content)만큼 늘어 1440에서 9px 넘쳐 잘렸다 */
+.dy-page.is-right .rl-lb { grid-template-columns: minmax(0, 1fr); }
 
 /* ── 넓은 화면: 양면을 펼친다 ── */
 @media (min-width: 1024px) {
