@@ -57,6 +57,8 @@ test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것�
   // 요일 행은 그림 + 숨은 문장, 1단계엔 쪽지·바닥 줄 없음(addendum_b 2장)
   assert.match(ds, /className="dy-week" aria-hidden="true"/);
   assert.match(ds, /relearn\.landing\.sample\.weekHint', \{ n \}/);
+  // 일본어 기록 줄은 구 단위로 접는다(디자이너 12/16)
+  assert.match(fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8'), /:lang\(ja\) \.dy-rec-text \{[^}]*word-break: auto-phrase;/);
   // 숨은 문장은 그림의 체크 수(최대 3)를 읽히고, 0이면 뺀다(CM 12/16)
   assert.match(ds, /const n = at < 0 \? 0 : Math\.min\(3, at \+ 1\)/);
   assert.match(ds, /\{n > 0 && <p className="dy-sr">/);
