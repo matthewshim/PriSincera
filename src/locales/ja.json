@@ -335,7 +335,7 @@
       "paramNameCol": "NAME",
       "practicalTip": "Practical Tip",
       "promptParams": "PROMPT PARAMETERS",
-      "paramsCount": "変数{n}件"
+      "paramsCount": "変数{n}個"
     },
     "jpChannel": {
       "moreVocab": "語彙をあと{n}件見る ▾",

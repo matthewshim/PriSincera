@@ -335,7 +335,7 @@
       "paramNameCol": "NAME",
       "practicalTip": "Practical Tip",
       "promptParams": "PROMPT PARAMETERS",
-      "paramsCount": "{n} variables"
+      "paramsCount": "Variables: {n}"
     },
     "jpChannel": {
       "moreVocab": "Show {n} more words ▾",
