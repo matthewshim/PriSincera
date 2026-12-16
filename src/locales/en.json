@@ -403,7 +403,7 @@
         "cta": "Open today's session"
       },
       "sample": {
-        "weekHint": "Example: you finished a task on three days this week.",
+        "weekHint": "Example: days you finished a task this week: {n}",
         "tasks": [
           "Step 1: Sum up the idea",
           "Step 2: Follow the example",

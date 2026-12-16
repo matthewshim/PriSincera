@@ -27,12 +27,13 @@ const Tick = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 L9.5 18 L21 3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-/** 견본 요일 행 — 그림. 보는 날까지 최대 사흘 체크(addendum_b 1장), 뒤는 흐림. 읽히는 것은 숨은 문장 하나 */
+/** 견본 요일 행 — 그림. 보는 날까지 최대 사흘 체크(addendum_b 1장), 뒤는 흐림. 읽히는 것은 체크 수를 담은 숨은 문장 하나(0이면 뺌) */
 function SampleWeek({ date }) {
   const { t } = useTranslation();
   const days = weekDays(date);
   const dow = t('relearn.week.dow');
   const at = days.indexOf(date);
+  const n = at < 0 ? 0 : Math.min(3, at + 1); // 그림의 체크 수와 같은 수를 읽힌다
   return (
     <>
       <div className="dy-week" aria-hidden="true">
@@ -43,7 +44,7 @@ function SampleWeek({ date }) {
         })}
         <span className="dy-week-arr">›</span>
       </div>
-      <p className="dy-sr">{t('relearn.landing.sample.weekHint')}</p>
+      {n > 0 && <p className="dy-sr">{t('relearn.landing.sample.weekHint', { n })}</p>}
     </>
   );
 }

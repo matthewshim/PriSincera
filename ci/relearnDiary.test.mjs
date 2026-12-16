@@ -56,13 +56,17 @@ test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것�
   assert.match(ds, /<Link to=\{appPath\} onClick=\{\(\) => onOpen\(ch\)\}/);
   // 요일 행은 그림 + 숨은 문장, 1단계엔 쪽지·바닥 줄 없음(addendum_b 2장)
   assert.match(ds, /className="dy-week" aria-hidden="true"/);
-  assert.match(ds, /relearn\.landing\.sample\.weekHint/);
+  assert.match(ds, /relearn\.landing\.sample\.weekHint', \{ n \}/);
+  // 숨은 문장은 그림의 체크 수(최대 3)를 읽히고, 0이면 뺀다(CM 12/16)
+  assert.match(ds, /const n = at < 0 \? 0 : Math\.min\(3, at \+ 1\)/);
+  assert.match(ds, /\{n > 0 && <p className="dy-sr">/);
   assert.doesNotMatch(ds, /dy-slip|dy-floor|decision/i);
   // 옛 견본(Today's Run 패널) 키는 지웠다
   for (const l of ['ko', 'en', 'ja']) {
     const j = JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8'));
     assert.deepEqual(Object.keys(j.relearn.landing.demo), ['sample', 'reflect', 'ariaPanel'], l);
     assert.equal(j.relearn.landing.sample.tasks.length, 3, l);
+    assert.match(j.relearn.landing.sample.weekHint, /\{n\}/, l);
     assert.doesNotMatch(JSON.stringify(j.relearn.landing), /Today's Run|Run Log|Add to Run/, l);
   }
   // 예전 미리보기와 같은 계측
