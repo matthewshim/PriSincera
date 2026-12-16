@@ -473,9 +473,9 @@
         "adding": "Adding…"
       },
       "loop": {
-        "addBtn": "Add",
+        "addBtn": "追加",
         "readonly": "閲覧のみ",
-        "custom": "自分で追加（例：サイドプロジェクト30分）",
+        "custom": "自分で追加",
         "excludedFold": "外した項目 {n}件",
         "placeholder": "何に気づきましたか？一行で十分です",
         "export": ".mdで書き出す",

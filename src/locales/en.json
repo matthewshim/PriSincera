@@ -475,7 +475,7 @@
       "loop": {
         "addBtn": "Add",
         "readonly": "Read-only",
-        "custom": "Add your own (e.g. 30 min on a side project)",
+        "custom": "Add your own task",
         "excludedFold": "{n} removed",
         "placeholder": "What did you learn? One line is enough",
         "export": "Export .md",

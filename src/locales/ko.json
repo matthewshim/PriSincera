@@ -473,9 +473,9 @@
         "adding": "Adding…"
       },
       "loop": {
-        "addBtn": "Add",
+        "addBtn": "추가",
         "readonly": "읽기 전용",
-        "custom": "직접 추가 (예: 사이드 프로젝트 30분)",
+        "custom": "할 일 직접 추가",
         "excludedFold": "뺀 항목 {n}개",
         "placeholder": "무엇을 알게 됐나요? 한 줄이면 충분해요",
         "export": ".md 내보내기",
