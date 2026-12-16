@@ -14,7 +14,7 @@
  * 날짜 없음 = 오늘(KST). 오늘 날짜의 /relearn/daily/:date 는 /relearn/today 로 수렴.
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, Navigate, Link } from 'react-router-dom';
+import { useParams, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../contexts/LanguageContext';
 import useSEO from '../hooks/useSEO';
@@ -29,7 +29,7 @@ import {
 import { DIARY_NAME } from '../data/diaryBrand.mjs';
 import DiaryAccount from '../components/relearn/DiaryAccount';
 import DiaryHead from '../components/relearn/DiaryHead';
-import WeekRow from '../components/relearn/WeekRow';
+import WeekRow, { ToToday } from '../components/relearn/WeekRow';
 import DiaryPanels, { DIARY_TABS } from '../components/relearn/DiaryPanels';
 import TodayLoop from '../components/relearn/TodayLoop';
 import AddButton from '../components/relearn/AddButton';
@@ -120,6 +120,8 @@ export default function DailyView() {
   const [toast, setToast] = useState(null);        // { text, login? }
   const [live, setLive] = useState('');            // 담기 낭독(polite) — 화면에는 보이지 않는다
   const [pulse, setPulse] = useState(false);       // <1024 하단 바 강조(5장 ③)
+  const [weekOff, setWeekOff] = useState(0);       // 요일 줄에서 펼친 주(0 = 보는 날의 주) — 두 자리 "오늘로"가 함께 본다
+  useEffect(() => { setWeekOff(0); }, [date]);
   const toastTimer = useRef(null);
   const pulseTimer = useRef(null);
   const showToast = useCallback((text, opts = {}) => {
@@ -420,13 +422,11 @@ export default function DailyView() {
             <span className="dy-paper is-left" aria-hidden="true" />
             {!solo && <span className="dy-paper is-right" aria-hidden="true" />}
             {!solo && <span className="dy-stitch" aria-hidden="true" />}
-            {isToday
-              ? <span className="dy-ribbon" aria-hidden="true" />
-              : <Link className="dy-totoday haptic-trigger" to="/relearn/today">{t('relearn.app.toToday')}</Link>}
+            {isToday && <span className="dy-ribbon" aria-hidden="true" />}
 
-            <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} />{acct('m')}</div>
+            <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /><ToToday place="m" date={date} todayStr={todayStr} offset={weekOff} onOffset={setWeekOff} />{acct('m')}</div>
             <div className="dy-cell dy-c-week">
-              <WeekRow date={date} todayStr={todayStr} dates={dates} doneDates={user ? doneDates : null} />
+              <WeekRow date={date} todayStr={todayStr} dates={dates} doneDates={user ? doneDates : null} offset={weekOff} onOffset={setWeekOff} />
             </div>
             <div className="dy-cell dy-c-read">
               {dailyError && <p className="dy-status">{dailyError}</p>}

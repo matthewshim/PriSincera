@@ -88,13 +88,6 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
   pointer-events: none;
 }
-.dy-totoday {
-  position: absolute; z-index: 4; top: -10px; left: calc(57.45% + var(--space-md));
-  padding: 2px var(--space-sm); border: 1px dashed var(--dy-print-3); border-radius: var(--radius-sm);
-  background: var(--dy-paper-2); font-size: var(--dy-f3); color: var(--dy-print-2); text-decoration: none; white-space: nowrap;
-}
-.dy-spread.solo .dy-totoday { left: auto; right: var(--space-xl); }
-.dy-totoday:hover { color: var(--dy-print); border-color: var(--dy-print-2); }
 
 /* 내용 칸 */
 .dy-cell { position: relative; z-index: 3; min-width: 0; }
@@ -133,9 +126,19 @@
   font: inherit; font-size: var(--dy-f3); line-height: var(--leading-normal); text-align: center; color: var(--dy-print-2);
 }
 .dy-week-arr:disabled { opacity: 0.3; cursor: default; }
-.dy-day.td, .dy-day.on { color: var(--dy-print); font-weight: 600; }
+/* 요일 칸 두 줄(WL:rySy9NyRIMSN2FaZj4f0 구조안 v1): 요일 0–18 · 숫자 18–36 · 밑줄 37–39 · 체크 42–50 · 아래 여백 16 = 52.
+   오늘·보는 날 표시는 숫자에만("칸 전체 굵기"를 대신함) */
+.dy-dw, .dy-dn { display: block; line-height: var(--leading-snug); }
+.dy-dw { color: var(--dy-print-3); }
+.dy-dn { color: var(--dy-print-2); font-variant-numeric: tabular-nums; }
+.dy-day.td .dy-dn, .dy-day.on .dy-dn { color: var(--dy-print); font-weight: 600; }
+/* "오늘로"(리본 자리 점선 꼬리표 .dy-totoday 를 대신함): ≥1024 는 › 오른쪽 끝 글자 단추, 오늘 화면에서도 자리를 잡아 두고 숨긴다.
+   글자 줄을 숫자 줄과 맞춘다(아래 여백 12 + 높이 24 의 가운데 ≈ 숫자 줄 가운데) */
+.dy-totd.is-pc { flex: none; align-self: flex-end; margin: 0 calc(-1 * var(--space-xs)) var(--space-12) var(--space-xs); text-decoration: none; }
+.dy-totd.is-off { visibility: hidden; }
+.dy-totd.is-m { display: none; }
 .dy-day.fu { color: var(--dy-print-3); opacity: 0.45; }
-.dy-day.on::before { content: ''; position: absolute; left: calc(50% - 7px); top: 21px; width: 14px; height: 2px; background: var(--dy-print); }
+.dy-day.on::before { content: ''; position: absolute; left: calc(50% - 7px); top: 37px; width: 14px; height: 2px; background: var(--dy-print); }
 .dy-day.ok::after {
   content: ''; position: absolute; left: 50%; bottom: 2px; width: 10px; height: 6px; margin-left: -5px;
   border-left: 2px solid var(--dy-c); border-bottom: 2px solid var(--dy-c); transform: rotate(-45deg);
@@ -367,9 +370,8 @@
   .dy-head { height: auto; align-items: baseline; gap: var(--space-sm); }
   .dy-head-n { font-size: var(--fs-3xl); }
   .dy-head-m { flex-direction: row; align-items: baseline; gap: var(--space-sm); }
-  .dy-week { height: 44px; margin: 0 -4px; }
+  .dy-week { height: 52px; margin: 0 -4px; }
   .dy-day, .dy-week-arr { min-width: 32px; min-height: 44px; }
-  .dy-totoday { left: auto; right: var(--space-md); }
 
   .dy-c-date::after, .dy-c-week::after { display: none; }
   .dy-tabcol { display: contents; }
@@ -377,6 +379,8 @@
   /* 390: 설정 단추는 날짜 줄 오른쪽 끝 44×44, 바탕·테두리 없음. 대화상자는 아래로·오른쪽 맞춤 */
   .dy-c-date { z-index: 4; display: flex; align-items: center; gap: var(--space-sm); }   /* 아래로 여는 계정 대화상자가 요일 줄·탭(같은 z 3, 뒤 칸) 위에 오게 */
   .dy-c-date .dy-head { flex: 1; min-width: 0; }
+  .dy-totd.is-pc { display: none; }
+  .dy-totd.is-m { display: inline-flex; flex: none; height: 44px; margin: 0; text-decoration: none; }   /* 날짜 줄 오른쪽 · 설정 단추 왼쪽, 터치 44 */
   .dy-acct.is-m { display: block; flex: none; margin-right: calc(-1 * var(--space-sm)); }
   .dy-acct.is-m .dy-acct-btn { width: 44px; height: 44px; background: none; }
   .dy-acct.is-m .rl-acct { top: calc(100% + var(--space-xs)); right: 0; width: min(300px, calc(100vw - 32px)); }

@@ -74,7 +74,7 @@ test('설정 단추 — 로그인만, 아이콘은 settings 하나(대화상자 
   assert.match(src, /aria-haspopup="dialog" aria-expanded=\{pop === 'acct'\} aria-label=\{t\('relearn\.app\.accountAria'\)\} title=\{t\('relearn\.app\.accountAria'\)\}/);
   assert.match(src, /e\.key === 'Escape'\) \{ setPop\(null\); btnRef\.current\?\.focus\(\); \}/);
   const dv = noComments(read('src/pages/DailyView.jsx'));
-  assert.match(dv, /<DiaryHead date=\{date\} locale=\{locale\} \/>\{acct\('m'\)\}/);
+  assert.match(dv, /<DiaryHead date=\{date\} locale=\{locale\} \/>(?:<ToToday [^>]*\/>)?\{acct\('m'\)\}/);
   assert.match(dv, /tabFoot=\{acct\('pc'\)\}/);
   assert.match(dv, /: <div className="dy-tabcol">\{acct\('pc'\)\}<\/div>\}/);   // 읽는 면을 못 불러와도 단추는 있다
   const panels = noComments(read('src/components/relearn/DiaryPanels.jsx'));
