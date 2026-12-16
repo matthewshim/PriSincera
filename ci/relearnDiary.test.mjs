@@ -54,7 +54,7 @@ test('소개 화면 견본 — 픽은 앱의 그 채널로(채널 기억·GA 2�
   assert.match(src, /trackRelearn\('relearn_channel_select', \{ channel: ch, source: 'landing_preview' \}\)/);
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'preview', channel: ch \}\)/);
   // 히어로·닫는 CTA는 그대로
-  assert.match(src, /<SectionHero title="ReLearn"/);
+  assert.match(src, /<SectionHero title=\{DIARY_NAME\}/);   // 히어로는 이름 표기만 바꾼다(3판 ⑧)
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)/);
   const want = {
     ko: ['How it works · 다이어리 한 페이지 견본', '오늘의 다이어리 펼치기'],

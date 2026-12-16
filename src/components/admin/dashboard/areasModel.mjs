@@ -1,6 +1,7 @@
 /* 대시보드 영역별 재료 — 순수 함수만 (WL:5IUR7TskuBK03nnFDefT). 시험: ci/dashboardAreas.test.mjs
  * ok 는 조회 결과다: undefined 불러오는 중, false 실패, true 읽음. 실패한 값은 null 로 두고 0 으로 바꾸지 않는다. */
 import { fmtFailAt } from '../quotaFail.mjs';
+import { DIARY_NAME } from '../../../data/diaryBrand.mjs';
 
 export const CHART_DAYS = 14;
 /* 이 날짜(KST)부터 조회 기록에서 내부·자동화 방문이 빠진다(shouldRecordView 배포일). 선은 이 날의 앞에 긋는다 */
@@ -62,7 +63,7 @@ export function productRows({ study, pipeline, meta, stats, ok, approved, trialU
   const total = (k) => (ok[k] ? sum(Object.values(stats[k] || {}).map((v) => v?.total || 0)) : null);
   const collected = !pipeline || pipeline.unavailable ? '수집 상태 –' : pipeline.collector?.status === 'success' ? '오늘 수집됨' : '오늘 수집 전';
   return [
-    { name: 'ReLearn', size: `콘텐츠 ${n(study?.totalContent, '개')} · ${collected}`, use: `학습자 ${n(study?.totalLearners, '명')}` },
+    { name: DIARY_NAME, size: `콘텐츠 ${n(study?.totalContent, '개')} · ${collected}`, use: `학습자 ${n(study?.totalLearners, '명')}` },
     { name: "Builder's Log", size: `글 ${n(ok.blMeta === false ? null : meta.bl?.length, '편')}`, use: `조회 ${n(total('bl'), '회')}` },
     { name: "Planner's View", size: `글 ${n(meta.pv?.length, '편')}`, use: `조회 ${n(total('pv'), '회')}` },
     { name: 'Waymark', size: isSuper ? `승인 ${n(approved, '명')}` : '초대제 베타', use: `체험 ${n(trialUsers, '명')}` },

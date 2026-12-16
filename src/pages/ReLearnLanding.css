@@ -203,3 +203,6 @@
   .rl-lp-mail-act { justify-items: start; }
   .rl-lp-close { padding-top: var(--space-xl); }
 }
+
+/* 임시(1-12 견본 다시 그리기 전까지): 4판 표지 폭(min(1288px, 100vw − 48px))이 견본 칸 밖으로 나가 1280 에서 가로 스크롤 24px — 견본 칸 폭에 맞춘다 */
+.rl-lp-sample .dy-cover { width: 100%; }

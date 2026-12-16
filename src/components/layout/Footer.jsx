@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../contexts/LanguageContext';
 import './Footer.css';
+import { DIARY_NAME } from '../../data/diaryBrand.mjs';
 
 function Footer() {
   const { t } = useTranslation();
@@ -55,7 +56,7 @@ function Footer() {
               <Link to="/" className="footer-link">Home</Link>
               <Link to="/planners-view" className="footer-link">{t('header.plannersView')}</Link>
               <Link to="/builders-log" className="footer-link">{t('header.buildersLog')}</Link>
-              <Link to="/relearn" className="footer-link">ReLearn</Link>
+              <Link to="/relearn" className="footer-link">{DIARY_NAME}</Link>
               <Link to="/waymark" className="footer-link">Waymark</Link>
               <Link to="/sylphio" className="footer-link">{t('header.sylphio')}</Link>
               <Link to="/guide/api-key" className="footer-link">{t('footer.guide')}</Link>

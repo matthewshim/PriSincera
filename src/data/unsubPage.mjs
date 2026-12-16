@@ -7,29 +7,30 @@
  * 메일 수신자가 en·ja 일 수 있어 국문 아래 영문 한 줄을 함께 둔다(SSR 다국어 전환 전까지의 결정, 2026-12-10).
  */
 import { escapeHtml } from './inputGuards.mjs';
+import { DIARY_NAME } from './diaryBrand.mjs';
 
 export const CONTACT_EMAIL = 'matthew.shim@prisincera.com';
 
 const TEXT = {
   ko: {
-    title: 'ReLearn — 구독 해지',
+    title: `${DIARY_NAME} — 구독 해지`,
     bad_request: '잘못된 요청입니다.',
     invalid: '링크가 만료되었거나 올바르지 않습니다.',
     error: '처리 중 오류가 발생했습니다.',
     done: '구독이 성공적으로 해지되었습니다.',
     already: '이미 해지된 이메일이거나 존재하지 않는 이메일입니다.',
     helpLead: '다음 방법으로도 해지할 수 있습니다.',
-    helpAccount: 'ReLearn에 로그인한 뒤 계정 메뉴에서 「해지」를 누릅니다.',
+    helpAccount: `${DIARY_NAME}에 로그인한 뒤 계정 메뉴에서 「해지」를 누릅니다.`,
     helpMailPre: '',
     helpMailPost: ' 로 메일을 보내 주시면 해지해 드립니다.',
     mailSubject: '구독 해지 요청',
-    back: '← ReLearn으로 돌아가기',
+    back: `← ${DIARY_NAME}로 돌아가기`,
   },
   en: {
     bad_request: 'Invalid request.',
     invalid: 'This link has expired or is invalid.',
     error: 'Something went wrong.',
-    help: 'To unsubscribe, sign in to ReLearn and choose “Unsubscribe” in the account menu, or email',
+    help: `To unsubscribe, sign in to ${DIARY_NAME} and choose “Unsubscribe” in the account menu, or email`,
   },
 };
 

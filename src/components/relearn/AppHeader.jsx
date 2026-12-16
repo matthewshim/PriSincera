@@ -38,7 +38,7 @@ export default function AppHeader({
   const subscribed = subState === 'subscribed' || subState === 'done';
 
   return (
-    <div className="rl-abar" role="region" aria-label={t('relearn.app.headerAria')}>
+    <div className="rl-abar" role="region" aria-label={t('relearn.app.headerAria', { name: DIARY_NAME })}>
       <div className="rl-abar-in">
         <Link className="rl-abar-wm" to="/relearn">{DIARY_NAME}</Link>
         <div className="rl-aright" ref={acctRef}>

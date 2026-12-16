@@ -406,7 +406,7 @@ export default function DailyView() {
         subState={subState} onSubscribe={handleSubscribe} onUnsubscribe={handleUnsubscribe}
       />
       {isToday
-        ? <h1 className="u-sr-only">{t('relearn.today.title')}</h1>
+        ? <h1 className="u-sr-only">{t('relearn.today.title', { name: DIARY_NAME })}</h1>
         : <h1 className="u-sr-only">{t('relearn.app.pastTitle', { date: formatDay(date, locale) })}</h1>}
 
       {/* 펼친 다이어리 한 장(다이어리 4판) — 표지·제본·리본·종이는 그림(aria-hidden), 내용은 그 위 격자 칸 */}

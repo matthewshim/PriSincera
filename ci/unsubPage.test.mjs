@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { renderUnsubPage, sendUnsubPage, unsubMailto, CONTACT_EMAIL, UNSUB_HEADERS, UNSUB_KINDS } from '../src/data/unsubPage.mjs';
+import { escapeHtml } from '../src/data/inputGuards.mjs';
+import { DIARY_NAME } from '../src/data/diaryBrand.mjs';
 
 const FAILS = ['bad_request', 'invalid', 'error'];
 const OKS = ['done', 'already'];
@@ -15,7 +17,7 @@ test('실패 화면 3종 — 원인 문구 + 대체 경로 ①계정 메뉴 ②�
     assert.ok(h.includes(lead[k]), k);
     assert.ok(h.includes('계정 메뉴에서 「해지」'), k);
     assert.ok(h.includes(`>${CONTACT_EMAIL}</a> 로 메일을 보내 주시면 해지해 드립니다.`), k);
-    assert.match(h, new RegExp(`<p class="en" lang="en">${en[k].replace(/\./g, '\\.')} To unsubscribe, sign in to ReLearn`), k);
+    assert.match(h, new RegExp(`<p class="en" lang="en">${en[k].replace(/\./g, '\\.')} To unsubscribe, sign in to ${escapeHtml(DIARY_NAME).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} and choose`), k);
   }
   assert.ok(!renderUnsubPage('invalid').includes('유효하지 않은 요청입니다'));   // 옛 403 문구 교체
 });

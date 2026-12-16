@@ -24,6 +24,7 @@ import './ReLearn.css';
 import './ReLearnDaily.css';
 import '../components/relearn/ReLearnDiary.css';
 import './ReLearnLanding.css';
+import { DIARY_NAME } from '../data/diaryBrand.mjs';
 
 const todayKST = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const APP_PATH = '/relearn/today';
@@ -152,7 +153,7 @@ export default function ReLearnLanding() {
   return (
     <div className="rl-page rl-landing">
       {/* ── 1. 히어로 — 공통 히어로(§9-1). 아래 칸은 로그인 CTA(비로그인일 때만) ── */}
-      <SectionHero title="ReLearn" copy={t('relearn.hero.tagline')}>
+      <SectionHero title={DIARY_NAME} copy={t('relearn.hero.tagline')}>
         {!user && (
           <button key="cta" className="rl-hero-cta haptic-trigger" onClick={onHeroLogin}>
             {t('relearn.hero.loginCta')}
