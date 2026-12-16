@@ -195,6 +195,8 @@
 .dy-page.is-right .rl-reflect-area { color: var(--orbit-cyan-light); }
 /* 끝낸 체크도 '내가 쓴 것' — 칸을 초록으로 채우지 않고 체크 획만 시안(소개 견본 .rl-lp-ck 와 같은 모양, PD 12/16 ③) */
 .dy-page.is-right .rl-ck.on { background: none; border-color: var(--dy-print-3); color: var(--orbit-cyan-light); }
+/* 끝낸 할 일의 취소선도 시안(소개 견본 .rl-lp-tt 와 같게, PD 12/16) — 글자색은 그대로 */
+.dy-page.is-right .rl-ti.done .rl-tt { text-decoration-color: var(--orbit-cyan-light); }
 /* 오른쪽 면 본문 열은 면 너비를 넘지 않는다 — auto 열은 textarea 기본 너비(min-content)만큼 늘어 1440에서 9px 넘쳐 잘렸다 */
 .dy-page.is-right .rl-lb { grid-template-columns: minmax(0, 1fr); }
 

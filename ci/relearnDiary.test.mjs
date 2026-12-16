@@ -97,9 +97,10 @@ test('종이 줄은 쓰는 면에만 6%, 항목 사이는 구분선 14%(WL:OO7aL
   assert.match(lp, /\.rl-lp-sample \.rl-lp-pg\.is-run \{ background-image: repeating-linear-gradient/);
 });
 
-test('오른쪽 면 — 본문 열은 면 너비 안, 로그인 회고 글씨·체크 획은 시안(PD 12/16, WL:OO7aL5JD7xE2otwH1JIz)', () => {
+test('오른쪽 면 — 본문 열은 면 너비 안, 로그인 회고 글씨·체크 획·취소선은 시안(PD 12/16, WL:OO7aL5JD7xE2otwH1JIz)', () => {
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
   assert.match(css, /\.dy-page\.is-right \.rl-lb \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   assert.match(css, /\.dy-page\.is-right \.rl-reflect-area \{ color: var\(--orbit-cyan-light\); \}/);
   assert.match(css, /\.dy-page\.is-right \.rl-ck\.on \{ background: none; border-color: var\(--dy-print-3\); color: var\(--orbit-cyan-light\); \}/);
+  assert.match(css, /\.dy-page\.is-right \.rl-ti\.done \.rl-tt \{ text-decoration-color: var\(--orbit-cyan-light\); \}/);
 });
