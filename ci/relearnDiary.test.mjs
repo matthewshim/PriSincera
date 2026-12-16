@@ -80,3 +80,27 @@ test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는
   const ink = css.match(/\.rl-lp-btn\.is-ink \{[^}]*\}/)[0];
   assert.doesNotMatch(ink, /accent-relearn|cyan|gold/);
 });
+
+test('종이 줄은 쓰는 면에만 6%, 항목 사이는 구분선 14%(WL:OO7aL5JD7xE2otwH1JIz, 디자이너 12/16)', () => {
+  const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
+  const lp = fs.readFileSync(new URL('../src/pages/ReLearnLanding.css', import.meta.url), 'utf8');
+  assert.match(css, /--dy-rule: color-mix\(in srgb, var\(--dy-rule-ink\) 6%, transparent\);/);
+  assert.match(css, /--dy-sep: color-mix\(in srgb, var\(--dy-rule-ink\) 14%, transparent\);/);
+  assert.match(css, /\.dy-page:not\(\.is-right\) \{ position: relative; background-image: none; \}/);
+  assert.match(css, /\.dy-page \.rl-card-fold \{ border-top: 0; \}/);
+  assert.match(css, /\.dy-page \.rl-pk:last-child \{ border-bottom: 0; \}/);
+  // --dy-rule 은 종이 줄 배경(펼친 면·휴대폰 시트) 두 곳에만 — 선(border)에는 쓰지 않는다
+  assert.doesNotMatch(css, /border[\w-]*:[^;]*var\(--dy-rule\)/);
+  assert.equal((css.match(/var\(--dy-rule\)/g) || []).length, 2);
+  // 소개 견본도 같은 규칙: 오른쪽(쓰는 면)만 줄, 왼쪽 항목 사이 구분선
+  assert.match(lp, /\.rl-lp-items > li \+ li \{ border-top: 1px solid var\(--dy-sep\); \}/);
+  assert.match(lp, /\.rl-lp-sample \.rl-lp-pg\.is-run \{ background-image: repeating-linear-gradient/);
+});
+
+test('오른쪽 면 — 본문 열은 면 너비 안, 로그인 회고 글씨·체크 획·취소선은 시안(PD 12/16, WL:OO7aL5JD7xE2otwH1JIz)', () => {
+  const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
+  assert.match(css, /\.dy-page\.is-right \.rl-lb \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match(css, /\.dy-page\.is-right \.rl-reflect-area \{ color: var\(--orbit-cyan-light\); \}/);
+  assert.match(css, /\.dy-page\.is-right \.rl-ck\.on \{ background: none; border-color: var\(--dy-print-3\); color: var\(--orbit-cyan-light\); \}/);
+  assert.match(css, /\.dy-page\.is-right \.rl-ti\.done \.rl-tt \{ text-decoration-color: var\(--orbit-cyan-light\); \}/);
+});
