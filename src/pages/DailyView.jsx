@@ -441,6 +441,7 @@ export default function DailyView() {
                   isToday={isToday} date={date}
                   user={user} token={token} onLogin={onLogin} paceLoading={paceLoading}
                   current={data?.current} timeline={data?.timeline} affinity={affinity} pulse={pulse}
+                  decisionsOn={!!profile?.features?.decisions}
                   onToggle={handleToggle} onAccept={handleAccept} onAddCustom={handleAddCustom}
                   onExclude={handleExclude} onRestore={handleRestore} onReflectSave={handleReflectSave}
                 />

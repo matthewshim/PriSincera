@@ -12,6 +12,7 @@
  *
  * 응답 코드: 401 토큰 없음·무효·만료 / 403 인증됐으나 권한 부족 / 404 대상이 관리자가 아님 / 400 입력 형식.
  */
+import { deleteUserData } from './user-data.mjs';
 import { Router } from 'express';
 
 export const ADMIN_ROLES = ['admin', 'super_admin'];
@@ -284,6 +285,9 @@ export function createAdminAuth({ loadFirestore }) {
       if (target.info.role === 'super_admin' && countSuperAdmins(await getAdminMap()) <= 1) {
         return res.status(403).json({ error: '마지막 슈퍼 관리자는 삭제할 수 없습니다' });
       }
+      // 계정의 사용자 데이터(pacenotes 하위 전부)를 먼저 지운다 — 실패하면 계정은 남아 다시 시도할 수 있다
+      const { db } = await loadFirestore();
+      await deleteUserData(db, uid);
       await auth.deleteUser(uid);
       await removeAdmin(target.email);
       console.log(`[Admin CRUD] Deleted: uid=${uid}`);

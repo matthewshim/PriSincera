@@ -43,7 +43,11 @@ function fakeBackend({ admins, users, tokens }) {
       }
     },
   };
-  const db = { collection: () => ({ doc: () => docRef }) };
+  // admin_config 는 설정 문서, 그 밖(pacenotes 등)은 경로만 가진 참조 — recursiveDelete 호출을 기록한다
+  const db = {
+    collection: (name) => ({ doc: (id) => (name === 'admin_config' ? docRef : { path: `${name}/${id}` }) }),
+    recursiveDelete: async (ref) => { calls.push(['recursiveDelete', ref.path]); },
+  };
   const FieldValue = { delete: () => ({ [DELETE]: 'delete' }), arrayRemove: REMOVE };
   return { loadFirestore: async () => ({ db, auth, COLLECTIONS: { ADMIN_CONFIG: 'admin_config' }, FieldValue }), userMap, settings, calls };
 }
@@ -258,6 +262,39 @@ test('06 — 500 응답에 내부 오류 문구를 싣지 않는다', async () =
     assert.equal(r.status, 500);
     assert.doesNotMatch(JSON.stringify(r.body), /INTERNAL|secret-ish/);
   });
+});
+
+test('06 — 계정 삭제는 그 uid 의 pacenotes 하위 전부를 먼저 지우고 계정을 지운다(다이어리 결정 기록 포함, ISO (마))', async () => {
+  const be = world({ admins: { 'second@ex.com': 'super_admin' }, users: [{ uid: 'u-second', email: 'second@ex.com' }] });
+  await withApp(be, async (call) => {
+    assert.equal((await call('DELETE', '/admins/u-ops', 'SUPER')).status, 200);
+    const seq = be.calls.filter(([c]) => c === 'recursiveDelete' || c === 'deleteUser');
+    assert.deepEqual(seq, [['recursiveDelete', 'pacenotes/u-ops'], ['deleteUser', 'u-ops']]);
+  });
+});
+
+test('06 — 데이터 지우기가 실패하면 계정을 지우지 않는다(다시 시도 가능), 응답에 내부 문구 0', async () => {
+  const be = world();
+  const { loadFirestore } = be;
+  be.loadFirestore = async () => { const f = await loadFirestore(); return { ...f, db: { ...f.db, recursiveDelete: async () => { throw new Error('INTERNAL rd detail'); } } }; };
+  await withApp(be, async (call) => {
+    const r = await call('DELETE', '/admins/u-ops', 'SUPER');
+    assert.equal(r.status, 500);
+    assert.doesNotMatch(JSON.stringify(r.body), /INTERNAL|rd detail/);
+    assert.ok(be.userMap.has('u-ops'));
+    assert.equal(be.calls.filter(([c]) => c === 'deleteUser').length, 0);
+  });
+});
+
+test('user-data — 지우는 범위는 pacenotes/{uid} 하나(하위 컬렉션 포함), 꼴이 틀린 uid 는 거부', async () => {
+  const { deleteUserData, USER_DATA_ROOTS } = await import('../user-data.mjs');
+  assert.deepEqual(USER_DATA_ROOTS, ['pacenotes']);
+  const got = [];
+  const db = { collection: (n) => ({ doc: (id) => ({ path: `${n}/${id}` }) }), recursiveDelete: async (r) => { got.push(r.path); } };
+  await deleteUserData(db, 'abc_DEF-1');
+  assert.deepEqual(got, ['pacenotes/abc_DEF-1']);
+  for (const bad of ['', '../x', 'a/b', null, 'a'.repeat(129)]) await assert.rejects(deleteUserData(db, bad));
+  assert.deepEqual(got, ['pacenotes/abc_DEF-1']);
 });
 
 // ── 관문 B 수정 필요 반영 (SEC-1209-05 보강, R-7, R-4) ──

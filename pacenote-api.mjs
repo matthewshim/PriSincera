@@ -1,6 +1,7 @@
 import express from 'express';
 import { db, auth, FieldValue } from './pipeline/src/lib/firestore.mjs';
 import { isString, orbitInputError, orbitText } from './src/data/inputGuards.mjs';
+import { createDecisionsRouter, decisionsOpen } from './diary-decisions-api.mjs';
 
 const pacenoteRouter = express.Router();
 
@@ -586,6 +587,8 @@ pacenoteRouter.get('/profile', verifyUser, async (req, res) => {
       level: profile.level || null,
       recentReflections,
       updatedAt: profile.updatedAt || null,
+      // 다이어리 2단계 — 화면은 이 값으로 결정 기록을 보인다. 막는 것은 서버(diary-decisions-api.mjs)
+      features: { decisions: decisionsOpen() },
     });
   } catch (err) {
     console.error('[PaceNote API] Profile Error:', err);
@@ -868,6 +871,9 @@ pacenoteRouter.post('/diary', verifyUser, async (req, res) => {
     res.status(500).json({ error: 'Internal Server Error' });
   }
 });
+
+// 다이어리 결정 기록(2단계) — 토큰 uid 만 쓴다(계획서 4-1·4-2)
+pacenoteRouter.use('/decisions', verifyUser, createDecisionsRouter());
 
 export default pacenoteRouter;
 

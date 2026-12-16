@@ -14,6 +14,7 @@ import OrbitSection from './OrbitSection';
 import ReflectionSection from './ReflectionSection';
 import { trackRelearn } from './funnel';
 import { useTranslation } from '../../contexts/LanguageContext';
+import { useDecisions, DecisionSlip, DecisionFloor } from './DiaryDecisions';
 
 const tt = (v) => (typeof v === 'object' && v ? (v.ko || v.en || v.ja || '') : v);
 const NUDGE_QUOTE_MAX = 26;   // 넛지 자리표시에 인용하는 할 일 제목 상한(3판 그대로)
@@ -22,13 +23,18 @@ const Tick = () => (
 );
 
 export default function TodayLoop({
-  isToday, date, user, token, onLogin, paceLoading, current, timeline, pulse,
+  isToday, date, user, token, onLogin, paceLoading, current, timeline, pulse, decisionsOn = false,
   onToggle, onAccept, onAddCustom, onExclude, onRestore, onReflectSave,
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);           // <1024 시트
   const [pastFetched, setPastFetched] = useState(null);
   const sheetRef = useRef(null);
+  // 결정 기록(2단계) — 목록은 플래그와 무관하게 받고, 적기·쪽지는 열렸을 때만
+  const dec = useDecisions({ user, token });
+  const [draft, setDraft] = useState(null);
+  const [decLive, setDecLive] = useState('');
+  useEffect(() => { setDraft(null); }, [date]);
   useEffect(() => { setOpen(false); }, [date]);
   useEffect(() => {
     if (!open) return undefined;
@@ -87,6 +93,10 @@ export default function TodayLoop({
     prevDone.current = done;
   }, [done, isToday, user, paceLoading, statement, total]);
 
+  const decFloor = user ? (
+    <DecisionFloor dec={dec} open={decisionsOn} isToday={isToday} draft={draft} setDraft={setDraft} say={setDecLive} />
+  ) : null;
+
   let body;
   if (!isToday) {
     body = paceLoading && !pastEntry ? <p className="dy-status">{t('relearn.diary.loading')}</p>
@@ -113,6 +123,7 @@ export default function TodayLoop({
           </div>
         </>
       );
+    if (user) body = <>{body}{decFloor}</>;
   } else if (!user) {
     // 비로그인 — 할 일·기록을 흐린 예시로, 바닥 줄 자리에 로그인 상자(4-7). 요일 체크·결정 모음 없음
     body = (
@@ -135,6 +146,8 @@ export default function TodayLoop({
   } else {
     body = (
       <>
+        {decisionsOn && <DecisionSlip dec={dec} say={setDecLive}
+          onRevise={(it) => setDraft({ key: Date.now(), text: it.text, revisedFrom: it.id })} />}
         <OrbitSection current={current} onToggle={onToggle} onAccept={onAccept} onAdd={onAddCustom}
           onExclude={onExclude} onRestore={onRestore} />
         <div className="dy-rec">
@@ -144,6 +157,7 @@ export default function TodayLoop({
             ariaLabel={t('relearn.dy.recordAria')}
           />
         </div>
+        {decFloor}
       </>
     );
   }
@@ -167,6 +181,7 @@ export default function TodayLoop({
       <div className="dy-sheet" id="dy-sheet" ref={sheetRef} role="group" aria-label={t('relearn.dy.writeAria')}>
         <span className="dy-grip" aria-hidden="true" />
         {body}
+        <div className="u-sr-only" role="status" aria-live="polite">{decLive}</div>
       </div>
     </div>
   );
