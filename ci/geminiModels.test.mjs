@@ -1,4 +1,4 @@
-/* 파이프라인 Gemini 모델 목록과 예비 전환 — pipeline/src/lib/gemini.mjs (2026-12-12)
+/* 파이프라인 Gemini 모델 목록과 예비 전환 — pipeline/src/lib/gemini.mjs (2026-12-12, 2026-12-17 되돌림)
    네트워크를 쓰지 않는다. fetch 와 Firestore 를 가짜로 바꿔 어느 모델에 무엇을 보내는지 본다. */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,15 +29,15 @@ const [FIRST, BACKUP] = GEMINI_MODELS;
 const call = (retries = 5) => callGemini('질문', retries, {}, { recordUsage: false });
 const models = () => sent.map((s) => s.model);
 
-test('목록 — 서로 다른 모델 둘이고, 이동 별칭이나 종료된 이름을 쓰지 않는다', () => {
-  assert.deepEqual(GEMINI_MODELS, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+test('목록 — 12-14 이전 목록으로 되돌렸다', () => {
+  assert.deepEqual(GEMINI_MODELS, ['gemini-2.5-flash', 'gemini-3.5-flash-lite']);
 });
 
-test('정상 — 1순위만 한 번 부르고, 폐지된 설정을 보내지 않는다', async () => {
+test('정상 — 1순위만 한 번 부르고, 12-14 이전 생성 설정을 보낸다', async () => {
   answer = { [FIRST]: ok };
   assert.deepEqual(await call(), { ok: true });
   assert.deepEqual(models(), [FIRST]);
-  assert.deepEqual(sent[0].body.generationConfig, { maxOutputTokens: 8192, responseMimeType: 'application/json' });
+  assert.deepEqual(sent[0].body.generationConfig, { temperature: 0.7, topP: 0.9, maxOutputTokens: 8192, responseMimeType: 'application/json' });
 });
 
 test('1순위 과부하(503) — 예비 모델로 넘어가 답한다', async () => {
