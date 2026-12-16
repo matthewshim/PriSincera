@@ -42,7 +42,11 @@ const OVERLOAD_WAITS_MS = [30_000, 60_000, 120_000, 180_000, 300_000];
  * 무료 등급에서 안정적이었고 문서에도 그렇게 적혔다(api_usage_analysis v1.2). 그 근거가
  * 틀린 게 아니라, **별칭이 가리키는 세대가 옮겨갔고 코드의 전제만 그대로 남았다.**
  *
- * 순서(2026-12-12): 1순위 3.5-flash-lite, 예비 3.1-flash-lite.
+ * 되돌림(2026-12-17, WL:AjYt6OkTVe2p5Gxhcc6u): 12-12 교체(fe9fabe)가 되돌리기 기준(R 대체·기본 점수
+ *   증가)에 걸려 12-14 이전 목록과 생성 설정으로 되돌린다. 아래 12-12 기록은 경위로 남긴다.
+ *   응답 모델 기록(recordAiServed)은 진단에 필요해 남긴다.
+ *
+ * (경위) 순서(2026-12-12): 1순위 3.5-flash-lite, 예비 3.1-flash-lite.
  *   - 앞 목록의 gemini-2.5-flash 는 2026-12-01부터 3.5-flash-lite 로 자동 연결된다(공식 종료 안내).
  *     이름만 둘이고 같은 모델이라 과부하(503) 때 넘어갈 곳이 없었다.
  *   - 두 모델 모두 무료 등급이 있고, 예비가 1순위보다 싸다. 2026-06 과금 사고(비싼 예비 모델
@@ -51,7 +55,7 @@ const OVERLOAD_WAITS_MS = [30_000, 60_000, 120_000, 180_000, 300_000];
  *   - 3.1-flash-lite 는 빠르면 2027-05-07 에 종료된다. 2027년 4월에 예비를 다시 고른다.
  * 근거: https://ai.google.dev/gemini-api/docs/deprecations · /docs/pricing (2026-12-12 확인)
  */
-export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+export const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
 
 /**
  * prisignal-composer 잡 타임아웃은 1800초. 이 잡의 Gemini 호출은 스코어링
@@ -73,9 +77,10 @@ const COMPOSER_OVERLOAD_MS = 120_000;
 export async function callGemini(prompt, maxRetries = 5, genOverrides = {}, opts = {}) {
   const modelsToTry = GEMINI_MODELS;
   const generationConfig = {
-    /* temperature·topP·topK 는 보내지 않는다 — 3.5 세대부터 무시되고 다음 세대에서는 400 이다.
-       생각 수준(thinkingLevel)도 보내지 않는다. 두 모델의 기본은 minimal 이다.
-       8192: 생각 토큰도 이 예산을 쓴다. 4096 에서는 JSON 이 중간에 잘린 적이 있다(2026-12-01). */
+    /* 12-14 이전 설정으로 되돌림(2026-12-17). 8192: 생각 토큰도 이 예산을 쓴다.
+       4096 에서는 JSON 이 중간에 잘린 적이 있다(2026-12-01). */
+    temperature: 0.7,
+    topP: 0.9,
     maxOutputTokens: 8192,
     responseMimeType: 'application/json',
     ...genOverrides,   // 호출부 오버라이드
