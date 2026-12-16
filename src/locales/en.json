@@ -22,7 +22,7 @@
         },
         "relearn": {
           "label": "Unified Growth Loop",
-          "arrow": "Learn · Run · Reflect"
+          "arrow": "Pick · Do · Write"
         },
         "waymark": {
           "label": "Decision Companion",
@@ -352,14 +352,14 @@
       "showMore": "Show {n} more"
     },
     "loginHint": {
-      "text": "Sign in and it goes on today’s list.",
+      "text": "Sign in and it's added to today's to-dos.",
       "cta": "Continue with Google"
     },
     "landing": {
       "empathy": {
         "title": "You read every day. So why does so little stick?",
         "p1": "Newsletters and feeds pile up daily, but unless you put what you read into practice once, you won't recall even the headline next week.",
-        "p2": "ReLearn has you pick one of the day's lessons, add it to Today's Run, and close it with a one-line ReLearn once it's done. Just as the name says: learn, run, and learn again."
+        "p2": "Thinker's Diary has you pick one of the day's lessons, add it to your to-dos, and write one line in today's reflection once it's done. A day of learning, doing, and thinking again, kept in one book."
       },
       "loop": {
         "eyebrow": "How it works",

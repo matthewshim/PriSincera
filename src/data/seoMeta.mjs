@@ -30,7 +30,7 @@ export const PAGE_META = {
   '/relearn': {
     ogImage: `${BASE_URL}/og-diary.png`,
     pageTitle: `${DIARY_NAME} — 매일 다시 배우는 성장 루프`,
-    description: "매일 아침 발행되는 Tech Track·IT Signal·AI Prompt·Business Japanese 가운데 하나를 골라 오늘 할 일에 담고, 끝낸 뒤 오늘 기록에 한 줄을 적습니다. 그 한 줄이 내일의 추천을 바꾸는 배움 다이어리입니다.",
+    description: "매일 아침 발행되는 Tech Track·IT Signal·AI Prompt·Business Japanese 가운데 하나를 골라 오늘 할 일에 담고, 끝낸 뒤 오늘 기록에 한 줄을 적습니다. 담고 끝낸 분야가 내일의 추천을 바꾸는 배움 다이어리입니다.",
     keywords: "PriSincera, Thinker's Diary, ReLearn, 리런, 배움 다이어리, 성장 루프, 데일리 다이제스트, 테크 트랙, IT 시그널, AI 프롬프트, 비즈니스 일본어, 배움, 실행, 회고",
   },
   '/relearn/today': {
