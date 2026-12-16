@@ -22,7 +22,7 @@ const Tick = () => (
 );
 
 export default function TodayLoop({
-  isToday, date, user, token, onLogin, paceLoading, current, timeline, affinity, pulse,
+  isToday, date, user, token, onLogin, paceLoading, current, timeline, pulse,
   onToggle, onAccept, onAddCustom, onExclude, onRestore, onReflectSave,
 }) {
   const { t } = useTranslation();
@@ -136,7 +136,7 @@ export default function TodayLoop({
     body = (
       <>
         <OrbitSection current={current} onToggle={onToggle} onAccept={onAccept} onAdd={onAddCustom}
-          onExclude={onExclude} onRestore={onRestore} affinity={affinity} />
+          onExclude={onExclude} onRestore={onRestore} />
         <div className="dy-rec">
           <ReflectionSection
             statement={current?.statement || ''} onSave={onReflectSave}

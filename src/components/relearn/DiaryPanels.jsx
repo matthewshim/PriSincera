@@ -77,13 +77,19 @@ function LevelMenu({ level, onLevel }) {
 }
 
 /** 추천 한 건 — 머리(분류) · 제목(원문 링크) · 본문 · 담기 */
+/** 새 창 링크 — 링크 이름 뒤에 숨은 글 "(새 창)"(addendum_d B5). 아이콘은 쓰지 않는다 */
+function ExtLink({ href, children }) {
+  const { t } = useTranslation();
+  return <a href={href} target="_blank" rel="noopener noreferrer">{children}<span className="dy-sr"> {t('relearn.dy.newWindow')}</span></a>;
+}
+
 function Pick({ kicker, title, href, lang, children, action, solo }) {
   return (
     <article className={`dy-pick${solo ? ' solo' : ''}`}>
       <div>
         <p className="dy-k">{kicker}</p>
         <h3 className="dy-pt" lang={lang}>
-          {href ? <a href={href} target="_blank" rel="noopener noreferrer">{title}</a> : title}
+          {href ? <ExtLink href={href}>{title}</ExtLink> : title}
         </h3>
         {children}
       </div>
@@ -97,7 +103,7 @@ function Item({ kicker, title, href, action }) {
     <div className="dy-it">
       <div>
         <p className="dy-k">{kicker}</p>
-        <p className="dy-it-t dy-clamp">{href ? <a href={href} target="_blank" rel="noopener noreferrer">{title}</a> : title}</p>
+        <p className="dy-it-t dy-clamp">{href ? <ExtLink href={href}>{title}</ExtLink> : title}</p>
       </div>
       {action}
     </div>
@@ -210,18 +216,24 @@ export default function DiaryPanels({
       <>
         <div className="dy-ph"><span className="dy-ch">AI Prompt</span></div>
         <Pick solo kicker={t('relearn.dy.promptKicker')} title={promptTitle(study)} action={addFor('prompt', promptTitle(study))}>
-          <pre className="dy-pre">{study.prompt_snippet}</pre>
-          <CopyButton text={study.prompt_snippet} />
-          {/* 해설 — 3판 PromptSection 62행(PD 판정 12/16 B7, 자리는 디자이너 재측정에서). prompt_title 이 없는 날은 해설이 제목이 되므로 겹쳐 쓰지 않는다.
-              3판의 Practical Tip(study.business_context)은 말하기 문장의 맥락 필드였다 — 프롬프트 팁은 business_context_prompt(아래 "쓰는 때", pipeline study-composer.mjs 92행) */}
+          {/* 해설 — 3판 PromptSection 62행(PD 판정 12/16 B7). 자리는 제목 아래·프롬프트 상자 위, 자르지 않음(addendum_d 1장).
+              prompt_title 이 없는 날은 해설이 제목이 되므로 겹쳐 쓰지 않는다.
+              3판의 Practical Tip(study.business_context)은 말하기 문장의 쓰임 필드라 되살리지 않는다(PD 판정 12/16) — 프롬프트 쓰임은 business_context_prompt(아래 "쓰는 때") */}
           {typeof study.explanation === 'string' && study.explanation.trim() && promptTitle(study) !== study.explanation.trim() && <p className="dy-ps">{study.explanation}</p>}
+          <div className="dy-prebox">
+            <pre className="dy-pre">{study.prompt_snippet}</pre>
+            <CopyButton text={study.prompt_snippet} />
+          </div>
           {(study.business_context_prompt || '').trim() && (
             <p className="dy-use"><b>{t('relearn.dy.useWhen')}</b>{study.business_context_prompt}</p>
           )}
           {/* 프롬프트 변수 표 — 3판 앱(compact)과 같이 접어 둔다. origin/main PromptSection 69~102행 */}
           {Array.isArray(study.parameters) && study.parameters.length > 0 && (
             <details className="dy-sub dy-params" onToggle={(e) => e.currentTarget.open && trackRelearn('relearn_learn_expand', { block: 'prompt_params' })}>
-              <summary className="dy-textbtn">{t('relearn.prompt.paramsFold', { label: t('relearn.prompt.promptParams') })}</summary>
+              <summary className="dy-fold">
+                {t('relearn.prompt.paramsCount', { n: study.parameters.length })}
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
+              </summary>
               <dl className="dy-params-l">
                 {study.parameters.map((p, i) => (
                   <div key={i}><dt>[{p.name}]</dt><dd>{p.description}</dd></div>
@@ -241,12 +253,12 @@ export default function DiaryPanels({
           <SpeakButton text={study.sentence_jp} />
           {study.sentence_kr && <p className="dy-ps">{study.sentence_kr}</p>}
           {(study.vocabulary || []).length > 0 && (
-            <div className="dy-voc" lang="ja">
+            <div className={`dy-voc${canSpeak() ? ' has-speak' : ''}`} lang="ja">
               {study.vocabulary.map((v, i) => (
                 <span key={i} className="dy-voc-r">
-                  <span>{v.word}</span><span>{v.reading}</span><span lang="ko">{v.meaning}</span>
-                  {/* 어휘별 발음 듣기 — 3판 JapaneseSection 81~90행(PD 판정 12/16 B8). 다이어리는 아이콘 없이 글자 단추 */}
-                  <SpeakButton text={v.word} small label={t('relearn.jpChannel.listenPron')} ariaLabel={`${v.word} — ${t('relearn.jpChannel.listenPron')}`} />
+                  <span className="dy-voc-w">{v.word}</span><span className="dy-voc-rd">{v.reading}</span><span className="dy-voc-m" lang="ko">{v.meaning}</span>
+                  {/* 어휘별 발음 듣기 — 3판 JapaneseSection 81~90행(PD 판정 12/16 B8). 아이콘 없이 글자 단추 "듣기"(addendum_d 0장) */}
+                  {canSpeak() && <SpeakButton text={v.word} small label={t('relearn.dy.listen')} ariaLabel={`${v.word} ${t('relearn.jpChannel.listenPron')}`} />}
                 </span>
               ))}
             </div>
@@ -296,9 +308,13 @@ function CopyButton({ text }) {
   );
 }
 
+/** 브라우저 음성이 되는가 — 안 되면 듣기 단추와 어휘 듣기 칸을 통째로 숨긴다(addendum_c ④ 공통) */
+const canSpeak = () => typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function';
+
 function SpeakButton({ text, small = false, label, ariaLabel }) {
   const { t, locale } = useTranslation();
-  if (typeof window === 'undefined' || !window.speechSynthesis) return null;
+  if (!canSpeak()) return null;
+  if (!speakableJp(text)) return small ? <span /> : null;   /* 어휘 표에서는 칸 자리를 지킨다 */
   const play = () => {
     const s = speakableJp(text);
     if (!s) return;

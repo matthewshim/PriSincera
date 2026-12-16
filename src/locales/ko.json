@@ -270,10 +270,7 @@
     },
     "orbit": {
       "restore": "복원",
-      "searchAddCustom": "\"{title}\" 직접 추가",
-      "searchRecTag": "추천",
-      "reasonStrong": "강점 기반",
-      "reasonStretch": "새 도전"
+      "searchAddCustom": "\"{title}\" 직접 추가"
     },
     "diary": {
       "loading": "기록 불러오는 중…",
@@ -333,11 +330,12 @@
       "paramsFold": "{label} 보기",
       "aiPromptOnePick": "AI Prompt 1-Pick",
       "copied": "복사완료",
-      "copy": "복사하기",
+      "copy": "복사",
       "paramDescCol": "DESCRIPTION",
       "paramNameCol": "NAME",
       "practicalTip": "Practical Tip",
-      "promptParams": "PROMPT PARAMETERS"
+      "promptParams": "PROMPT PARAMETERS",
+      "paramsCount": "변수 {n}개"
     },
     "jpChannel": {
       "moreVocab": "어휘 {n}개 더 보기 ▾",
@@ -476,7 +474,6 @@
       },
       "loop": {
         "addBtn": "Add",
-        "recs": "추천 할 일 {n}개",
         "readonly": "읽기 전용",
         "custom": "직접 추가 (예: 사이드 프로젝트 30분)",
         "excludedFold": "뺀 항목 {n}개",
@@ -493,7 +490,6 @@
         "search": "추천에서 찾기",
         "searchAria": "추천 검색",
         "searchPlaceholder": "추천 검색 또는 새 할 일 입력 — Enter 추가 · Esc 닫기",
-        "searchNewTag": "새 할 일",
         "searchEmpty": "검색 결과가 없어요 — 입력한 문장은 Enter로 새 할 일이 됩니다.",
         "nudge": "방금 “{task}” 끝냈네요. 무엇을 알게 됐나요?"
       },
@@ -570,7 +566,9 @@
         "prompt": "AI Prompt",
         "jp": "Business Japanese"
       },
-      "tabAria": "{tab}, {channel}"
+      "tabAria": "{tab}, {channel}",
+      "listen": "듣기",
+      "newWindow": "(새 창)"
     }
   },
   "errorBoundary": {

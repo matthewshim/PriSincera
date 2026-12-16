@@ -5,19 +5,18 @@
  *   · 체크는 칸을 채우지 않고 cyan 획, 취소선도 cyan(§9-18 개정 — cyan = 내가 그은 것)
  *   · 7개를 넘고 끝낸 것이 1개 이상이면 끝낸 것을 "끝낸 n개 ⌄" 한 줄로 접는다(4-5)
  *   · 새로 담긴 줄은 0.8초 옅은 바탕을 깔았다 걷는다(5장 ③). 움직임 줄이기면 CSS가 끈다
- *   · 직접 적기·추천 할 일·뺀 할 일 되살리기는 지금 기능 그대로 아래에 둔다
+ *   · 순서: 남은 할 일 → 직접 추가 줄 → 끝낸 n개 ⌄ → 뺀 할 일(addendum_c ①)
+ *   · 추천은 접힘 목록을 두지 않고 "추천에서 찾기" 펼침 칸 하나로 보인다(addendum_d B11). 아이콘 없음(addendum_d 0장)
  * 내부 이름(orbit·currentPace)은 코드·API에 그대로 둔다.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { ADD_MAX } from './picks';
-import Icon from '../common/Icon';
+import { trackRelearn } from './funnel';
 import './ReLearnSections.css';
 
 const FOLD_OVER = 7;
 const tt = (v) => (typeof v === 'object' && v ? (v.ko || v.en || v.ja || '') : v);
-// 성장 루프 affinity 키 정규화 — pacenote-api recordSignal 과 동일 규칙
-const affKey = (c) => String(c || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
 /** 체크 획(손으로 그은 모양) — 소개 견본과 같은 path */
 const Tick = () => (
@@ -51,7 +50,7 @@ function RowMenu({ onRemove }) {
   );
 }
 
-export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExclude, onRestore, affinity = null }) {
+export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExclude, onRestore }) {
   const { t } = useTranslation();
   const [busyId, setBusyId] = useState(null);
   const [newTitle, setNewTitle] = useState('');
@@ -63,7 +62,8 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
   const excludedPace = allPace.filter((x) => x.excluded);
   const recs = current?.recommendedPace || [];
 
-  // ── 추천 검색 모달(PaceNote 옴니 검색 승계): 추천 풀 검색 + 직접 추가 결합. 3판 그대로 옮김(origin/main OrbitSection 54~82행) ──
+  // ── 추천 찾기 칸(3판 옴니 검색 모달 승계, origin/main OrbitSection 54~82행): 화면 가운데 모달 대신 직접 추가 줄 아래 펼침 칸(addendum_c ①).
+  //    검색어가 없으면 추천 전부를 보인다(addendum_d B11). ──
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [focusIdx, setFocusIdx] = useState(0);
@@ -79,7 +79,20 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
     return items;
   }, [query, filteredRecs]);
   useEffect(() => { setFocusIdx(0); }, [navigable.length]);
-  const closeSearch = () => { setSearchOpen(false); setQuery(''); };
+  const searchBtn = useRef(null);
+  const searchBox = useRef(null);
+  const closeSearch = (refocus = false) => {
+    setSearchOpen(false); setQuery('');
+    if (refocus) requestAnimationFrame(() => searchBtn.current?.focus());
+  };
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const onDown = (e) => {
+      if (!searchBox.current?.contains(e.target) && !searchBtn.current?.contains(e.target)) closeSearch();
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [searchOpen]);
   const pickItem = async (item) => {
     if (!item) return;
     if (item.isCustom) { if (onAdd) await onAdd(item.title); }
@@ -90,7 +103,7 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
     if (e.key === 'ArrowDown') { e.preventDefault(); setFocusIdx((p) => (navigable.length ? (p + 1) % navigable.length : 0)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setFocusIdx((p) => (navigable.length ? (p - 1 + navigable.length) % navigable.length : 0)); }
     else if (e.key === 'Enter') { e.preventDefault(); pickItem(navigable[focusIdx]); }
-    else if (e.key === 'Escape') { closeSearch(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeSearch(true); }
   };
 
   // 새로 담긴 줄 강조 — 처음 그릴 때 있던 줄은 빼고, 그 뒤에 생긴 id만 0.8초
@@ -139,8 +152,6 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
     </li>
   );
 
-  const hasAffinity = affinity && Object.keys(affinity).length > 0;
-
   return (
     <div className="dy-todo">
       {pace.length > 0 && (
@@ -148,55 +159,62 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
           {open.map(row)}
         </ul>
       )}
+      {onAdd && (
+        <div className="dy-addw">
+          <form className="dy-addr" onSubmit={handleAdd}>
+            <span className="dy-addr-plus" aria-hidden="true">+</span>
+            <input
+              className="dy-addr-in" value={newTitle} maxLength={ADD_MAX} autoComplete="off"
+              onChange={(e) => setNewTitle(e.target.value.slice(0, ADD_MAX))}
+              placeholder={t('relearn.app.loop.custom')} aria-label={t('relearn.app.loop.custom')}
+            />
+            {newTitle.trim() && (
+              <button type="submit" className="dy-textbtn haptic-trigger" disabled={adding}>{t('relearn.app.loop.addBtn')}</button>
+            )}
+            {recs.length > 0 && (
+              <button type="button" ref={searchBtn} className="dy-textbtn haptic-trigger" aria-haspopup="dialog" aria-expanded={searchOpen}
+                aria-controls={searchOpen ? 'dy-osearch' : undefined} onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}>
+                {t('relearn.app.loop.search')}
+              </button>
+            )}
+          </form>
+          {searchOpen && (
+            <div className="dy-osearch" id="dy-osearch" ref={searchBox} role="dialog" aria-label={t('relearn.app.loop.searchAria')}>
+              <input
+                className="dy-osearch-in" autoFocus value={query} autoComplete="off"
+                onChange={(e) => { setQuery(e.target.value.slice(0, ADD_MAX)); }}
+                onKeyDown={onSearchKey}
+                placeholder={t('relearn.app.loop.searchPlaceholder')}
+                aria-label={t('relearn.app.loop.searchAria')}
+              />
+              {/* 결과는 단추 목록(↑/↓는 입력 칸에서, Tab으로도 닿는다). listbox/option 은 개발 판단으로 쓰지 않았다 — 키보드 경로를 단추가 이미 준다 */}
+              <div className="dy-osearch-l">
+                {navigable.map((item, i) => (
+                  <button
+                    type="button" key={item.id}
+                    className={`dy-osearch-it haptic-trigger${i === focusIdx ? ' is-focus' : ''}`}
+                    onMouseEnter={() => setFocusIdx(i)}
+                    onClick={() => pickItem(item)}
+                  >
+                    {item.isCustom ? t('relearn.orbit.searchAddCustom', { title: item.title }) : tt(item.title)}
+                  </button>
+                ))}
+                {navigable.length === 0 && <p className="dy-osearch-empty">{t('relearn.app.loop.searchEmpty')}</p>}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {fold && (
         <>
           <button type="button" className="dy-fold haptic-trigger" aria-expanded={foldOpen} aria-controls="dy-done-list"
-            onClick={() => setFoldOpen((o) => !o)}>
+            onClick={() => { if (!foldOpen) trackRelearn('relearn_learn_expand', { block: 'todo_done' }); setFoldOpen(!foldOpen); }}>
             {t('relearn.dy.doneFold', { n: doneList.length })}
             <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
           </button>
           {foldOpen && <ul className="dy-tasks" id="dy-done-list">{doneList.map(row)}</ul>}
         </>
-      )}
-
-      {onAdd && (
-        <form className="dy-addr" onSubmit={handleAdd}>
-          <input
-            className="dy-addr-in" value={newTitle} maxLength={ADD_MAX} autoComplete="off"
-            onChange={(e) => setNewTitle(e.target.value.slice(0, ADD_MAX))}
-            placeholder={t('relearn.app.loop.custom')} aria-label={t('relearn.app.loop.custom')}
-          />
-          {newTitle.trim() && (
-            <button type="submit" className="dy-textbtn haptic-trigger" disabled={adding}>{t('relearn.app.loop.addBtn')}</button>
-          )}
-          {recs.length > 0 && (
-            <button type="button" className="rl-abtn is-icon haptic-trigger" onClick={() => setSearchOpen(true)}
-              title={t('relearn.app.loop.search')} aria-label={t('relearn.app.loop.search')}>
-              <Icon name="search" />
-            </button>
-          )}
-        </form>
-      )}
-
-      {recs.length > 0 && (
-        <details className="dy-sub">
-          <summary className="dy-textbtn">{t('relearn.app.loop.recs', { n: recs.length })}</summary>
-          <ul className="dy-recs">
-            {recs.map((item) => {
-              const reason = hasAffinity ? (affinity[affKey(item.category)] > 0 ? 'strong' : 'stretch') : null;
-              return (
-                <li key={item.id}>
-                  <span>
-                    {reason && <small>{reason === 'strong' ? t('relearn.orbit.reasonStrong') : t('relearn.orbit.reasonStretch')}</small>}
-                    {tt(item.title)}
-                  </span>
-                  <button type="button" className="rl-add haptic-trigger" onClick={() => run(item.id, onAccept)} disabled={busyId === item.id}
-                    aria-label={t('relearn.dy.addAria', { title: tt(item.title) })}>{t('relearn.app.btn.add')}</button>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
       )}
 
       {excludedPace.length > 0 && (
@@ -213,40 +231,6 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
         </details>
       )}
 
-      {searchOpen && (
-        <div className="rl-osearch-backdrop" onClick={closeSearch}>
-          <div className="rl-osearch-modal" role="dialog" aria-label={t('relearn.app.loop.searchAria')} onClick={(e) => e.stopPropagation()}>
-            <div className="rl-osearch-inputrow">
-              <span className="rl-osearch-ic"><Icon name="search" /></span>
-              <input
-                className="rl-osearch-input"
-                autoFocus
-                value={query}
-                onChange={(e) => { setQuery(e.target.value.slice(0, ADD_MAX)); }}
-                onKeyDown={onSearchKey}
-                placeholder={t('relearn.app.loop.searchPlaceholder')}
-                aria-label={t('relearn.app.loop.searchAria')}
-              />
-            </div>
-            <div className="rl-osearch-list">
-              {navigable.map((item, i) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  className={`rl-osearch-item ${i === focusIdx ? 'focus' : ''}`}
-                  onMouseEnter={() => setFocusIdx(i)}
-                  onClick={() => pickItem(item)}
-                >
-                  {item.isCustom
-                    ? <><span className="rl-osearch-tag custom">{t('relearn.app.loop.searchNewTag')}</span><span className="rl-osearch-t">{t('relearn.orbit.searchAddCustom', { title: item.title })}</span></>
-                    : <><span className="rl-osearch-tag">{item.category || t('relearn.orbit.searchRecTag')}</span><span className="rl-osearch-t">{tt(item.title)}</span></>}
-                </button>
-              ))}
-              {navigable.length === 0 && <div className="rl-osearch-empty">{t('relearn.app.loop.searchEmpty')}</div>}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

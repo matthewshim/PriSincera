@@ -25,34 +25,3 @@
 .rl-reflect-save.error { color: var(--color-danger); }
 .rl-reflect-count { margin-left: auto; font-variant-numeric: tabular-nums; }
 
-/* ── 추천 검색 모달 (PaceNote 옴니 검색 승계) ── */
-
-/* ── 추천 검색 모달(PaceNote 옴니 검색 승계) — 4판에서도 그대로 둔다(사양에 빼는 근거 없음, PD 12/16). 원본 origin/main 71~98행 ── */
-.rl-osearch-backdrop {
-  position: fixed; inset: 0; z-index: 120;
-  background: color-mix(in srgb, var(--bg-void) 72%, transparent);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: 14vh var(--space-lg) 0;
-}
-.rl-osearch-modal {
-  width: 100%; max-width: 560px;
-  background: var(--bg-elevated); border: 1px solid var(--glass-border-hover);
-  border-radius: var(--radius-md); overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-}
-.rl-osearch-inputrow { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-md); border-bottom: 1px solid var(--glass-border); }
-.rl-osearch-ic { color: var(--text-muted); }
-.rl-osearch-input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); font-size: var(--fs-base); font-family: inherit; }
-.rl-osearch-list { max-height: 320px; overflow-y: auto; padding: var(--space-sm); }
-.rl-osearch-item {
-  display: flex; align-items: center; gap: var(--space-12); width: 100%;
-  padding: var(--space-12); border-radius: var(--radius-sm); border: 1px solid transparent;
-  background: transparent; color: var(--text-secondary);
-  font-size: var(--fs-sm); font-family: inherit; text-align: left; cursor: pointer;
-}
-.rl-osearch-item.focus { background: rgba(255, 255, 255, 0.05); border-color: var(--glass-border); color: var(--text-primary); }
-.rl-osearch-tag { flex-shrink: 0; padding: 2px var(--space-sm); border-radius: var(--radius-xs); border: 1px solid var(--glass-border); font-size: var(--fs-micro); font-weight: 600; color: var(--text-muted); }
-.rl-osearch-tag.custom { color: var(--orbit-cyan-light); border-color: color-mix(in srgb, var(--accent-relearn) 16%, transparent); }
-.rl-osearch-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rl-osearch-empty { padding: var(--space-md) var(--space-12); font-size: var(--fs-xs); color: var(--text-muted); }

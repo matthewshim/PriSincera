@@ -270,10 +270,7 @@
     },
     "orbit": {
       "restore": "Restore",
-      "searchAddCustom": "Add \"{title}\"",
-      "searchRecTag": "Suggested",
-      "reasonStrong": "Plays to your strengths",
-      "reasonStretch": "A new stretch"
+      "searchAddCustom": "Add \"{title}\""
     },
     "diary": {
       "loading": "Loading records…",
@@ -337,7 +334,8 @@
       "paramDescCol": "DESCRIPTION",
       "paramNameCol": "NAME",
       "practicalTip": "Practical Tip",
-      "promptParams": "PROMPT PARAMETERS"
+      "promptParams": "PROMPT PARAMETERS",
+      "paramsCount": "{n} variables"
     },
     "jpChannel": {
       "moreVocab": "Show {n} more words ▾",
@@ -476,7 +474,6 @@
       },
       "loop": {
         "addBtn": "Add",
-        "recs": "Suggested {n}",
         "readonly": "Read-only",
         "custom": "Add your own (e.g. 30 min on a side project)",
         "excludedFold": "{n} removed",
@@ -493,7 +490,6 @@
         "search": "Search suggestions",
         "searchAria": "Search suggestions",
         "searchPlaceholder": "Search suggestions or type a new task — Enter add · Esc close",
-        "searchNewTag": "New task",
         "searchEmpty": "No results — press Enter to add what you typed as a new task.",
         "nudge": "You just finished “{task}”. What did you learn?"
       },
@@ -570,7 +566,9 @@
         "prompt": "AI Prompt",
         "jp": "Business Japanese"
       },
-      "tabAria": "{tab}, {channel}"
+      "tabAria": "{tab}, {channel}",
+      "listen": "Listen",
+      "newWindow": "(opens in a new tab)"
     }
   },
   "errorBoundary": {

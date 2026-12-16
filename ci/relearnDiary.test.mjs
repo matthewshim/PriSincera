@@ -141,3 +141,17 @@ test('메일 템플릿의 서비스 이름 사본이 정본 DIARY_NAME 과 같�
   const mail = await import('../pipeline/src/lib/email-template.mjs');
   assert.equal(mail.DIARY_NAME, DIARY_NAME);
 });
+
+test('addendum_d: 아이콘 0 · 추천은 찾기 칸 하나 · 새 창 숨은 글 · 어휘 칸 클래스', () => {
+  const orbit = fs.readFileSync(new URL('../src/components/relearn/OrbitSection.jsx', import.meta.url), 'utf8');
+  const panels = fs.readFileSync(new URL('../src/components/relearn/DiaryPanels.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(orbit, /<Icon\b|rl-osearch-backdrop|relearn\.app\.loop\.recs/, '돋보기 아이콘·가운데 모달·추천 접힘이 없다');
+  assert.match(orbit, /className="dy-osearch"[^>]*role="dialog"/, '찾기 칸은 줄 아래 펼침 칸');
+  assert.ok(orbit.indexOf('dy-addw') < orbit.indexOf('{fold && ('), '직접 추가 줄이 끝낸 n개 접힘보다 앞');
+  assert.match(panels, /relearn\.dy\.newWindow/, '새 창 링크에 숨은 글');
+  assert.doesNotMatch(panels, /target="_blank" rel="noopener noreferrer">\{title\}<\/a>/, '숨은 글 없는 새 창 제목 링크가 없다');
+  assert.match(panels, /dy-voc-w[\s\S]*dy-voc-rd[\s\S]*dy-voc-m/, '어휘 칸은 클래스로');
+  assert.ok(panels.indexOf('{study.explanation}') < panels.indexOf('<pre className="dy-pre">'), '해설은 프롬프트 상자 위');
+  const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
+  assert.match(css, /\.dy-voc\.has-speak \{ grid-template-columns: auto auto minmax\(7em, 1fr\) auto; \}/, '뜻 칸 최소 7em');
+});
