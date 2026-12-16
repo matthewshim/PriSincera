@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { db, auth } from '../pipeline/src/lib/firestore.mjs';
 import router from '../pacenote-api.mjs';
-import { decisionsOpen, revisitDateOf, checkInput, isDue, TEXT_MAX, REASON_MAX } from '../diary-decisions-api.mjs';
+import { decisionsOpen, revisitDateOf, checkInput, isDue, TEXT_MAX, REASON_MAX, LIST_MAX } from '../diary-decisions-api.mjs';
 import { kstDay } from '../src/data/inputGuards.mjs';
 import { CRISIS_MSG_BY_LANG } from '../src/data/waymarkCrisis.mjs';
 
@@ -102,7 +102,7 @@ test('남의 uid 거부 — B 의 결정 id 를 A 토큰으로 읽기·답·나�
   assert.equal((await call('GET', '/decisions', undefined, 'TOKEN_X')).status, 401);
 });
 
-test('시행 전 저장 거부 — 플래그 꺼짐·시작일 전·시작일 없음: 적기·답·나중에 403, 목록·쪽지 404, Firestore 쓰기 0. 지우기는 열림', async () => {
+test('시행 전 저장 거부 — 플래그 꺼짐·시작일 전·시작일 없음: 적기·답·나중에 403, 쪽지 404, Firestore 쓰기 0. 목록·지우기는 열림', async () => {
   const a = await create({ text: '미리 적은 것', reason: '' });
   const id = a.body.item.id;
   const closed = [
@@ -117,7 +117,9 @@ test('시행 전 저장 거부 — 플래그 꺼짐·시작일 전·시작일 �
     assert.equal((await create({ text: SECRET, reason: '' })).status, 403);
     assert.equal((await call('POST', `/decisions/${id}/answer`, { answer: 'keep' })).status, 403);
     assert.equal((await call('POST', `/decisions/${id}/snooze`, {})).status, 403);
-    assert.equal((await call('GET', '/decisions')).status, 404);
+    const list = await call('GET', '/decisions');          // 닫혀도 자기 기록을 보고 지울 수 있다(ISO 12/16 ①)
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.body.items.map((x) => x.id), [id]);
     assert.equal((await call('GET', '/decisions/due')).status, 404);
     assert.equal((await call('GET', '/profile')).body.features.decisions, false);
     assert.deepEqual(writes, [], '닫혔을 때 Firestore 쓰기 0');
@@ -266,4 +268,19 @@ test('지우기 — 문서가 바로 사라지고 쪽지에도 목록에도 없�
   assert.deepEqual((await call('GET', '/decisions/due')).body.items, []);
   assert.deepEqual((await call('GET', '/decisions')).body.items, []);
   assert.equal((await call('DELETE', `/decisions/${id}`)).status, 404);
+});
+
+test('한 사람 상한 — LIST_MAX 건이 차면 적기 409(쓰기 0), 목록은 늘 모든 기록을 보인다. 지우면 다시 적을 수 있다', async () => {
+  for (let i = 0; i < LIST_MAX; i++) store.set(`pacenotes/uA/diary_decisions/F${String(i).padStart(19, '0')}`, { text: `t${i}`, reason: '', createdAt: new Date(1e12 + i), createdDate: '2026-12-16', revisitDate: '2026-12-23', status: 'waiting', crisis: false });
+  store.set('pacenotes/uB/diary_decisions/Bother', { text: 'b', createdAt: new Date(), status: 'waiting', crisis: false });
+  writes = [];
+  const r = await create({ text: '하나 더' });
+  assert.equal(r.status, 409);
+  assert.deepEqual(r.body, { error: 'full' });
+  assert.deepEqual(writes, []);
+  const list = await call('GET', '/decisions');
+  assert.equal(list.body.items.length, LIST_MAX, '목록이 전부를 보인다');
+  assert.equal((await call('DELETE', `/decisions/${list.body.items.at(-1).id}`)).status, 200);
+  assert.equal((await create({ text: '하나 더' })).status, 201);
+  assert.equal((await create({ text: 'B는 따로 센다' }, 'TOKEN_B')).status, 201);
 });

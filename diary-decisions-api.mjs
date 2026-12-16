@@ -12,7 +12,8 @@
  *  (다) 위기: 저장 때 정한 것·이유를 isCrisis로 검사해 crisis를 저장한다. crisis 기록은 어느 응답에도
  *      원문을 싣지 않는다(화면이 언어별 안내 전문을 보인다).
  *  (마) 지우기: 문서 하나를 즉시 지운다. 다시 묻기는 같은 문서의 revisitDate라 함께 사라진다.
- *      시행 전·플래그 꺼짐에도 지우기는 늘 열어 둔다.
+ *      시행 전·플래그 꺼짐에도 목록과 지우기는 늘 열어 둔다(처리방침 7항 "하나씩 바로 지울 수 있다", ISO 12/16 ①).
+ *      한 사람 LIST_MAX 건에서 적기를 막아(409) 목록이 모든 기록을 보이게 한다.
  *  (바) 시행 전 저장 막기: 서버 플래그 DIARY_DECISIONS_ENABLED와 시작일 DIARY_DECISIONS_START(KST
  *      'YYYY-MM-DD', 처리방침 시행일)가 둘 다 맞을 때만 열린다. 화면에서 숨기는 것은 보조다.
  *      두 값 모두 환경 변수라 코드 수정 없이 바꾼다(Service Operator, cloudbuild 대체값).
@@ -27,7 +28,7 @@ import { isCrisis } from './src/data/waymarkCrisis.mjs';
 export const DECISIONS_SUB = 'diary_decisions';
 export const TEXT_MAX = 200;
 export const REASON_MAX = 1000;
-export const LIST_MAX = 300;               // 목록은 최신 300건까지(한 사람의 기록이 이만큼 쌓이는 데는 1년 가까이 걸린다)
+export const LIST_MAX = 300;               // 한 사람의 기록 상한. 적기를 여기서 막아 목록이 늘 전부를 보이게 한다(지우기 약속, ISO 12/16 ①)
 export const REVISIT = ['1w', '2w', '1m'];
 export const ANSWERS = ['keep', 'revise', 'unsure'];
 const ID_RE = /^[A-Za-z0-9]{1,40}$/;       // Firestore 자동 id(20자) 꼴만. 그 밖은 조회 없이 404
@@ -102,9 +103,8 @@ export function createDecisionsRouter() {
     return res.status(403).json({ error: 'not_open' });
   };
 
-  // 목록 — 시행 전에는 없는 것과 같다
+  // 목록 — 플래그와 상관없이 연다. 닫힌 뒤에도 자기 기록을 보고 지울 수 있어야 한다(시행 전에는 문서가 없어 빈 목록)
   r.get('/', async (req, res) => {
-    if (!decisionsOpen()) return res.status(404).json({ error: 'Not found' });
     try {
       const snap = await col(req.user.uid).orderBy('createdAt', 'desc').limit(LIST_MAX).get();
       const today = kstDay();
@@ -137,6 +137,8 @@ export function createDecisionsRouter() {
         if (!prev) { log('create', 400); return res.status(400).json({ error: 'invalid' }); }
         revisedFrom = prev.ref.id;
       }
+      const count = (await col(req.user.uid).orderBy('createdAt', 'desc').limit(LIST_MAX).get()).docs.length;
+      if (count >= LIST_MAX) { log('create', 409); return res.status(409).json({ error: 'full' }); }
       const crisis = isCrisis(input.text, input.reason);
       const doc = {
         text: input.text, reason: input.reason, revisitDate,
