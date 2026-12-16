@@ -280,7 +280,8 @@
       "exportInProgress": "{date} · in progress",
       "exportNoReflect": "(no reflection)",
       "summaryGuest": "Sign in to keep a record",
-      "exportReflect": "Today's reflection"
+      "exportReflect": "Today's reflection",
+      "exportDecisions": "Decisions"
     },
     "reflect": {
       "placeholder": "One line about today's run — note what you learned again.",
@@ -408,7 +409,9 @@
           "Step 1: Sum up the idea",
           "Step 2: Follow the example",
           "Step 3: Try it on your own work"
-        ]
+        ],
+        "decText": "Hold team retros every other week and use that time for hands-on practice",
+        "decReason": "Weekly retros kept repeating the same points"
       }
     },
     "today": {
@@ -491,7 +494,13 @@
       "calDoneDay": "Finished a task",
       "acct": {
         "records": "My records",
-        "exportAria": "Export my records as a .md file"
+        "exportAria": "Export my records as a .md file",
+        "noMailRevisit": "Don't ask me again by email",
+        "noMailRevisitHelp": "When checked, we won't email you. You'll see the note in your diary on the revisit date.",
+        "noMailRevisitNoSub": "The daily email doesn't go to this account's address, so you'll only see the note in your diary on the revisit date.",
+        "mailSaving": "Saving…",
+        "mailSaved": "Saved",
+        "mailFail": "Save failed — try again"
       }
     },
     "dy": {
@@ -574,7 +583,10 @@
       "deleted": "Deleted.",
       "errDel": "Couldn't delete. Please try again.",
       "answered": "Answered.",
-      "snoozed": "We'll ask again tomorrow."
+      "snoozed": "We'll ask again tomorrow.",
+      "rpick": "Pick a date",
+      "pickAria": "Revisit date",
+      "errPick": "Pick a revisit date from tomorrow up to a year from now."
     }
   },
   "errorBoundary": {

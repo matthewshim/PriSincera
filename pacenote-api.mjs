@@ -589,6 +589,8 @@ pacenoteRouter.get('/profile', verifyUser, async (req, res) => {
       updatedAt: profile.updatedAt || null,
       // 다이어리 2단계 — 화면은 이 값으로 결정 기록을 보인다. 막는 것은 서버(diary-decisions-api.mjs)
       features: { decisions: decisionsOpen() },
+      // 계정 메뉴 "메일로 다시 묻지 않기"(B-3, handoff_v4b 16장) — 없으면 false(기본은 메일로도 묻는다)
+      settings: { noMailRevisit: (snap.exists && snap.data()?.settings?.noMailRevisit) === true },
     });
   } catch (err) {
     console.error('[PaceNote API] Profile Error:', err);

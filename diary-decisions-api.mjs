@@ -18,14 +18,14 @@
  *      'YYYY-MM-DD', 없으면 DEFAULT_START = 처리방침 시행일 2026-12-17)가 둘 다 맞을 때만 열린다. 화면에서 숨기는 것은 보조다.
  *      두 값 모두 환경 변수라 코드 수정 없이 바꾼다(Service Operator, cloudbuild 대체값).
  *
- * 다시 볼 날은 칩 셋(1주·2주·1달)만 받는다. 날짜 고르기는 B-3(PD 12/16). 서버가 날짜를 계산한다.
+ * 다시 볼 날은 칩 셋(1주·2주·1달) 또는 날짜 고르기(B-3: 내일~오늘+365일, KST). 칩은 서버가 날짜를 계산한다.
  */
 import express from 'express';
 import { db } from './pipeline/src/lib/firestore.mjs';
 import { isCalendarDate, kstDay } from './src/data/inputGuards.mjs';
-import { checkInput, revisitDateOf, isDue, ANSWERS } from './src/data/diaryDecisions.mjs';
+import { checkInput, revisitDateFrom, isDue, ANSWERS } from './src/data/diaryDecisions.mjs';
 
-export { TEXT_MAX, REASON_MAX, REVISIT, ANSWERS, revisitDateOf, checkInput, isDue } from './src/data/diaryDecisions.mjs';
+export { TEXT_MAX, REASON_MAX, REVISIT, REVISIT_PICK, PICK_MAX_DAYS, ANSWERS, revisitDateOf, revisitDateFrom, pickRange, checkInput, isDue } from './src/data/diaryDecisions.mjs';
 import { isCrisis } from './src/data/waymarkCrisis.mjs';
 
 export const DECISIONS_SUB = 'diary_decisions';
@@ -111,7 +111,7 @@ export function createDecisionsRouter() {
   // 적기
   r.post('/', gate('create'), async (req, res) => {
     const input = checkInput(req.body);
-    const revisitDate = revisitDateOf(req.body?.revisit);
+    const revisitDate = revisitDateFrom(req.body);   // 칩 셋 또는 날짜 고르기(B-3)
     if (input.error || !revisitDate) { log('create', 400); return res.status(400).json({ error: 'invalid' }); }
     try {
       let revisedFrom = null;
@@ -174,6 +174,18 @@ export function createDecisionsRouter() {
       log('dismiss', 200);
       res.json({ item: view(own.ref.id, { ...own.data, ...patch }) });
     } catch (err) { return fail(res, 'dismiss', err); }
+  });
+
+  // "메일로 다시 묻지 않기"(B-3, handoff_v4b 16장·계획서 4-4) — pacenotes/{uid}.settings.noMailRevisit 하나만 쓴다.
+  // 본문은 { noMailRevisit: boolean } 만 받는다. 메일 잡이 발송 때 읽으므로 이미 예약된 다시 묻기에도 바로 적용된다
+  r.patch('/me/mail-revisit', gate('mail-revisit'), async (req, res) => {
+    const v = req.body?.noMailRevisit;
+    if (typeof v !== 'boolean') { log('mail-revisit', 400); return res.status(400).json({ error: 'invalid' }); }
+    try {
+      await db.collection('pacenotes').doc(req.user.uid).set({ settings: { noMailRevisit: v } }, { merge: true });
+      log('mail-revisit', 200);
+      res.json({ noMailRevisit: v });
+    } catch (err) { return fail(res, 'mail-revisit', err); }
   });
 
   // 지우기 — 늘 열려 있다(시행 전·플래그 꺼짐에도)

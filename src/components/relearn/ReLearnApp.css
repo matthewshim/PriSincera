@@ -57,6 +57,14 @@
 .rl-acct-note { margin: 0; padding: var(--space-sm) 0; border-bottom: 1px solid var(--glass-border); color: var(--text-muted); font-size: var(--fs-xs); line-height: var(--leading-normal); }
 .rl-acct-note a { color: var(--text-secondary); text-decoration: underline; }
 .rl-acct-note a:hover { color: var(--text-primary); }
+/* "메일로 다시 묻지 않기"(handoff_v4b 16장) — 줄 전체가 누르는 곳(1440 24 이상, 390 44 이상), 보조 문구 13 print-2 상당 */
+.rl-acct-row.is-check { flex-wrap: wrap; align-items: flex-start; gap: var(--space-xs) var(--space-sm); }
+.rl-acct-check { display: flex; align-items: center; gap: var(--space-sm); flex: 1 1 100%; min-height: 24px; cursor: pointer; }
+.rl-acct-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-cyan); flex: none; }
+.rl-acct-help { margin: 0; flex: 1 1 100%; padding-left: calc(var(--space-md) + var(--space-sm)); color: var(--text-muted); font-size: var(--fs-xs); line-height: var(--leading-normal); }
+.rl-acct-save { flex: 1 1 100%; padding-left: calc(var(--space-md) + var(--space-sm)); color: var(--text-muted); font-size: var(--fs-xs); }
+.rl-acct-save .rl-textbtn { padding: 0; color: var(--color-danger); text-decoration: underline; }
+@media not all and (min-width: 1024px) { .rl-acct-check { min-height: 44px; } }
 .rl-acct-confirm {
   margin: var(--space-sm) 0; padding: var(--space-12); border-radius: var(--radius-sm); font-size: var(--fs-sm);
   background: color-mix(in srgb, var(--color-danger) 6%, transparent); border: 1px solid color-mix(in srgb, var(--color-danger) 16%, transparent);

@@ -280,7 +280,8 @@
       "exportInProgress": "{date} · 進行中",
       "exportNoReflect": "（振り返りなし）",
       "summaryGuest": "ログインすると記録されます",
-      "exportReflect": "今日の記録"
+      "exportReflect": "今日の記録",
+      "exportDecisions": "決めたこと"
     },
     "reflect": {
       "placeholder": "今日の実行を一行で — 学び直したことを残しておきましょう。",
@@ -408,7 +409,9 @@
           "ステップ1：考え方をまとめる",
           "ステップ2：例をなぞる",
           "ステップ3：自分の仕事で試す"
-        ]
+        ],
+        "decText": "チームの振り返りは隔週にして、その時間で実習する",
+        "decReason": "毎週の振り返りは同じ話の繰り返しだった"
       }
     },
     "today": {
@@ -491,7 +494,13 @@
       "calDoneDay": "やることを終えた日",
       "acct": {
         "records": "自分の記録",
-        "exportAria": "自分の記録を.mdファイルで書き出す"
+        "exportAria": "自分の記録を.mdファイルで書き出す",
+        "noMailRevisit": "メールでたずねない",
+        "noMailRevisitHelp": "チェックすると、メールではたずねません。見直す日に日記のふせんでだけたずねます。",
+        "noMailRevisitNoSub": "このアカウントのメールアドレスでデイリーメールを受け取っていないため、見直す日にダイアリーのふせんでだけたずねます。",
+        "mailSaving": "保存中…",
+        "mailSaved": "保存済み",
+        "mailFail": "保存失敗 — もう一度お試しください"
       }
     },
     "dy": {
@@ -574,7 +583,10 @@
       "deleted": "削除しました。",
       "errDel": "削除できませんでした。もう一度お試しください。",
       "answered": "返事しました。",
-      "snoozed": "明日またたずねます。"
+      "snoozed": "明日またたずねます。",
+      "rpick": "日付を選ぶ",
+      "pickAria": "見直す日付",
+      "errPick": "見直す日は明日から1年以内で選んでください。"
     }
   },
   "errorBoundary": {

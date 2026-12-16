@@ -1,5 +1,6 @@
 /* 다이어리 B-3 — 공개 열림 상태와 데일리 메일 다시 묻기 줄(계획서 v1.4 4-2·4-4·4-4-1·7-2, WL:XnnsfVhm5demZxzhlzXM)
    네트워크를 쓰지 않는다. fetch·Firestore·Auth·SMTP 를 모두 가짜로 바꾼다. */
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

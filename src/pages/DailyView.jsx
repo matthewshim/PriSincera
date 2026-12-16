@@ -226,6 +226,22 @@ export default function DailyView() {
     } catch { setSubState('error'); }
   };
 
+  // "메일로 다시 묻지 않기"(B-3) — 성공하면 true. 실패는 false(계정 메뉴가 체크를 되돌린다)
+  const handleMailRevisit = async (noMailRevisit) => {
+    if (!user) return false;
+    try {
+      const send = (tok) => fetch('/api/pacenote/decisions/me/mail-revisit', {
+        method: 'PATCH', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ noMailRevisit }),
+      });
+      let res = await send(await user.getIdToken());
+      if (res.status === 401) res = await send(await user.getIdToken(true));
+      if (!res.ok) return false;
+      setProfile((p) => (p ? { ...p, settings: { ...(p.settings || {}), noMailRevisit } } : p));
+      return true;
+    } catch { return false; }
+  };
+
   const onLogin = useCallback((source, pendingKey) => {
     if (pendingKey) writePending(pendingKey); // 로그인 뒤 이 항목을 이어서 담는다
     trackRelearn('relearn_login_cta', { source });
@@ -385,11 +401,21 @@ export default function DailyView() {
   // 내 기록이 하나도 없으면 계정 메뉴의 내보내기 줄을 숨긴다(빈 파일 방지, addendum 2장)
   const hasRecords = !!(profile?.completion?.picked) || (profile?.recentReflections || []).length > 0
     || (data?.timeline || []).length > 0 || doneCount > 0 || !!(data?.current?.statement || '').trim();
-  const onExport = () => downloadExport({ t, date: todayStr, current: data?.current, timeline: data?.timeline });
+  // 내보내기(B-3): 결정 목록을 그때 받아 함께 싣는다. 목록은 플래그와 상관없이 열려 있다(지우기 약속). 못 받으면 결정 없이 내보낸다
+  const onExport = async () => {
+    let decisions = null;
+    try {
+      const res = await fetch('/api/pacenote/decisions', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+      if (res.ok) decisions = (await res.json()).items || null;
+    } catch { /* 결정 없이 */ }
+    downloadExport({ t, date: todayStr, current: data?.current, timeline: data?.timeline, decisions });
+  };
 
   if (!active) return <Navigate to="/relearn/today" replace />;
 
-  const solo = !isToday && !user; // 지난 날짜 + 비로그인 = 쓰는 면 없이 읽는 면만
+  /* 지난 날짜 + 비로그인 = 쓰는 칸만 없다. ≥1024 에서도 펼친 두 면·제본·요일 칸은 그대로 그리고 오른쪽 면은 빈 종이로 둔다
+     (solo 구조안 v1 C안, PD 12/17 — 옛 "읽는 면만 한 장"을 대신함: 격자가 한 칸이 되며 요일 칸이 표지 위로 밀려났다) */
+  const solo = !isToday && !user;
   const addFor = (key, title, extra = {}) => (isToday ? (
     <AddButton
       state={stateOf(key, addedOf(key, extra))}
@@ -406,6 +432,8 @@ export default function DailyView() {
       place={place} date={date} user={user} onLogout={logout}
       onExport={onExport} canExport={hasRecords}
       subState={subState} onSubscribe={handleSubscribe} onUnsubscribe={handleUnsubscribe}
+      decisionsOn={!!profile?.features?.decisions} noMailRevisit={profile?.settings?.noMailRevisit === true}
+      onMailRevisit={handleMailRevisit}
     />
   );
 
@@ -417,11 +445,11 @@ export default function DailyView() {
 
       {/* 펼친 다이어리 한 장(다이어리 4판) — 표지·제본·리본·종이는 그림(aria-hidden), 내용은 그 위 격자 칸 */}
       <div className="dy-desk">
-        <div className={`dy-cover${solo ? ' solo' : ''}`}>
-          <div className={`dy-spread${solo ? ' solo' : ''}`}>
+        <div className="dy-cover">
+          <div className="dy-spread">
             <span className="dy-paper is-left" aria-hidden="true" />
-            {!solo && <span className="dy-paper is-right" aria-hidden="true" />}
-            {!solo && <span className="dy-stitch" aria-hidden="true" />}
+            <span className="dy-paper is-right" aria-hidden="true" />
+            <span className="dy-stitch" aria-hidden="true" />
             {isToday && <span className="dy-ribbon" aria-hidden="true" />}
 
             <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /><ToToday place="m" date={date} todayStr={todayStr} offset={weekOff} onOffset={setWeekOff} />{acct('m')}</div>

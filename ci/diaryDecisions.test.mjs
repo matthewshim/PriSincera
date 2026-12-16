@@ -428,9 +428,9 @@ test('화면 지우기: 그 자리 확인(alertdialog), 취소에 초점, GA 이
   assert.match(jsx, /if \(ask\) cancelRef\.current\?\.focus\(\)/);
   assert.match(jsx, /dec\.call\('DELETE', `\/\$\{it\.id\}`\)/);
   assert.doesNotMatch(jsx, /trackRelearn|gtag|dataLayer|sendBeacon|localStorage|sessionStorage/);
-  // 칩 셋(1주·2주·1달)만 — 날짜 고르기는 B-3
-  assert.doesNotMatch(jsx, /type="date"/);
-  assert.match(jsx, /REVISIT\.map\(/);
+  // 칩 셋(1주·2주·1달) + 날짜 고르기(B-3) — 날짜 입력은 서버와 같은 범위(pickRange)를 min·max 로 건다
+  assert.match(jsx, /const CHIPS = \[\.\.\.REVISIT, REVISIT_PICK\]/);
+  assert.match(jsx, /type="date"[^>]*min=\{range\.min\} max=\{range\.max\}/);
 });
 
 test('화면 접근성: 칩은 radiogroup(이름=다시 볼 날)·radio·aria-checked·roving tabindex·화살표, 적기 칸은 group(이름=정한 것 적기)', () => {
@@ -456,4 +456,45 @@ test('화면 CSS: 단추는 --radius-sm, 결정 영역 색은 토큰만', () => 
   }
   assert.doesNotMatch(part.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9A-Fa-f]{3,8}\b/);
   assert.match(part, /\.dy-slip \{[^}]*background: var\(--dy-slip\)/);
+});
+
+// ── B-3: "메일로 다시 묻지 않기"(handoff_v4b 16장, 계획서 v1.4 4-4) ──
+test('메일 설정 — 자기 pacenotes 문서의 settings.noMailRevisit 하나만 쓰고, 프로필에 그대로 보인다', async () => {
+  assert.equal((await call('GET', '/profile')).body.settings.noMailRevisit, false, '기본은 메일로도 묻는다');
+  writes = [];
+  const r = await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: true, uid: 'uB' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { noMailRevisit: true });
+  assert.deepEqual(writes, [['set', 'pacenotes/uA']]);
+  assert.deepEqual(store.get('pacenotes/uA').settings, { noMailRevisit: true });
+  assert.equal(store.has('pacenotes/uB'), false);
+  assert.equal((await call('GET', '/profile')).body.settings.noMailRevisit, true);
+  assert.equal((await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: false })).status, 200);
+  assert.equal((await call('GET', '/profile')).body.settings.noMailRevisit, false);
+});
+
+test('메일 설정 — 불리언이 아니면 400, 닫혀 있으면 403, 토큰 없으면 401, 쓰기 0', async () => {
+  writes = [];
+  for (const body of [{}, { noMailRevisit: 'true' }, { noMailRevisit: 1 }, { noMailRevisit: null }]) {
+    assert.equal((await call('PATCH', '/decisions/me/mail-revisit', body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: true }, null)).status, 401);
+  process.env.DIARY_DECISIONS_ENABLED = 'false';
+  assert.equal((await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: true })).status, 403);
+  assert.deepEqual(writes, []);
+});
+
+// ── B-3: 날짜 고르기(계획서 7-2 "다시 볼 날 오늘·과거·365일·366일") ──
+test('날짜 고르기 — 내일~오늘+365일만 받고, 오늘·과거·366일·틀린 날짜·빈 값은 400(쓰기 0)', async () => {
+  for (const [d, ok] of [[kstDay(Date.now(), 1), true], [kstDay(Date.now(), 365), true], [kstDay(), false], [kstDay(Date.now(), -1), false],
+    [kstDay(Date.now(), 366), false], ['2026-02-30', false], ['', false], [undefined, false], ['2026/12/31', false]]) {
+    writes = [];
+    const r = await call('POST', '/decisions', { text: '고른 날', reason: '', revisit: 'pick', revisitDate: d });
+    assert.equal(r.status, ok ? 201 : 400, String(d));
+    if (ok) assert.equal(r.body.item.revisitDate, d);
+    else assert.deepEqual(writes, []);
+  }
+  // 칩이면 revisitDate 는 무시하고 서버가 계산한다
+  const c = await call('POST', '/decisions', { text: '칩', reason: '', revisit: '1w', revisitDate: kstDay(Date.now(), 2) });
+  assert.equal(c.body.item.revisitDate, kstDay(Date.now(), 7));
 });
