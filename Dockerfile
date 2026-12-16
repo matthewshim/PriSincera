@@ -19,7 +19,7 @@ COPY --from=builder /app/dist ./dist
 COPY server.mjs ./
 COPY admin-api.mjs admin-authz.mjs ./
 COPY study-api.mjs ./
-COPY pacenote-api.mjs ./
+COPY pacenote-api.mjs diary-decisions-api.mjs ./
 COPY waymark-api.mjs ./
 COPY waymark-nudge.mjs ./
 COPY worklog-api.mjs ./

@@ -1,0 +1,269 @@
+// 다이어리 결정 기록 API(2단계 B-2, WL:XnnsfVhm5demZxzhlzXM) — ISO 관문 A (가)(나)(다)(마)(바)·(사) 필수 시험
+// 남의 uid 거부 · 시행 전 저장 거부 · 길이 상한 · 위기 저장 · 서버 로그 원문 0 · 사본 0 · 지우기
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
+import { test, before, after, beforeEach } from 'node:test';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { db, auth } from '../pipeline/src/lib/firestore.mjs';
+import router from '../pacenote-api.mjs';
+import { decisionsOpen, revisitDateOf, checkInput, isDue, TEXT_MAX, REASON_MAX } from '../diary-decisions-api.mjs';
+import { kstDay } from '../src/data/inputGuards.mjs';
+import { CRISIS_MSG_BY_LANG } from '../src/data/waymarkCrisis.mjs';
+
+// ── 대역 Firestore: 경로 → 문서. 모든 쓰기를 경로와 함께 기록한다 ──
+let store; let writes; let seq;
+const newId = () => `D${String(++seq).padStart(19, '0')}`;
+const docRef = (path) => ({
+  id: path.split('/').pop(),
+  get: async () => ({ exists: store.has(path), id: path.split('/').pop(), data: () => store.get(path) }),
+  set: async (v, o) => { writes.push(['set', path]); store.set(path, o?.merge ? { ...(store.get(path) || {}), ...v } : v); },
+  update: async (v) => { writes.push(['update', path]); if (!store.has(path)) throw Object.assign(new Error('nf'), { code: 5 }); store.set(path, { ...store.get(path), ...v }); },
+  delete: async () => { writes.push(['delete', path]); store.delete(path); },
+  collection: (sub) => colRef(`${path}/${sub}`),
+});
+const colRef = (path) => {
+  const q = { order: null, n: Infinity };
+  const api = {
+    doc: (id) => docRef(`${path}/${id}`),
+    add: async (v) => { const id = newId(); writes.push(['add', `${path}/${id}`]); store.set(`${path}/${id}`, v); return { id }; },
+    orderBy: (f, dir) => { q.order = [f, dir]; return api; },
+    limit: (n) => { q.n = n; return api; },
+    get: async () => {
+      let docs = [...store.entries()].filter(([p]) => p.startsWith(path + '/') && !p.slice(path.length + 1).includes('/'))
+        .map(([p, d]) => ({ id: p.split('/').pop(), data: () => d }));
+      if (q.order) docs.sort((a, b) => (q.order[1] === 'desc' ? -1 : 1) * (+a.data()[q.order[0]] - +b.data()[q.order[0]]));
+      docs = docs.slice(0, q.n);
+      return { docs, empty: !docs.length };
+    },
+  };
+  return api;
+};
+db.collection = (name) => colRef(name);
+auth.verifyIdToken = async (t) => ({ TOKEN_A: { uid: 'uA' }, TOKEN_B: { uid: 'uB' } }[t] || (() => { throw new Error('bad'); })());
+
+let srv; let base; let logs;
+const con = Object.fromEntries(['log', 'warn', 'error', 'info'].map((k) => [k, console[k]]));
+const env = { on: process.env.DIARY_DECISIONS_ENABLED, start: process.env.DIARY_DECISIONS_START };
+before(async () => {
+  const app = express();
+  app.use('/api/pacenote', express.json({ limit: '5kb' }), router);
+  srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
+  base = `http://127.0.0.1:${srv.address().port}/api/pacenote`;
+  for (const k of Object.keys(con)) console[k] = (...a) => { logs.push(a.map(String).join(' ')); };
+});
+after(() => {
+  Object.assign(console, con); srv.close();
+  for (const [k, v] of [['DIARY_DECISIONS_ENABLED', env.on], ['DIARY_DECISIONS_START', env.start]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+});
+const open = () => { process.env.DIARY_DECISIONS_ENABLED = 'true'; process.env.DIARY_DECISIONS_START = kstDay(); };
+beforeEach(() => { store = new Map(); writes = []; seq = 0; logs = []; open(); });
+
+const call = async (method, path, body, token = 'TOKEN_A') => {
+  const r = await fetch(base + path, {
+    method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(10_000),
+  });
+  return { status: r.status, body: await r.json().catch(() => null), raw: r };
+};
+const create = (body, token) => call('POST', '/decisions', { revisit: '1w', ...body }, token);
+const SECRET = '이직 제안을 받아들이기로 한다';
+const REASON = '연봉보다 배울 사람이 있어서';
+
+test('적기 — 토큰 uid 의 하위 컬렉션 한 곳에만 쓰고, 본문의 uid 는 무시한다', async () => {
+  const r = await create({ text: SECRET, reason: REASON, uid: 'uB' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.item.text, SECRET);
+  assert.equal(r.body.item.revisitDate, kstDay(Date.now(), 7));
+  assert.equal(r.body.item.status, 'waiting');
+  assert.deepEqual(writes.map(([op, p]) => [op, p.replace(/\/[^/]+$/, '/*')]), [['add', 'pacenotes/uA/diary_decisions/*']]);
+  const saved = [...store.values()][0];
+  assert.deepEqual(Object.keys(saved).sort(), ['answer', 'createdAt', 'createdDate', 'crisis', 'mailedOn', 'reason', 'revisedFrom', 'revisitDate', 'snoozedUntil', 'status', 'text']);
+  assert.equal(saved.crisis, false);
+});
+
+test('남의 uid 거부 — B 의 결정 id 를 A 토큰으로 읽기·답·나중에·지우기 → 404, B 문서 그대로', async () => {
+  const b = await create({ text: 'B의 결정', reason: '' }, 'TOKEN_B');
+  const id = b.body.item.id; const before = JSON.stringify([...store.entries()]); writes = [];
+  for (const [m, p, body] of [['POST', `/decisions/${id}/answer`, { answer: 'keep' }], ['POST', `/decisions/${id}/snooze`, {}], ['DELETE', `/decisions/${id}`]]) {
+    const r = await call(m, p, body, 'TOKEN_A');
+    assert.equal(r.status, 404, `${m} ${p}`);
+    assert.deepEqual(r.body, { error: 'Not found' }, '없는 id 와 같은 응답(존재 여부도 숨김)');
+  }
+  const list = await call('GET', '/decisions', undefined, 'TOKEN_A');
+  assert.deepEqual(list.body.items, []);
+  assert.deepEqual(writes, []);
+  assert.equal(JSON.stringify([...store.entries()]), before);
+  // 없는 id·꼴이 틀린 id 도 같은 404
+  for (const id2 of ['nope', '..%2F..%2FuB', 'a'.repeat(41)]) assert.equal((await call('DELETE', `/decisions/${id2}`)).status, 404);
+  // 토큰이 없거나 틀리면 401
+  assert.equal((await call('GET', '/decisions', undefined, null)).status, 401);
+  assert.equal((await call('GET', '/decisions', undefined, 'TOKEN_X')).status, 401);
+});
+
+test('시행 전 저장 거부 — 플래그 꺼짐·시작일 전·시작일 없음: 적기·답·나중에 403, 목록·쪽지 404, Firestore 쓰기 0. 지우기는 열림', async () => {
+  const a = await create({ text: '미리 적은 것', reason: '' });
+  const id = a.body.item.id;
+  const closed = [
+    () => { process.env.DIARY_DECISIONS_ENABLED = 'false'; process.env.DIARY_DECISIONS_START = kstDay(); },
+    () => { process.env.DIARY_DECISIONS_ENABLED = 'true'; process.env.DIARY_DECISIONS_START = kstDay(Date.now(), 1); },
+    () => { process.env.DIARY_DECISIONS_ENABLED = 'true'; delete process.env.DIARY_DECISIONS_START; },
+    () => { process.env.DIARY_DECISIONS_ENABLED = 'true'; process.env.DIARY_DECISIONS_START = '2026-13-01'; },
+  ];
+  for (const set of closed) {
+    set(); writes = [];
+    assert.equal(decisionsOpen(), false);
+    assert.equal((await create({ text: SECRET, reason: '' })).status, 403);
+    assert.equal((await call('POST', `/decisions/${id}/answer`, { answer: 'keep' })).status, 403);
+    assert.equal((await call('POST', `/decisions/${id}/snooze`, {})).status, 403);
+    assert.equal((await call('GET', '/decisions')).status, 404);
+    assert.equal((await call('GET', '/decisions/due')).status, 404);
+    assert.equal((await call('GET', '/profile')).body.features.decisions, false);
+    assert.deepEqual(writes, [], '닫혔을 때 Firestore 쓰기 0');
+  }
+  const del = await call('DELETE', `/decisions/${id}`);
+  assert.equal(del.status, 200);
+  assert.equal(store.size, 0);
+  open();
+  assert.equal((await call('GET', '/profile')).body.features.decisions, true);
+});
+
+test('길이 상한 — 정한 것 200/201, 이유 1000/1001(코드포인트), 제어문자, 칩 밖 값', async () => {
+  const emoji = '😀';
+  const ok = [
+    { text: 'a'.repeat(TEXT_MAX) }, { text: emoji.repeat(TEXT_MAX) }, { text: '  앞뒤 공백  ' },
+    { text: 'x', reason: 'r'.repeat(REASON_MAX) }, { text: 'x', reason: '줄\n바꿈' },
+  ];
+  for (const b of ok) assert.equal((await create(b)).status, 201, JSON.stringify(b).slice(0, 40));
+  assert.equal([...store.values()].find((d) => d.text === '앞뒤 공백').text, '앞뒤 공백');
+  writes = [];
+  const bad = [
+    { text: 'a'.repeat(TEXT_MAX + 1) }, { text: emoji.repeat(TEXT_MAX + 1) }, { text: '' }, { text: '   ' },
+    { text: '줄\n바꿈' }, { text: '탭\t' }, { text: '\u0000' }, { text: '\u007F' },
+    { text: 'x', reason: 'r'.repeat(REASON_MAX + 1) }, { text: 'x', reason: '탭\t' }, { text: 'x', reason: '\r' },
+    { text: 123 }, { text: 'x', reason: ['a'] }, { text: 'x', revisit: '3d' }, { text: 'x', revisit: '2027-01-01' }, { text: 'x', revisit: null },
+    { text: 'x', revisedFrom: 'nope' },
+  ];
+  for (const b of bad) {
+    const r = await create(b);
+    assert.equal(r.status, 400, JSON.stringify(b).slice(0, 40));
+    assert.deepEqual(r.body, { error: 'invalid' });
+  }
+  assert.deepEqual(writes, []);
+  // 본문 5kb 제한은 라우터 앞(server.mjs)이 그대로 막는다
+  assert.match(readFileSync(new URL('../server.mjs', import.meta.url), 'utf8'), /app\.use\('\/api\/pacenote', apiLimiter, express\.json\(\{ limit: '5kb' \}\), pacenoteRouter\)/);
+});
+
+test('다시 볼 날 — 칩 셋만, 서버가 계산한다. 1달은 다음 달 같은 날, 없는 날은 그 달 마지막 날', () => {
+  const at = (iso) => Date.parse(iso + 'T03:00:00Z');            // KST 정오
+  assert.equal(revisitDateOf('1w', at('2026-12-16')), '2026-12-23');
+  assert.equal(revisitDateOf('2w', at('2026-12-16')), '2026-12-30');
+  assert.equal(revisitDateOf('1m', at('2026-12-16')), '2027-01-16');
+  assert.equal(revisitDateOf('1m', at('2027-01-31')), '2027-02-28');
+  assert.equal(revisitDateOf('1m', at('2028-01-31')), '2028-02-29');
+  assert.equal(revisitDateOf('1m', at('2027-03-31')), '2027-04-30');
+  assert.equal(revisitDateOf('1w', Date.parse('2026-12-16T15:30:00Z')), '2026-12-24', 'UTC 15:30 = KST 다음 날 00:30');
+  for (const c of ['1d', '', undefined, '1W', 7]) assert.equal(revisitDateOf(c), null);
+  assert.deepEqual(checkInput({ text: ' a ', reason: ' b ' }), { text: 'a', reason: 'b' });
+});
+
+test('위기 저장 — 정한 것·이유 어느 쪽이든 걸리면 crisis:true, 적기·목록·쪽지·답 응답에 원문 0', async () => {
+  const SAID = ['요즘 사라지고 싶어요', 'I want to end my life', 'もう消えたいです'];
+  for (const [i, said] of SAID.entries()) {
+    const r = await create(i % 2 ? { text: '그만두기로 함', reason: said } : { text: said, reason: '이유' });
+    assert.equal(r.status, 201);
+    assert.equal(r.body.item.crisis, true);
+    assert.ok(!('text' in r.body.item) && !('reason' in r.body.item));
+    assert.ok(!JSON.stringify(r.body).includes(said));
+  }
+  // 다시 볼 날을 오늘로 당겨 쪽지에 나오게 한다
+  for (const [p, d] of store) store.set(p, { ...d, revisitDate: kstDay() });
+  const list = await call('GET', '/decisions'); const due = await call('GET', '/decisions/due');
+  assert.equal(list.body.items.length, 3); assert.equal(due.body.items.length, 3);
+  const id = due.body.items[0].id;
+  const ans = await call('POST', `/decisions/${id}/answer`, { answer: 'unsure' });
+  for (const body of [list.body, due.body, ans.body]) {
+    const s = JSON.stringify(body);
+    for (const said of SAID) assert.ok(!s.includes(said), '응답에 위기 원문 0');
+  }
+  assert.ok(list.body.items.every((x) => x.crisis === true));
+  // 저장된 원문은 사용자의 것이라 문서에 남고(지우기 가능), 응답으로만 나가지 않는다
+  assert.equal([...store.values()].filter((d) => d.crisis).length, 3);
+  // 화면이 보일 안내 전문은 언어별 정본 하나(서버는 원문 대신 crisis 만 준다)
+  assert.ok(Object.keys(CRISIS_MSG_BY_LANG).length >= 3);
+});
+
+test('위기 정본 — 서버는 waymarkCrisis.mjs 를 import 하고 검사식 복제본이 없다', () => {
+  const src = readFileSync(new URL('../diary-decisions-api.mjs', import.meta.url), 'utf8');
+  assert.match(src, /import \{ isCrisis \} from '\.\/src\/data\/waymarkCrisis\.mjs'/);
+  assert.ok(!/자살|suicide|自殺|消えたい|사라지고/.test(src));
+  assert.match(src, /isCrisis\(input\.text, input\.reason\)/);
+});
+
+test('쪽지 — 다시 볼 날이 온 기다리는 것만, "나중에"는 내일 다시, 답하면 지난 것', async () => {
+  const a = (await create({ text: '하나' })).body.item.id;
+  const b = (await create({ text: '둘' })).body.item.id;
+  assert.deepEqual((await call('GET', '/decisions/due')).body.items, [], '1주 뒤라 아직 없음');
+  for (const [p, d] of store) store.set(p, { ...d, revisitDate: kstDay() });
+  assert.equal((await call('GET', '/decisions/due')).body.items.length, 2);
+  const sn = await call('POST', `/decisions/${a}/snooze`, {});
+  assert.equal(sn.body.item.snoozedUntil, kstDay(Date.now(), 1));
+  assert.deepEqual((await call('GET', '/decisions/due')).body.items.map((x) => x.id), [b]);
+  const an = await call('POST', `/decisions/${b}/answer`, { answer: 'keep' });
+  assert.deepEqual([an.body.item.status, an.body.item.answer], ['answered', 'keep']);
+  assert.deepEqual((await call('GET', '/decisions/due')).body.items, []);
+  assert.equal((await call('POST', `/decisions/${b}/snooze`, {})).status, 409, '답한 것은 미룰 수 없다');
+  assert.equal((await call('POST', `/decisions/${a}/answer`, { answer: 'later' })).status, 400);
+  // 고쳐 쓴다 → 새 결정이 이전 것을 가리킨다(자기 것만)
+  const rv = await create({ text: '고쳐 쓴 결정', revisedFrom: b });
+  assert.equal(rv.body.item.revisedFrom, b);
+  const other = (await create({ text: 'B 것' }, 'TOKEN_B')).body.item.id;
+  assert.equal((await create({ text: '남의 것을 가리킴', revisedFrom: other })).status, 400);
+  // isDue 순수 함수
+  const t = '2026-12-20';
+  assert.equal(isDue({ status: 'waiting', revisitDate: '2026-12-20', snoozedUntil: null }, t), true);
+  assert.equal(isDue({ status: 'waiting', revisitDate: '2026-12-21', snoozedUntil: null }, t), false);
+  assert.equal(isDue({ status: 'waiting', revisitDate: '2026-12-19', snoozedUntil: '2026-12-21' }, t), false);
+  assert.equal(isDue({ status: 'answered', revisitDate: '2026-12-19', snoozedUntil: null }, t), false);
+});
+
+test('서버 로그 원문 0 · 사본 0 — 모든 경로를 돌려도 로그에 정한 것·이유·id 가 없고, 쓰기는 diary_decisions 아래뿐', async () => {
+  const c = await create({ text: SECRET, reason: REASON });
+  const id = c.body.item.id;
+  for (const [p, d] of store) store.set(p, { ...d, revisitDate: kstDay() });
+  await call('GET', '/decisions'); await call('GET', '/decisions/due');
+  await call('POST', `/decisions/${id}/snooze`, {});
+  await call('POST', `/decisions/${id}/answer`, { answer: 'revise' });
+  await create({ text: SECRET + '2', reason: REASON, revisedFrom: id });
+  await create({ text: 'x'.repeat(TEXT_MAX + 1), reason: REASON });            // 400 경로
+  await call('DELETE', `/decisions/${id}`);
+  // 오류 경로 — Firestore 가 실패해도 메시지·원문을 남기지 않는다
+  const realAdd = colRef('x').add; db.collection = (name) => { const c2 = colRef(name); return { ...c2, doc: (u) => { const d = c2.doc(u); return { ...d, collection: (s) => ({ ...colRef(`${name}/${u}/${s}`), add: async () => { throw new Error(`boom ${SECRET}`); } }) }; } }; };
+  const e = await create({ text: SECRET, reason: REASON });
+  db.collection = (name) => colRef(name); void realAdd;
+  assert.equal(e.status, 500);
+  assert.ok(!JSON.stringify(e.body).includes(SECRET));
+  const all = logs.join('\n');
+  assert.ok(logs.length > 0, '로그는 남는다(경로·결과 코드)');
+  for (const s of [SECRET, REASON, id, 'boom']) assert.ok(!all.includes(s), `로그에 ${s.slice(0, 6)}… 0`);
+  assert.ok(logs.every((l) => /^\[Decisions\] (list|due|create|answer|snooze|delete) \d{3}( \S+)?$/.test(l)), logs.join(' | '));
+  // 사본 0: 결정 경로 밖 쓰기 0(profile·days·weeks·개인화·email_logs 등)
+  assert.ok(writes.length > 0);
+  assert.ok(writes.every(([, p]) => /^pacenotes\/uA\/diary_decisions\/[A-Za-z0-9]+$/.test(p)), JSON.stringify(writes));
+  // 소스 수준: 결정 모듈은 다른 컬렉션·GA·AI·메일 모듈을 부르지 않는다
+  const src = readFileSync(new URL('../diary-decisions-api.mjs', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');                // 주석은 빼고 코드만
+  for (const bad of ['email_logs', 'profile', "'days'", 'weeks', 'gtag', 'groq', 'anthropic', 'sendMail', 'collectionGroup']) assert.ok(!src.includes(bad), bad);
+});
+
+test('지우기 — 문서가 바로 사라지고 쪽지에도 목록에도 없다. 두 번째 지우기는 404', async () => {
+  const id = (await create({ text: SECRET })).body.item.id;
+  for (const [p, d] of store) store.set(p, { ...d, revisitDate: kstDay() });
+  assert.equal((await call('GET', '/decisions/due')).body.items.length, 1);
+  assert.equal((await call('DELETE', `/decisions/${id}`)).status, 200);
+  assert.equal(store.size, 0);
+  assert.deepEqual((await call('GET', '/decisions/due')).body.items, []);
+  assert.deepEqual((await call('GET', '/decisions')).body.items, []);
+  assert.equal((await call('DELETE', `/decisions/${id}`)).status, 404);
+});
