@@ -173,6 +173,7 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
         <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /></div>
         <div className="dy-cell dy-c-week"><SampleWeek date={date} /></div>
         <div className="dy-cell dy-c-read">
+          <div className="dy-tabcol">{/* 앱과 같은 탭 열(설정 단추 없음 — 견본은 비로그인 화면) */}
           <div className="dy-tabs" role="tablist" aria-label={t('relearn.dy.tabsAria')} aria-orientation="vertical" onKeyDown={onTabKey}>
             {tabs.map((k) => (
               <button
@@ -184,6 +185,7 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
                 {t(`relearn.dy.tab.${k}`)}
               </button>
             ))}
+          </div>
           </div>
           <div className="dy-panels">
             {tabs.map((k) => (

@@ -2,7 +2,7 @@
 status: active
 domain: ReLearn
 last_updated: 2026-12-16
-version: v3.0
+version: v3.1
 target_files:
   - src/App.jsx
   - src/pages/ReLearnLanding.jsx
@@ -10,7 +10,7 @@ target_files:
   - src/pages/DailyView.jsx
   - src/pages/ReLearn.css
   - src/data/diaryBrand.mjs
-  - src/components/relearn/AppHeader.jsx
+  - src/components/relearn/DiaryAccount.jsx
   - src/components/relearn/DiaryHead.jsx
   - src/components/relearn/WeekRow.jsx
   - src/components/relearn/DiaryPanels.jsx
@@ -47,6 +47,7 @@ target_files:
 | v1.5 | 2026-07-27 | **교재/일기장 분리 재편(오너 환류)** — 본문=배움 콘텐츠 통일 렌더, 실행·복기=DiaryDock(본문 2분할 우측 컬럼 span 8/4·모바일 하단 도크), `오늘\|기록` 탭·TimeOverview·3-stage 스택 폐지, Learn/Run/ReflectStage·RecordsView 소거 | DailyView, DiaryDock |
 | **v2.0** | 2026-12-05 | **UX 개편 2~6단계 반영 — 본문 전면 재작성.** 라우트 분리(`/relearn` 소개 랜딩 `ReLearnLanding` · `/relearn/today` 앱 `DailyView`, noindex), 앱 헤더(`AppHeader`)·Today's Picks(`TodayPicks`)·Deep Dive 채널 탭·Today's Run 패널(`TodayLoop`), 딥링크 `?add=`·`?level=senior`·`#deep`, E1 용어(Add to Run · Today's Run · Run → ReLearn → Run Log, 채널 이름 영어), 색 §9-18. **폐지**: DiaryDock(→ TodayLoop), LoopReport(삭제), 교재 책갈피 탭·'일기장 궤도에 추가' 브리지, 루프 닫힘 푸터, '궤도·일기장' 화면 용어. target_files를 현존 파일로 교체 | ReLearn UI 전반 |
 | **v3.0** | 2026-12-16 | **다이어리 4판 1단계(B-1) 반영 — 본문 전면 재작성** (WL:XnnsfVhm5demZxzhlzXM). 이름 Thinker's Diary(`DIARY_NAME`), 펼친 책 한 장(읽는 면 날짜 머리·인덱스 탭 4개·겹친 패널 / 쓰는 면 요일 행·할 일·오늘 기록), 계정 메뉴 줄 순서·내보내기 이동, 쓰는 면 찾기 칸, <1024 하단 바·시트, 소개 견본 `DiarySample`, 색 §9-18 v7.31(완료 체크 cyan 획). **폐지**: Today's Picks·Deep Dive·Today's Run 패널·Run Log·앱 헤더 날짜 칩/달력/이번 달 배지·추천 모달·`#deep` 스크롤, E1 레이블(Add to Run 등). target_files를 현존 파일로 교체 | ReLearn UI 전반 |
+| **v3.1** | 2026-12-16 | **오너 수정 5건 반영** (WL:eNNSkssuZsahc4vG6As9). 표지 폭 `min(1200px, 100vw−64px)`(GNB와 같은 좌우 32)·요약/배울 점 전 폭 2줄, 앱 머리 줄 삭제(화면 읽기용 h1 유지), 설정 단추를 탭 열 아래(<1024는 날짜 줄 끝)로 옮김(`AppHeader`→`DiaryAccount`), 날짜 머리·요일 행 아래 1px 구분선(위아래 16, 첫 탭 윗변 정렬, <1024 없음), 할 일 제목 "{탭 이름}: {내용}"(익히기·읽기·써보기·말하기) · 말하기 "×3"은 탭 안내 줄로. 이미 저장된 할 일은 옮기지 않음 | ReLearn 다이어리 |
 
 ---
 
@@ -68,12 +69,11 @@ target_files:
 
 ```
 DailyView (/relearn/today · /relearn/daily/:date)
-├─ AppHeader — 한 줄: 서비스 이름(DIARY_NAME) · 계정 메뉴(비로그인은 금색 로그인 단추 하나)
 ├─ h1(화면 읽기용) — 오늘 "{이름} — 오늘의 세션" / 지난 날짜 "{날짜}의 배움"
 ├─ dy-desk > dy-cover > dy-spread — 그림(종이·제본·리본, aria-hidden) 위에 격자 칸
 │   ├─ 읽는 면(왼쪽)
-│   │   ├─ dy-c-date  DiaryHead — 날짜 숫자 · 요일 · 연월(그림, aria-hidden)
-│   │   └─ dy-c-read  DiaryPanels — 인덱스 탭 4개 + 패널 4개(한 칸에 겹침)
+│   │   ├─ dy-c-date  DiaryHead — 날짜 숫자 · 요일 · 연월(그림, aria-hidden), <1024는 오른쪽 끝에 설정 단추
+│   │   └─ dy-c-read  DiaryPanels — 탭 열(인덱스 탭 4개 + 맨 아래 설정 단추) + 패널 4개(한 칸에 겹침)
 │   └─ 쓰는 면(오른쪽)
 │       ├─ dy-c-week  WeekRow — ‹ 월 … 일 ›
 │       └─ dy-c-write TodayLoop — 할 일(OrbitSection) → 오늘 기록(ReflectionSection)
@@ -85,7 +85,9 @@ DailyView (/relearn/today · /relearn/daily/:date)
 - 담기 상태(중복 방지·진행 중·실패)는 셸(`DailyView`) 하나가 가진다. 패널·딥링크가 같은 상태를 본다.
 - 3판의 Today's Picks 띠, Deep Dive 구역, Today's Run 패널, 앱 헤더 날짜 칩·달력 팝오버·이번 달 배지, Run Log(7일 점·회고 수·완료율)는 없다. 3판 대비 빠진 것과 근거는 B-1 보고서 부록(운영 폴더 `b1_removed_vs_v3_v3.md`)에 있다.
 
-### 2-1. 계정 메뉴 (`AppHeader`)
+### 2-1. 계정 메뉴 (`DiaryAccount`)
+
+앱 머리 줄은 없다(v3.1). 설정 단추(톱니 아이콘, `aria-haspopup=dialog`)가 ≥1024에서는 탭 열 맨 아래(탭과 최소 24px), <1024에서는 날짜 줄 오른쪽 끝(44×44)에 있다. 비로그인에게는 그리지 않는다. GA 로그인 출처 `app_header`는 사라졌다. 대화상자 안 아이콘은 없다.
 
 대화상자 줄 순서(addendum_b 3장): 이메일 → 데일리 메일(구독/구독 중) → 구독 해지(메뉴 안 확인 바, `confirm()` 없음) → (2단계: 메일로 다시 묻지 않기) → 구분선 → 내 기록 `.md` 내보내기(기록이 없으면 숨김) → 로그아웃. 대화상자 폭 300px.
 
@@ -93,10 +95,10 @@ DailyView (/relearn/today · /relearn/daily/:date)
 
 | 탭(키) | 패널 머리 | 추천 | 목록 | 담기(오늘만) |
 | :--- | :--- | :--- | :--- | :--- |
-| 익히기(`track`, **기본**) | Tech Track · 수준 메뉴 Junior–Mid / Senior–Lead | 고른 수준 피드에서 관심 도메인 1위 카드, 없으면 첫 카드. kicker "실습 n단계" | 같은 피드의 다음 3건(제목만, 추천 id 제외 — 결함 27) | 추천 카드 "담기" → 실습 단계가 할 일로 |
+| 익히기(`track`, **기본**) | Tech Track · 수준 메뉴 Junior–Mid / Senior–Lead | 고른 수준 피드에서 관심 도메인 1위 카드, 없으면 첫 카드. kicker "실습 n단계" | 같은 피드의 다음 3건(제목만, 추천 id 제외 — 결함 27) | 추천 카드 "담기" → 실습 단계가 할 일로("익히기: {단계}") |
 | 읽기(`signal`) | IT Signal | `sortSignal` 1위 + 에디터 코멘트(금색 좌측선) | 2~5위, 나머지는 "다른 기사 n개 보기"로 10개씩 | 추천·목록 행마다. 할 일 제목 "읽기: {기사 제목}" |
-| 써보기(`prompt`) | AI Prompt | 제목(`prompt_title`, 없으면 `explanation`) → 해설(제목과 같으면 생략) → 프롬프트 상자(복사) → 쓰는 때(`business_context_prompt`) → "변수 n개" 접힘 표 | — | 추천 |
-| 말하기(`jp`) | Business Japanese | 문장·후리가나 줄·발음·번역 | 어휘 표(읽을 수 있는 어휘는 "듣기" 글자 단추) | 추천 |
+| 써보기(`prompt`) | AI Prompt | 제목(`prompt_title`, 없으면 `explanation`) → 해설(제목과 같으면 생략) → 프롬프트 상자(복사) → 쓰는 때(`business_context_prompt`) → "변수 n개" 접힘 표 | — | 추천. 할 일 제목 "써보기: {제목}" |
+| 말하기(`jp`) | Business Japanese | 문장·후리가나 줄·발음·번역 | 어휘 표(읽을 수 있는 어휘는 "듣기" 글자 단추) | 추천. 할 일 제목 "말하기: {문장}", "소리 내어 세 번" 안내는 패널 안 한 줄 |
 
 - **겹친 패널**: 4개를 한 grid 칸에 겹쳐 두고 안 고른 패널은 `visibility:hidden` + `inert`. 책 높이가 그날 가장 긴 탭에 맞춰져 탭을 바꿔도 흔들리지 않는다. `display:none`은 쓰지 않는다(높이가 빠진다). 요청은 늘지 않는다 — 4패널 측정(B-1 보고서 1장): 요소 495(3판 664), 탭 전환 때 추가 요청 0.
 - 탭에는 점·개수·아이콘이 없다. 고른 탭은 탭 테두리 색(§2-6)으로 알린다. 데이터가 있는 채널만 탭이 된다.

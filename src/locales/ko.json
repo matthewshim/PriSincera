@@ -438,7 +438,7 @@
         "excludedFold": "뺀 항목 {n}개",
         "placeholder": "무엇을 알게 됐나요? 한 줄이면 충분해요",
         "export": ".md 내보내기",
-        "sampleTask1": "토큰 수 로깅 설정하기",
+        "sampleTask1": "익히기: 토큰 수 로깅 설정하기",
         "sampleTask2": "읽기: UX Research Cheat Sheet",
         "sampleReflect": "로깅을 붙여 보니 재귀 호출이 생각보다 잦았다.",
         "pastEmpty": "이 날은 기록이 없어요.",
@@ -474,9 +474,10 @@
         "close": "닫기"
       },
       "task": {
+        "track": "익히기: {step}",
         "read": "읽기: {title}",
-        "prompt": "실행: {title}",
-        "jp": "따라 읽기 ×3: {sentence}"
+        "prompt": "써보기: {title}",
+        "jp": "말하기: {sentence}"
       },
       "levelAria": "수준",
       "track": {
@@ -527,7 +528,8 @@
       },
       "tabAria": "{tab}, {channel}",
       "listen": "듣기",
-      "newWindow": "(새 창)"
+      "newWindow": "(새 창)",
+      "speakHint": "오늘 문장을 소리 내어 세 번 따라 읽어 보세요."
     },
     "dec": {
       "waymarkLine": "Waymark의 방식을 가져왔어요 · 정한 것은 다시 볼 날에 다시 물어요",

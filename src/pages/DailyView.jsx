@@ -23,11 +23,11 @@ import usePaceNoteData from '../hooks/usePaceNoteData';
 import { trackRelearn } from '../components/relearn/funnel';
 import { readPref, writePref, PREF_CHANNEL, PREF_TRACK } from '../components/relearn/prefs';
 import {
-  DEEP_LINK_RE, taskTitleFor, trackBaseId, formatDay,
+  DEEP_LINK_RE, taskTitleFor, trackChallengeFor, trackBaseId, formatDay,
   readPending, writePending, clearPending,
 } from '../components/relearn/picks';
 import { DIARY_NAME } from '../data/diaryBrand.mjs';
-import AppHeader from '../components/relearn/AppHeader';
+import DiaryAccount from '../components/relearn/DiaryAccount';
 import DiaryHead from '../components/relearn/DiaryHead';
 import WeekRow from '../components/relearn/WeekRow';
 import DiaryPanels, { DIARY_TABS } from '../components/relearn/DiaryPanels';
@@ -266,7 +266,7 @@ export default function DailyView() {
       const c = card || await findCard(key.slice(6));
       if (!c?.action_challenge) return { status: 'notfound' };
       if (orbitBase.has(trackBaseId(c))) return { status: 'already' };
-      const r = await addOrbit(c.action_challenge, c.domain);
+      const r = await addOrbit(trackChallengeFor(c.action_challenge, t), c.domain);
       if (r?.duplicate) return { status: 'already' };
       return { status: 'added', n: (c.action_challenge.tasks || []).length };
     }
@@ -398,13 +398,17 @@ export default function DailyView() {
     />
   ) : null);
 
+  // 설정(계정) 단추 — 앱 머리 줄을 대신해 책 안에 둔다(구조안 v2 3장). ≥1024 탭 열 맨 아래 · <1024 날짜 줄 오른쪽 끝
+  const acct = (place) => (
+    <DiaryAccount
+      place={place} date={date} user={user} onLogout={logout}
+      onExport={onExport} canExport={hasRecords}
+      subState={subState} onSubscribe={handleSubscribe} onUnsubscribe={handleUnsubscribe}
+    />
+  );
+
   return (
     <div className={`rl-page rl-app${isToday ? '' : ' rl-past'}`}>
-      <AppHeader
-        date={date} user={user} onLogin={onLogin} onLogout={logout}
-        onExport={onExport} canExport={hasRecords}
-        subState={subState} onSubscribe={handleSubscribe} onUnsubscribe={handleUnsubscribe}
-      />
       {isToday
         ? <h1 className="u-sr-only">{t('relearn.today.title', { name: DIARY_NAME })}</h1>
         : <h1 className="u-sr-only">{t('relearn.app.pastTitle', { date: formatDay(date, locale) })}</h1>}
@@ -420,20 +424,20 @@ export default function DailyView() {
               ? <span className="dy-ribbon" aria-hidden="true" />
               : <Link className="dy-totoday haptic-trigger" to="/relearn/today">{t('relearn.app.toToday')}</Link>}
 
-            <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /></div>
+            <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} />{acct('m')}</div>
             <div className="dy-cell dy-c-week">
               <WeekRow date={date} todayStr={todayStr} dates={dates} doneDates={user ? doneDates : null} />
             </div>
             <div className="dy-cell dy-c-read">
               {dailyError && <p className="dy-status">{dailyError}</p>}
               {!daily && !dailyError && <p className="dy-status">{t('relearn.status.loading')}</p>}
-              {daily && (
+              {daily ? (
                 <DiaryPanels
                   daily={daily} trackFeed={trackFeed} trackLoading={trackLoading}
                   level={level} onLevel={setLevel} affinity={affinity} isToday={isToday} user={user}
-                  curCh={curCh} onSelect={selectCh} addFor={addFor} chs={chs}
+                  curCh={curCh} onSelect={selectCh} addFor={addFor} chs={chs} tabFoot={acct('pc')}
                 />
-              )}
+              ) : <div className="dy-tabcol">{acct('pc')}</div>}
             </div>
             {!solo && (
               <div className="dy-cell dy-c-write">
