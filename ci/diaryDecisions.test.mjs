@@ -300,6 +300,55 @@ test('시작일 — 기본값은 처리방침 시행일 2026-12-17(KST), 환경 
   for (const v of ['1', 'true', 'TRUE', ' on ']) assert.equal(decisionsOpen(kst('2027-01-01', '00'), { DIARY_DECISIONS_ENABLED: v }), true, v);
 });
 
+test('위기 쪽지 닫기 — 답을 만들지 않는다: 자기 위기 문서의 status 만 shown, answer 비움, 같은 플래그, 로그는 op·code 만(PD 12/16 기준 6)', async () => {
+  const SAID = '요즘 사라지고 싶어요';
+  const c = await create({ text: SAID, reason: '' }); const cid = c.body.item.id;
+  const n = await create({ text: '보통 결정', reason: '' }); const nid = n.body.item.id;
+  const b = await create({ text: SAID, reason: '' }, 'TOKEN_B'); const bid = b.body.item.id;
+  for (const [p, d] of store) store.set(p, { ...d, revisitDate: kstDay() });   // 다시 볼 날을 오늘로
+  const path = [...store.keys()].find((k) => k.endsWith('/' + cid));
+  const before = { ...store.get(path) };
+  // ① 남의 문서·없는 id → 404, 쓰기 0
+  writes = []; logs = [];
+  for (const id of [bid, 'nope']) {
+    const r = await call('POST', `/decisions/${id}/dismiss`, {});
+    assert.equal(r.status, 404); assert.deepEqual(r.body, { error: 'Not found' });
+  }
+  assert.deepEqual(writes, []);
+  // ② 적기와 같은 플래그로 막힌다(꺼짐·시작일 전)
+  for (const close of [() => { process.env.DIARY_DECISIONS_ENABLED = 'false'; }, () => { process.env.DIARY_DECISIONS_START = kstDay(Date.now(), 1); }]) {
+    open(); close();
+    assert.equal((await call('POST', `/decisions/${cid}/dismiss`, {})).status, 403);
+  }
+  assert.deepEqual(writes, []); open();
+  // ⑤ 위기가 아닌 문서 → 400, 쓰기 0
+  const rn = await call('POST', `/decisions/${nid}/dismiss`, {});
+  assert.equal(rn.status, 400); assert.deepEqual(writes, []);
+  // ③ 바뀌는 값은 status 하나, answer 는 null 그대로
+  logs = [];
+  const r = await call('POST', `/decisions/${cid}/dismiss`, {});
+  assert.equal(r.status, 200);
+  assert.deepEqual(writes, [['update', path]]);
+  const after = store.get(path);
+  const changed = Object.keys(after).filter((k) => JSON.stringify(after[k]) !== JSON.stringify(before[k]));
+  assert.deepEqual(changed, ['status']);
+  assert.equal(after.status, 'shown'); assert.equal(after.answer, null);
+  // ④ 응답에 원문 0, 로그는 op·code 만
+  assert.ok(!JSON.stringify(r.body).includes(SAID));
+  assert.ok(!('text' in r.body.item) && !('reason' in r.body.item));
+  assert.deepEqual(logs, ['[Decisions] dismiss 200']);
+  // 다시 띄우지 않는다 — 쪽지에서 빠지고, 두 번째 닫기는 409(쓰기 0)
+  const due = await call('GET', '/decisions/due');
+  assert.ok(!due.body.items.some((x) => x.id === cid));
+  writes = [];
+  assert.equal((await call('POST', `/decisions/${cid}/dismiss`, {})).status, 409);
+  assert.deepEqual(writes, []);
+  // 목록에는 남고(지우기 가능), 답은 비어 있다
+  const it = (await call('GET', '/decisions')).body.items.find((x) => x.id === cid);
+  assert.equal(it.status, 'shown'); assert.equal(it.answer, null);
+  assert.equal((await call('DELETE', `/decisions/${cid}`)).status, 200);
+});
+
 // ── B-2 최소 화면(적기·쪽지·모음·지우기) — 소스 대조 ──
 const readSrc = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const noComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -320,10 +369,12 @@ test('화면 문구: relearn.dec 키가 세 언어에 같은 모양으로 있고
   }
   for (const c of ['r1w', 'r2w', 'r1m', 'gDue', 'gWaiting', 'gPast', 'aKeep', 'aRevise', 'aUnsure']) used.add(c);
   for (const k of used) assert.ok(k in L.ko, `없는 키 relearn.dec.${k}`);
-  // 결정 칸 머리 한 줄 — CM B안(PD 확정 12/16) 그대로
-  assert.equal(L.ko.waymarkLine, 'Waymark에서 이어 온 결정 기록 · 정한 것은 다시 볼 날에 다시 물어요');
-  assert.equal(L.en.waymarkLine, "Decision notes, continued from Waymark · We'll ask you again on your revisit date");
-  assert.equal(L.ja.waymarkLine, 'Waymarkから引き継いだ決定の記録 · 決めたことは、見直す日にもう一度たずねます');
+  // 결정 칸 머리 한 줄 — CM v2 1안(PD 확정 12/16) 그대로
+  assert.equal(L.ko.waymarkLine, 'Waymark의 방식을 가져왔어요 · 정한 것은 다시 볼 날에 다시 물어요');
+  assert.equal(L.en.waymarkLine, "We brought over Waymark's approach · We'll ask you again on your revisit date");
+  assert.equal(L.ja.waymarkLine, 'Waymarkのやり方を取り入れました · 決めたことは、見直す日にもう一度たずねます');
+  // 데이터가 넘어온 것으로 읽히는 낱말은 쓰지 않는다(ISO 권고 12/16, Waymark 체험판 기록은 파기)
+  for (const l of ['ko', 'en', 'ja']) assert.doesNotMatch(L[l].waymarkLine, /이어 온|옮겨|continued from|migrat|引き継/);
 });
 
 test('화면 열림: 적기·쪽지는 열렸을 때만, 결정 모음·지우기는 기록이 있으면 늘(처리방침 7항·ISO ①)', () => {
@@ -359,6 +410,9 @@ test('화면 위기: 원문 자리에 정본 안내(role=note), 위기 항목도
   assert.doesNotMatch(slipCrisis, /it\.text|it\.reason/);
   assert.match(jsx, /\{it\.crisis \? \(\s*<div className="dy-crisis" role="note"><CrisisText \/><\/div>\s*\) : \(/);
   assert.match(jsx, /aria-label=\{it\.crisis \? t\('relearn\.dec\.delCrisisAria'\)/);
+  // 위기 쪽지 닫기는 답(unsure 포함)이 아니라 /dismiss
+  assert.match(slipCrisis, /act\('\/dismiss', \{\}, ''\)/);
+  assert.doesNotMatch(slipCrisis, /\/answer/);
 });
 
 test('화면 지우기: 그 자리 확인(alertdialog), 취소에 초점, GA 이벤트 없음', () => {

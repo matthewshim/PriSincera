@@ -8,6 +8,7 @@
  * 열림(features.decisions)이 꺼져 있어도 기록이 있으면 결정 모음과 지우기는 보인다(처리방침 7항, ISO 12/16 ①).
  * 적기·쪽지 답은 열렸을 때만. 막는 것은 서버이고 여기 숨김은 보조다.
  * 위기 기록은 서버가 원문을 주지 않는다 — 쪽지·모음 자리에 정본 안내(crisisMsg)를 테두리 상자(role=note)로.
+ * 위기 쪽지 "닫기"는 답을 만들지 않는다 — /dismiss 로 status 만 'shown'(answer 비움, PD 12/16).
  * GA 이벤트는 넣지 않는다(계획서 9장, ISO (나)).
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -59,7 +60,7 @@ export function DecisionSlip({ dec, onRevise, say }) {
     setBusy(true);
     try {
       const r = await dec.call('POST', `/${it.id}${path}`, body);
-      if (r.ok) { say(msg); await dec.refresh(); } else say(t('relearn.dec.errSave'));
+      if (r.ok) { if (msg) say(msg); await dec.refresh(); } else say(t('relearn.dec.errSave'));
     } catch { say(t('relearn.dec.errSave')); }
     setBusy(false);
   };
@@ -68,7 +69,7 @@ export function DecisionSlip({ dec, onRevise, say }) {
       <div className="dy-crisis" role="note">
         <p>{crisisMsg(locale)}</p>
         <button type="button" className="dy-textbtn" disabled={busy}
-          onClick={() => act('/answer', { answer: 'unsure' }, t('relearn.dec.answered'))}>{t('relearn.dec.crisisClose')}</button>
+          onClick={() => act('/dismiss', {}, '')}>{t('relearn.dec.crisisClose')}</button>
       </div>
     );
   }

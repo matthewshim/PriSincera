@@ -530,7 +530,7 @@
       "newWindow": "（新しいタブで開きます）"
     },
     "dec": {
-      "waymarkLine": "Waymarkから引き継いだ決定の記録 · 決めたことは、見直す日にもう一度たずねます",
+      "waymarkLine": "Waymarkのやり方を取り入れました · 決めたことは、見直す日にもう一度たずねます",
       "write": "決めたことを書く",
       "ledger": "決定メモ {n}",
       "ledgerAria": "決定メモ",

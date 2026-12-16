@@ -154,6 +154,21 @@ export function createDecisionsRouter() {
     } catch (err) { return fail(res, 'snooze', err); }
   });
 
+  // 위기 쪽지 닫기 — 답을 만들지 않는다(PD 12/16). status 하나만 'shown' 으로, answer 는 비운 채.
+  // 위기 문서에만, 자기 문서에만, 적기와 같은 플래그로. 다시 볼 날이 와도 isDue(waiting 만)에 걸리지 않는다
+  r.post('/:id/dismiss', gate('dismiss'), async (req, res) => {
+    try {
+      const own = await ownDoc(req.user.uid, req.params.id);
+      if (!own) { log('dismiss', 404); return res.status(404).json({ error: 'Not found' }); }
+      if (!own.data.crisis) { log('dismiss', 400); return res.status(400).json({ error: 'invalid' }); }
+      if (own.data.status !== 'waiting') { log('dismiss', 409); return res.status(409).json({ error: 'answered' }); }
+      const patch = { status: 'shown' };
+      await own.ref.update(patch);
+      log('dismiss', 200);
+      res.json({ item: view(own.ref.id, { ...own.data, ...patch }) });
+    } catch (err) { return fail(res, 'dismiss', err); }
+  });
+
   // 지우기 — 늘 열려 있다(시행 전·플래그 꺼짐에도)
   r.delete('/:id', async (req, res) => {
     try {
