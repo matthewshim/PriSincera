@@ -1,7 +1,8 @@
 /**
  * 내 기록 .md 본문 — 순수 함수(브라우저·GA 의존 없음, ci/diaryExport.test.mjs). 다운로드·계측은 diaryExport.js.
- * 결정 기록(B-3): 사용자가 적은 원문(정한 것·이유·날짜·답)만 싣는다. 위기에 걸린 기록은 API 가 원문을 주지 않으므로
- *   싣지 않고, 위기 안내문도 넣지 않는다(PD 12/16).
+ * 결정 기록(B-3): 사용자가 적은 원문(정한 것·이유·날짜·답)만 싣는다. 위기에 걸린 기록도 본인 사본이라 원문 그대로
+ *   싣고(PD 12/17 — 개발 판단 "위기 제외"를 대신함), 위기 안내문·표시·순서 구분 없이 다른 기록과 같은 꼴로 쓴다
+ *   (ISO 권고, PD 채택 12/17). 이 함수는 crisis 필드를 읽지 않는다(ci/diaryExport.test.mjs 가 고정).
  */
 import { DIARY_NAME } from '../../data/diaryBrand.mjs';
 
@@ -23,7 +24,7 @@ export function buildExportMarkdown({ t, date, current, timeline, decisions }) {
     if (r.tasks.length === 0) lines.push(`- ${t('relearn.app.loop.exportNoTasks')}`);
     lines.push('', `### ${t('relearn.diary.exportReflect')}`, r.statement ? `> ${r.statement}` : `> ${t('relearn.diary.exportNoReflect')}`, '');
   });
-  const decs = (Array.isArray(decisions) ? decisions : []).filter((d) => d && !d.crisis && typeof d.text === 'string' && d.text.trim());
+  const decs = (Array.isArray(decisions) ? decisions : []).filter((d) => d && typeof d.text === 'string' && d.text.trim());
   if (decs.length) {
     lines.push(`## ${t('relearn.diary.exportDecisions')}`);
     decs.forEach((d) => {

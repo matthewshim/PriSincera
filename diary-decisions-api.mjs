@@ -9,8 +9,10 @@
  *      Admin SDK로만 읽고 쓴다. firestore.rules는 바꾸지 않는다(기본 차단 유지).
  *  (나) 사본 0: profile·days·weeks·개인화·AI·GA·email_logs·관리자 API에 결정 원문을 쓰지 않는다.
  *      서버 로그에는 경로 이름과 결과 코드만 남긴다(원문·id 0). 오류 응답에도 원문을 넣지 않는다.
- *  (다) 위기: 저장 때 정한 것·이유를 isCrisis로 검사해 crisis를 저장한다. crisis 기록은 어느 응답에도
- *      원문을 싣지 않는다(화면이 언어별 안내 전문을 보인다).
+ *  (다) 위기: 저장 때 정한 것·이유를 isCrisis로 검사해 crisis를 저장한다. crisis 기록은 화면에 쓰는 응답
+ *      (목록·쪽지·적기·답)에 원문을 싣지 않는다(화면이 언어별 안내 전문을 보인다). 단 본인이 직접 누르는
+ *      내보내기(GET /export)만은 위기 기록도 원문 그대로 준다 — 본인 기기로 받는 본인 기록 사본이라 제3자 눈에
+ *      닿는 경로가 아니고, 빼면 자기 기록을 온전히 받을 권리에 어긋난다(PD 12/17 판정, 안내문은 붙이지 않는다).
  *  (마) 지우기: 문서 하나를 즉시 지운다. 다시 묻기는 같은 문서의 revisitDate라 함께 사라진다.
  *      시행 전·플래그 꺼짐에도 목록과 지우기는 늘 열어 둔다(처리방침 7항 "하나씩 바로 지울 수 있다", ISO 12/16 ①).
  *      한 사람 LIST_MAX 건에서 적기를 막아(409) 목록이 모든 기록을 보이게 한다.
@@ -62,6 +64,13 @@ export function view(id, d) {
   return d.crisis ? base : { ...base, text: d.text, reason: d.reason || '' };
 }
 
+/** 내보내기 꼴 — 본인 사본이라 위기 기록도 원문을 싣는다(PD 12/17). 화면 응답에는 쓰지 않는다.
+ *  위기 검사 결과(crisis)는 싣지 않는다 — 위기 기록도 다른 기록과 똑같은 꼴·순서(ISO 권고, PD 채택 12/17) */
+export function exportView(id, d) {
+  const { crisis: _omit, ...rest } = view(id, d);
+  return { ...rest, text: d.text || '', reason: d.reason || '' };
+}
+
 const col = (uid) => db.collection('pacenotes').doc(uid).collection(DECISIONS_SUB);
 const log = (op, code) => console.log(`[Decisions] ${op} ${code}`);   // 경로 이름과 결과 코드만
 const fail = (res, op, err) => {
@@ -94,6 +103,18 @@ export function createDecisionsRouter() {
       const items = snap.docs.map((s) => view(s.id, s.data()));
       res.json({ today, items });
     } catch (err) { return fail(res, 'list', err); }
+  });
+
+  // 내보내기 — 본인이 .md 받기를 누를 때만 부른다. 위기 기록도 원문 그대로(PD 12/17), 캐시하지 않는다.
+  //   목록과 같이 플래그와 상관없이 연다(닫힌 뒤에도 자기 기록 사본을 받을 수 있어야 한다).
+  //   토큰 uid 로만 읽고, 서버에 파일을 남기거나 다른 곳으로 보내지 않는다. 로그는 경로 이름과 결과 코드뿐
+  r.get('/export', async (req, res) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      const snap = await col(req.user.uid).orderBy('createdAt', 'desc').limit(LIST_MAX).get();
+      res.json({ items: snap.docs.map((s) => exportView(s.id, s.data())) });
+      log('export', 200);
+    } catch (err) { return fail(res, 'export', err); }
   });
 
   // 오늘 쪽지

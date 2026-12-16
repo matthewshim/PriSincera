@@ -496,11 +496,11 @@
         "records": "My records",
         "exportAria": "Export my records as a .md file",
         "noMailRevisit": "Don't ask me again by email",
-        "noMailRevisitHelp": "When checked, we won't email you. You'll see the note in your diary on the revisit date.",
+        "noMailRevisitHelp": "When checked, we won't ask you by email. We'll only ask with a note in your diary on the revisit date.",
         "noMailRevisitNoSub": "The daily email doesn't go to this account's address, so you'll only see the note in your diary on the revisit date.",
         "mailSaving": "Saving…",
         "mailSaved": "Saved",
-        "mailFail": "Save failed — try again"
+        "mailFail": "Save failed — retry"
       }
     },
     "dy": {

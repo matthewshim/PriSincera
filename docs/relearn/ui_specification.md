@@ -1,8 +1,8 @@
 ---
 status: active
 domain: ReLearn
-last_updated: 2026-12-16
-version: v3.2
+last_updated: 2026-12-17
+version: v3.3
 target_files:
   - src/App.jsx
   - src/pages/ReLearnLanding.jsx
@@ -26,6 +26,10 @@ target_files:
   - src/components/relearn/prefs.js
   - src/components/relearn/diary.js
   - src/components/relearn/diaryExport.js
+  - src/components/relearn/diaryExportMd.mjs
+  - src/components/relearn/DiaryDecisions.jsx
+  - diary-decisions-api.mjs
+  - pipeline/src/lib/diary-revisit.mjs
   - src/components/relearn/funnel.js
   - src/components/layout/Header.jsx
 ---
@@ -49,6 +53,7 @@ target_files:
 | **v3.0** | 2026-12-16 | **다이어리 4판 1단계(B-1) 반영 — 본문 전면 재작성** (WL:XnnsfVhm5demZxzhlzXM). 이름 Thinker's Diary(`DIARY_NAME`), 펼친 책 한 장(읽는 면 날짜 머리·인덱스 탭 4개·겹친 패널 / 쓰는 면 요일 행·할 일·오늘 기록), 계정 메뉴 줄 순서·내보내기 이동, 쓰는 면 찾기 칸, <1024 하단 바·시트, 소개 견본 `DiarySample`, 색 §9-18 v7.31(완료 체크 cyan 획). **폐지**: Today's Picks·Deep Dive·Today's Run 패널·Run Log·앱 헤더 날짜 칩/달력/이번 달 배지·추천 모달·`#deep` 스크롤, E1 레이블(Add to Run 등). target_files를 현존 파일로 교체 | ReLearn UI 전반 |
 | **v3.1** | 2026-12-16 | **오너 수정 5건 반영** (WL:eNNSkssuZsahc4vG6As9). 표지 폭 `min(1200px, 100vw−64px)`(GNB와 같은 좌우 32)·요약/배울 점 전 폭 2줄, 앱 머리 줄 삭제(화면 읽기용 h1 유지), 설정 단추를 탭 열 아래(<1024는 날짜 줄 끝)로 옮김(`AppHeader`→`DiaryAccount`), 날짜 머리·요일 행 아래 1px 구분선(위아래 16, 첫 탭 윗변 정렬, <1024 없음), 할 일 제목 "{탭 이름}: {내용}"(익히기·읽기·써보기·말하기) · 말하기 "×3"은 탭 안내 줄로. 이미 저장된 할 일은 옮기지 않음 | ReLearn 다이어리 |
 | **v3.2** | 2026-12-16 | **요일 줄 오너 수정 2건** (WL:rySy9NyRIMSN2FaZj4f0, 디자이너 구조안 v1). 요일 칸에 날짜 숫자(두 줄, 표시는 숫자에만 — "칸 전체 굵기"를 대신함), "오늘로"를 리본 자리 점선 꼬리표에서 요일 줄 끝 글자 단추로(<1024 날짜 줄), en 화면 글자 "Today"·낭독 이름 키 신설 | ReLearn 다이어리 |
+| **v3.3** | 2026-12-17 | **다이어리 4판 B-3 반영** (WL:XnnsfVhm5demZxzhlzXM, 계획 v1.4). §2-7 신설: 다시 볼 날 '날짜 고르기'(내일~365일), 계정 메뉴 "메일로 다시 묻지 않기"(구독자만), 데일리 메일 다시 묻기 상자, `.md` 내보내기 '결정 모음'(위기 기록도 원문·표시 없음, PD 12/17), 공개 열림 상태 `/api/diary/status`·소개 견본 쪽지. §2 지난 날짜 비로그인은 C안(≥1024 두 면·제본·요일 칸 유지, 쓰기 칸만 뺌 — "읽는 면만"을 대신함). §4에 상태·내보내기 경로 | ReLearn 다이어리, 메일 |
 
 ---
 
@@ -82,7 +87,7 @@ DailyView (/relearn/today · /relearn/daily/:date)
 └─ 토스트(담기 결과 · 딥링크 대기 안내, 비로그인이면 로그인 단추)
 ```
 
-- 지난 날짜 + 비로그인은 쓰는 면 없이 읽는 면만(`solo`).
+- 지난 날짜 + 비로그인(`solo`): ≥1024는 펼친 두 면·제본·요일 칸을 그대로 그리고 쓰기 칸(`dy-c-write`)만 뺀다. 오른쪽 면은 빈 종이(리본·글 없음). <1024는 그대로(C안, 디자이너 solo 구조안 v1, PD 12/17 — 옛 "읽는 면만 한 장"을 대신함).
 - 담기 상태(중복 방지·진행 중·실패)는 셸(`DailyView`) 하나가 가진다. 패널·딥링크가 같은 상태를 본다.
 - 3판의 Today's Picks 띠, Deep Dive 구역, Today's Run 패널, 앱 헤더 날짜 칩·달력 팝오버·이번 달 배지, Run Log(7일 점·회고 수·완료율)는 없다. 3판 대비 빠진 것과 근거는 B-1 보고서 부록(운영 폴더 `b1_removed_vs_v3_v3.md`)에 있다.
 
@@ -90,7 +95,7 @@ DailyView (/relearn/today · /relearn/daily/:date)
 
 앱 머리 줄은 없다(v3.1). 설정 단추(톱니 아이콘, `aria-haspopup=dialog`)가 ≥1024에서는 탭 열 맨 아래(탭과 최소 24px), <1024에서는 날짜 줄 오른쪽 끝(44×44)에 있다. 비로그인에게는 그리지 않는다. GA 로그인 출처 `app_header`는 사라졌다. 대화상자 안 아이콘은 없다.
 
-대화상자 줄 순서(addendum_b 3장): 이메일 → 데일리 메일(구독/구독 중) → 구독 해지(메뉴 안 확인 바, `confirm()` 없음) → (2단계: 메일로 다시 묻지 않기) → 구분선 → 내 기록 `.md` 내보내기(기록이 없으면 숨김) → 로그아웃. 대화상자 폭 300px.
+대화상자 줄 순서(addendum_b 3장): 이메일 → 데일리 메일(구독/구독 중) → 구독 해지(메뉴 안 확인 바, `confirm()` 없음) → 메일로 다시 묻지 않기(체크, 공개 열림·구독 중일 때만. 비구독이면 안내 한 줄, §2-7) → 구분선 → 내 기록 `.md` 내보내기(기록이 없으면 숨김) → 로그아웃. 대화상자 폭 300px.
 
 ### 2-2. 읽는 면 — 인덱스 탭과 패널 (`DiaryPanels`)
 
@@ -152,6 +157,17 @@ DailyView (/relearn/today · /relearn/daily/:date)
 - **그림**: 표지·종이·여백선·제본·리본은 `--dy-*` 토큰. 인덱스 탭 테두리 4색(`--dy-t-learn/read/try/speak`)은 채널 구분 한 뜻으로 탭 안쪽 3px 선에만.
 - 아이콘·칩·배지는 책 안에 없다(12/15 규칙). 보라 계열 미사용.
 
+### 2-7. 결정 기록 — 다시 묻기·메일·내보내기 (B-3)
+
+공개 열림 = 서버 `decisionsOpen()`(`DIARY_DECISIONS_ENABLED` 참 + KST 오늘 ≥ `DIARY_DECISIONS_START`, 기본 2026-12-17). 화면에서 숨기는 것은 보조이고 저장은 서버가 막는다.
+
+- **다시 볼 날**(`DiaryDecisions`): 칩 1주·2주·1달·날짜 고르기. 날짜 고르기는 `input type=date`(min 내일, max 오늘+365, KST, 높이 28 · <1024 44). 날짜 없이 고르면 적기 단추가 꺼지고 `relearn.dec.errPick`. 서버 `revisitDateFrom`이 같은 범위를 다시 검증한다(`REVISIT_PICK='pick'`, `PICK_MAX_DAYS=365`).
+- **메일로 다시 묻지 않기**(`DiaryAccount`): `PATCH /api/pacenote/decisions/me/mail-revisit {value:boolean}` → `pacenotes/{uid}.settings.noMailRevisit`. 저장 중·저장됨·실패(다시 시도) 상태, 실패하면 체크를 되돌린다. profile 응답의 `settings.noMailRevisit`로 그린다.
+- **데일리 메일 다시 묻기 상자**(`email-template.mjs` `revisitSection`, 수집은 `pipeline/src/lib/diary-revisit.mjs`): 잡이 `/api/diary/status`가 참일 때만 모은다. 수신자 이메일 → 인증 확인된 계정 uid → 오늘이 다시 볼 날이고 기다리는 중인 결정. 한 사람 3줄까지, 넘치면 단추가 "나머지 n개와 함께…". 줄은 40코드포인트에서 자른다(처리방침 4항). 위치는 워드마크 바로 아래, 단추 하나 → `/relearn/today?utm_campaign=revisit`. 이유는 싣지 않고, 제목·미리보기 글에도 결정 글을 넣지 않는다. 줄이 없는 수신자는 상자 없이 B-3 전과 바이트가 같다(`ci/fixtures/dailyEmailV2_noRevisit.html`). 보낸 사람의 결정에만 `mailedOn`을 적어 같은 날 다시 싣지 않는다.
+- **위기 기록과 메일**: 메일에 싣지 않고 안내문도 없다. 위기만 있으면 상자 없음(줄 0과 같은 HTML). 건수·넘침 n에서도 뺀다. 메일 때문에 상태가 바뀌지 않는다(ISO 조건 (a)~(d)).
+- **내보내기 '결정 모음'**: `GET /api/pacenote/decisions/export` — 토큰 uid 것만, no-store, 쓰기 0, 로그는 경로·코드뿐. 위기 기록도 원문 그대로이고 위기 표시(`crisis`)·안내문·순서 구분이 없다(본인 기기로 받는 본인 사본, PD 12/17 판정·ISO 동의). 화면용 응답(목록·쪽지·적기·답)은 위기 원문을 여전히 싣지 않는다.
+- **소개 견본**(`DiarySample`): 공개 열림일 때만 쪽지·바닥 줄 견본(`is-sample`, 누를 수 없음). <1024에서는 쪽지 견본을 뺀다.
+
 ## 3. 용어 (로케일 `relearn.*`)
 
 | 개념 | 화면 표기(ko) | 비고 |
@@ -171,7 +187,8 @@ DailyView (/relearn/today · /relearn/daily/:date)
 - 첫 화면 트랙 요청은 1번이다(B-1 보고서 1장, 5회 측정).
 - 사용자 할 일·기록은 `usePaceNoteData`(웹 REST ↔ 데스크톱 IPC 단일 계약). 지난 날짜 기록은 `TodayLoop`이 `GET /api/pacenote/day/:date`로 조회한다.
 - 할 일 제목은 서버 `/add` 제한과 같은 100자(UTF-16 length)로 코드포인트 단위로 자른다(`clipTitle`).
-- `.md` 내보내기는 계정 메뉴의 `diaryExport.js`.
+- `.md` 내보내기는 계정 메뉴의 `diaryExport.js`(본문은 순수 함수 `diaryExportMd.mjs`). 누를 때 `GET /api/pacenote/decisions/export`를 받아 '결정 모음'을 붙인다. 못 받으면 결정 없이 내보낸다.
+- 공개 열림 상태: `GET /api/diary/status` → `{ decisions: true|false }`(인증 없음, no-store). 소개 견본과 데일리 메일 잡이 읽는다.
 
 ## 5. GA4 퍼널 ([funnel.js](../../src/components/relearn/funnel.js))
 

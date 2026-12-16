@@ -401,11 +401,11 @@ export default function DailyView() {
   // 내 기록이 하나도 없으면 계정 메뉴의 내보내기 줄을 숨긴다(빈 파일 방지, addendum 2장)
   const hasRecords = !!(profile?.completion?.picked) || (profile?.recentReflections || []).length > 0
     || (data?.timeline || []).length > 0 || doneCount > 0 || !!(data?.current?.statement || '').trim();
-  // 내보내기(B-3): 결정 목록을 그때 받아 함께 싣는다. 목록은 플래그와 상관없이 열려 있다(지우기 약속). 못 받으면 결정 없이 내보낸다
+  // 내보내기(B-3): 결정 사본을 그때 받아 함께 싣는다(/export — 위기 기록도 원문, PD 12/17). 플래그와 상관없이 열려 있다. 못 받으면 결정 없이 내보낸다
   const onExport = async () => {
     let decisions = null;
     try {
-      const res = await fetch('/api/pacenote/decisions', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+      const res = await fetch('/api/pacenote/decisions/export', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
       if (res.ok) decisions = (await res.json()).items || null;
     } catch { /* 결정 없이 */ }
     downloadExport({ t, date: todayStr, current: data?.current, timeline: data?.timeline, decisions });

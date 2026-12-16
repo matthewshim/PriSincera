@@ -281,7 +281,7 @@
       "exportNoReflect": "（振り返りなし）",
       "summaryGuest": "ログインすると記録されます",
       "exportReflect": "今日の記録",
-      "exportDecisions": "決めたこと"
+      "exportDecisions": "決定メモ"
     },
     "reflect": {
       "placeholder": "今日の実行を一行で — 学び直したことを残しておきましょう。",
@@ -496,11 +496,11 @@
         "records": "自分の記録",
         "exportAria": "自分の記録を.mdファイルで書き出す",
         "noMailRevisit": "メールでたずねない",
-        "noMailRevisitHelp": "チェックすると、メールではたずねません。見直す日に日記のふせんでだけたずねます。",
+        "noMailRevisitHelp": "チェックすると、メールではたずねません。見直す日にダイアリーのふせんでだけたずねます。",
         "noMailRevisitNoSub": "このアカウントのメールアドレスでデイリーメールを受け取っていないため、見直す日にダイアリーのふせんでだけたずねます。",
         "mailSaving": "保存中…",
         "mailSaved": "保存済み",
-        "mailFail": "保存失敗 — もう一度お試しください"
+        "mailFail": "保存失敗 — 再試行"
       }
     },
     "dy": {
