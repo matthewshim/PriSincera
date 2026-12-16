@@ -58,6 +58,7 @@ const FIREBASE_API_KEY = import.meta.env.VITE_FIREBASE_API_KEY || '';
 
 import { initializeApp, getApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, setPersistence, browserSessionPersistence } from 'firebase/auth';
+import { DIARY_NAME } from '../data/diaryBrand.mjs';
 
 // ─── Admin 전용 별도 Firebase 인스턴스 (세션 분리) ───
 const firebaseConfig = {
@@ -806,7 +807,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
     },
     {
       id: 'relearn',
-      label: 'ReLearn',
+      label: DIARY_NAME,
       items: [
         { id: 'content', label: '배움 콘텐츠' },
         { id: 'subscribers', label: '구독·발송' },

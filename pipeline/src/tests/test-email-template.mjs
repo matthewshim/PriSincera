@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 단위 테스트: email-template.mjs (ReLearn Daily 메일 v2 · 개편 6단계)
+ * 단위 테스트: email-template.mjs (데일리 메일 v2 · 개편 6단계 · 4판 이름)
  *
  * 실행: node pipeline/src/tests/test-email-template.mjs
  * 시각 검증용 HTML 은 OS 임시 폴더에 쓴다(레포 파일을 건드리지 않음). EMAIL_TEST_OUT 로 경로 지정 가능.
@@ -61,12 +61,12 @@ assert(formatDateShort('2026-12-05') === '12/5(토)', '짧은 날짜: 12/5(토)'
 assert(CATEGORY_NAMES.ai === 'AI' && CATEGORY_NAMES.product === 'Product', '카테고리 영어 레이블');
 assert(Object.values(PALETTE).every((h) => /^#[0-9A-F]{6}$/.test(h)), '팔레트는 미리 계산한 hex');
 
-// Add to Run 키 형식 (웹 4단계와 고정 합의)
+// 담기 딥링크 키 형식 (웹 4단계와 고정 합의)
 assert(addToRunUrl('track:card-2026-12-05-j-01') ===
   'https://www.prisincera.com/relearn/today?add=track%3Acard-2026-12-05-j-01&utm_source=daily_mail&utm_medium=email&utm_campaign=pick',
-  'Add to Run URL: track 키 인코딩 + utm_source=daily_mail');
-assert(new URL(addToRunUrl('track:a b&c')).searchParams.get('add') === 'track:a b&c', 'Add to Run 키 왕복 디코딩');
-assert(addToRunUrl('signal').includes('?add=signal&utm_source=daily_mail'), 'Add to Run URL: signal');
+  '담기 URL: track 키 인코딩 + utm_source=daily_mail');
+assert(new URL(addToRunUrl('track:a b&c')).searchParams.get('add') === 'track:a b&c', '담기 키 왕복 디코딩');
+assert(addToRunUrl('signal').includes('?add=signal&utm_source=daily_mail'), '담기 URL: signal');
 
 // ── 렌더링 (전체 데이터) ──
 console.log('\n[렌더링 · 전체 데이터]');
@@ -124,20 +124,20 @@ assert(renderDailyEmail({ date: '2026-04-29', articles: mockArticles, totalCount
   'renderDailyEmail(호환 진입점)은 parts.html 과 같은 문자열');
 
 // 머리
-assert(html.includes('ReLearn <span') && html.includes('Daily</span>'), 'ReLearn Daily 워드마크');
+assert(html.includes("Thinker's <span") && html.includes('Diary</span>'), '다이어리 이름 워드마크');
 assert(html.includes('4월 29일 수요일'), '머리 날짜');
 assert(html.includes('오늘의 배움 4가지'), '머리 한 줄(4가지)');
 assert(!html.includes('전체 16건') && !html.includes('카테고리 5'), '통계 띠 삭제');
 
 // 제목줄 · 미리보기
-assert(parts.subject === 'ReLearn Daily · 4/29(수) — AI 혁신의 미래를 짚는 분석', '제목줄: DM 1순위 한국어 요약');
+assert(parts.subject === 'Thinker\'s Diary · 4/29(수) — AI 혁신의 미래를 짚는 분석', '제목줄: DM 1순위 한국어 요약');
 assert(!EMOJI.test(parts.subject), '제목줄 이모지 0');
-assert(parts.preheader === "Today's Picks: 에이전트 토큰 오용 탐지 외 3개 · DM Pick 3", '미리보기 문구');
+assert(parts.preheader === '오늘의 추천: 에이전트 토큰 오용 탐지 외 3개 · DM Pick 3', '미리보기 문구');
 assert(html.includes(`>${parts.preheader}&#8199;`.replace(/'/g, '\'')), '미리보기 문구가 숨김 div 에 들어감');
 
-// Today's Picks 4장
-assert(html.includes("Today's Picks"), "Today's Picks 섹션");
-assert(count(html, '+ Add to Run') === 4, 'Add to Run 버튼 4개');
+// 오늘의 추천 4장
+assert(html.includes('오늘의 추천</p>'), '오늘의 추천 섹션');
+assert(count(html, '+ 담기') === 4, '담기 버튼 4개');
 assert(html.includes('Tech Track · AI/LLM'), 'Tech Track 배지');
 assert(html.includes('add=track%3Acard-2026-04-29-j-01&amp;utm_source=daily_mail'), 'Tech Track 키 track:{cardId} (HTML 속성 이스케이프)');
 assert(html.includes('add=signal&amp;utm_source=daily_mail'), 'IT Signal 키 signal');
@@ -174,7 +174,7 @@ assert(html.includes('/relearn/today?utm_source=daily_mail&amp;utm_medium=email&
 assert(count(html, '원문 읽기 →') === 3, '원문은 글자 링크 3개');
 
 // 주요 버튼 1개
-assert(count(html, "Today's Run 열기") === 1, '주요 버튼 1개');
+assert(count(html, '오늘의 다이어리 펼치기') === 1, '주요 버튼 1개');
 assert(html.includes('href="https://www.prisincera.com/relearn/today?utm_source=daily_mail&amp;utm_medium=email&amp;utm_campaign=open"'), '주요 버튼 → /relearn/today');
 assert(count(html, `background:${PALETTE.cy18o}`) === 1, '채운 버튼 배경은 1곳뿐');
 assert(!html.includes('/relearn/daily/'), '옛 데일리 포털 링크 없음');
@@ -256,9 +256,9 @@ const noTrack = renderDailyEmailParts({
   unsubscribeUrl: unsub, studyData: study, paceNotes: [], latestBuilderLog: null,
 });
 assert(!noTrack.html.includes('Tech Track') && !noTrack.html.includes('Senior–Lead'), 'Tech Track 카드 생략');
-assert(count(noTrack.html, '+ Add to Run') === 3, 'Add to Run 3개');
+assert(count(noTrack.html, '+ 담기') === 3, '담기 3개');
 assert(noTrack.html.includes('오늘의 배움 3가지'), '머리 문구가 장수에 맞춤');
-assert(noTrack.preheader === "Today's Picks: AI 혁신의 미래를 짚는 분석 외 2개 · DM Pick 3", '미리보기: 첫 카드 기준');
+assert(noTrack.preheader === '오늘의 추천: AI 혁신의 미래를 짚는 분석 외 2개 · DM Pick 3', '미리보기: 첫 카드 기준');
 
 // ── 빈 한국어 요약 (1순위) ──
 console.log('\n[빈 한국어 요약]');
@@ -271,7 +271,7 @@ const emptyKr = renderDailyEmailParts({
       weightedScore: 19, isDmPick: true, summary: 'RSS_EN_EXCERPT_E2' },
   ],
 });
-assert(emptyKr.subject === 'ReLearn Daily · 4/29(수) — English Only Title', '제목줄: 요약이 비면 원문 제목');
+assert(emptyKr.subject === 'Thinker\'s Diary · 4/29(수) — English Only Title', '제목줄: 요약이 비면 원문 제목');
 assert(!/RSS_EN_EXCERPT/.test(emptyKr.html), '요약이 비어도 RSS 원문 0건');
 assert(emptyKr.html.includes('English Only Title') && emptyKr.html.includes('Second Title'), '제목만 실림');
 assert(count(emptyKr.html, 'English Only Title') === 3, '요약 없는 카드에 제목이 반복되지 않음(<title> · 미리보기 · 카드 각 1회)');
@@ -287,8 +287,8 @@ try {
   renderDailyEmail({ date: '2026-04-29', articles: [null, { id: 'x' }], unsubscribeUrl: unsub, studyData: {}, trackCard: {} });
 } catch (e) { threw = e; }
 assert(threw === null, `빈·누락 데이터에도 예외 없음${threw ? ': ' + threw.message : ''}`);
-assert(minimal.includes("Today's Run 열기") && minimal.includes('token=abc123'), '빈 데이터: 주요 버튼 · 해지 링크 유지');
-assert(!minimal.includes("Today's Picks") && !minimal.includes('DM이 고른 0개'), '빈 데이터: 빈 섹션 생략');
+assert(minimal.includes('오늘의 다이어리 펼치기') && minimal.includes('token=abc123'), '빈 데이터: 주요 버튼 · 해지 링크 유지');
+assert(!minimal.includes('오늘의 추천</p>') && !minimal.includes('DM이 고른 0개'), '빈 데이터: 빈 섹션 생략');
 
 // ── XSS ──
 console.log('\n[XSS 방지]');
@@ -312,7 +312,7 @@ assert(!/href="javascript:/i.test(xh), 'javascript: 링크 0 (원문 링크 생�
 assert(xh.includes('&lt;script&gt;alert(&quot;XSS&quot;)&lt;/script&gt;'), '제목은 이스케이프되어 보임');
 assert(xh.includes('add=track%3Aid%22%3E%3Cscript%3Et()%3C%2Fscript%3E'), 'track 키는 URL 인코딩');
 assert(!xh.includes('token=y">'), '해지 URL 속성 탈출 차단');
-assert(xh.includes('<title>ReLearn Daily · 4/29(수) — &lt;script&gt;'), '<title> 이스케이프');
+assert(xh.includes("<title>Thinker's Diary · 4/29(수) — &lt;script&gt;"), '<title> 이스케이프');
 
 // 시각 검증용 출력 (레포 밖)
 const outPath = process.env.EMAIL_TEST_OUT || join(tmpdir(), 'relearn-email-v2-test-output.html');

@@ -13,7 +13,7 @@
  *   v1 도 실패          → 발송 중단, 잡은 degraded
  * v1 폴백과 이 경로는 v2 배포일 + 28일에 지운다(docs/core/task_backlog.md §6).
  */
-import { renderDailyEmailParts, formatDateShort } from './email-template.mjs';
+import { renderDailyEmailParts, formatDateShort, DIARY_NAME } from './email-template.mjs';
 import { renderDailyEmail as renderDailyEmailV1 } from './email-template-v1.mjs';
 
 /**
@@ -94,7 +94,7 @@ export function legacySubject(date) {
 
 /** v1 폴백 제목 — v2 제목은 v2 렌더에서 나오므로 v2 가 깨진 날엔 쓸 수 없다. 이모지 없음. */
 export function fallbackSubject(date) {
-  return `ReLearn Daily · ${formatDateShort(date)}`;
+  return `${DIARY_NAME} · ${formatDateShort(date)}`;
 }
 
 /**

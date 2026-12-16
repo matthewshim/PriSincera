@@ -1,9 +1,10 @@
 /* ============================================================
-   ReLearn 다이어리 — 펼친 훈련 다이어리(WL:YYMHjsPSwESEq2VJUdlA, 오너 승인 12/15 "ReLearn 화면 시안 권장대로")
-   정본 시안: design/2026-12-15_relearn_concept (컨셉 3판 · 다이어리 화면 v1b · mock/dy.css 토큰 초안)
-   색의 뜻: 그림(표지·종이·줄·제본·리본)은 무채와 와인색 리본뿐. 시안(cyan)은 '내가 쓴 것'에만
-     — 담기 단추·체크 획·취소선·회고 글씨·뛴 날. 로그인·구독은 지금처럼 금색. 손글씨체 없음.
-   글자 대비: 종이 위 가장 흐린 글자 --dy-print-3(#87848F)이 하한(4.5:1 이상).
+   다이어리 4판 — 펼친 책 한 장(WL:XnnsfVhm5demZxzhlzXM, 오너 "다이어리 4판 권장대로")
+   정본: design/2026-12-16_diary_rename/handoff_v4b.md(+ addendum, addendum_b). 시안 클래스(.pg, .dt …)는 여기 이름(.dy-*)으로.
+   색의 뜻: 그림(표지·종이·여백선·제본·리본)은 무채와 와인색 리본. cyan = 내가 쓴 것·고른 것(담기·담음·체크 획·
+     취소선·기록 글·요일 체크). 금색 = 로그인·편집자 코멘트 선. green 은 이 지면에서 쓰지 않는다(§9-18 개정).
+   글자 크기: 13·15·20 세 단계와 날짜 숫자 하나. 20 = 종이 줄 36 ÷ 1.8, 15 = 36 ÷ 2.4(줄에서 잰 단계), 13 ≈ --fs-xs.
+   글자 대비: 종이 위 가장 흐린 글자 print-3 = 4.76:1 이상. 안 고른 탭·쪽지 위 흐린 글자는 print-2(인계 6장).
    ============================================================ */
 .rl-app, .rl-lp-sample, .rl-lp-close {   /* 소개 화면(/relearn)의 견본·닫는 단추도 같은 그림 토큰을 쓴다 */
   --dy-desk: #020205;
@@ -15,8 +16,6 @@
   --dy-edge-2: #1F1E26;
   --dy-rule-ink: #ADBAD6;
   --dy-margin-ink: #D6788C;
-  /* 선은 두 종류(디자이너 12/16 종이 줄 가독성): 종이 줄은 쓰는 면 배경에만 연하게, 항목·단계 사이는 구분선 */
-  --dy-rule: color-mix(in srgb, var(--dy-rule-ink) 6%, transparent);
   --dy-sep: color-mix(in srgb, var(--dy-rule-ink) 14%, transparent);
   --dy-margin: color-mix(in srgb, var(--dy-margin-ink) 28%, transparent);
   --dy-gutter: rgba(0, 0, 0, 0.55);
@@ -24,250 +23,384 @@
   --dy-ribbon-dark: #64263A;
   --dy-ribbon-light: #8A3A4C;
   --dy-tab: #22212A;
-  --dy-tab-on: #2C2B36;
   --dy-print: #E8E6E1;
   --dy-print-2: #A8A5AE;
   --dy-print-3: #87848F;
   --dy-line: 36px;          /* 줄 친 종이 한 줄 */
+  /* 4판 새 토큰(인계 6장) */
+  --dy-tabw: 64px;
+  --dy-pageh: 640px;
+  --dy-slip: #24232D;
+  --dy-t-learn: #C9A15E;
+  --dy-t-read: #B97A86;
+  --dy-t-try: #8FA0B4;
+  --dy-t-speak: #A8997C;
+  /* 글자 세 단계 */
+  --dy-f1: calc(var(--dy-line) / 1.8);
+  --dy-f2: calc(var(--dy-line) / 2.4);
+  --dy-f3: var(--fs-xs);
+  --dy-c: var(--accent-relearn);
+  --dy-c-ink: var(--orbit-cyan-light);
+  --dy-c-soft: color-mix(in srgb, var(--accent-relearn) 22%, transparent);
 }
-.rl-app { background: var(--dy-desk); }
+
+/* ── 지면: 책상 위에 책 한 권. 표지 폭이 컨테이너(1200)보다 넓다(1288) ── */
+.rl-page.rl-app { max-width: none; padding-inline: 0; background: var(--dy-desk); }
+.rl-app .rl-abar-in { max-width: var(--container); margin: 0 auto; padding-inline: var(--space-xl); }
+.dy-desk { display: flex; justify-content: center; padding: var(--space-md) var(--space-lg) var(--space-2xl); }
+
+/* 줄바꿈(인계 8장) — 한글 낱자 끊김 막기, 일본어는 엄격 규칙 + 구 단위(지원 브라우저만, PD 12/16) */
+.dy-spread p, .dy-spread li, .dy-pt, .dy-it-t { text-wrap: pretty; }
+.dy-spread [lang='ja'] { word-break: normal; line-break: strict; word-break: auto-phrase; }
+.dy-spread .dy-pt[lang='ja'], .dy-spread .dy-pron[lang='ja'] { text-wrap: balance; }
 
 /* ── 표지와 펼친 면 ── */
 .dy-cover {
-  position: relative;
-  padding: var(--space-12) var(--space-md) var(--space-md);
-  border-radius: var(--radius-lg);
+  position: relative; box-sizing: border-box;
+  width: min(1288px, calc(100vw - 48px));
+  padding: var(--space-md) var(--space-md) var(--space-md) calc(var(--space-md) + var(--dy-tabw));
+  border-radius: var(--radius-md);
   background: linear-gradient(180deg, var(--dy-cover-edge), var(--dy-cover));
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-}
-.dy-spread { position: relative; }
-.dy-page {
-  min-width: 0;
-  padding: var(--space-xl) var(--space-xl) var(--space-xl) var(--space-3xl);
-  background-color: var(--dy-paper);
-  background-image: repeating-linear-gradient(transparent 0 calc(var(--dy-line) - 1px), var(--dy-rule) calc(var(--dy-line) - 1px) var(--dy-line));
-  border-radius: var(--radius-sm);
   color: var(--dy-print);
 }
-/* 여백선 */
-.dy-page::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--space-xl); width: 1px; background: var(--dy-margin); pointer-events: none; }
-/* 오른쪽 면은 좁은 화면에서 하단 바(fixed)라 위치를 건드리지 않는다.
-   읽는 면(왼쪽)은 인쇄물 — 글 뒤 종이 줄 없이 항목 사이 구분선만(WL:OO7aL5JD7xE2otwH1JIz, 디자이너 12/16) */
-.dy-page:not(.is-right) { position: relative; background-image: none; }
-.dy-page.is-right { background-color: var(--dy-paper-2); }
-
-/* 리본 — 오늘에만 꽂힌다. 지난 날짜에는 같은 자리에 점선 꼬리표 "오늘로" */
+.dy-spread {
+  position: relative; display: grid;
+  word-break: keep-all; overflow-wrap: break-word;   /* 줄바꿈(인계 8장) */
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: var(--dy-pageh);
+}
+.dy-spread.solo { grid-template-columns: minmax(0, 1fr); }
+/* 종이 두 장은 그림이고, 내용 칸은 그 위에 같은 격자로 얹는다 — 두 면이 늘 같은 높이 */
+.dy-paper { grid-row: 1 / 3; position: relative; background: var(--dy-paper); }
+.dy-paper.is-left { grid-column: 1; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.dy-paper.is-right { grid-column: 2; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--dy-paper-2); box-shadow: 3px 0 0 var(--dy-edge), 6px 0 0 var(--dy-edge-2), 9px 0 0 var(--dy-edge); }
+.dy-spread.solo .dy-paper.is-left { border-radius: var(--radius-sm); }
+.dy-paper::before { content: ''; position: absolute; top: 0; bottom: 0; left: 40px; width: 1px; background: var(--dy-margin); }
+.dy-spread:not(.solo)::after {   /* 제본 그림자 */
+  content: ''; position: absolute; top: 0; bottom: 0; left: calc(57.45% - 34px); width: 68px; pointer-events: none; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--dy-gutter) 46%, rgba(0, 0, 0, 0.75) 50%, var(--dy-gutter) 54%, transparent);
+}
+.dy-stitch { position: absolute; top: var(--space-md); bottom: var(--space-md); left: 57.45%; border-left: 1px dashed color-mix(in srgb, var(--dy-print) 14%, transparent); z-index: 3; pointer-events: none; }
 .dy-ribbon {
-  position: absolute; z-index: 3; top: calc(-1 * var(--space-md)); right: var(--space-xl);
-  width: 16px; height: 120px;
+  position: absolute; z-index: 4; top: -14px; left: calc(57.45% + 8px); width: 14px; height: 76px;
   background: linear-gradient(90deg, var(--dy-ribbon-dark), var(--dy-ribbon) 40%, var(--dy-ribbon-light));
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   pointer-events: none;
 }
 .dy-totoday {
-  position: absolute; z-index: 3; top: calc(-1 * var(--space-sm)); right: var(--space-lg);
-  padding: var(--space-xs) var(--space-sm);
-  border: 1px dashed var(--dy-print-3); border-radius: var(--radius-sm);
-  background: var(--dy-paper-2);
-  font-size: var(--fs-xs); color: var(--dy-print-2); text-decoration: none; white-space: nowrap;
+  position: absolute; z-index: 4; top: -10px; left: calc(57.45% + var(--space-md));
+  padding: 2px var(--space-sm); border: 1px dashed var(--dy-print-3); border-radius: var(--radius-sm);
+  background: var(--dy-paper-2); font-size: var(--dy-f3); color: var(--dy-print-2); text-decoration: none; white-space: nowrap;
 }
+.dy-spread.solo .dy-totoday { left: auto; right: var(--space-xl); }
 .dy-totoday:hover { color: var(--dy-print); border-color: var(--dy-print-2); }
-.dy-totoday:focus-visible { outline: 2px solid var(--accent-relearn); outline-offset: 2px; }
 
-/* ── 인쇄된 날짜 머리 ── */
-.dy-head {
-  display: flex; align-items: flex-end; gap: var(--space-md);
-  min-height: 72px; margin: 0 0 var(--space-lg);
-  border-bottom: 2px solid color-mix(in srgb, var(--dy-print) 22%, transparent);
+/* 내용 칸 */
+.dy-cell { position: relative; z-index: 3; min-width: 0; }
+.dy-c-date { grid-column: 1; grid-row: 1; padding: var(--space-lg) var(--space-xl) 0 var(--space-2xl); }
+.dy-c-week { grid-column: 2; grid-row: 1; padding: var(--space-lg) var(--space-xl) 0 var(--space-2xl); }
+.dy-c-read { grid-column: 1; grid-row: 2; padding: 0 var(--space-xl) var(--space-lg) var(--space-2xl); display: flex; flex-direction: column; }
+.dy-c-write { grid-column: 2; grid-row: 2; padding: 0 var(--space-xl) var(--space-lg) var(--space-2xl); display: flex; flex-direction: column; }
+
+.dy-status { margin: var(--space-md) 0; font-size: var(--dy-f2); color: var(--dy-print-2); }
+/* 글자 단추 공통(addendum_d 0장 .tb): 13px · print-2 · 높이 24(<1024 44) · 바탕·테두리 없음, 올리면 바탕 print 6%.
+   좌우 안쪽 여백만큼 바깥으로 당겨 글자 선을 맞춘다. 표·상자 안에서는 당기지 않는다 */
+.dy-textbtn {
+  display: inline-flex; align-items: center; gap: var(--space-xs); height: 24px; padding: 0 var(--space-xs); margin: 0 calc(-1 * var(--space-xs)); border: 0; border-radius: var(--radius-sm);
+  background: none; font: inherit; font-size: var(--dy-f3); color: var(--dy-print-2); white-space: nowrap;
 }
+.dy-textbtn:hover { background: color-mix(in srgb, var(--dy-print) 6%, transparent); color: var(--dy-print); }
+.dy-textbtn svg { width: 12px; height: 12px; }
+/* 화면에는 안 보이고 낭독기만 읽는 글 */
+.dy-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dy-spread :is(button, a, [role='checkbox']):focus-visible { outline: 2px solid var(--dy-c); outline-offset: 2px; }
+/* 누르는 것은 한 규칙으로 — 단추마다 다시 적지 않는다(pattern-budget cursor-pointer) */
+.dy-desk :is(button, summary, [role='checkbox']):not(:disabled, .dy-shade) { cursor: pointer; }
+
+/* ── 머리 줄: 날짜(왼쪽) · 요일 행(오른쪽), 같은 높이 52 ── */
+.dy-head { display: flex; align-items: flex-end; gap: var(--space-12); height: 52px; }
 .dy-head-n { font-size: var(--fs-display); line-height: var(--leading-none); font-weight: 400; letter-spacing: var(--tracking-tight); color: var(--dy-print); }
-.dy-head-m { padding-bottom: var(--space-xs); }
-.dy-head-ym { font-size: var(--fs-xs); letter-spacing: var(--tracking-ultra); color: var(--dy-print-3); }
-.dy-head-m b { display: block; font-size: var(--fs-base); color: var(--dy-print); font-weight: 600; }
-.dy-head-w { margin-left: auto; padding-bottom: var(--space-sm); display: flex; gap: var(--space-sm); font-size: var(--fs-xs); color: var(--dy-print-3); letter-spacing: var(--tracking-widest); }
-.dy-head-w i { font-style: normal; }
-.dy-head-w i.on { color: var(--dy-print); border-bottom: 2px solid var(--dy-print); }
-/* 지난 날짜 제목은 머리가 대신 보여 주므로 화면 읽기용으로만 남긴다 */
-.dy-page .rl-past-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dy-head-m { display: flex; flex-direction: column; padding-bottom: 2px; line-height: var(--leading-snug); }
+.dy-head-m b { font-size: var(--dy-f2); font-weight: 600; color: var(--dy-print); }
+.dy-head-m span { font-size: var(--dy-f3); color: var(--dy-print-3); }
 
-/* ── 종이 위의 인쇄 글자 ── */
-.dy-page .rl-ptitle h2, .dy-page .rl-lh h2 { font-size: var(--fs-xs); font-weight: 500; letter-spacing: var(--tracking-ultra); color: var(--dy-print-3); }
-.dy-page .rl-ptitle span, .dy-page .rl-lh span { color: var(--dy-print-3); }
-.dy-page .rl-pk-t, .dy-page .rl-ct, .dy-page .rl-srow-t { color: var(--dy-print); }
-.dy-page .rl-pk-s, .dy-page .rl-cs, .dy-page .rl-srow-s, .dy-page .rl-steps { color: var(--dy-print-2); }
-.dy-page .rl-meta, .dy-page .rl-tag, .dy-page .rl-badge { color: var(--dy-print-3); }
-
-/* Today's Picks — 넓은 화면은 카드 대신 줄 친 종이 위의 항목 줄. 휴대폰은 지금처럼 옆으로 넘기는 카드(Deep Dive 를 늦추지 않게) */
-.dy-page .rl-pk { background: none; border-color: var(--dy-sep); }
-@media (min-width: 769px) {
-  .dy-page .rl-picks { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .dy-page .rl-pk {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-md); align-items: start;
-    padding: var(--space-sm) 0; border: 0; border-radius: 0;
-    border-bottom: 1px solid var(--dy-sep);
-  }
-  .dy-page .rl-pk > .rl-badge { grid-column: 1; border: 0; background: none; padding: 0; letter-spacing: var(--tracking-wider); }
-  .dy-page .rl-pk-t, .dy-page .rl-pk-s { grid-column: 1; }
-  .dy-page .rl-pk-f { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; padding: 0; }
+.dy-week { display: flex; align-items: flex-end; justify-content: space-between; height: 52px; margin: 0 -6px; }
+.dy-day, .dy-week-arr {
+  position: relative; flex: 1; min-width: 24px; padding: 0 0 var(--space-md); border: 0; background: none;
+  font: inherit; font-size: var(--dy-f3); line-height: var(--leading-normal); text-align: center; color: var(--dy-print-2);
+}
+.dy-week-arr:disabled { opacity: 0.3; cursor: default; }
+.dy-day.td, .dy-day.on { color: var(--dy-print); font-weight: 600; }
+.dy-day.fu { color: var(--dy-print-3); opacity: 0.45; }
+.dy-day.on::before { content: ''; position: absolute; left: calc(50% - 7px); top: 21px; width: 14px; height: 2px; background: var(--dy-print); }
+.dy-day.ok::after {
+  content: ''; position: absolute; left: 50%; bottom: 2px; width: 10px; height: 6px; margin-left: -5px;
+  border-left: 2px solid var(--dy-c); border-bottom: 2px solid var(--dy-c); transform: rotate(-45deg);
 }
 
-/* 종이 줄에 글줄 맞춤(디자이너 2차 후보 ③ 12/15) — 넓은 화면의 왼쪽 면 뼈대: 날짜 머리 2줄+빈 줄, 소제목 1줄, 추천 한 줄 3줄,
-   Deep Dive 탭 1줄, 수준·칩 1~2줄. 길이가 제각각인 카드 본문은 맞추지 않는다(줄마다 높이를 강제하면 글이 잘린다) */
-@media (min-width: 769px) {
-  .dy-page { padding-top: var(--dy-line); }
-  .dy-head { margin-bottom: var(--dy-line); }
-  .dy-page .rl-ptitle { align-items: center; min-height: var(--dy-line); margin: 0; row-gap: 0; }
-  .dy-page .rl-picks-sec { margin-bottom: var(--dy-line); }
-  /* 추천 한 줄 = 종이 석 줄(제목이 두 줄이면 넉 줄): 머리 한 줄 · 제목 한두 줄 · 요약 한 줄.
-     제목은 글자 크기를 종이 줄에서 잰다(36 ÷ 1.8 = 20px, --fs-lg 20.8 과 같은 단계) — 줄마다 종이 줄 한 칸(PD 12/15 ②) */
-  .dy-page .rl-pk { box-sizing: border-box; padding-block: 0; row-gap: 0; grid-auto-rows: minmax(var(--dy-line), auto); border-bottom: 1px solid var(--dy-sep); }   /* 항목 사이 구분선(왼쪽 면엔 종이 줄이 없다) */
-  .dy-page .rl-pk:last-child { border-bottom: 0; }   /* 바로 아래 Deep Dive 머리와 겹치지 않게 */
-  .dy-page .rl-pk > .rl-badge, .dy-page .rl-pk-s { align-self: center; }
-  .dy-page .rl-pk-t { font-size: calc(var(--dy-line) / 1.8); line-height: var(--leading-loose); -webkit-line-clamp: 2; }
-  .dy-page .rl-pk-s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dy-page .rl-tabs { box-sizing: border-box; height: var(--dy-line); padding-top: 0; margin-bottom: 0; align-items: stretch; }
-  .dy-page .rl-tab { display: inline-flex; align-items: center; padding-block: 0; }
-  .dy-page .rl-ctl { box-sizing: border-box; margin: 0; padding-block: 2px; row-gap: var(--space-xs); min-height: var(--dy-line); }
-  .dy-page .rl-mseg button { min-height: 30px; }   /* 테두리 1+1 을 더해 32 */
-  .dy-page .rl-chip { min-height: 32px; }
-  .dy-page .rl-chips { row-gap: var(--space-xs); }
+/* ── 인덱스 탭(쪽 바깥 왼쪽, 가로 글자). 고른 탭만 종이 색으로 이어진다 ── */
+.dy-tabs { position: absolute; z-index: 3; top: 0; left: calc(-1 * var(--dy-tabw)); width: var(--dy-tabw); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-sm); }
+.dy-tab {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  width: calc(var(--dy-tabw) - 6px); height: 40px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background: var(--dy-tab); color: var(--dy-print-2); font: inherit; font-size: var(--dy-f3); white-space: nowrap;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--tc) 45%, transparent);
+}
+.dy-tab[aria-selected='true'] { width: var(--dy-tabw); background: var(--dy-paper); color: var(--dy-print); font-weight: 600; font-size: var(--dy-f2); box-shadow: inset 3px 0 0 var(--tc); }
+.dy-tab[data-ch='track'] { --tc: var(--dy-t-learn); }
+.dy-tab[data-ch='signal'] { --tc: var(--dy-t-read); }
+.dy-tab[data-ch='prompt'] { --tc: var(--dy-t-try); }
+.dy-tab[data-ch='jp'] { --tc: var(--dy-t-speak); }
+
+/* 패널 4개를 한 칸에 겹쳐 둔다 — 책 높이 = 그날 가장 긴 탭(인계 3-2 규칙). display:none 금지 */
+.dy-panels { display: grid; }
+.dy-panel { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.dy-panel.on { visibility: visible; }
+
+/* 패널 머리: 채널 이름 · 수준 메뉴(익히기만) */
+.dy-ph { position: relative; display: flex; align-items: center; gap: var(--space-sm); height: 40px; font-size: var(--dy-f3); color: var(--dy-print-3); }
+.dy-ch { color: var(--dy-print-2); }
+.dy-lv { position: relative; }
+.dy-lvb {
+  display: inline-flex; align-items: center; gap: var(--space-xs); height: 28px; margin-left: -2px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--dy-print-2); font: inherit; font-size: var(--dy-f3);
+}
+.dy-lvb:hover, .dy-lvb[aria-expanded='true'] { background: var(--dy-slip); }
+.dy-lvb svg, .dy-fold svg, .dy-bar-up svg { width: 12px; height: 12px; }
+.dy-menu {
+  position: absolute; z-index: 6; top: 32px; left: 0; min-width: 180px; padding: var(--space-xs); box-sizing: border-box;
+  display: flex; flex-direction: column;
+  background: var(--dy-slip); border: 1px solid color-mix(in srgb, var(--dy-print) 14%, transparent); border-radius: var(--radius-sm);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+.dy-menu.is-row { left: auto; right: 0; min-width: 120px; }
+.dy-menu > button {
+  display: flex; align-items: center; gap: var(--space-sm); width: 100%; height: 36px; padding: 0 var(--space-12); border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--dy-print-2); font: inherit; font-size: var(--dy-f2); text-align: left;
+}
+.dy-menu > button:hover, .dy-menu > button:focus-visible { background: color-mix(in srgb, var(--dy-print) 6%, transparent); color: var(--dy-print); outline: none; }
+.dy-menu [aria-checked='true'] { color: var(--dy-print); font-weight: 600; }
+.dy-menu i { width: 14px; font-style: normal; }
+
+/* 추천 · 목록 */
+.dy-k { margin: 0; font-size: var(--dy-f3); line-height: var(--leading-normal); color: var(--dy-print-3); }
+.dy-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-md); padding: var(--space-sm) 0 var(--space-md); border-bottom: 1px solid var(--dy-sep); }
+.dy-pick.solo { border-bottom: 0; }
+.dy-pt {
+  margin: 2px 0 0; font-size: var(--dy-f1); font-weight: 600; line-height: var(--leading-normal); color: var(--dy-print);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dy-pt a, .dy-it-t a { color: inherit; text-decoration: none; }
+.dy-pt a:hover, .dy-it-t a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dy-ps { margin: var(--space-sm) 0 0; font-size: var(--dy-f2); line-height: var(--leading-relaxed); color: var(--dy-print-2); }
+.dy-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dy-kp { margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
+.dy-kp li { position: relative; padding-left: var(--space-md); font-size: var(--dy-f2); line-height: var(--leading-relaxed); color: var(--dy-print-2); }
+.dy-kp li::before { content: ''; position: absolute; left: 2px; top: 11px; width: 4px; height: 4px; border-radius: 50%; background: var(--dy-print-3); }
+.dy-cm { margin: var(--space-sm) 0 0; padding-left: var(--space-12); border-left: 2px solid color-mix(in srgb, var(--color-gold) 55%, transparent); font-size: var(--dy-f3); line-height: var(--leading-normal); color: var(--dy-print-2); }
+.dy-act { align-self: start; margin-top: var(--space-lg); }
+.dy-it { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-md); align-items: center; padding: var(--space-12) 0; border-bottom: 1px solid var(--dy-sep); }
+.dy-it:last-of-type { border-bottom: 0; }
+.dy-it-t { margin: 0; font-size: var(--dy-f2); font-weight: 600; line-height: var(--leading-normal); color: var(--dy-print); }
+.dy-more { display: flex; gap: var(--space-md); align-items: center; min-height: 36px; margin-top: var(--space-sm); }
+.dy-prebox { position: relative; margin-top: var(--space-12); }
+.dy-pre {
+  margin: 0; padding: var(--space-12) var(--space-md); border-left: 2px solid var(--dy-sep); border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: color-mix(in srgb, var(--dy-print) 3.5%, transparent);
+  font: inherit; font-size: var(--dy-f3); line-height: var(--leading-relaxed); color: var(--dy-print-2);   /* pre 기본 고정폭 글꼴을 본문 글꼴로. 줄 간격 1.6(시안 1.7을 대신함 — ≥1280 첫 화면 900 조건, 디자이너 12/16) */
+  white-space: pre-wrap; word-break: keep-all; overflow-wrap: break-word;
+  padding-right: var(--space-2xl);   /* 상자 안 복사 단추 자리 */
+}
+.dy-copy { position: absolute; top: var(--space-sm); right: var(--space-12); margin: 0; }
+/* 프롬프트 변수 표(접힘) — 이름 · 설명 두 칸 */
+.dy-params { margin-top: var(--space-sm); }
+.dy-params-l { margin: var(--space-xs) 0 0; font-size: var(--dy-f3); line-height: var(--leading-normal); }
+.dy-params-l > div { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); column-gap: var(--space-12); padding: var(--space-sm) 0; border-bottom: 1px solid var(--dy-sep); }
+.dy-params-l dt { color: var(--dy-print); font-weight: 600; }
+.dy-params-l dd { margin: 0; color: var(--dy-print-2); }
+.dy-use { margin: var(--space-12) 0 0; font-size: var(--dy-f3); line-height: var(--leading-normal); color: var(--dy-print-2); }
+.dy-use b { margin-right: var(--space-sm); font-weight: 500; color: var(--dy-print-3); }
+.dy-pron { margin: var(--space-xs) 0 0; font-size: var(--dy-f3); line-height: var(--leading-normal); color: var(--dy-print-3); }
+.dy-speak { margin-top: var(--space-xs); }
+/* 어휘 표: 단어 · 읽기 · 뜻 · 듣기(addendum_d B8). 칸 모양은 칸 클래스로. 뜻 칸 최소 7em(1024 눌림 방지). 음성 없으면 3칸 */
+.dy-voc { display: grid; grid-template-columns: auto auto minmax(7em, 1fr); align-items: baseline; column-gap: var(--space-md); row-gap: 2px; margin-top: var(--space-12); font-size: var(--dy-f2); }
+.dy-voc.has-speak { grid-template-columns: auto auto minmax(7em, 1fr) auto; }
+.dy-voc-r { display: contents; }
+.dy-voc-w { color: var(--dy-print); word-break: keep-all; }
+.dy-voc-rd { font-size: var(--dy-f3); color: var(--dy-print-3); }
+.dy-voc-m { color: var(--dy-print-2); }
+.dy-voc .dy-speak-w { justify-self: end; margin: 0; }
+
+/* 담기(cyan = 고른 것). 담은 뒤에는 상태 글자 */
+.dy-spread .rl-add {
+  display: inline-flex; align-items: center; height: 28px; min-height: 0; padding: 0 var(--space-12);
+  border: 1px solid var(--dy-c-soft); border-radius: var(--radius-sm); background: none;
+  color: var(--dy-c-ink); font-size: var(--dy-f3); font-weight: 600; white-space: nowrap;
+}
+.dy-spread .rl-add:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-relearn) 8%, transparent); border-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
+.dy-spread .rl-add.is-done { height: 28px; min-height: 0; padding: 0 var(--space-xs); border-color: transparent; color: var(--dy-print-2); font-weight: 500; }
+
+/* ── 쓰는 면: 할 일 → 오늘 기록(남는 높이 전부) ── */
+.dy-write, .dy-sheet { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.dy-bar, .dy-grip, .dy-shade { display: none; }
+.dy-todo { margin-top: var(--space-md); }   /* 요일 줄 바로 다음(1단계는 쪽지가 없어 붙는다 — 디자이너 12/16) */
+.dy-tasks { margin: 0; padding: 0; list-style: none; }
+.dy-task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-12); align-items: flex-start; min-height: 36px; padding: var(--space-sm) 0; box-sizing: border-box; border-radius: var(--radius-xs); }
+.dy-task.is-new { animation: dy-new 0.8s ease-out; }
+@keyframes dy-new { from { background: color-mix(in srgb, var(--dy-print) 7%, transparent); } to { background: transparent; } }
+.dy-box {
+  display: grid; place-items: center; width: 17px; height: 17px; margin-top: 3px; box-sizing: border-box;
+  border: 1.5px solid var(--dy-print-3); border-radius: var(--radius-xs); color: var(--dy-c);
+}
+.dy-box svg { width: 20px; height: 20px; margin: -6px -4px 0 0; overflow: visible; }
+.dy-tt {
+  font-size: var(--dy-f2); line-height: var(--leading-relaxed); color: var(--dy-print);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dy-task.done .dy-tt { color: var(--dy-print-2); text-decoration: line-through; text-decoration-color: var(--dy-c); }
+.dy-rowmenu { position: relative; }
+.dy-dots { width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--dy-print-3); font: inherit; font-size: var(--dy-f3); letter-spacing: var(--tracking-wide); }
+.dy-dots:hover, .dy-dots[aria-expanded='true'] { background: var(--dy-slip); color: var(--dy-print-2); }
+.dy-fold { display: inline-flex; align-items: center; gap: var(--space-xs); height: 32px; padding: 0; border: 0; background: none; color: var(--dy-print-2); font: inherit; font-size: var(--dy-f3); }
+/* 직접 추가 줄 — 할 일 한 줄과 같은 꼴, 상자 칸엔 "+" 글자(addendum_c ①) */
+.dy-addw { position: relative; }
+.dy-addr { display: grid; grid-template-columns: 17px minmax(0, 1fr) auto auto; column-gap: var(--space-12); align-items: center; min-height: 36px; }
+.dy-addr-plus { text-align: center; font-size: var(--dy-f2); color: var(--dy-print-3); }
+.dy-addr-in {
+  min-width: 0; height: 36px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; outline: none;
+  color: var(--dy-c-ink); font: inherit; font-size: var(--dy-f2);
+}
+.dy-addr-in::placeholder { color: var(--dy-print-3); }
+.dy-addr-in, .dy-osearch-in { text-overflow: ellipsis; }   /* 좁은 폭(1024)에서 안내 글이 글자 중간에서 잘리지 않게 */
+.dy-addr-in:focus, .dy-addr-in:focus-visible { outline: none; border-bottom-color: var(--dy-print-3); }
+/* 추천에서 찾기 — 줄 아래 펼침 칸. 수준 메뉴와 같은 종이 쪽지 */
+.dy-osearch {
+  position: absolute; z-index: 6; top: 100%; left: 0; right: 0; padding: var(--space-xs); box-sizing: border-box;
+  background: var(--dy-slip); border: 1px solid color-mix(in srgb, var(--dy-print) 14%, transparent); border-radius: var(--radius-sm);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+.dy-osearch-in {
+  width: 100%; height: 36px; padding: 0 var(--space-sm); box-sizing: border-box; border: 0; border-bottom: 1px solid var(--dy-sep); background: none; outline: none;
+  color: var(--dy-c-ink); font: inherit; font-size: var(--dy-f2);
+}
+.dy-osearch-in::placeholder { color: var(--dy-print-3); }
+.dy-osearch-in:focus-visible { outline: none; border-bottom-color: var(--dy-print-3); }   /* 포커스 표시는 아래 선 */
+.dy-osearch-l { display: flex; flex-direction: column; max-height: 216px; overflow-y: auto; margin-top: var(--space-xs); }   /* 36 × 6줄 */
+.dy-osearch-it {
+  flex: none; min-height: 36px; padding: var(--space-sm); border: 0; border-radius: var(--radius-xs); background: none; text-align: left;
+  font: inherit; font-size: var(--dy-f2); line-height: var(--leading-normal); color: var(--dy-print-2);
+}
+.dy-osearch-it.is-focus, .dy-osearch-it:focus-visible { background: color-mix(in srgb, var(--dy-print) 6%, transparent); color: var(--dy-print); }
+.dy-osearch-empty { margin: 0; padding: var(--space-sm); font-size: var(--dy-f3); color: var(--dy-print-3); }
+.dy-sub { margin-top: var(--space-xs); }
+.dy-sub > summary { list-style: none; }
+.dy-sub > summary::-webkit-details-marker { display: none; }
+.dy-recs { margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
+.dy-recs li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) 0; font-size: var(--dy-f2); color: var(--dy-print-2); }
+
+/* 오늘 기록 — 줄은 이 칸 안에만(§1-3-1 개정). 글은 내가 쓴 것 = cyan */
+.dy-rec {
+  flex: 1; display: flex; flex-direction: column; min-height: 108px; margin-top: var(--space-lg); padding-top: var(--space-xs);
+  border-top: 1px solid var(--dy-sep);   /* 가로줄 배경 없음 — textarea 글 줄과 어긋나고 스크롤하면 더 어긋난다(디자이너 12/16, 인계 v4b "줄은 기록 칸 안에만"을 대신함) */
+}
+.dy-rec .rl-reflect { flex: 1; display: flex; flex-direction: column; }
+.dy-rec .rl-reflect-area {
+  flex: 1; min-height: 72px; padding: var(--space-sm) 0; border: 0; border-radius: 0; background: none; resize: none;
+  color: var(--dy-c-ink); font-size: var(--dy-f2); line-height: var(--leading-relaxed);
+}
+.dy-rec .rl-reflect-area::placeholder { color: var(--dy-print-3); }
+.dy-rec .rl-reflect-area:focus { border: 0; }
+.dy-rec .rl-reflect-foot { color: var(--dy-print-3); font-size: var(--dy-f3); }
+.dy-rec .rl-reflect-save.saved, .dy-rec .rl-reflect-save.idle { color: var(--dy-print-3); }
+.dy-rec-text { margin: var(--space-sm) 0 0; font-size: var(--dy-f2); line-height: var(--leading-relaxed); color: var(--dy-c-ink); white-space: pre-wrap; }
+/* 일본어 기록 줄이 단어 가운데서 끊기지 않게(디자이너 12/16). 앱·소개 견본 공통. auto-phrase 를 모르는 브라우저는 normal 로 남는다(keep-all 은 띄어쓰기 없는 긴 글이 넘친다) */
+:lang(ja) .dy-rec-text { word-break: normal; line-break: strict; word-break: auto-phrase; }
+.dy-rec-empty { margin: var(--space-sm) 0 0; font-size: var(--dy-f2); color: var(--dy-print-3); }
+
+/* 비로그인(4-7): 쓰는 칸은 흐린 예시, 바닥 줄 자리에 로그인 상자 */
+.dy-ghost { flex: 1; display: flex; flex-direction: column; opacity: 0.38; pointer-events: none; user-select: none; }
+.dy-login { margin-top: var(--space-lg); padding: var(--space-md) var(--space-md); border: 1px solid color-mix(in srgb, var(--dy-print) 12%, transparent); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.25); }
+.dy-login p { margin: 0 0 var(--space-12); font-size: var(--dy-f2); line-height: var(--leading-relaxed); color: var(--dy-print); }
+
+/* ── 폭 구간(인계 3-1) ── */
+@media (min-width: 1280px) {
+  .dy-c-read .dy-clamp { -webkit-line-clamp: 1; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dy-cover { width: calc(100vw - 48px); }
+  .dy-c-date { padding: var(--space-lg) var(--space-lg) 0 var(--space-2xl); }
+  .dy-c-week { padding: var(--space-lg) var(--space-lg) 0 var(--space-2xl); }
+  .dy-c-read { padding: 0 var(--space-lg) var(--space-lg) var(--space-2xl); }
+  .dy-c-write { padding: 0 var(--space-lg) var(--space-lg) var(--space-2xl); }
+  .dy-head-n { font-size: var(--fs-4xl); }
 }
 
-/* Deep Dive 채널 탭 — 종이 위로 튀어나온 색인 탭 */
-.dy-page .rl-tabs { flex-wrap: wrap; background: var(--dy-paper); gap: var(--space-xs); border-bottom: 1px solid var(--dy-edge); }
-.dy-page .rl-tab {
-  border: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--dy-tab); color: var(--dy-print-2);
-  box-shadow: inset 0 -6px 8px rgba(0, 0, 0, 0.35);
-}
-.dy-page .rl-tab[aria-selected='true'] { background: var(--dy-tab-on); color: var(--dy-print); font-weight: 600; box-shadow: none; border-bottom: 0; }
-.dy-page .rl-tab[aria-selected='true'] .ui-icon { color: var(--dy-print); }
-
-/* 왼쪽 면은 한 면 폭이라 — 시그널 대표 카드는 한 줄에 하나, 채널 탭은 짧은 이름 */
-.dy-page .rl-feat { grid-template-columns: minmax(0, 1fr); }
-.dy-page .rl-tab-long { display: none; }
-.dy-page .rl-tab-short { display: inline; }
-
-/* Deep Dive 항목은 종이 위 인쇄물 — 상자를 그리지 않고 종이 줄 한 줄로 나눈다(디자이너 측정 ① 12/15) */
-.dy-page .rl-tcard, .dy-page .rl-feat > * {
-  padding: var(--space-md) 0; border: 0; border-radius: 0; background: none;
-  border-bottom: 1px solid var(--dy-sep);
-}
-.dy-page .rl-cards, .dy-page .rl-feat { gap: 0; }
-.dy-page .rl-rows { border: 0; border-radius: 0; background: none; }
-.dy-page .rl-srow { padding-inline: 0; border-top: 0; border-bottom: 1px solid var(--dy-sep); }
-/* 카드 안 접기 줄(학습 포인트·실습 미리보기)은 윗선 없이 — 항목 사이 선과 겹쳐 읽히지 않게 */
-.dy-page .rl-card-fold { border-top: 0; }
-/* 작은 상자(분야·해시태그 배지)도 테두리 없는 작은 글자 머리로 */
-.dy-page .rl-badge { border: 0; background: none; padding: 0; }
-.dy-page .rl-learn-box, .dy-page .rl-ec { background: none; }
-
-/* 시안은 '내가 쓴 것'에만(디자이너 측정 ③) — 선택 상태는 인쇄 글자색·굵기·밑줄, 링크는 흐린 인쇄색에 밑줄 */
-.dy-page .rl-mseg button[aria-pressed='true'], .dy-page .rl-chip.on {
-  background: none; border-color: var(--dy-print-3); color: var(--dy-print); font-weight: 600;
-  text-decoration: underline; text-underline-offset: 3px;
-}
-.dy-page .rl-src { color: var(--dy-print-2); text-decoration: underline; text-underline-offset: 3px; }
-.dy-page .rl-src:hover { color: var(--dy-print); }
-.rl-app .rl-dchip-td { color: var(--dy-print-2); }
-
-/* 비로그인 오른쪽 면 — 상자 없이 종이 위 흐린 예시 글씨, 안내 카드 한 장만(디자이너 측정 ②) */
-.dy-page .rl-ghost-cta {
-  inset: 50% auto auto 50%; transform: translate(-50%, -50%);
-  width: min(100% - var(--space-lg), 320px); padding: var(--space-lg) var(--space-md);
-  border-radius: var(--radius-sm); background: var(--dy-paper-2);
-  border: 1px solid var(--dy-edge); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-}
-.dy-page .rl-ghost-cta p { color: var(--dy-print); }
-.dy-page .rl-ghost-cta small { color: var(--dy-print-3); }
-
-/* ── 오른쪽 면: 손으로 쓴 것(Today's Run) ── */
-.dy-page.is-right .rl-loop { background: none; border: 0; border-radius: 0; }
-/* 단계(Run·ReLearn·Run Log)도 상자 없이 종이 줄로 나눈다 — 비로그인 예시·휴대폰 시트 포함(디자이너 2차 후보 ① 12/15) */
-.dy-page.is-right .rl-stp, .dy-page.is-right .rl-stp.hot {
-  padding-inline: 0; border: 0; border-radius: 0; background: none;
-  border-bottom: 1px solid var(--dy-sep);
-}
-.dy-page.is-right .rl-stp:last-child { border-bottom: 0; }
-.dy-page.is-right .rl-rd { color: var(--orbit-cyan-light); border-left-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
-/* 로그인 회고 입력도 '내가 쓴 것' — 비로그인 예시(.rl-rd)와 같은 시안 글씨(PD 12/16, 함께 담기: OO7a). 안내문(placeholder)은 그대로 흐린 색 */
-.dy-page.is-right .rl-reflect-area { color: var(--orbit-cyan-light); }
-/* 끝낸 체크도 '내가 쓴 것' — 칸을 초록으로 채우지 않고 체크 획만 시안(소개 견본 .rl-lp-ck 와 같은 모양, PD 12/16 ③) */
-.dy-page.is-right .rl-ck.on { background: none; border-color: var(--dy-print-3); color: var(--orbit-cyan-light); }
-/* 끝낸 할 일의 취소선도 시안(소개 견본 .rl-lp-tt 와 같게, PD 12/16) — 글자색은 그대로 */
-.dy-page.is-right .rl-ti.done .rl-tt { text-decoration-color: var(--orbit-cyan-light); }
-/* 오른쪽 면 본문 열은 면 너비를 넘지 않는다 — auto 열은 textarea 기본 너비(min-content)만큼 늘어 1440에서 9px 넘쳐 잘렸다 */
-.dy-page.is-right .rl-lb { grid-template-columns: minmax(0, 1fr); }
-
-/* ── 넓은 화면: 양면을 펼친다 ── */
-@media (min-width: 1024px) {
-  .dy-page .rl-tab { padding-inline: var(--space-12); }
-  .dy-page.is-right { position: relative; }
-  .dy-page.is-right .rl-lh { box-sizing: border-box; min-height: calc(var(--dy-line) * 2); }   /* 줄 맞춤 — 오른쪽 면 머리 2줄 */
-  /* 앱의 .rl-split(380px 열·간격)과 우선순위가 같으면 CSS가 실리는 순서에 따라 진다 — 소개 화면도 이 파일을 불러
-     별도 묶음이 먼저 실리게 된 뒤 생긴 회귀(12/15). 클래스 두 개로 올려 순서와 상관없이 이기게 한다 */
-  .rl-split.dy-spread, .rl-lp-spread.dy-spread { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0; align-items: stretch; }
-  .rl-split.dy-spread.solo { grid-template-columns: minmax(0, 1fr); }
-  .dy-page { min-height: 720px; }
-  .dy-spread > .rl-split-main { border-radius: var(--radius-sm) 0 0 var(--radius-sm); box-shadow: -3px 0 0 var(--dy-edge), -6px 0 0 var(--dy-edge-2), -9px 0 0 var(--dy-edge); }
-  .dy-spread.solo > .rl-split-main { border-radius: var(--radius-sm); }
-  .dy-spread > .rl-split-side { position: relative; top: auto; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; box-shadow: 3px 0 0 var(--dy-edge), 6px 0 0 var(--dy-edge-2), 9px 0 0 var(--dy-edge); }
-  .dy-spread > .rl-split-side .rl-loop { position: sticky; top: 125px; }
-  /* 제본 그림자와 실 */
-  .dy-spread:not(.solo)::after {
-    content: ''; position: absolute; top: 0; bottom: 0; left: calc(57.45% - 34px); width: 68px; pointer-events: none; z-index: 2;
-    background: linear-gradient(90deg, transparent, var(--dy-gutter) 46%, rgba(0, 0, 0, 0.75) 50%, var(--dy-gutter) 54%, transparent);
-  }
-  .dy-stitch { position: absolute; top: var(--space-md); bottom: var(--space-md); left: 57.45%; width: 0; border-left: 1px dashed color-mix(in srgb, var(--dy-print) 14%, transparent); z-index: 3; pointer-events: none; }
-  .dy-ribbon { right: auto; left: calc(57.45% + var(--space-xl)); top: calc(-1 * var(--space-12)); height: 150px; }
-  .dy-spread.solo .dy-ribbon, .dy-spread.solo .dy-totoday { left: auto; right: var(--space-xl); }
-  .dy-totoday { right: auto; left: calc(57.45% + var(--space-lg)); }
-}
+/* <1024: 한 면씩(390 구조). 쓰는 면은 하단 바에서 여는 시트 */
 @media not all and (min-width: 1024px) {
-  .dy-stitch { display: none; }
-  /* 휴대폰·태블릿: 한 면씩. 오른쪽 면은 지금처럼 하단 바에서 연다 */
-  .dy-page.is-right { padding: 0; background: none; border-radius: 0; }
-  .dy-page.is-right::before { display: none; }
-  /* 하단 바 = 다이어리 표지 색 + 작은 리본. 열면 오른쪽 면(줄 친 종이)이 아래에서 올라온 시트가 되고 뒤는 어둡게 */
-  .dy-page.is-right .rl-loop {
-    background: var(--dy-cover); border: 0; border-top: 1px solid color-mix(in srgb, var(--dy-print) 12%, transparent);
-    border-radius: 0; box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.5);
+  .dy-desk { padding: var(--space-sm) var(--space-sm) 0; }
+  .dy-cover { width: 100%; max-width: 640px; padding: var(--space-sm); border-radius: var(--radius-md); }
+  .dy-spread, .dy-spread.solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; min-height: 0; }
+  .dy-spread::after, .dy-stitch, .dy-paper.is-right, .dy-ribbon { display: none; }
+  .dy-paper.is-left { grid-row: 1 / 4; border-radius: var(--radius-sm); }
+  .dy-paper::before { left: 16px; }
+  .dy-c-date, .dy-c-week, .dy-c-read { grid-column: 1; }
+  .dy-c-date { grid-row: 1; padding: var(--space-12) var(--space-md) 0 var(--space-lg); }
+  .dy-c-week { grid-row: 2; padding: 2px var(--space-12) 0 var(--space-lg); }
+  .dy-c-read { grid-row: 3; padding: 0 var(--space-md) 90px var(--space-lg); }
+  .dy-head { height: auto; align-items: baseline; gap: var(--space-sm); }
+  .dy-head-n { font-size: var(--fs-3xl); }
+  .dy-head-m { flex-direction: row; align-items: baseline; gap: var(--space-sm); }
+  .dy-week { height: 44px; margin: 0 -4px; }
+  .dy-day, .dy-week-arr { min-width: 32px; min-height: 44px; }
+  .dy-totoday { left: auto; right: var(--space-md); }
+
+  .dy-tabs { position: static; flex-direction: row; width: auto; gap: 0; margin-top: var(--space-sm); align-items: stretch; border-bottom: 1px solid var(--dy-sep); }
+  .dy-tab, .dy-tab[aria-selected='true'] { flex: 1; width: auto; height: 44px; border-radius: 0; background: none; font-size: var(--dy-f3); box-shadow: inset 0 -2px 0 transparent; }
+  .dy-tab[aria-selected='true'] { font-size: var(--dy-f2); box-shadow: inset 0 -3px 0 var(--tc); }
+  .dy-ph { height: 44px; }
+  .dy-lvb { height: 36px; }
+  .dy-menu { top: 40px; }
+  .dy-pick { grid-template-columns: minmax(0, 1fr); }
+  .dy-act { margin-top: var(--space-12); }
+  .dy-it .rl-add { height: 32px; }
+  .dy-textbtn { height: 44px; }
+
+  /* 하단 바 = 표지 색 + 작은 리본. 누르면 쓰는 면이 아래에서 올라온다 */
+  /* 하단 바(64)가 페이지 끝 푸터 저작권 줄을 덮지 않게 — 바 높이 + 한 단계 */
+  main:has(.dy-c-write) ~ .footer { padding-bottom: calc(var(--space-lg) + var(--space-2xl)); }
+  .dy-c-write { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 0; }
+  .dy-bar {
+    display: flex; align-items: center; gap: var(--space-12); width: 100%; height: 64px; padding: 0 var(--space-md); border: 0;
+    background: var(--dy-cover); border-top: 1px solid color-mix(in srgb, var(--dy-print) 12%, transparent);
+    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.5); color: var(--dy-print); font: inherit; text-align: left;
   }
-  .dy-page.is-right .rl-mbar { min-height: 64px; color: var(--dy-print); }
-  .dy-page.is-right .rl-mbar::before {
-    content: ''; flex: none; width: 10px; height: 30px; background: var(--dy-ribbon);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+  .dy-bar::before { content: ''; flex: none; width: 10px; height: 30px; background: var(--dy-ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%); }
+  .dy-bar b { font-size: var(--dy-f2); font-weight: 600; }
+  .dy-bar small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--dy-f3); color: var(--dy-print-2); }
+  .dy-bar.is-pulse small { animation: dy-new 0.8s ease-out; }
+  .dy-bar-up { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: auto; color: var(--dy-print-2); }
+  .dy-write.open .dy-bar-up { transform: rotate(180deg); }
+  .dy-write .dy-sheet { display: none; }
+  .dy-sheet .dy-todo { margin-top: var(--space-xs); }   /* 시트는 요일 줄 없이 손잡이 다음이라 좁게 */
+  .dy-write.open .dy-shade { display: block; position: fixed; inset: 0; z-index: -1; padding: 0; border: 0; background: rgba(0, 0, 0, 0.6); cursor: default; }
+  .dy-write.open .dy-sheet {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; top: 150px; z-index: 1; overflow-y: auto; box-sizing: border-box;
+    padding: var(--space-12) var(--space-md) var(--space-md) var(--space-xl); border-radius: var(--radius-md) var(--radius-md) 0 0; background-color: var(--dy-paper-2);
+    box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.6);
   }
-  .dy-page.is-right .rl-mbar small { color: var(--dy-print-2); }
-  .dy-page.is-right .rl-loop.open {
-    position: relative; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background-color: var(--dy-paper-2);
-    background-image: repeating-linear-gradient(transparent 0 calc(var(--dy-line) - 1px), var(--dy-rule) calc(var(--dy-line) - 1px) var(--dy-line));
-    box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.6), 0 0 0 100vmax rgba(0, 0, 0, 0.6);
-  }
-  .dy-page.is-right .rl-loop.open::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--space-lg); width: 1px; background: var(--dy-margin); pointer-events: none; }
-  .dy-page.is-right .rl-loop.open .rl-lb { padding-left: var(--space-xl); }
+  .dy-write.open .dy-sheet::before { content: ''; position: absolute; top: 0; bottom: 0; left: 20px; width: 1px; background: var(--dy-margin); }
+  .dy-write.open .dy-grip { display: block; flex: none; width: 40px; height: 4px; margin: 0 auto var(--space-xs); border-radius: var(--radius-xs); background: color-mix(in srgb, var(--dy-print) 25%, transparent); }
+  .dy-task { min-height: 44px; }
+  .dy-dots { width: 44px; height: 44px; }
 }
-@media (max-width: 768px) {
-  .dy-cover { padding: var(--space-sm); border-radius: var(--radius-md); }
-  .dy-page { padding: var(--space-lg) var(--space-md) var(--space-lg) var(--space-xl); }
-  .dy-page::before { left: var(--space-md); }
-  .dy-page { padding-top: var(--space-sm); }
-  /* Deep Dive 첫 항목을 지금 화면 높이(약 720)에 맞춘다(디자이너 제안 두 가지):
-     ① 날짜 머리를 한 줄로(숫자·연월·요일을 같은 줄) ② 추천 카드의 두 줄 요약을 접는다 — 제목·단추는 그대로 */
-  .dy-head { align-items: baseline; min-height: 0; padding-bottom: var(--space-xs); margin-bottom: var(--space-sm); gap: var(--space-sm); }
-  .dy-head-n { font-size: var(--fs-2xl); }
-  .dy-head-m { display: flex; align-items: baseline; gap: var(--space-sm); padding: 0; }
-  .dy-head-m b { display: inline; font-size: var(--fs-sm); }
-  .dy-page .rl-pk-s { display: none; }
-  /* 분야 칩은 한 줄 가로 스크롤(두 줄로 접히며 쓰던 약 38을 돌려받는다 — 디자이너 제안) */
-  .dy-page .rl-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .dy-page .rl-chips::-webkit-scrollbar { display: none; }
-  .dy-page .rl-chip { flex: none; }
-  /* 추천 카드(옆으로 넘기기)도 상자 없이 — 칸 사이 세로 종이 줄 하나(디자이너 2차 후보 ② 12/15) */
-  .dy-page .rl-pk { padding: var(--space-sm) var(--space-md) var(--space-sm) 0; border: 0; border-radius: 0; background: none; border-right: 1px solid var(--dy-sep); }
-  .dy-page .rl-pk + .rl-pk { padding-left: var(--space-md); }
-  .dy-page .rl-pk:last-child { border-right: 0; }
-  .dy-head-w { display: none; }
+
+/* 움직임 줄이기 — 새 줄 바탕·하단 바 강조를 끈다(상태는 곧바로 바뀐다) */
+@media (prefers-reduced-motion: reduce) {
+  .dy-task.is-new, .dy-bar.is-pulse small { animation: none; }
 }
+
+/* 체크 획(CheckMark.jsx) — 담음·고른 수준 표시 */
+.dy-ck { flex: none; width: 12px; height: 12px; }
+.rl-add.is-done .dy-ck { margin-right: var(--space-xs); }

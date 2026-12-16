@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { contentView, productRows, aiView } from '../src/components/admin/dashboard/areasModel.mjs';
+import { DIARY_NAME } from '../src/data/diaryBrand.mjs';
 import { countScale, dayLabels, dayTotals, columnGeometry, rowParts, trendGeometry } from '../src/components/admin/dashboard/chartModel.mjs';
 import { layoutOf } from '../src/components/admin/dashboard/dashboardModel.mjs';
 
@@ -49,7 +50,7 @@ test('콘텐츠 — 글 목록만 실패하면 새 글 수는 0 이나 일부가
 test('제품 — 불러오지 못한 값은 –, 승인 수는 슈퍼 관리자에게만', () => {
   const base = { study: { totalContent: 1260, totalLearners: 0 }, pipeline: { collector: { status: 'success' } }, meta, stats, ok: { pv: true, bl: true, blMeta: true }, approved: 9, trialUsers: 6, isSuper: true };
   const rows = Object.fromEntries(productRows(base).map((r) => [r.name, [r.size, r.use]]));
-  assert.deepEqual(rows.ReLearn, ['콘텐츠 1,260개 · 오늘 수집됨', '학습자 0명']);
+  assert.deepEqual(rows[DIARY_NAME], ['콘텐츠 1,260개 · 오늘 수집됨', '학습자 0명']);
   assert.deepEqual(rows["Builder's Log"], ['글 1편', '조회 127회']);
   assert.deepEqual(rows.Waymark, ['승인 9명', '체험 6명']);
   const lost = productRows({ ...base, study: { totalContent: null, totalLearners: null, unavailable: true }, pipeline: { unavailable: true, collector: { status: 'unknown' } }, ok: { pv: false, bl: false, blMeta: false }, approved: null, trialUsers: undefined });

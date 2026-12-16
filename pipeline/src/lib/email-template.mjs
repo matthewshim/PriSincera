@@ -1,8 +1,8 @@
 /**
- * ReLearn Daily 메일 템플릿 v2 (ReLearn 개편 6단계)
+ * 데일리 메일 템플릿 v2 (ReLearn 개편 6단계 · 다이어리 4판에서 이름을 바꿈)
  *
- * 구성: 머리 → Today's Picks 4장(Tech Track · IT Signal · AI Prompt · Business Japanese)
- *       → IT Signal DM Pick 2~4순위 → 주요 버튼 1개(Today's Run 열기) → 꼬리.
+ * 구성: 머리 → 오늘의 추천 4장(Tech Track · IT Signal · AI Prompt · Business Japanese)
+ *       → IT Signal DM Pick 2~4순위 → 주요 버튼 1개(오늘의 다이어리 펼치기) → 꼬리.
  * 정본 시안: docs/relearn/ux_overhaul_mail_mockup.html, 결정: ux_overhaul_plan.html 6단계 · M1~M4.
  *
  * 규칙
@@ -77,6 +77,13 @@ const DOMAIN_NAMES = {
 
 const SITE = 'https://www.prisincera.com';
 const TODAY_URL = `${SITE}/relearn/today`;
+
+/* 서비스 이름. 정본은 src/data/diaryBrand.mjs 의 DIARY_NAME 이다. 여기서 import 하지 않는 이유:
+   파이프라인 잡(Cloud Run Job) 이미지는 pipeline/ 만 담는다. 두 값이 같은지는 ci/relearnDiary.test.mjs 가 본다. */
+export const DIARY_NAME = "Thinker's Diary";
+/* 워드마크: 마지막 낱말만 강조색(옛 "ReLearn <Daily>"와 같은 꼴). */
+const WORDMARK_HEAD = DIARY_NAME.slice(0, DIARY_NAME.lastIndexOf(' '));
+const WORDMARK_TAIL = DIARY_NAME.slice(DIARY_NAME.lastIndexOf(' ') + 1);
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 // ─── Helper ─────────────────────────────────────
@@ -122,7 +129,7 @@ function withUtm(url, campaign) {
 }
 
 /**
- * Add to Run 딥링크. 키 형식은 웹(4단계)과 고정 합의: track:{cardId} · signal · prompt · jp
+ * 담기 딥링크. 키 형식은 웹(4단계)과 고정 합의: track:{cardId} · signal · prompt · jp
  * → https://www.prisincera.com/relearn/today?add={key}&utm_source=daily_mail&...
  */
 function addToRunUrl(key) {
@@ -188,7 +195,7 @@ const badge = (txt, gold) =>
   `<span style="display:inline-block;font-family:${FONT};font-size:12px;line-height:18px;font-weight:600;color:${gold ? GOLD : MU};background:${gold ? P.g6 : SURF};border:1px solid ${gold ? P.g16 : P.line};border-radius:4px;padding:1px 8px;">${txt}</span>`;
 
 const addBtn = (key) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border:1px solid ${P.cy16};background:${P.cy6};border-radius:6px;">
-  <a href="${esc(addToRunUrl(key))}" target="_blank" style="display:inline-block;padding:8px 14px;font-family:${FONT};font-size:14px;line-height:18px;font-weight:600;color:${CYL};text-decoration:none;">+ Add to Run</a></td></tr></table>`;
+  <a href="${esc(addToRunUrl(key))}" target="_blank" style="display:inline-block;padding:8px 14px;font-family:${FONT};font-size:14px;line-height:18px;font-weight:600;color:${CYL};text-decoration:none;">+ 담기</a></td></tr></table>`;
 
 /** 줄바꿈 규칙: keep-all 은 한국어에만. 일본어는 normal(+strict 금칙), 영문·코드는 normal + 긴 토큰 끊기. */
 const WRAP = {
@@ -231,7 +238,7 @@ function signalItem(a, i, last) {
   </td></tr>`;
 }
 
-// ─── Today's Picks 카드 4장 ──────────────────────
+// ─── 오늘의 추천 카드 4장 ──────────────────────
 
 function buildPicks({ date, trackCard, sig1, study }) {
   const picks = []; // { title(plain), html }
@@ -319,25 +326,25 @@ export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeU
   const all = Array.isArray(articles) ? articles.filter(Boolean) : [];
   const ranked = rankSignals(all);
   const sig1 = ranked[0] || null;
-  const more = ranked.slice(1, 4); // DM Pick 2~4순위 (1순위는 Today's Picks 카드)
+  const more = ranked.slice(1, 4); // DM Pick 2~4순위 (1순위는 오늘의 추천 카드)
   const total = Number.isFinite(totalCount) ? totalCount : all.length;
   const rest = Math.max(0, total - more.length - (sig1 ? 1 : 0));
 
   const picks = buildPicks({ date, trackCard, sig1, study: studyData });
 
-  const subject = `ReLearn Daily · ${formatDateShort(date)}` + (sig1 ? ` — ${oneLine(signalHeadline(sig1))}` : '');
+  const subject = `${DIARY_NAME} · ${formatDateShort(date)}` + (sig1 ? ` — ${oneLine(signalHeadline(sig1))}` : '');
   const preheader = picks.length
-    ? `Today's Picks: ${oneLine(picks[0].title)}${picks.length > 1 ? ` 외 ${picks.length - 1}개` : ''}` + (more.length ? ` · DM Pick ${more.length}` : '')
-    : 'ReLearn Daily';
+    ? `오늘의 추천: ${oneLine(picks[0].title)}${picks.length > 1 ? ` 외 ${picks.length - 1}개` : ''}` + (more.length ? ` · DM Pick ${more.length}` : '')
+    : DIARY_NAME;
 
   const intro = picks.length
-    ? `오늘의 배움 ${picks.length}가지와 DM이 고른 시그널입니다. 하나만 골라 오늘 달려 보세요.`
-    : 'DM이 고른 오늘의 시그널입니다. 하나만 골라 오늘 달려 보세요.';
+    ? `오늘의 배움 ${picks.length}가지와 DM이 고른 시그널입니다. 하나만 골라 오늘 할 일에 담아 보세요.`
+    : 'DM이 고른 오늘의 시그널입니다. 하나만 골라 오늘 할 일에 담아 보세요.';
 
   const picksSection = picks.length
     ? `<tr><td class="px" style="padding:28px 24px 0;">
-  <p style="margin:0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${T1};">Today's Picks</p>
-  <p style="margin:2px 0 14px;font-family:${FONT};font-size:13px;color:${MU};">Add to Run을 누르면 앱의 Today's Run에 바로 담깁니다</p>
+  <p style="margin:0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${T1};">오늘의 추천</p>
+  <p style="margin:2px 0 14px;font-family:${FONT};font-size:13px;color:${MU};">담기를 누르면 다이어리의 오늘 할 일에 더해집니다(로그인 필요)</p>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${picks.map((p) => p.html).join('')}</table>
 </td></tr>`
     : '';
@@ -366,7 +373,7 @@ export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeU
 
 <tr><td class="px" style="padding:32px 24px 4px;">
   <p style="margin:0;font-family:${FONT};font-size:13px;color:${MU};">${esc(formatDateLong(date))}</p>
-  <p class="h1" style="margin:6px 0 0;font-family:${FONT};font-size:28px;line-height:36px;font-weight:700;color:${T1};letter-spacing:-0.01em;">ReLearn <span style="color:${CYL};">Daily</span></p>
+  <p class="h1" style="margin:6px 0 0;font-family:${FONT};font-size:28px;line-height:36px;font-weight:700;color:${T1};letter-spacing:-0.01em;">${esc(WORDMARK_HEAD)} <span style="color:${CYL};">${esc(WORDMARK_TAIL)}</span></p>
   <p style="margin:10px 0 0;font-family:${FONT};font-size:15px;line-height:24px;color:${T2};word-break:keep-all;">${intro}</p>
 </td></tr>
 
@@ -376,16 +383,16 @@ ${signalSection}
 
 <tr><td class="px" style="padding:28px 24px 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${P.lineOut};border-radius:12px;"><tr><td align="center" style="padding:24px 20px;">
-    <p style="margin:0 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};word-break:keep-all;">하나를 끝내면 ReLearn 한 줄이 열립니다</p>
-    <p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};word-break:keep-all;">오늘 다시 배운 것을 한 줄로 남겨 두세요</p>
+    <p style="margin:0 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};word-break:keep-all;">하나를 끝내고, 한 줄을 남겨 보세요</p>
+    <p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};word-break:keep-all;">알게 된 것을 오늘 기록에 적어 두면 다이어리에 쌓입니다</p>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${P.cy18o};border:1px solid ${P.cy45o};border-radius:6px;">
-      <a href="${esc(withUtm(TODAY_URL, 'open'))}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${T1};text-decoration:none;">Today's Run 열기</a>
+      <a href="${esc(withUtm(TODAY_URL, 'open'))}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${T1};text-decoration:none;">오늘의 다이어리 펼치기</a>
     </td></tr></table>
   </td></tr></table>
 </td></tr>
 
 <tr><td class="px" align="center" style="padding:24px 24px 32px;">
-  <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${MU};"><a href="${esc(withUtm(TODAY_URL, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">ReLearn</a> · <a href="${esc(withUtm(SITE, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">prisincera.com</a></p>
+  <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${MU};"><a href="${esc(withUtm(TODAY_URL, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">${esc(DIARY_NAME)}</a> · <a href="${esc(withUtm(SITE, 'footer'))}" target="_blank" style="color:${MU};text-decoration:none;">prisincera.com</a></p>
   <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:18px;color:${FAINT};">매일 아침 발송됩니다 · <a href="${esc(unsubscribeUrl)}" target="_blank" style="color:${FAINT};text-decoration:underline;">구독 해지</a></p>
   <p style="margin:0;font-family:${FONT};font-size:11px;line-height:16px;color:${FAINT};">© ${year} PriSincera</p>
 </td></tr>

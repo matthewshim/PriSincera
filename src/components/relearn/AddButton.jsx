@@ -1,31 +1,28 @@
 /**
- * AddButton — 주요 동작 "Add to Run" 단일 버튼 (개편 4단계, E1 용어 · §9-18 cyan = 나의 것)
+ * AddButton — 담기 단추(다이어리 4판, WL:XnnsfVhm5demZxzhlzXM, 인계 v4b 5·7·12장 · §9-18 cyan = 나의 것)
  *
- * state: 'idle' | 'adding' | 'added' | 'error'. 담긴 뒤에는 버튼이 아니라 상태 표시(Added)로 바뀐다.
- * icon: true면 아이콘 전용 정사각(시그널 한 줄 행). 비로그인 클릭은 부모가 hint를 켜고, 버튼 아래 로그인 안내를 띄운다.
+ * state: 'idle' | 'adding' | 'added' | 'error'. 담긴 뒤에는 단추가 아니라 상태 글자 "체크 획 + 담음"으로 바뀐다.
+ * 이름은 "{title} — 담기"(ariaLabel) — 단추 글자 "담기"만으로는 무엇을 담는지 알 수 없다.
+ * 비로그인 클릭은 부모가 hint를 켜고, 그 자리에 로그인 안내를 띄운다.
  */
 import { useTranslation } from '../../contexts/LanguageContext';
 import LoginHint from './LoginHint';
-import Icon from '../common/Icon';
+import CheckMark from './CheckMark';
 
-export default function AddButton({ state = 'idle', label, onClick, hint = false, onLogin, icon = false, ariaLabel }) {
+export default function AddButton({ state = 'idle', label, onClick, hint = false, onLogin, ariaLabel }) {
   const { t } = useTranslation();
-  if (state === 'added') {
-    return icon
-      ? <span className="rl-iadd is-done" role="img" aria-label={t('relearn.app.btn.added')}><Icon name="check" /></span>
-      : <span className="rl-add is-done"><Icon name="check" /> {t('relearn.app.btn.added')}</span>;
-  }
-  const text = state === 'adding' ? t('relearn.app.btn.adding') : state === 'error' ? t('relearn.orbitBtn.error') : label;
+  if (state === 'added') return <span className="rl-add is-done"><CheckMark /> {t('relearn.app.btn.added')}</span>;
+  const text = state === 'adding' ? t('relearn.app.btn.adding') : state === 'error' ? t('relearn.orbitBtn.error') : (label || t('relearn.app.btn.add'));
   return (
     <span className="rl-add-wrap">
       <button
         type="button"
-        className={`${icon ? 'rl-iadd' : 'rl-add'}${state === 'error' ? ' is-err' : ''} haptic-trigger`}
+        className={`rl-add${state === 'error' ? ' is-err' : ''} haptic-trigger`}
         onClick={onClick}
         disabled={state === 'adding'}
-        aria-label={icon ? (ariaLabel || label) : undefined}
+        aria-label={state === 'idle' && ariaLabel ? ariaLabel : undefined}
       >
-        <Icon name="plus" />{!icon && <> {text}</>}
+        {text}
       </button>
       {hint && <LoginHint floating text={t('relearn.app.loginHint')} onLogin={onLogin} />}
     </span>

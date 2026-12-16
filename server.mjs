@@ -25,6 +25,7 @@ import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs
 import { buildMetaTags, injectBeforeHead } from './src/data/ssrMeta.mjs';
 import { staticCacheControl } from './src/data/staticCache.mjs';
 import { sendUnsubPage } from './src/data/unsubPage.mjs';
+import { DIARY_NAME } from './src/data/diaryBrand.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 import { finalErrorHandler } from './src/data/errorResponse.mjs';
@@ -682,7 +683,7 @@ app.use(async (req, res) => {
       const dateStr = dailyMatch[1];
       // 날짜 메타는 데이터 조회 성패와 무관하게 항상 보장 (조회 실패 시 이 폴백이 그대로 나감)
       override = {
-        pageTitle: `${dateStr} Daily Digest — ReLearn`,
+        pageTitle: `${dateStr} Daily Digest — ${DIARY_NAME}`,
         description: `${dateStr} 데일리 다이제스트 아카이브 — IT 시그널·테크 트랙·AI 프롬프트·비즈니스 일본어 전체 기록.`,
         keywords: PAGE_META['/relearn'].keywords,
       };

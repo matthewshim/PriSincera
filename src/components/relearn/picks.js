@@ -31,6 +31,9 @@ export const clipTitle = (s) => {
 /** 일본어 문장의 읽기 괄호 "今期(こんき)" → "今期" (반각·전각 괄호 모두) */
 export const plainJp = (s) => String(s || '').replace(/[(（][^)）]*[)）]/g, '');
 
+/** 후리가나 줄 "円滑(えんかつ)な 連携(れんけい)を" → 가나만 "えんかつな れんけいを"(한자 덩어리를 괄호 읽기로 바꾼다) */
+export const kanaLine = (s) => String(s || '').replace(/[\u3400-\u9FFF\uF900-\uFAFF々〆ヵヶ]+[(（]([^)）]*)[)）]/g, '$1').trim();
+
 /** 음성 합성용 일본어 — 읽기 괄호를 걷고 공백을 정리한다. 한자와 괄호 읽기를 둘 다 읽어 두 번 들리던 문제(2026-12-05 오너 피드백) */
 export const speakableJp = (s) => plainJp(s).replace(/\s+/g, ' ').trim();
 
@@ -59,12 +62,32 @@ export const signalSummary = (a) => {
   return kr && kr !== str(a?.title) ? kr : '';
 };
 
+/** 관심 도메인 점수 순(같으면 피드 순서 유지 — sort는 안정 정렬) */
+const byAffinity = (cards, affinity) => {
+  const score = (d) => (affinity && affinity[d]) || 0;
+  return [...(cards || [])].sort((a, b) => score(b.domain) - score(a.domain));
+};
+
 /** 트랙 픽 — 관심 도메인 점수 1위 카드, 관심 도메인이 없으면 첫 카드 */
 export function topTrackCard(feed, affinity) {
-  const cards = feed?.cards || [];
-  if (!cards.length) return null;
-  const score = (d) => (affinity && affinity[d]) || 0;
-  return [...cards].sort((a, b) => score(b.domain) - score(a.domain))[0];
+  return byAffinity(feed?.cards, affinity)[0] || null;
+}
+
+export const TRACK_LIST_MAX = 3;  // 익히기 목록 — 추천 1 + 3건(인계 v4b 11장)
+export const READ_LIST_MAX = 4;   // 읽기 목록 — 2~5위
+export const READ_MORE_STEP = 10; // 읽기 더 보기 단위(라이브 SIGNAL_LIMIT 과 같음, 인계 4-6)
+
+/** 익히기 패널(다이어리 4판, WL:XnnsfVhm5demZxzhlzXM) — 추천과 목록이 **같은 피드**(고른 수준)를 본다.
+ *  결함 27(추천 카드가 목록에 또 나옴)·Senior 수준에서 추천만 Junior 이던 결함을 함께 막는다. */
+export function trackPanel(feed, affinity) {
+  const [pick = null, ...rest] = byAffinity(feed?.cards, affinity);
+  return { pick, list: rest.slice(0, TRACK_LIST_MAX) };
+}
+
+/** 읽기 패널 — 추천 = sortSignal 1위, 목록 = 2~5위, 나머지는 "다른 기사 n개 보기"로 */
+export function readPanel(articles) {
+  const [pick = null, ...rest] = sortSignal(articles);
+  return { pick, list: rest.slice(0, READ_LIST_MAX), more: rest.slice(READ_LIST_MAX) };
 }
 
 /** 프롬프트 제목 — prompt_title(6단계 신설 예정)이 오면 그것, 아직은 설명 문장(계획서 §메일) */
@@ -87,10 +110,10 @@ export function taskTitleFor(key, daily, t, article) {
   return '';
 }
 
-/** 그날 데이터에서 채널별 대표 1개씩 */
-export function buildPicks(daily, juniorFeed, affinity) {
+/** 그날 데이터에서 채널별 대표 1개씩 — 트랙은 **고른 수준의 피드**(trackFeed)에서 고른다 */
+export function buildPicks(daily, trackFeed, affinity) {
   const picks = [];
-  const card = topTrackCard(juniorFeed, affinity);
+  const card = topTrackCard(trackFeed, affinity);
   if (card) picks.push({ ch: 'track', key: `track:${card.id}`, card, title: card.title, sub: card.action_challenge?.title || card.summary, domain: card.domain });
   const top = sortSignal(daily?.signal?.articles)[0];
   if (top) picks.push({ ch: 'signal', key: 'signal', article: top, title: top.title, sub: signalSummary(top) || str(top.editorComment), category: top.category });

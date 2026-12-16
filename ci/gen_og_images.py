@@ -21,6 +21,9 @@ VARIANTS = {
                  "line": [("Sincerity, ", WHITE), ("Prioritized.", GOLD)]},
     "relearn":  {"file": "og-relearn.png",    "kicker": "RELEARN — LEARN · RUN · REFLECT", "accent": (34, 211, 238),
                  "line": [("Learn from zero, ", WHITE), ("run again.", (34, 211, 238))]},
+    # 다이어리 4판(WL:XnnsfVhm5demZxzhlzXM) — 디자이너 산출 2026-12-17. og-relearn.png 는 이미 공유된 링크용으로 남긴다.
+    "diary":    {"file": "og-diary.png",      "kicker": "THINKER'S DIARY", "accent": (34, 211, 238),
+                 "line": [("Learn today. Write it down. ", WHITE), ("Think again.", (34, 211, 238))]},
     # 글 종류(Planner's View·Builder's Log) = 골드 — 색 = 종류 개편(2026-12-06). 옛 라벤더·인디고판은
     # og-*.png 이름으로 남겨 두고(이미 공유된 링크용) 새 판은 -v2 이름으로 낸다(CDN·SNS 캐시 키 교체).
     # 이 환경에서 python3가 안 될 때는 ci/og-recolor-gold.mjs가 같은 결과를 원본 PNG에서 만든다.

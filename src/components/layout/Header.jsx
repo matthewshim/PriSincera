@@ -4,6 +4,7 @@ import { useTranslation } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import './Header.css';
 import Icon from '../common/Icon';
+import { DIARY_NAME } from '../../data/diaryBrand.mjs';
 
 function Header() {
   const { locale, setLocale, t, SUPPORTED_LANGUAGES } = useTranslation();
@@ -213,9 +214,9 @@ function Header() {
           {/* Planner's View — GNB 1순위(오너 결정 2026-08-31). 기획자의 관점 섹션 */}
           <Link to="/planners-view" className={`nav-link${location.pathname.startsWith('/planners-view') ? ' active' : ''}`} id="navPlannersView">{t('header.plannersView')}</Link>
           <Link to="/builders-log" className={`nav-link${location.pathname.startsWith('/builders-log') ? ' active' : ''}`} id="navBuildersLog">{t('header.buildersLog')}</Link>
-          {/* ReLearn — 승계 위상 반영: 루프 서비스군 선두(공존형 A안). 전 언어 공통 영문 표기 */}
+          {/* 다이어리(옛 ReLearn) — 루프 서비스군 선두. 표시 이름은 상수 하나(src/data/diaryBrand.mjs), 전 언어 공통 영문 표기 */}
           <Link to={relearnHref} className={`nav-link${location.pathname.startsWith('/relearn') ? ' active' : ''}`} id="navReLearn">
-            ReLearn
+            {DIARY_NAME}
           </Link>
           {/* Waymark — ReLearn 다음 위상(의사결정 동반). 브랜드 리터럴(전 언어 공통) */}
           <Link to="/waymark" className={`nav-link${location.pathname.startsWith('/waymark') ? ' active' : ''}`} id="navWaymark">Waymark</Link>
@@ -344,7 +345,7 @@ function Header() {
           >
             <div className="bento-card-content">
               <div className="bento-card-label">{t('header.mobileMenu.cards.relearn.label')}</div>
-              <p className="bento-card-title">ReLearn</p>
+              <p className="bento-card-title">{DIARY_NAME}</p>
               <div className="bento-card-arrow">{t('header.mobileMenu.cards.relearn.arrow')} <Icon name="arrowRight" /></div>
             </div>
             <div className="bento-glyph"><Icon name="loop" /></div>

@@ -22,7 +22,7 @@
         },
         "relearn": {
           "label": "통합 성장 루프",
-          "arrow": "배우고 · 실행하고 · 돌아보기"
+          "arrow": "고르고 · 하고 · 적고"
         },
         "waymark": {
           "label": "의사결정 동반자",
@@ -270,19 +270,17 @@
     },
     "orbit": {
       "restore": "복원",
-      "searchAddCustom": "\"{title}\" 직접 추가",
-      "searchRecTag": "추천",
-      "reasonStrong": "강점 기반",
-      "reasonStretch": "새 도전"
+      "searchAddCustom": "\"{title}\" 직접 추가"
     },
     "diary": {
       "loading": "기록 불러오는 중…",
       "weekLegacy": "이 날짜는 주 단위 기록 시기예요 — {weekId} 주({start} – {end})의 기록을 보여드려요.",
-      "exportHeader": "ReLearn 항해 기록 (Voyage Log)",
+      "exportHeader": "{name} 기록",
       "exportDate": "내보낸 날짜: {date}",
       "exportInProgress": "{date} · 진행 중",
       "exportNoReflect": "(회고 없음)",
-      "summaryGuest": "로그인하면 기록돼요"
+      "summaryGuest": "로그인하면 기록돼요",
+      "exportReflect": "오늘 기록"
     },
     "reflect": {
       "placeholder": "오늘의 실행을 한 줄로 — 다시 배운 것을 남겨 두세요.",
@@ -332,11 +330,12 @@
       "paramsFold": "{label} 보기",
       "aiPromptOnePick": "AI Prompt 1-Pick",
       "copied": "복사완료",
-      "copy": "복사하기",
+      "copy": "복사",
       "paramDescCol": "DESCRIPTION",
       "paramNameCol": "NAME",
       "practicalTip": "Practical Tip",
-      "promptParams": "PROMPT PARAMETERS"
+      "promptParams": "PROMPT PARAMETERS",
+      "paramsCount": "변수 {n}개"
     },
     "jpChannel": {
       "moreVocab": "어휘 {n}개 더 보기 ▾",
@@ -358,83 +357,34 @@
       "empathy": {
         "title": "매일 읽는데, 왜 남는 게 없을까.",
         "p1": "뉴스레터와 피드는 매일 쌓이지만, 읽은 것을 손으로 한 번 옮겨 보지 않으면 다음 주엔 제목조차 떠오르지 않습니다.",
-        "p2": "ReLearn은 하루치 배움 가운데 하나를 골라 Today's Run에 더하고, 끝낸 뒤 ReLearn 한 줄로 닫게 합니다. 이름 그대로 배우고, 달리고, 다시 배우는 하루입니다."
+        "p2": "Thinker's Diary는 하루치 배움 가운데 하나를 골라 오늘 할 일에 담고, 끝낸 뒤 오늘 기록에 한 줄을 적게 합니다. 배우고, 해 보고, 다시 생각하는 하루를 한 권에 남깁니다."
       },
       "loop": {
-        "eyebrow": "How it works",
         "sampleEyebrow": "How it works · 다이어리 한 페이지 견본",
         "sampleOpen": "오늘의 다이어리 펼치기",
-        "title": "Learn, Run, ReLearn",
-        "flow": [
-          "Learn",
-          "Run",
-          "ReLearn"
-        ],
-        "desc": "매일 아침 네 채널이 발행됩니다. 하루에 하나만 골라도 루프는 돌아갑니다.",
         "steps": [
           {
-            "t": "Learn",
-            "d": "Tech Track, IT Signal, AI Prompt, Business Japanese. 현업 리더의 기준으로 고른 하루치 배움입니다."
+            "t": "고르기",
+            "d": "Tech Track, IT Signal, AI Prompt, Business Japanese. 현업 리더의 기준으로 고른 하루치 배움에서 하나를 고릅니다."
           },
           {
-            "t": "Add to Run",
-            "d": "마음에 드는 하나를 Today's Run에 더합니다. 트랙 카드는 실습 3단계가 그대로 들어갑니다. 담고 끝낸 분야가 내일의 추천을 바꿉니다."
+            "t": "담고 끝내기",
+            "d": "담으면 오늘 할 일이 됩니다. 트랙 추천은 실습 3단계가 그대로 들어갑니다. 담고 끝낸 분야가 내일의 추천을 바꿉니다."
           },
           {
-            "t": "ReLearn",
-            "d": "끝낸 뒤 무엇을 다시 배웠는지 한 줄. 한 줄씩 쌓여 Run Log가 됩니다."
+            "t": "한 줄 적기",
+            "d": "끝낸 뒤 무엇을 알게 됐는지 오늘 기록에 한 줄. 한 줄씩 쌓여 나의 다이어리가 됩니다."
           }
         ]
       },
       "preview": {
-        "title": "Today's Picks",
-        "sub": "{date} · 매일 아침 새로 발행됩니다",
-        "open": "앱에서 열기",
         "loading": "오늘의 픽을 불러오는 중…",
-        "empty": "오늘의 픽을 준비하고 있어요. 잠시 뒤 다시 들러 주세요.",
-        "promptTitle": "오늘의 AI Prompt",
-        "ch": {
-          "track": "Tech Track",
-          "signal": "IT Signal",
-          "prompt": "AI Prompt",
-          "jp": "Business Japanese"
-        }
+        "empty": "오늘의 픽을 준비하고 있어요. 잠시 뒤 다시 들러 주세요."
       },
       "demo": {
-        "eyebrow": "Today's Run",
-        "title": "하루가 이렇게 쌓입니다",
-        "desc": "Today's Run 하나에 할 일, 한 줄 회고, 이번 달 기록이 함께 보입니다. 하나를 끝내면 ReLearn이 열리고, 완주한 날에는 점이 찍힙니다.",
-        "points": [
-          {
-            "t": "Run은 배움에서 바로",
-            "d": "카드의 Add to Run 한 번으로 오늘의 일이 됩니다."
-          },
-          {
-            "t": "ReLearn은 한 줄이면 충분",
-            "d": "끝낸 일을 떠올리며 한 줄만 남기면 됩니다."
-          },
-          {
-            "t": "끊겨도 0이 아닙니다",
-            "d": "연속 일수 대신 이번 달 며칠, 최근 7일 중 며칠로 셉니다."
-          }
-        ],
-        "ariaPanel": "Today's Run 예시",
-        "panel": "Today's Run",
         "sample": "예시",
-        "s1": "Run",
-        "s1d": "오늘 달릴 것",
-        "s2": "ReLearn",
-        "s2d": "한 줄 회고",
-        "s3": "Run Log",
-        "progress": "{done}/{total} done",
-        "task1": "토큰 수 로깅 설정하기",
-        "task1Cat": "AI/LLM",
-        "task2": "읽기: UX Research Cheat Sheet",
-        "task2Cat": "Signal",
-        "reflect": "로깅을 붙여 보니 재귀 호출이 생각보다 잦았다. 다음엔 상한부터 건다.",
-        "saved": "자동 저장됨",
-        "month": "이번 달 {n}일",
-        "recent": "최근 7일 중 {n}일"
+        "reflect": "해 보니 생각보다 빨랐다. 다음엔 순서부터 정한다.",
+        "ariaPanel": "다이어리 쓰는 면 예시"
       },
       "mail": {
         "title": "매일 아침, Today's Picks를 메일로",
@@ -451,21 +401,21 @@
         "title": "오늘의 배움 하나, 지금 고르세요",
         "desc": "로그인 없이도 오늘의 콘텐츠는 모두 볼 수 있습니다.",
         "cta": "오늘의 세션 열기"
+      },
+      "sample": {
+        "weekHint": "예시: 이번 주 할 일을 끝낸 날 {n}일",
+        "tasks": [
+          "1단계: 개념 정리하기",
+          "2단계: 예제 따라 하기",
+          "3단계: 내 일에 적용해 보기"
+        ]
       }
     },
     "today": {
-      "title": "ReLearn — 오늘의 세션"
+      "title": "{name} — 오늘의 세션"
     },
     "app": {
-      "picksTitle": "Today's Picks",
-      "picksPastTitle": "Picks of the Day",
       "deepTitle": "Deep Dive",
-      "channel": {
-        "track": "Tech Track",
-        "signal": "IT Signal",
-        "prompt": "AI Prompt",
-        "jp": "Business Japanese"
-      },
       "channelShort": {
         "track": "Track",
         "signal": "Signal",
@@ -476,103 +426,51 @@
         "junior": "Junior–Mid",
         "senior": "Senior–Lead"
       },
-      "all": "All",
       "btn": {
-        "add": "Add to Run",
-        "addAll": "Add all {n}",
-        "added": "Added",
+        "add": "담기",
+        "added": "담음",
         "adding": "Adding…"
       },
       "loop": {
-        "title": "Today's Run",
-        "s1": "Run",
-        "s2": "ReLearn",
-        "s3": "Run Log",
-        "progress": "{done}/{total} done",
-        "addBtn": "Add",
-        "recs": "Suggested {n}",
-        "sampleTask1Cat": "AI/LLM",
-        "sampleTask2Cat": "Signal",
-        "aria": "Today's Run — Run, ReLearn, Run Log",
-        "pastTitle": "{date}의 Run",
+        "addBtn": "추가",
         "readonly": "읽기 전용",
-        "s1d": "오늘 달릴 것",
-        "s2d": "한 줄 회고",
-        "pastS1": "그날의 Run",
-        "pastS2": "그날의 ReLearn",
-        "empty": "Today's Run이 비어 있어요. 왼쪽 픽에서 하나 더해 보세요.",
-        "emptyMobile": "Today's Run이 비어 있어요. 위 픽에서 하나 더해 보세요.",
-        "custom": "직접 추가 (예: 사이드 프로젝트 30분)",
-        "search": "추천에서 찾기",
-        "recsMore": "{n}개 더 보기",
-        "remove": "Run에서 빼기",
+        "custom": "할 일 직접 추가",
         "excludedFold": "뺀 항목 {n}개",
-        "done": "완료",
-        "undone": "완료 해제",
-        "searchAria": "추천 검색",
-        "searchPlaceholder": "추천 검색 또는 새 할 일 입력 — Enter 추가 · Esc 닫기",
-        "searchNewTag": "새 할 일",
-        "searchEmpty": "검색 결과가 없어요 — 입력한 문장은 Enter로 새 할 일이 됩니다.",
-        "lockHint": "할 일을 하나 끝내면 ReLearn이 열려요",
-        "nudge": "방금 “{task}” 끝냈네요. 무엇을 알게 됐나요?",
         "placeholder": "무엇을 알게 됐나요? 한 줄이면 충분해요",
-        "reflectFoot": "한 줄씩 쌓여 Run Log가 됩니다",
-        "reflectAria": "한 줄 회고",
-        "firstLog": "첫 기록이 여기 쌓입니다. 할 일을 하나 끝내면 오늘에 점이 찍혀요.",
-        "recent": "최근 7일 중 {n}일",
-        "reflections": "회고 {n}개",
-        "rate": "실행 완료율 {pct}%",
         "export": ".md 내보내기",
-        "guest": "로그인하면 고른 배움이 Today's Run이 되고, ReLearn 한 줄과 함께 내 기록으로 쌓입니다.",
-        "guestBtn": "Google로 시작하기",
-        "sample": "위 내용은 예시입니다",
         "sampleTask1": "토큰 수 로깅 설정하기",
         "sampleTask2": "읽기: UX Research Cheat Sheet",
         "sampleReflect": "로깅을 붙여 보니 재귀 호출이 생각보다 잦았다.",
         "pastEmpty": "이 날은 기록이 없어요.",
         "pastNoDone": "그날 끝낸 할 일이 없어요.",
         "pastNoReflect": "회고 없음",
-        "mobileEmpty": "위 픽에서 하나를 골라 보세요",
-        "mobileReflect": "ReLearn 한 줄 남기기",
-        "mobileSaved": "저장됨",
         "exportDoneCount": "완료한 할 일 {n}개",
-        "exportNoTasks": "(완료한 할 일 없음)"
+        "exportNoTasks": "(완료한 할 일 없음)",
+        "search": "추천에서 찾기",
+        "searchAria": "추천 검색",
+        "searchPlaceholder": "추천 검색 또는 새 할 일 입력 — Enter 추가 · Esc 닫기",
+        "searchEmpty": "검색 결과가 없어요 — 입력한 문장은 Enter로 새 할 일이 됩니다.",
+        "nudge": "방금 “{task}” 끝냈네요. 무엇을 알게 됐나요?"
       },
-      "sessionSub": "오늘의 세션",
-      "pastSub": "지난 날짜",
       "today": "오늘",
       "toToday": "오늘로",
-      "prevDay": "이전 날짜",
-      "nextDay": "다음 날짜",
-      "calAria": "날짜 선택",
-      "calDone": "할 일을 끝낸 날",
-      "calGuest": "로그인하면 할 일을 끝낸 날에 점이 찍힙니다",
-      "calFuture": "미래 날짜는 열리지 않습니다",
-      "practiceLabel": "이번 달",
-      "practiceDays": "{n}일",
-      "practiceTitle": "이번 달에 할 일을 끝낸 날",
       "account": "계정",
       "accountAria": "계정 메뉴",
       "mail": "데일리 메일",
       "unsubAsk": "메일 구독 해지",
       "unsubBtn": "해지…",
       "login": "로그인",
-      "headerAria": "ReLearn 앱 헤더",
-      "picksSub": "하나를 골라 Today's Run에 더하세요",
-      "picksPastSub": "그날 발행된 채널별 대표 콘텐츠",
-      "promptPickSub": "복사해서 바로 실행해 보세요",
-      "open": "자세히 보기",
+      "headerAria": "{name} 앱 헤더",
       "pastTitle": "{date}의 배움",
-      "picksAria": "Today's Picks — 채널별 대표 콘텐츠",
-      "loginHint": "로그인하면 Today's Run에 더해져요.",
+      "loginHint": "로그인하면 할 일에 담겨요.",
       "toast": {
-        "added": "Today's Run에 더했어요",
-        "addedN": "Today's Run에 {n}개 더했어요",
-        "already": "이미 Today's Run에 있어요",
+        "added": "할 일에 담았어요",
+        "addedN": "할 일에 {n}개 담았어요",
+        "already": "이미 할 일에 있어요",
         "notFound": "더할 항목을 찾지 못했어요",
         "fail": "더하지 못했어요. 잠시 뒤 다시 시도해 주세요",
-        "first": "첫 완주! ReLearn 한 줄이 열렸어요",
-        "pending": "로그인하면 Today's Run에 더해 드려요",
+        "first": "첫 완료! 오늘 기록에 한 줄 남겨 보세요",
+        "pending": "로그인하면 할 일에 담아 드려요",
         "close": "닫기"
       },
       "task": {
@@ -580,24 +478,56 @@
         "prompt": "실행: {title}",
         "jp": "따라 읽기 ×3: {sentence}"
       },
-      "deepSub": "채널별 전체 콘텐츠 · 선택한 채널은 기억됩니다",
-      "tabsAria": "배움 채널",
       "levelAria": "수준",
       "track": {
-        "mine": "내 관심",
-        "learnFold": "학습 포인트 {n}개",
-        "tasksFold": "실습 {n}단계 미리 보기 · {title}",
-        "noFeed": "이 날은 트랙 콘텐츠가 발행되지 않았어요. 다른 채널을 확인해 보세요.",
-        "domainAria": "도메인"
+        "noFeed": "이 날은 트랙 콘텐츠가 발행되지 않았어요. 다른 채널을 확인해 보세요."
       },
       "signal": {
-        "count": "발행 {total}개 중 상위 {n}개",
         "editor": "에디터 코멘트",
-        "source": "원문",
-        "filterAria": "카테고리",
-        "empty": "이 카테고리의 기사가 없어요.",
-        "addAria": "{title} — Add to Run"
+        "source": "원문"
+      },
+      "calDoneDay": "할 일을 끝낸 날",
+      "acct": {
+        "records": "내 기록",
+        "exportAria": "내 기록을 .md 파일로 내보내기"
       }
+    },
+    "dy": {
+      "weekAria": "날짜 이동",
+      "tabsAria": "오늘 콘텐츠",
+      "tab": {
+        "track": "익히기",
+        "signal": "읽기",
+        "prompt": "써보기",
+        "jp": "말하기"
+      },
+      "levelBtn": "수준: {level}, 바꾸기",
+      "steps": "실습 {n}단계",
+      "addAria": "{title} — 담기",
+      "moreArticles": "다른 기사 {n}개 보기",
+      "moreArticlesAgain": "다른 기사 {n}개 더 보기",
+      "showLess": "접기",
+      "promptKicker": "프롬프트",
+      "useWhen": "쓰는 때",
+      "taskMenu": "할 일 메뉴",
+      "remove": "빼기",
+      "doneFold": "끝낸 {n}개",
+      "todoAria": "할 일",
+      "recordAria": "오늘 기록",
+      "writeAria": "쓰는 면",
+      "guest": "로그인하면 담은 것이 할 일이 되고, 내 기록으로 쌓여요.",
+      "guestBtn": "Google로 시작하기",
+      "barTitle": "할 일",
+      "barTodo": "{done}/{total}",
+      "channel": {
+        "track": "Tech Track",
+        "signal": "IT Signal",
+        "prompt": "AI Prompt",
+        "jp": "Business Japanese"
+      },
+      "tabAria": "{tab}, {channel}",
+      "listen": "듣기",
+      "newWindow": "(새 창)"
     }
   },
   "errorBoundary": {
