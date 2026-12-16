@@ -16,6 +16,7 @@ import { trackRelearn } from './funnel';
 import { useTranslation } from '../../contexts/LanguageContext';
 
 const tt = (v) => (typeof v === 'object' && v ? (v.ko || v.en || v.ja || '') : v);
+const NUDGE_QUOTE_MAX = 26;   // 넛지 자리표시에 인용하는 할 일 제목 상한(3판 그대로)
 const Tick = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 L9.5 18 L21 3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
@@ -67,6 +68,12 @@ export default function TodayLoop({
   const done = pace.filter((x) => x.completed).length;
   const total = pace.length;
   const statement = (current?.statement || '').trim();
+  // 회고 넛지 자리표시 — 마지막으로 끝낸 할 일을 인용한다. 끝낸 게 없으면 기본 안내(3판 TodayLoop 93~97행, PD 판정 12/16 B10)
+  const lastDone = [...pace].reverse().find((x) => x.completed);
+  const quote = lastDone ? String(tt(lastDone.title) || '') : '';
+  const nudgeText = quote
+    ? t('relearn.app.loop.nudge', { task: quote.length > NUDGE_QUOTE_MAX ? `${quote.slice(0, NUDGE_QUOTE_MAX)}…` : quote })
+    : t('relearn.app.loop.placeholder');
 
   // 회고 유도 계측 — 이 화면에서 0 → 1 완료로 넘어간 순간 한 번(이벤트 이름 그대로, PD ④)
   const prevDone = useRef(null);
@@ -133,7 +140,7 @@ export default function TodayLoop({
         <div className="dy-rec">
           <ReflectionSection
             statement={current?.statement || ''} onSave={onReflectSave}
-            placeholder={t('relearn.app.loop.placeholder')}
+            placeholder={nudgeText}
             ariaLabel={t('relearn.dy.recordAria')}
           />
         </div>

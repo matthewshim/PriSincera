@@ -494,7 +494,8 @@
         "searchAria": "Search suggestions",
         "searchPlaceholder": "Search suggestions or type a new task — Enter add · Esc close",
         "searchNewTag": "New task",
-        "searchEmpty": "No results — press Enter to add what you typed as a new task."
+        "searchEmpty": "No results — press Enter to add what you typed as a new task.",
+        "nudge": "You just finished “{task}”. What did you learn?"
       },
       "today": "Today",
       "toToday": "Back to today",

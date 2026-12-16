@@ -494,7 +494,8 @@
         "searchAria": "おすすめを検索",
         "searchPlaceholder": "おすすめを検索、または新しいタスクを入力 — Enter 追加 · Esc 閉じる",
         "searchNewTag": "新しいタスク",
-        "searchEmpty": "結果がありません — 入力した文はEnterで新しいタスクになります。"
+        "searchEmpty": "結果がありません — 入力した文はEnterで新しいタスクになります。",
+        "nudge": "「{task}」を終えましたね。何に気づきましたか？"
       },
       "today": "今日",
       "toToday": "今日へ",

@@ -494,7 +494,8 @@
         "searchAria": "추천 검색",
         "searchPlaceholder": "추천 검색 또는 새 할 일 입력 — Enter 추가 · Esc 닫기",
         "searchNewTag": "새 할 일",
-        "searchEmpty": "검색 결과가 없어요 — 입력한 문장은 Enter로 새 할 일이 됩니다."
+        "searchEmpty": "검색 결과가 없어요 — 입력한 문장은 Enter로 새 할 일이 됩니다.",
+        "nudge": "방금 “{task}” 끝냈네요. 무엇을 알게 됐나요?"
       },
       "today": "오늘",
       "toToday": "오늘로",
