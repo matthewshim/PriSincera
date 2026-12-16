@@ -219,10 +219,11 @@
 .dy-use b { margin-right: var(--space-sm); font-weight: 500; color: var(--dy-print-3); }
 .dy-pron { margin: var(--space-xs) 0 0; font-size: var(--dy-f3); line-height: var(--leading-normal); color: var(--dy-print-3); }
 .dy-speak { margin-top: 2px; }
-.dy-voc { display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: var(--space-md); row-gap: 2px; margin-top: var(--space-12); font-size: var(--dy-f2); }
+.dy-voc { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: var(--space-md); row-gap: 2px; margin-top: var(--space-12); font-size: var(--dy-f2); }
 .dy-voc-r { display: contents; }
 .dy-voc-r > span:nth-child(2) { align-self: center; font-size: var(--dy-f3); color: var(--dy-print-3); }
 .dy-voc-r > span:nth-child(3) { color: var(--dy-print-2); }
+.dy-speak-w { align-self: center; min-height: 24px; }
 
 /* 담기(cyan = 고른 것). 담은 뒤에는 상태 글자 */
 .dy-spread .rl-add {

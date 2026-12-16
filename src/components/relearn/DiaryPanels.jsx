@@ -243,7 +243,11 @@ export default function DiaryPanels({
           {(study.vocabulary || []).length > 0 && (
             <div className="dy-voc" lang="ja">
               {study.vocabulary.map((v, i) => (
-                <span key={i} className="dy-voc-r"><span>{v.word}</span><span>{v.reading}</span><span lang="ko">{v.meaning}</span></span>
+                <span key={i} className="dy-voc-r">
+                  <span>{v.word}</span><span>{v.reading}</span><span lang="ko">{v.meaning}</span>
+                  {/* 어휘별 발음 듣기 — 3판 JapaneseSection 81~90행(PD 판정 12/16 B8). 다이어리는 아이콘 없이 글자 단추 */}
+                  <SpeakButton text={v.word} small label={t('relearn.jpChannel.listenPron')} ariaLabel={`${v.word} — ${t('relearn.jpChannel.listenPron')}`} />
+                </span>
               ))}
             </div>
           )}
@@ -292,8 +296,8 @@ function CopyButton({ text }) {
   );
 }
 
-function SpeakButton({ text }) {
-  const { t } = useTranslation();
+function SpeakButton({ text, small = false, label, ariaLabel }) {
+  const { t, locale } = useTranslation();
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   const play = () => {
     const s = speakableJp(text);
@@ -303,5 +307,9 @@ function SpeakButton({ text }) {
     u.lang = 'ja-JP'; u.rate = 0.85;
     window.speechSynthesis.speak(u);
   };
-  return <button type="button" className="dy-textbtn dy-speak haptic-trigger" onClick={play}>{t('relearn.jpChannel.playFullAudio')}</button>;
+  return (
+    <button type="button" className={`dy-textbtn ${small ? 'dy-speak-w' : 'dy-speak'} haptic-trigger`} onClick={play} aria-label={ariaLabel} lang={locale}>   {/* 어휘 칸(lang=ja) 안이라도 단추 글자는 화면 언어 */}
+      {label || t('relearn.jpChannel.playFullAudio')}
+    </button>
+  );
 }
