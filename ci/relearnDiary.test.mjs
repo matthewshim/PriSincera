@@ -135,3 +135,9 @@ test('og 이미지 — /relearn·/relearn/today 는 og-diary.png(1200×630), 옛
   assert.equal(png.readUInt32BE(20), 630);
   assert.ok(fs.existsSync(new URL('../public/og-relearn.png', import.meta.url)));
 });
+
+test('메일 템플릿의 서비스 이름 사본이 정본 DIARY_NAME 과 같다(파이프라인 이미지는 src/ 를 담지 않는다)', async () => {
+  const { DIARY_NAME } = await import('../src/data/diaryBrand.mjs');
+  const mail = await import('../pipeline/src/lib/email-template.mjs');
+  assert.equal(mail.DIARY_NAME, DIARY_NAME);
+});

@@ -112,10 +112,10 @@ console.log('\n[prepareDailyEmail — 발송 전 렌더 가드]');
   const calls = [];
   const g = prepareDailyEmail(params, { v2Enabled: true, onDegraded: (w, n) => calls.push([w, n]), log: quiet });
   assert(g.version === 'v2', '경로 1: v2 정상 → v2');
-  assert(g.subject === renderDailyEmailParts({ ...params, unsubscribeUrl: 'x' }).subject && g.subject.startsWith('ReLearn Daily · 12/5(토) — '),
+  assert(g.subject === renderDailyEmailParts({ ...params, unsubscribeUrl: 'x' }).subject && g.subject.startsWith('Thinker\'s Diary · 12/5(토) — '),
     `경로 1: 발송 제목 = v2 subject (${g.subject})`);
   const h = g.renderHtml('https://www.prisincera.com/api/unsubscribe?email=s%40x.y&token=zz');
-  assert(h.includes("Today's Picks") && h.includes('token=zz') && !h.includes('probe=1'), '경로 1: 구독자별 HTML 에 개인화 해지 URL(점검용 URL 아님)');
+  assert(h.includes('오늘의 픽</p>') && h.includes('token=zz') && !h.includes('probe=1'), '경로 1: 구독자별 HTML 에 개인화 해지 URL(점검용 URL 아님)');
   assert(h.includes('Tech Track · AI/LLM') && h.includes('add=track%3Acard-2026-12-05-j-01'), '경로 1: Tech Track 카드 = cards[0]');
   assert(calls.length === 0, '경로 1: degraded 보고 없음');
 }
@@ -196,8 +196,8 @@ console.log('\n[플래그] 구독자 발송 v2 스위치');
 console.log('\n[어드민 테스트 발송] 항상 v2 + [TEST]');
 {
   const t = renderDailyEmailForTest(params, 'https://example.invalid/u');
-  assert(t.subject.startsWith('[TEST] ReLearn Daily · '), `제목 앞 [TEST] (${t.subject.slice(0, 40)})`);
-  assert(t.html.includes("Today's Picks"), '플래그와 무관하게 v2 HTML');
+  assert(t.subject.startsWith("[TEST] Thinker's Diary · "), `제목 앞 [TEST] (${t.subject.slice(0, 40)})`);
+  assert(t.html.includes('오늘의 픽</p>'), '플래그와 무관하게 v2 HTML');
   let threw = false;
   try { renderDailyEmailForTest(params, 'u', { renderV2: () => ({ subject: '', html: '' }) }); } catch { threw = true; }
   assert(threw, 'v2 가 비면 폴백하지 않고 예외 — 테스트에서 v2 고장을 숨기지 않는다');
