@@ -209,6 +209,12 @@
   white-space: pre-wrap; word-break: keep-all; overflow-wrap: break-word;
 }
 .dy-copy { margin-top: var(--space-xs); }
+/* 프롬프트 변수 표(접힘) — 이름 · 설명 두 칸 */
+.dy-params { margin-top: var(--space-sm); }
+.dy-params-l { margin: var(--space-xs) 0 0; font-size: var(--dy-f3); line-height: var(--leading-normal); }
+.dy-params-l > div { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); column-gap: var(--space-12); padding: var(--space-xs) 0; border-bottom: 1px solid var(--dy-sep); }
+.dy-params-l dt { color: var(--dy-print); font-weight: 500; }
+.dy-params-l dd { margin: 0; color: var(--dy-print-2); }
 .dy-use { margin: var(--space-12) 0 0; font-size: var(--dy-f3); line-height: var(--leading-normal); color: var(--dy-print-2); }
 .dy-use b { margin-right: var(--space-sm); font-weight: 500; color: var(--dy-print-3); }
 .dy-pron { margin: var(--space-xs) 0 0; font-size: var(--dy-f3); line-height: var(--leading-normal); color: var(--dy-print-3); }

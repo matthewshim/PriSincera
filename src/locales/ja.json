@@ -489,7 +489,12 @@
         "pastNoDone": "その日に終えたタスクはありません。",
         "pastNoReflect": "振り返りなし",
         "exportDoneCount": "完了したタスク {n}件",
-        "exportNoTasks": "（完了したタスクなし）"
+        "exportNoTasks": "（完了したタスクなし）",
+        "search": "おすすめから探す",
+        "searchAria": "おすすめを検索",
+        "searchPlaceholder": "おすすめを検索、または新しいタスクを入力 — Enter 追加 · Esc 閉じる",
+        "searchNewTag": "新しいタスク",
+        "searchEmpty": "結果がありません — 入力した文はEnterで新しいタスクになります。"
       },
       "today": "今日",
       "toToday": "今日へ",

@@ -16,6 +16,7 @@ import {
 } from './picks';
 import AddButton from './AddButton';
 import CheckMark from './CheckMark';
+import { trackRelearn } from './funnel';
 
 export const DIARY_TABS = ['track', 'signal', 'prompt', 'jp'];
 const LEVELS = ['junior', 'senior'];
@@ -213,6 +214,17 @@ export default function DiaryPanels({
           <CopyButton text={study.prompt_snippet} />
           {(study.business_context_prompt || '').trim() && (
             <p className="dy-use"><b>{t('relearn.dy.useWhen')}</b>{study.business_context_prompt}</p>
+          )}
+          {/* 프롬프트 변수 표 — 3판 앱(compact)과 같이 접어 둔다. origin/main PromptSection 69~102행 */}
+          {Array.isArray(study.parameters) && study.parameters.length > 0 && (
+            <details className="dy-sub dy-params" onToggle={(e) => e.currentTarget.open && trackRelearn('relearn_learn_expand', { block: 'prompt_params' })}>
+              <summary className="dy-textbtn">{t('relearn.prompt.paramsFold', { label: t('relearn.prompt.promptParams') })}</summary>
+              <dl className="dy-params-l">
+                {study.parameters.map((p, i) => (
+                  <div key={i}><dt>[{p.name}]</dt><dd>{p.description}</dd></div>
+                ))}
+              </dl>
+            </details>
           )}
         </Pick>
       </>
