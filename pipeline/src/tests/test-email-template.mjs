@@ -132,11 +132,11 @@ assert(!html.includes('전체 16건') && !html.includes('카테고리 5'), '통�
 // 제목줄 · 미리보기
 assert(parts.subject === 'Thinker\'s Diary · 4/29(수) — AI 혁신의 미래를 짚는 분석', '제목줄: DM 1순위 한국어 요약');
 assert(!EMOJI.test(parts.subject), '제목줄 이모지 0');
-assert(parts.preheader === '오늘의 픽: 에이전트 토큰 오용 탐지 외 3개 · DM Pick 3', '미리보기 문구');
+assert(parts.preheader === '오늘의 추천: 에이전트 토큰 오용 탐지 외 3개 · DM Pick 3', '미리보기 문구');
 assert(html.includes(`>${parts.preheader}&#8199;`.replace(/'/g, '\'')), '미리보기 문구가 숨김 div 에 들어감');
 
-// 오늘의 픽 4장
-assert(html.includes('오늘의 픽</p>'), '오늘의 픽 섹션');
+// 오늘의 추천 4장
+assert(html.includes('오늘의 추천</p>'), '오늘의 추천 섹션');
 assert(count(html, '+ 담기') === 4, '담기 버튼 4개');
 assert(html.includes('Tech Track · AI/LLM'), 'Tech Track 배지');
 assert(html.includes('add=track%3Acard-2026-04-29-j-01&amp;utm_source=daily_mail'), 'Tech Track 키 track:{cardId} (HTML 속성 이스케이프)');
@@ -258,7 +258,7 @@ const noTrack = renderDailyEmailParts({
 assert(!noTrack.html.includes('Tech Track') && !noTrack.html.includes('Senior–Lead'), 'Tech Track 카드 생략');
 assert(count(noTrack.html, '+ 담기') === 3, '담기 3개');
 assert(noTrack.html.includes('오늘의 배움 3가지'), '머리 문구가 장수에 맞춤');
-assert(noTrack.preheader === '오늘의 픽: AI 혁신의 미래를 짚는 분석 외 2개 · DM Pick 3', '미리보기: 첫 카드 기준');
+assert(noTrack.preheader === '오늘의 추천: AI 혁신의 미래를 짚는 분석 외 2개 · DM Pick 3', '미리보기: 첫 카드 기준');
 
 // ── 빈 한국어 요약 (1순위) ──
 console.log('\n[빈 한국어 요약]');
@@ -288,7 +288,7 @@ try {
 } catch (e) { threw = e; }
 assert(threw === null, `빈·누락 데이터에도 예외 없음${threw ? ': ' + threw.message : ''}`);
 assert(minimal.includes('오늘의 다이어리 펼치기') && minimal.includes('token=abc123'), '빈 데이터: 주요 버튼 · 해지 링크 유지');
-assert(!minimal.includes('오늘의 픽</p>') && !minimal.includes('DM이 고른 0개'), '빈 데이터: 빈 섹션 생략');
+assert(!minimal.includes('오늘의 추천</p>') && !minimal.includes('DM이 고른 0개'), '빈 데이터: 빈 섹션 생략');
 
 // ── XSS ──
 console.log('\n[XSS 방지]');

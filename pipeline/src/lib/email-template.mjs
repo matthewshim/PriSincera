@@ -1,7 +1,7 @@
 /**
  * 데일리 메일 템플릿 v2 (ReLearn 개편 6단계 · 다이어리 4판에서 이름을 바꿈)
  *
- * 구성: 머리 → 오늘의 픽 4장(Tech Track · IT Signal · AI Prompt · Business Japanese)
+ * 구성: 머리 → 오늘의 추천 4장(Tech Track · IT Signal · AI Prompt · Business Japanese)
  *       → IT Signal DM Pick 2~4순위 → 주요 버튼 1개(오늘의 다이어리 펼치기) → 꼬리.
  * 정본 시안: docs/relearn/ux_overhaul_mail_mockup.html, 결정: ux_overhaul_plan.html 6단계 · M1~M4.
  *
@@ -238,7 +238,7 @@ function signalItem(a, i, last) {
   </td></tr>`;
 }
 
-// ─── 오늘의 픽 카드 4장 ──────────────────────
+// ─── 오늘의 추천 카드 4장 ──────────────────────
 
 function buildPicks({ date, trackCard, sig1, study }) {
   const picks = []; // { title(plain), html }
@@ -326,7 +326,7 @@ export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeU
   const all = Array.isArray(articles) ? articles.filter(Boolean) : [];
   const ranked = rankSignals(all);
   const sig1 = ranked[0] || null;
-  const more = ranked.slice(1, 4); // DM Pick 2~4순위 (1순위는 오늘의 픽 카드)
+  const more = ranked.slice(1, 4); // DM Pick 2~4순위 (1순위는 오늘의 추천 카드)
   const total = Number.isFinite(totalCount) ? totalCount : all.length;
   const rest = Math.max(0, total - more.length - (sig1 ? 1 : 0));
 
@@ -334,7 +334,7 @@ export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeU
 
   const subject = `${DIARY_NAME} · ${formatDateShort(date)}` + (sig1 ? ` — ${oneLine(signalHeadline(sig1))}` : '');
   const preheader = picks.length
-    ? `오늘의 픽: ${oneLine(picks[0].title)}${picks.length > 1 ? ` 외 ${picks.length - 1}개` : ''}` + (more.length ? ` · DM Pick ${more.length}` : '')
+    ? `오늘의 추천: ${oneLine(picks[0].title)}${picks.length > 1 ? ` 외 ${picks.length - 1}개` : ''}` + (more.length ? ` · DM Pick ${more.length}` : '')
     : DIARY_NAME;
 
   const intro = picks.length
@@ -343,8 +343,8 @@ export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeU
 
   const picksSection = picks.length
     ? `<tr><td class="px" style="padding:28px 24px 0;">
-  <p style="margin:0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${T1};">오늘의 픽</p>
-  <p style="margin:2px 0 14px;font-family:${FONT};font-size:13px;color:${MU};">담기를 누르면 다이어리의 오늘 할 일에 바로 담깁니다</p>
+  <p style="margin:0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${T1};">오늘의 추천</p>
+  <p style="margin:2px 0 14px;font-family:${FONT};font-size:13px;color:${MU};">담기를 누르면 다이어리의 오늘 할 일에 더해집니다(로그인 필요)</p>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${picks.map((p) => p.html).join('')}</table>
 </td></tr>`
     : '';
@@ -383,8 +383,8 @@ ${signalSection}
 
 <tr><td class="px" style="padding:28px 24px 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${P.lineOut};border-radius:12px;"><tr><td align="center" style="padding:24px 20px;">
-    <p style="margin:0 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};word-break:keep-all;">하나를 끝내면 오늘 기록에 한 줄을 남길 수 있습니다</p>
-    <p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};word-break:keep-all;">오늘 다시 배운 것을 한 줄로 남겨 두세요</p>
+    <p style="margin:0 0 4px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:700;color:${T1};word-break:keep-all;">하나를 끝내고, 한 줄을 남겨 보세요</p>
+    <p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};word-break:keep-all;">알게 된 것을 오늘 기록에 적어 두면 다이어리에 쌓입니다</p>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${P.cy18o};border:1px solid ${P.cy45o};border-radius:6px;">
       <a href="${esc(withUtm(TODAY_URL, 'open'))}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${T1};text-decoration:none;">오늘의 다이어리 펼치기</a>
     </td></tr></table>
