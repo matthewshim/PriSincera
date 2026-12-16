@@ -299,3 +299,88 @@ test('시작일 — 기본값은 처리방침 시행일 2026-12-17(KST), 환경 
   for (const v of [undefined, '', 'false', '0', 'yes']) assert.equal(decisionsOpen(kst('2027-01-01', '00'), { DIARY_DECISIONS_ENABLED: v }), false, String(v));
   for (const v of ['1', 'true', 'TRUE', ' on ']) assert.equal(decisionsOpen(kst('2027-01-01', '00'), { DIARY_DECISIONS_ENABLED: v }), true, v);
 });
+
+// ── B-2 최소 화면(적기·쪽지·모음·지우기) — 소스 대조 ──
+const readSrc = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const noComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+test('화면 문구: relearn.dec 키가 세 언어에 같은 모양으로 있고, 화면이 쓰는 키는 모두 있다', () => {
+  const L = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(readSrc(`src/locales/${l}.json`)).relearn.dec]));
+  const keys = Object.keys(L.ko).sort();
+  for (const l of ['en', 'ja']) assert.deepEqual(Object.keys(L[l]).sort(), keys, l);
+  for (const l of ['ko', 'en', 'ja']) for (const k of keys) {
+    assert.ok(typeof L[l][k] === 'string' && L[l][k].trim(), `${l}.${k} 비어 있음`);
+    // 자리표시({n} 등)가 언어마다 같다
+    assert.deepEqual((L[l][k].match(/\{\w+\}/g) || []).sort(), (L.ko[k].match(/\{\w+\}/g) || []).sort(), `${l}.${k}`);
+  }
+  const used = new Set();
+  for (const f of ['src/components/relearn/DiaryDecisions.jsx']) {
+    const s = readSrc(f);
+    for (const m of s.matchAll(/relearn\.dec\.(\w+)(?!\$)/g)) used.add(m[1]);
+  }
+  for (const c of ['r1w', 'r2w', 'r1m', 'gDue', 'gWaiting', 'gPast', 'aKeep', 'aRevise', 'aUnsure']) used.add(c);
+  for (const k of used) assert.ok(k in L.ko, `없는 키 relearn.dec.${k}`);
+  // 결정 칸 머리 한 줄 — CM B안(PD 확정 12/16) 그대로
+  assert.equal(L.ko.waymarkLine, 'Waymark에서 이어 온 결정 기록 · 정한 것은 다시 볼 날에 다시 물어요');
+  assert.equal(L.en.waymarkLine, "Decision notes, continued from Waymark · We'll ask you again on your revisit date");
+  assert.equal(L.ja.waymarkLine, 'Waymarkから引き継いだ決定の記録 · 決めたことは、見直す日にもう一度たずねます');
+});
+
+test('화면 열림: 적기·쪽지는 열렸을 때만, 결정 모음·지우기는 기록이 있으면 늘(처리방침 7항·ISO ①)', () => {
+  const jsx = noComments(readSrc('src/components/relearn/DiaryDecisions.jsx'));
+  const loop = noComments(readSrc('src/components/relearn/TodayLoop.jsx'));
+  const dv = noComments(readSrc('src/pages/DailyView.jsx'));
+  assert.match(dv, /decisionsOn=\{!!profile\?\.features\?\.decisions\}/);
+  assert.match(loop, /\{decisionsOn && <DecisionSlip /);
+  assert.match(loop, /<DecisionFloor dec=\{dec\} open=\{decisionsOn\} isToday=\{isToday\}/);
+  // 바닥 줄은 "적을 수 없고 기록도 없을 때"만 숨는다
+  assert.match(jsx, /const canWrite = open && isToday;/);
+  assert.match(jsx, /if \(!canWrite && n === 0\) return null;/);
+  // 적기 칸·적기 단추는 canWrite 아래, 결정 모음 단추는 n > 0 아래(open 과 무관)
+  assert.match(jsx, /\{draft && canWrite && \(/);
+  assert.match(jsx, /\{canWrite && \(\s*<button[^>]*ref=\{writeRef\}/);
+  assert.match(jsx, /\{n > 0 && \(\s*<button[^>]*ref=\{ledgerRef\}/);
+  assert.match(jsx, /\{ledger && n > 0 && \(/);
+  // 목록 조회는 로그인만 보고 플래그를 보지 않는다
+  assert.match(jsx, /if \(!user \|\| !token\) return;\s*try \{\s*const r = await call\('GET'\)/);
+  // 지난 날짜에도 모음(쓰기 없이) — TodayLoop 지난 날 분기에서 decFloor 를 붙인다
+  assert.match(loop, /if \(user\) body = <>\{body\}\{decFloor\}<\/>;/);
+  // 비로그인에는 결정 영역 없음
+  assert.match(loop, /const decFloor = user \? \(/);
+});
+
+test('화면 위기: 원문 자리에 정본 안내(role=note), 위기 항목도 지우기는 있다', () => {
+  const jsx = noComments(readSrc('src/components/relearn/DiaryDecisions.jsx'));
+  assert.match(jsx, /import \{ crisisMsg \} from '\.\.\/\.\.\/data\/waymarkCrisis\.mjs';/);
+  assert.equal((jsx.match(/className="dy-crisis" role="note"/g) || []).length, 2);   // 쪽지·모음
+  // 위기 분기 안에서는 it.text·it.reason 을 그리지 않는다
+  const slipCrisis = jsx.slice(jsx.indexOf('if (it.crisis) {'), jsx.indexOf('return (\n    <section className="dy-slip"'));
+  assert.ok(slipCrisis.length > 0);
+  assert.doesNotMatch(slipCrisis, /it\.text|it\.reason/);
+  assert.match(jsx, /\{it\.crisis \? \(\s*<div className="dy-crisis" role="note"><CrisisText \/><\/div>\s*\) : \(/);
+  assert.match(jsx, /aria-label=\{it\.crisis \? t\('relearn\.dec\.delCrisisAria'\)/);
+});
+
+test('화면 지우기: 그 자리 확인(alertdialog), 취소에 초점, GA 이벤트 없음', () => {
+  const jsx = noComments(readSrc('src/components/relearn/DiaryDecisions.jsx'));
+  assert.match(jsx, /role="alertdialog" aria-labelledby=\{qid\}/);
+  assert.match(jsx, /if \(ask\) cancelRef\.current\?\.focus\(\)/);
+  assert.match(jsx, /dec\.call\('DELETE', `\/\$\{it\.id\}`\)/);
+  assert.doesNotMatch(jsx, /trackRelearn|gtag|dataLayer|sendBeacon|localStorage|sessionStorage/);
+  // 칩 셋(1주·2주·1달)만 — 날짜 고르기는 B-3
+  assert.doesNotMatch(jsx, /type="date"/);
+  assert.match(jsx, /REVISIT\.map\(/);
+});
+
+test('화면 CSS: 단추는 --radius-sm, 결정 영역 색은 토큰만', () => {
+  const css = readSrc('src/components/relearn/ReLearnDiary.css');
+  const part = css.slice(css.indexOf('/* ── 결정 기록(2단계 B-2'));
+  assert.ok(part.length > 500);
+  for (const sel of ['.dy-sbtn', '.dy-chip', '.dy-compose .rl-add']) {
+    const i = part.indexOf(`${sel} {`) >= 0 ? part.indexOf(`${sel} {`) : part.indexOf(`${sel}, `);
+    assert.ok(i >= 0, sel);
+    assert.match(part.slice(i, part.indexOf('}', i)), /border-radius: var\(--radius-sm\)/, sel);
+  }
+  assert.doesNotMatch(part.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9A-Fa-f]{3,8}\b/);
+  assert.match(part, /\.dy-slip \{[^}]*background: var\(--dy-slip\)/);
+});
