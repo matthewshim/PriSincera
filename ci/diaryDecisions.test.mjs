@@ -389,7 +389,8 @@ test('화면 열림: 적기·쪽지는 열렸을 때만, 결정 모음·지우�
   assert.match(jsx, /if \(!canWrite && n === 0\) return null;/);
   // 적기 칸·적기 단추는 canWrite 아래, 결정 모음 단추는 n > 0 아래(open 과 무관)
   assert.match(jsx, /\{draft && canWrite && \(/);
-  assert.match(jsx, /\{canWrite && \(\s*<button[^>]*ref=\{writeRef\}/);
+  // 적기 칸이 열려 있으면 적기 단추는 숨는다(디자이너 12/16 ①)
+  assert.match(jsx, /\{canWrite && !draft && \(\s*<button[^>]*ref=\{writeRef\}/);
   assert.match(jsx, /\{n > 0 && \(\s*<button[^>]*ref=\{ledgerRef\}/);
   assert.match(jsx, /\{ledger && n > 0 && \(/);
   // 목록 조회는 로그인만 보고 플래그를 보지 않는다
@@ -424,6 +425,18 @@ test('화면 지우기: 그 자리 확인(alertdialog), 취소에 초점, GA 이
   // 칩 셋(1주·2주·1달)만 — 날짜 고르기는 B-3
   assert.doesNotMatch(jsx, /type="date"/);
   assert.match(jsx, /REVISIT\.map\(/);
+});
+
+test('화면 접근성: 칩은 radiogroup(이름=다시 볼 날)·radio·aria-checked·roving tabindex·화살표, 적기 칸은 group(이름=정한 것 적기)', () => {
+  const jsx = noComments(readSrc('src/components/relearn/DiaryDecisions.jsx'));
+  assert.match(jsx, /<span id=\{`\$\{id\}-rvl`\}>\{t\('relearn\.dec\.fRevisit'\)\}<\/span>/);
+  assert.match(jsx, /role="radiogroup" aria-labelledby=\{`\$\{id\}-rvl`\}[^>]*onKeyDown=\{onChipKey\}/);
+  assert.match(jsx, /role="radio" aria-checked=\{revisit === c\} tabIndex=\{revisit === c \? 0 : -1\}/);
+  for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', "'Home'", "'End'"]) assert.ok(jsx.includes(k), k);
+  assert.doesNotMatch(jsx, /type="radio"/);
+  assert.match(jsx, /<form className="dy-compose"[^>]*role="group" aria-label=\{t\('relearn\.dec\.write'\)\}/);
+  const css = readSrc('src/components/relearn/ReLearnDiary.css');
+  assert.match(css, /:lang\(ja\) :is\(\.dy-compose-h, \.dy-slip p, \.dy-led-it p[^)]*\) \{ word-break: normal; line-break: strict; word-break: auto-phrase; \}/);
 });
 
 test('화면 CSS: 단추는 --radius-sm, 결정 영역 색은 토큰만', () => {

@@ -99,6 +99,15 @@ function Composer({ dec, draft, onClose, say }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const first = useRef(null);
+  const onChipKey = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? REVISIT.length - 1
+      : step ? (REVISIT.indexOf(revisit) + step + REVISIT.length) % REVISIT.length : null;
+    if (to == null) return;
+    e.preventDefault();
+    setRevisit(REVISIT[to]);
+    e.currentTarget.querySelector(`[data-rv="${REVISIT[to]}"]`)?.focus();
+  };
   useEffect(() => { first.current?.focus(); }, []);
   const submit = async (e) => {
     e.preventDefault();
@@ -117,7 +126,7 @@ function Composer({ dec, draft, onClose, say }) {
     setBusy(false);
   };
   return (
-    <form className="dy-compose" id={`${id}-form`} onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape') onClose(false); }}>
+    <form className="dy-compose" id={`${id}-form`} role="group" aria-label={t('relearn.dec.write')} onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape') onClose(false); }}>
       <p className="dy-compose-h">{t('relearn.dec.waymarkLine')}</p>
       <label className="dy-f">
         <span>{t('relearn.dec.fText')}</span>
@@ -128,15 +137,18 @@ function Composer({ dec, draft, onClose, say }) {
         <span>{t('relearn.dec.fReason')}</span>
         <textarea value={reason} maxLength={REASON_MAX} rows={2} onChange={(e) => setReason(e.target.value)} />
       </label>
-      <fieldset className="dy-f dy-rv">
-        <legend>{t('relearn.dec.fRevisit')}</legend>
-        {REVISIT.map((c) => (
-          <label key={c} className={`dy-chip${revisit === c ? ' on' : ''}`}>
-            <input type="radio" name={`${id}-rv`} value={c} checked={revisit === c} onChange={() => setRevisit(c)} />
-            {t(`relearn.dec.r${c}`)}{revisit === c ? ` · ${md(revisitDateOf(c))}` : ''}
-          </label>
-        ))}
-      </fieldset>
+      <div className="dy-f dy-rv">
+        <span id={`${id}-rvl`}>{t('relearn.dec.fRevisit')}</span>
+        {/* 칩 셋 — radiogroup + roving tabindex, 화살표로 옮긴다(디자이너 12/16 ②) */}
+        <div role="radiogroup" aria-labelledby={`${id}-rvl`} className="dy-rv-g" onKeyDown={onChipKey}>
+          {REVISIT.map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={revisit === c} tabIndex={revisit === c ? 0 : -1}
+              data-rv={c} className={`dy-chip${revisit === c ? ' on' : ''}`} onClick={() => setRevisit(c)}>
+              {t(`relearn.dec.r${c}`)}{revisit === c ? ` · ${md(revisitDateOf(c))}` : ''}
+            </button>
+          ))}
+        </div>
+      </div>
       {err && <p className="dy-f-err" role="alert">{err}</p>}
       <div className="dy-compose-a">
         <button type="submit" className="rl-add" disabled={busy || !text.trim()}>{busy ? t('relearn.dec.saving') : t('relearn.dec.save')}</button>
@@ -218,9 +230,9 @@ export function DecisionFloor({ dec, open, isToday, draft, setDraft, say }) {
           onClose={() => { setDraft(null); setTimeout(() => writeRef.current?.focus(), 0); }} />
       )}
       <div className="dy-floor">
-        {canWrite && (
-          <button type="button" ref={writeRef} className="dy-textbtn" aria-expanded={!!draft}
-            onClick={() => setDraft(draft ? null : { key: Date.now() })}>
+        {canWrite && !draft && (
+          <button type="button" ref={writeRef} className="dy-textbtn" aria-expanded={false}
+            onClick={() => setDraft({ key: Date.now() })}>
             <span aria-hidden="true">+ </span>{t('relearn.dec.write')}
           </button>
         )}
