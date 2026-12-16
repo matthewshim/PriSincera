@@ -1275,7 +1275,7 @@
     "badge": "PriSincera",
     "title": "Privacy Policy",
     "updatedLabel": "Effective date: {date}",
-    "intro": "PriSincera (https://www.prisincera.com, the \"site\") processes your personal data as described below. The operator is an individual, not a business, but fulfils the same obligations as a personal-data controller.\nWaymark and Sylphio have their own privacy policies, which govern personal data in those services.",
+    "intro": "Revision notice (effective 2026-12-25): we added terms on diary decision records and re-ask emails to sections 1, 2, 4, 5, 6 and 7. Until the effective date, decision records cannot be saved, so none of this processing takes place.\n\nPriSincera (https://www.prisincera.com, the \"site\") processes your personal data as described below. The operator is an individual, not a business, but fulfils the same obligations as a personal-data controller.\nWaymark and Sylphio have their own privacy policies, which govern personal data in those services.",
     "sections": [
       {
         "h": "1. What we process and why",
