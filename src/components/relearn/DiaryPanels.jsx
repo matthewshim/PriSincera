@@ -212,6 +212,9 @@ export default function DiaryPanels({
         <Pick solo kicker={t('relearn.dy.promptKicker')} title={promptTitle(study)} action={addFor('prompt', promptTitle(study))}>
           <pre className="dy-pre">{study.prompt_snippet}</pre>
           <CopyButton text={study.prompt_snippet} />
+          {/* 해설 — 3판 PromptSection 62행(PD 판정 12/16 B7, 자리는 디자이너 재측정에서). prompt_title 이 없는 날은 해설이 제목이 되므로 겹쳐 쓰지 않는다.
+              3판의 Practical Tip(study.business_context)은 말하기 문장의 맥락 필드였다 — 프롬프트 팁은 business_context_prompt(아래 "쓰는 때", pipeline study-composer.mjs 92행) */}
+          {typeof study.explanation === 'string' && study.explanation.trim() && promptTitle(study) !== study.explanation.trim() && <p className="dy-ps">{study.explanation}</p>}
           {(study.business_context_prompt || '').trim() && (
             <p className="dy-use"><b>{t('relearn.dy.useWhen')}</b>{study.business_context_prompt}</p>
           )}
