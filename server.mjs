@@ -19,6 +19,7 @@ import rateLimit from 'express-rate-limit';
 import adminRouter from './admin-api.mjs';
 import studyRouter from './study-api.mjs';
 import pacenoteRouter from './pacenote-api.mjs';
+import { diaryStatus } from './diary-decisions-api.mjs';
 import waymarkRouter from './waymark-api.mjs';
 import { resolveMeta, PAGE_META, cutDescription } from './src/data/seoMeta.mjs';
 import { pickFragmentFile, injectFragment } from './src/data/prerenderInject.mjs';
@@ -270,6 +271,12 @@ const recordContentView = createViewRecorder({
 });
 app.post('/api/builderslog/:slug/view', express.json(), recordContentView('builderslog'));
 app.post('/api/plannersview/:slug/view', express.json(), recordContentView('plannersview'));
+
+// --- 다이어리 결정 기록 열림 상태(공개, B-3 E안 — 계획서 v1.4 4-2·4-4-1) ---
+/* 메일 잡(별도 Cloud Run 잡)은 웹 서버의 DIARY_DECISIONS_* 환경 변수를 읽을 수 없다. 같은 값을 잡에
+   따로 두면 두 곳이 어긋날 수 있어, 판정은 여기 한 곳(decisionsOpen)에서 하고 잡이 이 경로를 읽는다.
+   한도는 위 app.use('/api/', apiLimiter) 하나로 센다(라우트에 또 걸지 않는다). */
+app.get('/api/diary/status', diaryStatus);
 
 // --- Subscriber Management (GCS JSON / Firestore) ---
 

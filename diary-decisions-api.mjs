@@ -46,6 +46,13 @@ export function decisionsOpen(now = Date.now(), env = process.env) {
   return kstDay(now) >= start;
 }
 
+/** 공개 열림 상태 GET /api/diary/status (B-3 E안, 계획서 v1.4 4-2) — 메일 잡이 읽는다.
+ *  응답은 참·거짓 하나뿐(사용자·건수·날짜 0), 캐시하지 않는다. 한도는 server.mjs 의 /api/ apiLimiter 하나로 센다. */
+export function diaryStatus(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ decisions: decisionsOpen() });
+}
+
 /** 응답 꼴 — crisis 기록은 원문을 싣지 않는다 */
 export function view(id, d) {
   const base = {
