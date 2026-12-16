@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { db, auth } from '../pipeline/src/lib/firestore.mjs';
 import router from '../pacenote-api.mjs';
-import { decisionsOpen, revisitDateOf, checkInput, isDue, TEXT_MAX, REASON_MAX, LIST_MAX } from '../diary-decisions-api.mjs';
+import { decisionsOpen, revisitDateOf, checkInput, isDue, TEXT_MAX, REASON_MAX, LIST_MAX, DEFAULT_START } from '../diary-decisions-api.mjs';
 import { kstDay } from '../src/data/inputGuards.mjs';
 import { CRISIS_MSG_BY_LANG } from '../src/data/waymarkCrisis.mjs';
 
@@ -29,6 +29,7 @@ const colRef = (path) => {
     doc: (id) => docRef(`${path}/${id}`),
     add: async (v) => { const id = newId(); writes.push(['add', `${path}/${id}`]); store.set(`${path}/${id}`, v); return { id }; },
     orderBy: (f, dir) => { q.order = [f, dir]; return api; },
+    count: () => ({ get: async () => ({ data: () => ({ count: [...store.keys()].filter((p) => p.startsWith(path + '/') && !p.slice(path.length + 1).includes('/')).length }) }) }),
     limit: (n) => { q.n = n; return api; },
     get: async () => {
       let docs = [...store.entries()].filter(([p]) => p.startsWith(path + '/') && !p.slice(path.length + 1).includes('/'))
@@ -108,7 +109,7 @@ test('시행 전 저장 거부 — 플래그 꺼짐·시작일 전·시작일 �
   const closed = [
     () => { process.env.DIARY_DECISIONS_ENABLED = 'false'; process.env.DIARY_DECISIONS_START = kstDay(); },
     () => { process.env.DIARY_DECISIONS_ENABLED = 'true'; process.env.DIARY_DECISIONS_START = kstDay(Date.now(), 1); },
-    () => { process.env.DIARY_DECISIONS_ENABLED = 'true'; delete process.env.DIARY_DECISIONS_START; },
+    () => { delete process.env.DIARY_DECISIONS_ENABLED; process.env.DIARY_DECISIONS_START = kstDay(); },
     () => { process.env.DIARY_DECISIONS_ENABLED = 'true'; process.env.DIARY_DECISIONS_START = '2026-13-01'; },
   ];
   for (const set of closed) {
@@ -283,4 +284,18 @@ test('한 사람 상한 — LIST_MAX 건이 차면 적기 409(쓰기 0), 목록�
   assert.equal((await call('DELETE', `/decisions/${list.body.items.at(-1).id}`)).status, 200);
   assert.equal((await create({ text: '하나 더' })).status, 201);
   assert.equal((await create({ text: 'B는 따로 센다' }, 'TOKEN_B')).status, 201);
+});
+
+test('시작일 — 기본값은 처리방침 시행일 2026-12-17(KST), 환경 변수가 있으면 그 값, 틀린 꼴은 닫힘, 플래그 없으면 늘 닫힘', () => {
+  assert.equal(DEFAULT_START, '2026-12-17');
+  const kst = (iso, hh) => Date.parse(`${iso}T${hh}:00:00+09:00`);
+  const on = { DIARY_DECISIONS_ENABLED: 'true' };
+  assert.equal(decisionsOpen(kst('2026-12-16', '23'), on), false, '시행 전날 23시');
+  assert.equal(decisionsOpen(kst('2026-12-17', '00'), on), true, '시행일 0시(KST)');
+  assert.equal(decisionsOpen(kst('2026-12-17', '00'), { ...on, DIARY_DECISIONS_START: '' }), true);
+  assert.equal(decisionsOpen(kst('2026-12-17', '12'), { ...on, DIARY_DECISIONS_START: '2026-12-20' }), false);
+  assert.equal(decisionsOpen(kst('2026-12-20', '00'), { ...on, DIARY_DECISIONS_START: '2026-12-20' }), true);
+  assert.equal(decisionsOpen(kst('2027-01-01', '00'), { ...on, DIARY_DECISIONS_START: '12/17' }), false);
+  for (const v of [undefined, '', 'false', '0', 'yes']) assert.equal(decisionsOpen(kst('2027-01-01', '00'), { DIARY_DECISIONS_ENABLED: v }), false, String(v));
+  for (const v of ['1', 'true', 'TRUE', ' on ']) assert.equal(decisionsOpen(kst('2027-01-01', '00'), { DIARY_DECISIONS_ENABLED: v }), true, v);
 });
