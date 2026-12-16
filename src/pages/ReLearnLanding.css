@@ -30,10 +30,7 @@
 .rl-lp-prose p { margin: 0 0 var(--space-md); font-size: var(--fs-md); color: var(--text-secondary); line-height: var(--leading-loose); }
 .rl-lp-prose p:last-child { margin-bottom: 0; }
 
-/* ── 3. 다이어리 한 페이지 견본(WL:YYMHjsPSwESEq2VJUdlA) ──
-   번호 붙은 설명 3개 + 펼친 면. 그림 토큰(--dy-*)과 표지·종이·리본·제본은 ReLearnDiary.css 를 그대로 쓴다.
-   보기만 하는 견본이라 단추·링크가 없다. 글줄은 종이 한 줄(--dy-line 36px)에 맞춰 쌓는다:
-   탭 1줄 · 날짜 머리 3줄 · 소제목 1줄 · 항목 2줄(머리+제목 / 요약). 시안은 '내가 쓴 것'(체크 획·회고·뛴 날)에만. */
+/* ── 3. 다이어리 견본 — 번호 붙은 설명 3개 + 앱과 같은 책(DiarySample, 다이어리 4판 1-12) ── */
 .rl-lp-sample .rl-lp-eyebrow { font-size: var(--fs-xs); font-weight: 500; letter-spacing: var(--tracking-widest); color: var(--dy-print-3); }
 .rl-lp-notes {
   list-style: none; margin: var(--space-md) 0 var(--space-lg); padding: 0; counter-reset: rl-note;
@@ -57,49 +54,6 @@
   font-size: var(--fs-xs); color: var(--dy-print-3);
   border: 1px solid color-mix(in srgb, var(--dy-print) 18%, transparent); border-radius: var(--radius-xs);
 }
-.rl-lp-spread { display: grid; }
-.rl-lp-sample .rl-lp-pg { padding-top: var(--dy-line); padding-bottom: var(--dy-line); min-height: 0; }
-.rl-lp-pg.is-run { background-color: var(--dy-paper-2); }
-
-/* 색인 탭 — 그림(읽기 대상 아님) */
-.rl-lp-tabs { display: flex; flex-wrap: wrap; gap: var(--space-xs); height: var(--dy-line); overflow: hidden; }
-.rl-lp-tabs span {
-  display: flex; align-items: center; height: var(--dy-line); padding: 0 var(--space-12); border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  font-size: var(--fs-xs); color: var(--dy-print-2); background: var(--dy-tab);
-}
-.rl-lp-tabs span.on { color: var(--dy-print); font-weight: 600; background: var(--dy-paper); }
-
-/* 날짜 머리 = 종이 석 줄 */
-.rl-lp-sample .dy-head { align-items: flex-end; min-height: calc(var(--dy-line) * 2); margin: 0 0 var(--dy-line); padding-bottom: 0; }
-.rl-lp-pg > :last-child { margin-bottom: 0; }
-.rl-lp-runhead {
-  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-sm);
-  height: calc(var(--dy-line) * 2); margin: var(--dy-line) 0; padding-bottom: var(--space-sm);
-  border-bottom: 2px solid color-mix(in srgb, var(--dy-print) 22%, transparent);
-  font-size: var(--fs-xl); color: var(--dy-print);
-}
-.rl-lp-runhead b { font-size: var(--fs-sm); font-weight: 500; color: var(--dy-print-2); }
-
-/* 소제목 한 줄 */
-.rl-lp-lab {
-  display: flex; align-items: baseline; gap: var(--space-sm); flex-wrap: nowrap; overflow: hidden;
-  align-items: center; height: var(--dy-line); margin: 0; white-space: nowrap;
-  font-size: var(--fs-xs); font-weight: 500; letter-spacing: var(--tracking-wider); color: var(--dy-print-3);
-}
-.rl-lp-lab span { overflow: hidden; text-overflow: ellipsis; }
-.rl-lp-sample .rl-lp-note { display: flex; align-items: center; min-height: var(--dy-line); color: var(--dy-print-3); }
-
-/* 항목 — 앱과 같이 읽는 면엔 종이 줄이 없고 항목 사이에만 구분선(디자이너 12/16) */
-.rl-lp-items { list-style: none; margin: 0 0 var(--dy-line); padding: 0; }
-.rl-lp-items > li + li { border-top: 1px solid var(--dy-sep); }
-/* 견본 오른쪽 면은 쓰는 면 — 앱의 .is-right 처럼 연한 종이 줄을 남긴다 */
-.rl-lp-sample .rl-lp-pg.is-run { background-image: repeating-linear-gradient(transparent 0 calc(var(--dy-line) - 1px), var(--dy-rule) calc(var(--dy-line) - 1px) var(--dy-line)); }
-.rl-lp-it { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-12); min-width: 0; }
-/* 누르는 픽 — 시안 없이 무채 밑줄·2px 초점·옅은 눌림, 전환 없음(디자이너 12/15) */
-.rl-lp-it.is-link { color: inherit; text-decoration: none; cursor: pointer; border-radius: var(--radius-xs); }
-.rl-lp-it.is-link:hover .rl-lp-it-t { text-decoration: underline; text-decoration-color: var(--dy-print); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.rl-lp-it.is-link:focus-visible { outline: 2px solid var(--dy-print); outline-offset: 2px; }
-.rl-lp-it.is-link:active { background: color-mix(in srgb, var(--dy-print) 4%, transparent); }
 /* 안내 한 줄 — 오늘로 */
 .rl-lp-open { margin: var(--space-md) 0 0; text-align: right; }
 .rl-lp-open a {
@@ -108,33 +62,29 @@
 }
 .rl-lp-open a:hover { color: var(--dy-print); text-decoration: underline; text-underline-offset: 3px; }
 .rl-lp-open a:focus-visible { outline: 2px solid var(--dy-print); outline-offset: 2px; }
-.rl-lp-it-ch, .rl-lp-it-s { display: block; box-sizing: border-box; height: var(--dy-line); line-height: var(--leading-none); padding-block: calc((var(--dy-line) - 1em) / 2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rl-lp-it-ch { font-size: var(--fs-micro); letter-spacing: var(--tracking-wider); color: var(--dy-print-3); }
-/* 제목은 두 줄까지(PD 12/15 ②) — 글자 크기를 종이 줄에서 재(36 ÷ 1.8) 한 줄이 종이 한 칸, 두 줄이면 두 칸 */
-.rl-lp-it-t {
-  font-size: calc(var(--dy-line) / 1.8); line-height: var(--leading-loose); font-weight: 600; color: var(--dy-print);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
-}
-.rl-lp-it-s { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--dy-print-2); }
 
-/* 오른쪽 면 — 손으로 쓴 것 */
-.rl-lp-tasks { list-style: none; margin: 0 0 var(--dy-line); padding: 0; }
-.rl-lp-tasks li { display: flex; align-items: center; gap: var(--space-sm); height: var(--dy-line); font-size: var(--fs-sm); color: var(--dy-print); }
-.rl-lp-tasks li.done .rl-lp-tt { color: var(--dy-print-2); text-decoration: line-through; text-decoration-color: var(--orbit-cyan-light); }
-.rl-lp-ck {
-  flex-shrink: 0; width: 18px; height: 18px; border-radius: var(--radius-xs);
-  display: grid; place-items: center; font-size: var(--fs-sm);
-  border: 1px solid var(--dy-print-3);
+/* 견본 책 — 앱 부품(.dy-*) 그대로(DiarySample). 표지는 견본 칸 폭(1440에서 1136)에 맞춘다 */
+.rl-lp-sample .dy-cover { width: 100%; }
+.rl-lp-wait { min-height: var(--dy-line); padding: var(--space-lg) 0; color: var(--dy-print-3); }
+/* 견본 칸 1136은 앱의 1024~1279 폭대와 같다 — 화면이 ≥1280이어도 그 폭대 규칙을 쓴다(addendum 3장) */
+@media (min-width: 1280px) {
+  .rl-lp-sample .dy-c-date, .rl-lp-sample .dy-c-week { padding: var(--space-lg) var(--space-lg) 0 var(--space-2xl); }
+  .rl-lp-sample .dy-c-read, .rl-lp-sample .dy-c-write { padding: 0 var(--space-lg) var(--space-lg) var(--space-2xl); }
+  .rl-lp-sample .dy-head-n { font-size: var(--fs-4xl); }
+  .rl-lp-sample .dy-c-read .dy-clamp { -webkit-line-clamp: 2; }
 }
-.rl-lp-tasks li.done .rl-lp-ck { color: var(--orbit-cyan-light); }
-.rl-lp-tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rl-lp-cat { font-size: var(--fs-micro); color: var(--dy-print-3); white-space: nowrap; }
-/* 회고는 여러 줄일 수 있어 글자 크기를 종이 줄에서 잰다: 36 ÷ 1.8(leading-loose) = 20px — 줄마다 종이 줄 위에 앉는다 */
-.rl-lp-reflect { margin: 0 0 var(--dy-line); font-size: calc(var(--dy-line) / 1.8); line-height: var(--leading-loose); color: var(--orbit-cyan-light); }
-.rl-lp-week { display: flex; align-items: center; gap: var(--space-sm); height: var(--dy-line); }
-.rl-lp-week i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--dy-print-3); }
-.rl-lp-week i.on { background: var(--accent-relearn); border-color: var(--accent-relearn); }
-.rl-lp-week span { margin-left: var(--space-sm); font-size: var(--fs-xs); color: var(--dy-print-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* <1024: 읽는 장(날짜·탭·추천)과 쓰는 장(요일 행·할 일·기록) 두 장, 사이 한 칸. 앱의 하단 바·시트는 견본에 없다 */
+@media not all and (min-width: 1024px) {
+  .rl-lp-sample .dy-spread { grid-template-rows: auto auto var(--space-sm) auto 1fr; }
+  .rl-lp-sample .dy-paper.is-left { grid-row: 1 / 3; }
+  .rl-lp-sample .dy-paper.is-right { display: block; grid-column: 1; grid-row: 4 / 6; border-radius: var(--radius-sm); }
+  .rl-lp-sample .dy-c-date { grid-row: 1; }
+  .rl-lp-sample .dy-c-read { grid-row: 2; padding-bottom: var(--space-lg); }
+  .rl-lp-sample .dy-c-week { grid-row: 4; padding-top: var(--space-sm); }
+  .rl-lp-sample .dy-c-write { position: static; grid-column: 1; grid-row: 5; padding: 0 var(--space-md) var(--space-lg) var(--space-lg); }
+  .rl-lp-sample .dy-kp, .rl-lp-sample .dy-it { display: none; }   /* 읽는 장은 추천만 — 학습 포인트·목록 없음(addendum 3장 390) */
+  .rl-lp-notes { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
+}
 
 /* ── 4. 메일 — 상자 없이 위·아래 선만 ── */
 .rl-lp-sec.rl-lp-mailsec { border-top: 0; padding-top: 0; }
@@ -183,26 +133,10 @@
 .rl-lp-btn:disabled { opacity: 0.7; cursor: default; }
 
 /* ── 반응형 ── */
-@media (min-width: 1024px) {
-  .rl-lp-spread > .rl-lp-pg:not(.is-run) { border-radius: var(--radius-sm) 0 0 var(--radius-sm); box-shadow: -3px 0 0 var(--dy-edge), -6px 0 0 var(--dy-edge-2), -9px 0 0 var(--dy-edge); }
-  .rl-lp-spread > .rl-lp-pg.is-run { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; box-shadow: 3px 0 0 var(--dy-edge), 6px 0 0 var(--dy-edge-2), 9px 0 0 var(--dy-edge); }
-}
-@media not all and (min-width: 1024px) {
-  .rl-lp-spread { gap: var(--space-sm); }
-  /* 한 면씩 쌓이는 폭: 리본은 탭을 덮으므로 넓은 화면에서만, 오른쪽 면 머리는 첫 줄부터 */
-  .rl-lp-sample .dy-ribbon { display: none; }
-  .rl-lp-runhead { margin-top: 0; }
-  .rl-lp-notes { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
-}
 @media (max-width: 768px) {
   .rl-lp-sec { margin-top: var(--space-xl); padding-top: var(--space-xl); }
   .rl-lp-stmt { font-size: var(--fs-2xl); }
-  .rl-lp-sample .rl-lp-pg { padding-top: var(--dy-line); }
-  .rl-lp-tabs span { padding: 0 var(--space-sm); }
   .rl-lp-mail { grid-template-columns: minmax(0, 1fr); }
   .rl-lp-mail-act { justify-items: start; }
   .rl-lp-close { padding-top: var(--space-xl); }
 }
-
-/* 임시(1-12 견본 다시 그리기 전까지): 4판 표지 폭(min(1288px, 100vw − 48px))이 견본 칸 밖으로 나가 1280 에서 가로 스크롤 24px — 견본 칸 폭에 맞춘다 */
-.rl-lp-sample .dy-cover { width: 100%; }

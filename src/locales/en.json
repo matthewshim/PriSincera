@@ -360,16 +360,8 @@
         "p2": "Thinker's Diary has you pick one of the day's lessons, add it to your to-dos, and write one line in today's reflection once it's done. A day of learning, doing, and thinking again, kept in one book."
       },
       "loop": {
-        "eyebrow": "How it works",
         "sampleEyebrow": "How it works · A sample diary page",
         "sampleOpen": "Open today's diary",
-        "title": "Pick, do, write it down",
-        "flow": [
-          "Pick",
-          "Add and finish",
-          "Write one line"
-        ],
-        "desc": "Four channels are published every morning. Picking just one a day keeps the loop going.",
         "steps": [
           {
             "t": "Pick",
@@ -386,54 +378,13 @@
         ]
       },
       "preview": {
-        "title": "Today's Picks",
-        "sub": "{date} · Freshly published every morning",
-        "open": "Open in app",
         "loading": "Loading today's picks…",
-        "empty": "Today's picks are being prepared. Please check back shortly.",
-        "promptTitle": "Today's AI Prompt",
-        "ch": {
-          "track": "Tech Track",
-          "signal": "IT Signal",
-          "prompt": "AI Prompt",
-          "jp": "Business Japanese"
-        }
+        "empty": "Today's picks are being prepared. Please check back shortly."
       },
       "demo": {
-        "eyebrow": "Today's Run",
-        "title": "This is how a day adds up",
-        "desc": "Today's Run shows your tasks, a one-line reflection and this month's record together. Finish one and ReLearn opens; days you complete get a dot.",
-        "points": [
-          {
-            "t": "Run starts from learning",
-            "d": "One Add to Run on a card makes it part of your day."
-          },
-          {
-            "t": "One line is enough for ReLearn",
-            "d": "Think back on what you finished and leave a single line."
-          },
-          {
-            "t": "A break is not a reset",
-            "d": "Instead of a streak, we count days this month and days out of the last seven."
-          }
-        ],
-        "ariaPanel": "Today's Run example",
-        "panel": "Today's Run",
         "sample": "Example",
-        "s1": "Run",
-        "s1d": "what to run today",
-        "s2": "ReLearn",
-        "s2d": "one-line reflection",
-        "s3": "Run Log",
-        "progress": "{done}/{total} done",
-        "task1": "Set up token count logging",
-        "task1Cat": "AI/LLM",
-        "task2": "Read: UX Research Cheat Sheet",
-        "task2Cat": "Signal",
-        "reflect": "Adding logging showed recursive calls happen more often than I thought. Next time I set a cap first.",
-        "saved": "Saved automatically",
-        "month": "{n} days this month",
-        "recent": "{n} of the last 7 days"
+        "reflect": "It went faster than I expected. Next time I'll set the order first.",
+        "ariaPanel": "Sample writing page of the diary"
       },
       "mail": {
         "title": "Today's Picks in your inbox every morning",
@@ -450,6 +401,14 @@
         "title": "Pick one thing to learn today",
         "desc": "All of today's content is open without signing in.",
         "cta": "Open today's session"
+      },
+      "sample": {
+        "weekHint": "Example: you finished a task on three days this week.",
+        "tasks": [
+          "Step 1: Sum up the idea",
+          "Step 2: Follow the example",
+          "Step 3: Try it on your own work"
+        ]
       }
     },
     "today": {

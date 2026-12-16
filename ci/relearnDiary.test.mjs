@@ -39,16 +39,32 @@ test('다이어리 그림 색 — 시안은 내가 쓴 것(--dy-c*)에만, 금�
   assert.doesNotMatch(css, /font-family/);
 });
 
-test('소개 화면 견본 — 픽은 앱의 그 채널로(채널 기억·GA 2종), 안내 한 줄은 오늘로, 나머지는 누르지 않는다', () => {
+test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것은 탭과 제목 링크(앱의 그 채널로)뿐, 안내 한 줄은 오늘로', () => {
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
   const a = src.indexOf('className="rl-lp-sec rl-lp-sample"'), b = src.indexOf('rl-lp-mailsec');
   assert.ok(a > 0 && b > a, '견본 구역');
   const sample = src.slice(a, b);
-  // 링크는 픽 항목과 안내 한 줄, 두 곳뿐 — 단추·href 없음
-  assert.equal((sample.match(/<Link /g) || []).length, 2);
-  assert.doesNotMatch(sample, /<a\s|<button|href=/);
-  assert.match(sample, /<Link className="rl-lp-it is-link" to=\{previewPath\} onClick=\{\(\) => openPick\(p\.ch\)\} aria-label=/);
+  assert.match(sample, /<DiarySample date=\{preview\.date\} daily=\{preview\.daily\} trackFeed=\{preview\.trackFeed\} appPath=\{previewPath\} onOpen=\{openPick\} \/>/);
+  assert.equal((sample.match(/<Link /g) || []).length, 1);
   assert.match(sample, /<Link to=\{APP_PATH\} aria-label=\{t\('relearn\.landing\.loop\.sampleOpen'\)\}>/);
+  const ds = fs.readFileSync(new URL('../src/components/relearn/DiarySample.jsx', import.meta.url), 'utf8');
+  // 단추는 탭뿐, 바깥 링크(href) 없음, 링크는 앱으로 가는 제목 하나의 꼴
+  assert.equal((ds.match(/<button\b/g) || []).length, 1);
+  assert.match(ds, /<button[\s\S]{0,80}role="tab"/);
+  assert.doesNotMatch(ds, /href=|<a\s/);
+  assert.equal((ds.match(/<Link /g) || []).length, 1);
+  assert.match(ds, /<Link to=\{appPath\} onClick=\{\(\) => onOpen\(ch\)\}/);
+  // 요일 행은 그림 + 숨은 문장, 1단계엔 쪽지·바닥 줄 없음(addendum_b 2장)
+  assert.match(ds, /className="dy-week" aria-hidden="true"/);
+  assert.match(ds, /relearn\.landing\.sample\.weekHint/);
+  assert.doesNotMatch(ds, /dy-slip|dy-floor|decision/i);
+  // 옛 견본(Today's Run 패널) 키는 지웠다
+  for (const l of ['ko', 'en', 'ja']) {
+    const j = JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(Object.keys(j.relearn.landing.demo), ['sample', 'reflect', 'ariaPanel'], l);
+    assert.equal(j.relearn.landing.sample.tasks.length, 3, l);
+    assert.doesNotMatch(JSON.stringify(j.relearn.landing), /Today's Run|Run Log|Add to Run/, l);
+  }
   // 예전 미리보기와 같은 계측
   assert.match(src, /writePref\(PREF_CHANNEL, ch\)/);
   assert.match(src, /trackRelearn\('relearn_channel_select', \{ channel: ch, source: 'landing_preview' \}\)/);
@@ -92,19 +108,19 @@ test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는
   assert.doesNotMatch(ink, /accent-relearn|cyan|gold/);
 });
 
-test('종이 줄은 오늘 기록 칸에만 6%, 항목 사이는 구분선 14%(§1-3-1 개정, 인계 v4b)', () => {
+test('가로줄 배경은 없다 — 기록 칸은 윗선만, 항목 사이는 구분선 14%(디자이너 12/16, 인계 v4b "줄은 기록 칸 안에만"을 대신함)', () => {
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
   const lp = fs.readFileSync(new URL('../src/pages/ReLearnLanding.css', import.meta.url), 'utf8');
-  assert.match(css, /--dy-rule: color-mix\(in srgb, var\(--dy-rule-ink\) 6%, transparent\);/);
   assert.match(css, /--dy-sep: color-mix\(in srgb, var\(--dy-rule-ink\) 14%, transparent\);/);
-  // --dy-rule 은 오늘 기록 칸 배경 한 곳에만 — 선(border)에는 쓰지 않는다
-  assert.doesNotMatch(css, /border[\w-]*:[^;]*var\(--dy-rule\)/);
-  assert.equal((css.match(/var\(--dy-rule\)/g) || []).length, 1);
-  assert.match(css, /\.dy-rec \{[^}]*background-image: repeating-linear-gradient/);
+  // textarea 글 줄(24)과 36px 배경 줄이 어긋나고, 스크롤하면 더 어긋난다 — 배경 줄을 두지 않는다
+  assert.doesNotMatch(css, /repeating-linear-gradient|var\(--dy-rule\)/);
+  assert.match(css, /\.dy-rec \{[^}]*border-top: 1px solid var\(--dy-sep\);/);
   assert.match(css, /\.dy-pick \{[^}]*border-bottom: 1px solid var\(--dy-sep\)/);
-  // 소개 견본도 같은 규칙: 오른쪽(쓰는 면)만 줄, 왼쪽 항목 사이 구분선
-  assert.match(lp, /\.rl-lp-items > li \+ li \{ border-top: 1px solid var\(--dy-sep\); \}/);
-  assert.match(lp, /\.rl-lp-sample \.rl-lp-pg\.is-run \{ background-image: repeating-linear-gradient/);
+  // 요일 줄과 첫 할 일 사이 한 단계(md), 390 시트는 손잡이 다음이라 좁게
+  assert.match(css, /\.dy-todo \{ margin-top: var\(--space-md\); \}/);
+  assert.match(css, /\.dy-sheet \.dy-todo \{ margin-top: var\(--space-xs\); \}/);
+  // 소개 견본은 앱 부품(.dy-rec·.dy-pick)을 그대로 쓴다 — 견본만의 종이 줄 규칙이 없다
+  assert.doesNotMatch(lp, /repeating-linear-gradient/);
 });
 
 test('쓰는 면 — 기록 글씨·체크 획·취소선·요일 체크는 시안(내가 한 것, 4판 머리말)', () => {

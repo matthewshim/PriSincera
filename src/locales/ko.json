@@ -360,16 +360,8 @@
         "p2": "Thinker's Diary는 하루치 배움 가운데 하나를 골라 오늘 할 일에 담고, 끝낸 뒤 오늘 기록에 한 줄을 적게 합니다. 배우고, 해 보고, 다시 생각하는 하루를 한 권에 남깁니다."
       },
       "loop": {
-        "eyebrow": "How it works",
         "sampleEyebrow": "How it works · 다이어리 한 페이지 견본",
         "sampleOpen": "오늘의 다이어리 펼치기",
-        "title": "고르고, 하고, 적습니다",
-        "flow": [
-          "고르기",
-          "담고 끝내기",
-          "한 줄 적기"
-        ],
-        "desc": "매일 아침 네 채널이 발행됩니다. 하루에 하나만 골라도 루프는 돌아갑니다.",
         "steps": [
           {
             "t": "고르기",
@@ -386,54 +378,13 @@
         ]
       },
       "preview": {
-        "title": "Today's Picks",
-        "sub": "{date} · 매일 아침 새로 발행됩니다",
-        "open": "앱에서 열기",
         "loading": "오늘의 픽을 불러오는 중…",
-        "empty": "오늘의 픽을 준비하고 있어요. 잠시 뒤 다시 들러 주세요.",
-        "promptTitle": "오늘의 AI Prompt",
-        "ch": {
-          "track": "Tech Track",
-          "signal": "IT Signal",
-          "prompt": "AI Prompt",
-          "jp": "Business Japanese"
-        }
+        "empty": "오늘의 픽을 준비하고 있어요. 잠시 뒤 다시 들러 주세요."
       },
       "demo": {
-        "eyebrow": "Today's Run",
-        "title": "하루가 이렇게 쌓입니다",
-        "desc": "Today's Run 하나에 할 일, 한 줄 회고, 이번 달 기록이 함께 보입니다. 하나를 끝내면 ReLearn이 열리고, 완주한 날에는 점이 찍힙니다.",
-        "points": [
-          {
-            "t": "Run은 배움에서 바로",
-            "d": "카드의 Add to Run 한 번으로 오늘의 일이 됩니다."
-          },
-          {
-            "t": "ReLearn은 한 줄이면 충분",
-            "d": "끝낸 일을 떠올리며 한 줄만 남기면 됩니다."
-          },
-          {
-            "t": "끊겨도 0이 아닙니다",
-            "d": "연속 일수 대신 이번 달 며칠, 최근 7일 중 며칠로 셉니다."
-          }
-        ],
-        "ariaPanel": "Today's Run 예시",
-        "panel": "Today's Run",
         "sample": "예시",
-        "s1": "Run",
-        "s1d": "오늘 달릴 것",
-        "s2": "ReLearn",
-        "s2d": "한 줄 회고",
-        "s3": "Run Log",
-        "progress": "{done}/{total} done",
-        "task1": "토큰 수 로깅 설정하기",
-        "task1Cat": "AI/LLM",
-        "task2": "읽기: UX Research Cheat Sheet",
-        "task2Cat": "Signal",
-        "reflect": "로깅을 붙여 보니 재귀 호출이 생각보다 잦았다. 다음엔 상한부터 건다.",
-        "saved": "자동 저장됨",
-        "month": "이번 달 {n}일",
-        "recent": "최근 7일 중 {n}일"
+        "reflect": "해 보니 생각보다 빨랐다. 다음엔 순서부터 정한다.",
+        "ariaPanel": "다이어리 쓰는 면 예시"
       },
       "mail": {
         "title": "매일 아침, Today's Picks를 메일로",
@@ -450,6 +401,14 @@
         "title": "오늘의 배움 하나, 지금 고르세요",
         "desc": "로그인 없이도 오늘의 콘텐츠는 모두 볼 수 있습니다.",
         "cta": "오늘의 세션 열기"
+      },
+      "sample": {
+        "weekHint": "예시: 이번 주 사흘 할 일을 끝냈어요.",
+        "tasks": [
+          "1단계: 개념 정리하기",
+          "2단계: 예제 따라 하기",
+          "3단계: 내 일에 적용해 보기"
+        ]
       }
     },
     "today": {

@@ -360,16 +360,8 @@
         "p2": "Thinker's Diaryは、その日の学びから一つを選んでやることに加え、終えたら今日の記録に一行を書く仕組みです。学び、やってみて、もう一度考える一日を一冊に残します。"
       },
       "loop": {
-        "eyebrow": "How it works",
         "sampleEyebrow": "How it works · ダイアリー1ページの見本",
         "sampleOpen": "今日のダイアリーを開く",
-        "title": "選んで、やって、書き留める",
-        "flow": [
-          "選ぶ",
-          "追加して終える",
-          "一行書く"
-        ],
-        "desc": "毎朝4つのチャンネルが配信されます。一日に一つ選ぶだけでもループは回ります。",
         "steps": [
           {
             "t": "選ぶ",
@@ -386,54 +378,13 @@
         ]
       },
       "preview": {
-        "title": "Today's Picks",
-        "sub": "{date} · 毎朝新しく配信",
-        "open": "アプリで開く",
         "loading": "今日のピックを読み込み中…",
-        "empty": "今日のピックを準備しています。しばらくしてからもう一度お越しください。",
-        "promptTitle": "今日のAI Prompt",
-        "ch": {
-          "track": "Tech Track",
-          "signal": "IT Signal",
-          "prompt": "AI Prompt",
-          "jp": "Business Japanese"
-        }
+        "empty": "今日のピックを準備しています。しばらくしてからもう一度お越しください。"
       },
       "demo": {
-        "eyebrow": "Today's Run",
-        "title": "一日はこうして積み重なります",
-        "desc": "Today's Runには、やること・一行の振り返り・今月の記録が一緒に表示されます。一つ終えるとReLearnが開き、走りきった日には点が付きます。",
-        "points": [
-          {
-            "t": "Runは学びからすぐに",
-            "d": "カードのAdd to Runを一度押せば、今日のやることになります。"
-          },
-          {
-            "t": "ReLearnは一行で十分",
-            "d": "終えたことを思い出しながら、一行だけ残せば大丈夫です。"
-          },
-          {
-            "t": "途切れてもゼロにはならない",
-            "d": "連続日数ではなく、今月の日数と直近7日のうちの日数で数えます。"
-          }
-        ],
-        "ariaPanel": "Today's Runの例",
-        "panel": "Today's Run",
         "sample": "例",
-        "s1": "Run",
-        "s1d": "今日走ること",
-        "s2": "ReLearn",
-        "s2d": "一行の振り返り",
-        "s3": "Run Log",
-        "progress": "{done}/{total} done",
-        "task1": "トークン数のロギングを設定する",
-        "task1Cat": "AI/LLM",
-        "task2": "読む: UX Research Cheat Sheet",
-        "task2Cat": "Signal",
-        "reflect": "ロギングを付けてみたら、再帰呼び出しが思ったより多かった。次は先に上限を設ける。",
-        "saved": "自動保存済み",
-        "month": "今月{n}日",
-        "recent": "直近7日のうち{n}日"
+        "reflect": "やってみたら思ったより早かった。次は順番から決める。",
+        "ariaPanel": "ダイアリーの書く面の見本"
       },
       "mail": {
         "title": "毎朝、Today's Picksをメールで",
@@ -450,6 +401,14 @@
         "title": "今日の学びを一つ、今すぐ選びましょう",
         "desc": "ログインしなくても、今日のコンテンツはすべて見られます。",
         "cta": "今日のセッションを開く"
+      },
+      "sample": {
+        "weekHint": "例：今週は3日、やることを終えました。",
+        "tasks": [
+          "ステップ1：考え方をまとめる",
+          "ステップ2：例をなぞる",
+          "ステップ3：自分の仕事で試す"
+        ]
       }
     },
     "today": {
