@@ -26,13 +26,13 @@ export const PAGE_META = {
      /relearn/today 는 오늘의 세션 앱(noindex — 매일 바뀌는 중복 지면). 날짜 아카이브
      /relearn/daily/:date 는 server.mjs 가 날짜 메타를 따로 만든다(키워드만 '/relearn' 것을 쓴다). */
   '/relearn': {
-    ogImage: `${BASE_URL}/og-relearn.png`,
+    ogImage: `${BASE_URL}/og-diary.png`,
     pageTitle: 'ReLearn — 매일 다시 배우는 성장 루프',
     description: "매일 아침 발행되는 Tech Track·IT Signal·AI Prompt·Business Japanese 가운데 하나를 골라 Today's Run에 더하고, 끝낸 뒤 한 줄로 다시 배웁니다. 그 한 줄이 내일의 추천을 바꾸는 성장 루프 서비스입니다.",
     keywords: "PriSincera, ReLearn, 리런, 성장 루프, Today's Run, 데일리 다이제스트, 테크 트랙, IT 시그널, AI 프롬프트, 비즈니스 일본어, 배움, 실행, 회고",
   },
   '/relearn/today': {
-    ogImage: `${BASE_URL}/og-relearn.png`,
+    ogImage: `${BASE_URL}/og-diary.png`,
     pageTitle: 'ReLearn — 오늘의 세션',
     description: "오늘 발행된 Tech Track·IT Signal·AI Prompt·Business Japanese와 Today's Run. 로그인하면 고른 배움이 할 일과 한 줄 회고로 이어집니다.",
     keywords: "PriSincera, ReLearn, 리런, Today's Run, 오늘의 배움",

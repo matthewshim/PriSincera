@@ -125,3 +125,13 @@ test('요일 행(4판): 월요일 시작 7일, 주 이동, 월·해 경계', asy
   assert.deepEqual(weekDays('2026-12-31', 0).slice(-2), ['2027-01-02', '2027-01-03']);
   assert.deepEqual(weekDays('bad'), []);
 });
+
+test('og 이미지 — /relearn·/relearn/today 는 og-diary.png(1200×630), 옛 og-relearn.png 는 공유된 링크용으로 남긴다(PD 12/16)', async () => {
+  const { PAGE_META } = await import('../src/data/seoMeta.mjs');
+  assert.match(PAGE_META['/relearn'].ogImage, /\/og-diary\.png$/);
+  assert.match(PAGE_META['/relearn/today'].ogImage, /\/og-diary\.png$/);
+  const png = fs.readFileSync(new URL('../public/og-diary.png', import.meta.url));
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+  assert.ok(fs.existsSync(new URL('../public/og-relearn.png', import.meta.url)));
+});
