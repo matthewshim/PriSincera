@@ -169,8 +169,9 @@ assert(!html.includes('다섯 번째 DM 픽'), '5순위는 메일에 없음');
 assert(!html.includes('픽이 아닌 기사'), 'DM 픽이 아닌 기사는 점수가 높아도 없음');
 assert(count(html, 'AI 혁신의 미래를 짚는 분석') === 2, '1순위는 카드에만(제목 태그 + 카드 1회), 목록 중복 없음');
 assert(!/RSS_EN_EXCERPT/.test(html), '영어 RSS 원문(summary) 0건');
-assert(html.includes('나머지 12개는 Deep Dive에서'), '나머지 N개 = total 16 - 4');
-assert(html.includes('/relearn/today?utm_source=daily_mail&amp;utm_medium=email&amp;utm_campaign=deepdive#deep'), 'Deep Dive 링크: 쿼리는 해시 앞');
+assert(html.includes('나머지 12개는 다이어리에서 보기 →'), '나머지 N개 = total 16 - 4');
+assert(html.includes('/relearn/today?utm_source=daily_mail&amp;utm_medium=email&amp;utm_campaign=deepdive"'), '다이어리 링크: 해시 없이 첫 화면으로(4판에 #deep 대상 없음)');
+assert(!html.includes('#deep') && !html.includes('Deep Dive'), '3판 이름·해시 0');
 assert(count(html, '원문 읽기 →') === 3, '원문은 글자 링크 3개');
 
 // 주요 버튼 1개
@@ -275,7 +276,7 @@ assert(emptyKr.subject === 'Thinker\'s Diary · 4/29(수) — English Only Title
 assert(!/RSS_EN_EXCERPT/.test(emptyKr.html), '요약이 비어도 RSS 원문 0건');
 assert(emptyKr.html.includes('English Only Title') && emptyKr.html.includes('Second Title'), '제목만 실림');
 assert(count(emptyKr.html, 'English Only Title') === 3, '요약 없는 카드에 제목이 반복되지 않음(<title> · 미리보기 · 카드 각 1회)');
-assert(emptyKr.html.includes('나머지 0개') === false && emptyKr.html.includes('Deep Dive에서 전체 보기'), '나머지 0개일 때 문구');
+assert(emptyKr.html.includes('나머지 0개') === false && emptyKr.html.includes('다이어리에서 전체 보기'), '나머지 0개일 때 문구');
 
 // ── 최소 데이터 / 누락 데이터에도 예외 없음 ──
 console.log('\n[최소 데이터]');

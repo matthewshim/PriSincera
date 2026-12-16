@@ -429,7 +429,7 @@
       "btn": {
         "add": "追加",
         "added": "追加済み",
-        "adding": "Adding…"
+        "adding": "追加中…"
       },
       "loop": {
         "addBtn": "追加",
