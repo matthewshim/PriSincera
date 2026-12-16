@@ -1,5 +1,5 @@
 /**
- * ReflectionSection — Today's Run ② ReLearn: 한 줄 회고 (디바운스 자동 저장, 개편 4단계)
+ * ReflectionSection — 다이어리 4판 오늘 기록(디바운스 자동 저장). 이름표 없음, 낭독 이름 "오늘 기록"(WL:XnnsfVhm5demZxzhlzXM)
  *
  * Phase B-0 3/3: 프레젠테이션은 리런 시안(v4) 기준 신작, 저장은 usePaceNoteData의
  * saveDiary(기존 /diary API — 성장 루프 회고 신호 적재 포함)를 셸에서 받아 사용.

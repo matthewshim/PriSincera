@@ -278,11 +278,12 @@
     "diary": {
       "loading": "Loading records…",
       "weekLegacy": "This date falls in the weekly-record era — showing week {weekId} ({start} – {end}).",
-      "exportHeader": "ReLearn Voyage Log",
+      "exportHeader": "{name} records",
       "exportDate": "Exported: {date}",
       "exportInProgress": "{date} · in progress",
       "exportNoReflect": "(no reflection)",
-      "summaryGuest": "Sign in to keep a record"
+      "summaryGuest": "Sign in to keep a record",
+      "exportReflect": "Today's reflection"
     },
     "reflect": {
       "placeholder": "One line about today's run — note what you learned again.",
@@ -478,7 +479,7 @@
       },
       "all": "All",
       "btn": {
-        "add": "Add to Run",
+        "add": "Add",
         "addAll": "Add all {n}",
         "added": "Added",
         "adding": "Adding…"
@@ -505,7 +506,7 @@
         "custom": "Add your own (e.g. 30 min on a side project)",
         "search": "Search suggestions",
         "recsMore": "Show {n} more",
-        "remove": "Remove from Run",
+        "remove": "Remove",
         "excludedFold": "{n} removed",
         "done": "Done",
         "undone": "Mark as not done",
@@ -564,20 +565,20 @@
       "open": "View details",
       "pastTitle": "Learning from {date}",
       "picksAria": "Today's Picks — one from each channel",
-      "loginHint": "Sign in and it goes into Today's Run.",
+      "loginHint": "Sign in and it goes into your to-dos.",
       "toast": {
-        "added": "Added to Today's Run",
-        "addedN": "Added {n} to Today's Run",
-        "already": "Already in Today's Run",
+        "added": "Added to your to-dos",
+        "addedN": "Added {n} to your to-dos",
+        "already": "Already in your to-dos",
         "notFound": "Couldn't find that item",
         "fail": "Couldn't add it. Please try again in a moment",
-        "first": "First one done! Your ReLearn line is open",
-        "pending": "Sign in and we'll add it to Today's Run",
+        "first": "First one done! Write a line in today's reflection",
+        "pending": "Sign in and we'll add it to your to-dos",
         "close": "Close"
       },
       "task": {
         "read": "Read: {title}",
-        "prompt": "Run: {title}",
+        "prompt": "Do: {title}",
         "jp": "Read aloud ×3: {sentence}"
       },
       "deepSub": "Everything from each channel · we remember your channel",
@@ -596,8 +597,48 @@
         "source": "Source",
         "filterAria": "Category",
         "empty": "No articles in this category.",
-        "addAria": "{title} — Add to Run"
+        "addAria": "{title} — Add"
+      },
+      "calDoneDay": "Finished a task",
+      "acct": {
+        "records": "My records",
+        "exportAria": "Export my records as a .md file"
       }
+    },
+    "dy": {
+      "weekAria": "Move by date",
+      "tabsAria": "Today's content",
+      "tab": {
+        "track": "Learn",
+        "signal": "Read",
+        "prompt": "Try",
+        "jp": "Speak"
+      },
+      "levelBtn": "Level: {level}, change",
+      "steps": "{n}-step practice",
+      "addAria": "{title} — Add",
+      "moreArticles": "More articles ({n})",
+      "moreArticlesAgain": "{n} more",
+      "showLess": "Show less",
+      "promptKicker": "Prompt",
+      "useWhen": "When to use",
+      "taskMenu": "To-do menu",
+      "remove": "Remove",
+      "doneFold": "{n} done",
+      "todoAria": "To-dos",
+      "recordAria": "Today's reflection",
+      "writeAria": "Writing page",
+      "guest": "Sign in to turn what you add into to-dos and keep your reflections.",
+      "guestBtn": "Start with Google",
+      "barTitle": "To-dos",
+      "barTodo": "{done}/{total}",
+      "channel": {
+        "track": "Tech Track",
+        "signal": "IT Signal",
+        "prompt": "AI Prompt",
+        "jp": "Business Japanese"
+      },
+      "tabAria": "{tab}, {channel}"
     }
   },
   "errorBoundary": {

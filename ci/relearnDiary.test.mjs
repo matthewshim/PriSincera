@@ -7,7 +7,9 @@ import { diaryHead } from '../src/components/relearn/diary.js';
 test('날짜 머리: 숫자·연월·요일, 월요일 시작 한 주에서 그날만 표시', () => {
   const h = diaryHead('2026-12-15', 'ko');
   assert.equal(h.day, '15');
-  assert.equal(h.yearMonth, '2026 · 12월');
+  assert.equal(h.yearMonth, '2026년 12월');
+  assert.equal(diaryHead('2026-12-15', 'en').yearMonth, 'December 2026');
+  assert.equal(diaryHead('2026-12-15', 'ja').yearMonth, '2026年12月');
   assert.equal(h.weekday, '화요일');
   assert.deepEqual(h.week.map((w) => w.letter).join(''), 'MTWTFSS');
   assert.deepEqual(h.week.map((w) => w.on), [false, true, false, false, false, false, false]);
@@ -22,15 +24,18 @@ test('날짜 형식이 아니면 그리지 않는다', () => {
   assert.equal(diaryHead(undefined, 'ko'), null);
 });
 
-test('다이어리 그림 색 — 시안은 담기·회고처럼 내가 쓴 것에만, 로그인 금색은 그대로(승인 범위)', () => {
+test('다이어리 그림 색 — 시안은 내가 쓴 것(--dy-c*)에만, 금색은 편집자 코멘트 선에만(4판 머리말 · §9-18)', () => {
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
-  // 그림 토큰에는 시안·금색이 없다
-  const tokens = css.match(/--dy-[a-z0-9-]+:\s*[^;]+;/g) || [];
+  // 그림 토큰(표지·종이·탭 색 등)에는 시안·금색이 없다. 시안은 뜻 토큰 --dy-c* 세 개로만 들어온다
+  const tokens = (css.match(/--dy-[a-z0-9-]+:\s*[^;]+;/g) || []).filter((t) => !/^--dy-c(-ink|-soft)?:/.test(t));
   assert.ok(tokens.length > 10);
-  for (const t of tokens) assert.doesNotMatch(t, /22D3EE|67E8F9|E5B25D|cyan|gold/i, t);
-  // 금색 로그인 단추(.is-gold)를 다이어리에서 다시 칠하지 않는다
-  assert.doesNotMatch(css, /is-gold|color-gold/);
-  // 손글씨체 없음
+  for (const t of tokens) assert.doesNotMatch(t, /22D3EE|67E8F9|E5B25D|cyan|gold|accent-relearn/i, t);
+  // 금색 로그인 단추(.is-gold)를 다이어리에서 다시 칠하지 않는다. 금색은 편집자 코멘트 선 한 곳
+  assert.doesNotMatch(css, /is-gold/);
+  assert.equal((css.match(/color-gold/g) || []).length, 1);
+  assert.match(css, /\.dy-cm \{[^}]*border-left: 2px solid color-mix\(in srgb, var\(--color-gold\) 55%, transparent\)/);
+  // green 은 이 지면에서 쓰지 않는다, 손글씨체 없음
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /color-success|green/i);
   assert.doesNotMatch(css, /font-family/);
 });
 
@@ -65,10 +70,16 @@ test('소개 화면 견본 — 픽은 앱의 그 채널로(채널 기억·GA 2�
   }
 });
 
-test('다이어리 양면 열은 CSS 실리는 순서와 상관없이 이긴다 — 앱 .rl-split 보다 높은 우선순위', () => {
+test('펼친 면은 두 열 격자, 패널 4개는 한 칸에 겹친다 — 책 높이가 탭마다 흔들리지 않는다(D1)', () => {
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
-  assert.match(css, /\.rl-split\.dy-spread, \.rl-lp-spread\.dy-spread \{ grid-template-columns: minmax\(0, 1\.35fr\) minmax\(0, 1fr\); gap: 0; align-items: stretch; \}/);
-  assert.doesNotMatch(css, /^\s*\.dy-spread \{[^}]*grid-template-columns/m);
+  assert.match(css, /\.dy-spread \{[^}]*grid-template-columns: minmax\(0, 1\.35fr\) minmax\(0, 1fr\);/);
+  assert.match(css, /\.dy-panels \{ display: grid; \}/);
+  assert.match(css, /\.dy-panel \{ grid-area: 1 \/ 1; min-width: 0; visibility: hidden; \}/);
+  assert.match(css, /\.dy-panel\.on \{ visibility: visible; \}/);
+  // display:none 으로 숨기면 가장 긴 탭이 높이를 정하지 못한다
+  assert.doesNotMatch(css, /\.dy-panel[^{]*\{[^}]*display: none/);
+  // 3판 2분할(.rl-split)은 걷혔다
+  assert.doesNotMatch(css, /rl-split/);
 });
 
 test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는 무채(PD 12/15 (나))', () => {
@@ -81,26 +92,36 @@ test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는
   assert.doesNotMatch(ink, /accent-relearn|cyan|gold/);
 });
 
-test('종이 줄은 쓰는 면에만 6%, 항목 사이는 구분선 14%(WL:OO7aL5JD7xE2otwH1JIz, 디자이너 12/16)', () => {
+test('종이 줄은 오늘 기록 칸에만 6%, 항목 사이는 구분선 14%(§1-3-1 개정, 인계 v4b)', () => {
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
   const lp = fs.readFileSync(new URL('../src/pages/ReLearnLanding.css', import.meta.url), 'utf8');
   assert.match(css, /--dy-rule: color-mix\(in srgb, var\(--dy-rule-ink\) 6%, transparent\);/);
   assert.match(css, /--dy-sep: color-mix\(in srgb, var\(--dy-rule-ink\) 14%, transparent\);/);
-  assert.match(css, /\.dy-page:not\(\.is-right\) \{ position: relative; background-image: none; \}/);
-  assert.match(css, /\.dy-page \.rl-card-fold \{ border-top: 0; \}/);
-  assert.match(css, /\.dy-page \.rl-pk:last-child \{ border-bottom: 0; \}/);
-  // --dy-rule 은 종이 줄 배경(펼친 면·휴대폰 시트) 두 곳에만 — 선(border)에는 쓰지 않는다
+  // --dy-rule 은 오늘 기록 칸 배경 한 곳에만 — 선(border)에는 쓰지 않는다
   assert.doesNotMatch(css, /border[\w-]*:[^;]*var\(--dy-rule\)/);
-  assert.equal((css.match(/var\(--dy-rule\)/g) || []).length, 2);
+  assert.equal((css.match(/var\(--dy-rule\)/g) || []).length, 1);
+  assert.match(css, /\.dy-rec \{[^}]*background-image: repeating-linear-gradient/);
+  assert.match(css, /\.dy-pick \{[^}]*border-bottom: 1px solid var\(--dy-sep\)/);
   // 소개 견본도 같은 규칙: 오른쪽(쓰는 면)만 줄, 왼쪽 항목 사이 구분선
   assert.match(lp, /\.rl-lp-items > li \+ li \{ border-top: 1px solid var\(--dy-sep\); \}/);
   assert.match(lp, /\.rl-lp-sample \.rl-lp-pg\.is-run \{ background-image: repeating-linear-gradient/);
 });
 
-test('오른쪽 면 — 본문 열은 면 너비 안, 로그인 회고 글씨·체크 획·취소선은 시안(PD 12/16, WL:OO7aL5JD7xE2otwH1JIz)', () => {
+test('쓰는 면 — 기록 글씨·체크 획·취소선·요일 체크는 시안(내가 한 것, 4판 머리말)', () => {
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
-  assert.match(css, /\.dy-page\.is-right \.rl-lb \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-  assert.match(css, /\.dy-page\.is-right \.rl-reflect-area \{ color: var\(--orbit-cyan-light\); \}/);
-  assert.match(css, /\.dy-page\.is-right \.rl-ck\.on \{ background: none; border-color: var\(--dy-print-3\); color: var\(--orbit-cyan-light\); \}/);
-  assert.match(css, /\.dy-page\.is-right \.rl-ti\.done \.rl-tt \{ text-decoration-color: var\(--orbit-cyan-light\); \}/);
+  assert.match(css, /--dy-c: var\(--accent-relearn\);/);
+  assert.match(css, /--dy-c-ink: var\(--orbit-cyan-light\);/);
+  assert.match(css, /\.dy-rec \.rl-reflect-area \{[^}]*color: var\(--dy-c-ink\);/);
+  assert.match(css, /\.dy-box \{[^}]*color: var\(--dy-c\);/);
+  assert.match(css, /\.dy-task\.done \.dy-tt \{[^}]*text-decoration: line-through; text-decoration-color: var\(--dy-c\);/);
+  assert.match(css, /\.dy-day\.ok::after \{[^}]*border-left: 2px solid var\(--dy-c\)/);
+});
+
+test('요일 행(4판): 월요일 시작 7일, 주 이동, 월·해 경계', async () => {
+  const { weekDays } = await import('../src/components/relearn/diary.js');
+  assert.deepEqual(weekDays('2026-12-16'), ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+  assert.equal(weekDays('2026-12-20')[0], '2026-12-14');   // 일요일은 그 주의 끝
+  assert.equal(weekDays('2026-12-14', -1)[0], '2026-12-07');
+  assert.deepEqual(weekDays('2026-12-31', 0).slice(-2), ['2027-01-02', '2027-01-03']);
+  assert.deepEqual(weekDays('bad'), []);
 });

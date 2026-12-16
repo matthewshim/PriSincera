@@ -1,19 +1,17 @@
 /**
- * DailyView — ReLearn 앱 (/relearn/today · /relearn/daily/:date)
+ * DailyView — 다이어리 앱 (/relearn/today · /relearn/daily/:date) · 다이어리 4판(WL:XnnsfVhm5demZxzhlzXM)
  *
- * 개편 4단계(추진계획서 v1.7.1 §앱 화면 · §4단계): 첫 화면에서 고르고, 실행하고, 적을 수 있게.
- *   · 앱 헤더(AppHeader) — 날짜 칩·달력 팝오버·실천 배지·계정 메뉴. 루프 닫힘 푸터는 제거(계정은 헤더 메뉴로)
- *   · 왼쪽: Today's Picks(채널별 대표 1개) → Deep Dive(채널 탭 — 트랙 접힌 카드 · 시그널 대표 3 + 한 줄 행 · 프롬프트 · 일본어)
- *   · 오른쪽: Today's Run(TodayLoop) — Run → ReLearn → Run Log 세 단계를 한 번에
- * 담기 상태와 동작은 이 셸 하나가 소유한다 — 픽 띠·Deep Dive·딥링크가 같은 상태를 봐야 중복으로 담기지 않는다.
+ * 펼친 책 한 장: 머리 줄(두 면에 걸친 한 행 — 날짜 · 요일 행), 읽는 면(인덱스 탭 + 패널 4개), 쓰는 면(할 일 · 오늘 기록).
+ * DOM·Tab 순서는 날짜, 요일 행, 탭, 패널, 쓰는 면 차례(인계 v4b 2장, 1440·1024·390 공통).
+ * 담기 상태와 동작은 이 셸 하나가 소유한다 — 패널·딥링크가 같은 상태를 봐야 중복으로 담기지 않는다.
+ * 트랙 피드는 **고른 수준 하나**만 받는다. 추천·목록·딥링크가 같은 피드를 본다(인계 11장 결함 2건).
  *
- * 딥링크(6단계 메일이 쓴다 — 형식 고정):
- *   ?add={track:{cardId}|signal|prompt|jp} — 로그인 상태면 바로 담고 토스트, 비로그인은 sessionStorage에 두었다가
+ * 딥링크(메일이 쓴다 — 형식 고정):
+ *   ?add={track:{cardId}|signal|prompt|jp} — 로그인 상태면 바로 담고 알림, 비로그인은 sessionStorage에 두었다가
  *     로그인 뒤 이어서 담는다. 이미 담겼으면 두 번 담지 않는다. 처리 후 주소에서 add만 지운다(utm은 남긴다).
  *   ?level=senior — 트랙 수준을 Senior–Lead로 열고 기억값(rl.track)에도 반영
- *   #deep — 데이터가 로드된 뒤 Deep Dive 구역으로 스크롤
  * 주소 정리는 history.replaceState로 한다 — 라우터 navigate는 페이지뷰를 한 번 더 보내 GA 집계를 흐린다.
- * 날짜 없음 = 오늘(KST). 오늘 날짜의 /relearn/daily/:date 는 /relearn/today 로 수렴(3단계).
+ * 날짜 없음 = 오늘(KST). 오늘 날짜의 /relearn/daily/:date 는 /relearn/today 로 수렴.
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, Navigate, Link } from 'react-router-dom';
@@ -25,31 +23,29 @@ import usePaceNoteData from '../hooks/usePaceNoteData';
 import { trackRelearn } from '../components/relearn/funnel';
 import { readPref, writePref, PREF_CHANNEL, PREF_TRACK } from '../components/relearn/prefs';
 import {
-  DEEP_LINK_RE, buildPicks, taskTitleFor, trackBaseId, formatDay,
+  DEEP_LINK_RE, taskTitleFor, trackBaseId, formatDay,
   readPending, writePending, clearPending,
 } from '../components/relearn/picks';
+import { DIARY_NAME } from '../data/diaryBrand.mjs';
 import AppHeader from '../components/relearn/AppHeader';
 import DiaryHead from '../components/relearn/DiaryHead';
-import TodayPicks from '../components/relearn/TodayPicks';
+import WeekRow from '../components/relearn/WeekRow';
+import DiaryPanels, { DIARY_TABS } from '../components/relearn/DiaryPanels';
 import TodayLoop from '../components/relearn/TodayLoop';
 import AddButton from '../components/relearn/AddButton';
-import SignalSection from '../components/daily/SignalSection';
-import PromptSection from '../components/daily/PromptSection';
-import JapaneseSection from '../components/daily/JapaneseSection';
-import TrackSignalFeed from '../components/daily/TrackSignalFeed';
+import { downloadExport } from '../components/relearn/diaryExport';
 import './ReLearn.css';
 import './ReLearnDaily.css';
 import '../components/relearn/ReLearnApp.css';
 import '../components/relearn/ReLearnDiary.css';
 import Icon from '../components/common/Icon';
 
+const isNarrow = () => typeof window !== 'undefined' && !!window.matchMedia && !window.matchMedia('(min-width: 1024px)').matches;
+
 const todayKST = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const tt = (v) => (typeof v === 'object' && v ? (v.ko || v.en || v.ja || '') : v);
 
-const ZONE_ICONS = { track: 'satellite', signal: 'news', prompt: 'prompt', jp: 'globe' };
-const ZONE_ORDER = ['track', 'signal', 'prompt', 'jp'];
 const LEVELS = ['junior', 'senior'];
-const SIGNAL_LIMIT = 10; // 시그널 첫 노출 상한 — 계획서 v1.7.1 §앱 화면 E
 
 /** 첫 렌더 전에 주소의 딥링크 파라미터를 읽는다(리렌더마다 다시 읽지 않게 모듈 밖 함수) */
 function readUrlParams() {
@@ -91,9 +87,9 @@ export default function DailyView() {
     ogUrl: 'https://www.prisincera.com/relearn/today',
     noindex: true, // 매일 바뀌는 중복 지면 — 색인은 랜딩(/relearn)과 날짜 아카이브가 맡는다
   } : {
-    title: `${date} Daily Digest — ReLearn`,
+    title: `${date} Daily Digest — ${DIARY_NAME}`,
     description: `${date} 데일리 다이제스트 아카이브 — IT 시그널·테크 트랙·AI 프롬프트·비즈니스 일본어 전체 기록.`, // i18n-ok — SSR 메타 로케일화는 i18n SSR 계획 Phase A 소관
-    keywords: 'PriSincera, ReLearn, 데일리 다이제스트, 아카이브', // i18n-ok — 상동
+    keywords: `PriSincera, ${DIARY_NAME}, 데일리 다이제스트, 아카이브`, // i18n-ok — 상동
     ogUrl: `https://www.prisincera.com/relearn/daily/${date}`,
   });
 
@@ -105,15 +101,14 @@ export default function DailyView() {
   const [daily, setDaily] = useState(null);
   const [dailyError, setDailyError] = useState(null);
   const [dates, setDates] = useState(null);
-  const [juniorFeed, setJuniorFeed] = useState(null);   // { date, level, feed } — 픽 띠·딥링크·Deep Dive 공용
-  const [activeCh, setActiveCh] = useState(() => (urlParams.current.level ? 'track' : readPref(PREF_CHANNEL, ZONE_ORDER, 'track')));
+  const [feeds, setFeeds] = useState({});              // `${date}:${level}` 별 feed | null — 받은 수준만(요청은 고른 수준 1회)
+  const [activeCh, setActiveCh] = useState(() => (urlParams.current.level ? 'track' : readPref(PREF_CHANNEL, DIARY_TABS, 'track')));
   const [level, setLevelState] = useState(() => {
     const lv = urlParams.current.level;
     if (lv) { writePref(PREF_TRACK, lv); return lv; }  // 메일의 "Senior–Lead 버전 보기"
     return readPref(PREF_TRACK, LEVELS, 'junior');
   });
   const setLevel = (k) => { setLevelState(k); writePref(PREF_TRACK, k); };
-  const [trackCount, setTrackCount] = useState(0);
 
   // ── 계정 ──
   const [profile, setProfile] = useState(null);
@@ -123,13 +118,16 @@ export default function DailyView() {
   const [busy, setBusy] = useState({});            // key → 'adding' | 'error'
   const [hintKey, setHintKey] = useState(null);    // 비로그인 담기 시도 → 그 버튼 아래 로그인 안내
   const [toast, setToast] = useState(null);        // { text, login? }
+  const [live, setLive] = useState('');            // 담기 낭독(polite) — 화면에는 보이지 않는다
+  const [pulse, setPulse] = useState(false);       // <1024 하단 바 강조(5장 ③)
   const toastTimer = useRef(null);
+  const pulseTimer = useRef(null);
   const showToast = useCallback((text, opts = {}) => {
     setToast({ text, ...opts });
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), opts.login ? 9000 : 3600);
+    toastTimer.current = setTimeout(() => setToast(null), opts.ms || (opts.login ? 9000 : 3600));
   }, []);
-  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
+  useEffect(() => () => { [toastTimer, pulseTimer].forEach((r) => r.current && clearTimeout(r.current)); }, []);
 
   useEffect(() => {
     document.body.classList.add('hero-ready');
@@ -151,19 +149,21 @@ export default function DailyView() {
     return () => { cancelled = true; };
   }, [date, active, isToday]);
 
-  // 트랙 주니어-미드 피드 — 픽 띠(트랙 대표)와 ?add=track: 이 같이 쓴다
+  // 트랙 피드 — 고른 수준 하나. 이미 받은 날짜·수준은 다시 받지 않는다(패널 4개를 겹쳐 그려도 요청은 그대로)
+  const feedKey = `${date}:${level}`;
   useEffect(() => {
-    if (!active) return;
+    if (!active || feedKey in feeds) return undefined;
     let cancelled = false;
-    setJuniorFeed(null);
-    fetch(`/api/daily/${date}/track/junior`)
+    fetch(`/api/daily/${date}/track/${level}`)
       .then(r => (r.ok ? r.json() : null))
       .catch(() => null)
-      .then(feed => { if (!cancelled) setJuniorFeed({ date, level: 'junior', feed }); });
+      .then(feed => { if (!cancelled) setFeeds(f => ({ ...f, [feedKey]: feed })); });
     return () => { cancelled = true; };
-  }, [date, active]);
+  }, [feedKey, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trackFeed = feeds[feedKey] || null;
+  const trackLoading = !(feedKey in feeds);
 
-  // 아카이브 날짜 인덱스 (날짜 칩 이전/다음 · 달력)
+  // 아카이브 날짜 인덱스 (요일 행)
   useEffect(() => {
     let cancelled = false;
     fetch('/api/daily/index')
@@ -173,7 +173,7 @@ export default function DailyView() {
     return () => { cancelled = true; };
   }, []);
 
-  // 성장 프로파일 — 헤더 실천 배지 · Run Log · 개인화 렌즈
+  // 성장 프로파일 — 개인화 렌즈(관심 분야) · 내보내기 노출 판단
   useEffect(() => {
     if (!user) { setProfile(null); return; }
     let cancelled = false;
@@ -240,21 +240,23 @@ export default function DailyView() {
     return s;
   }, [data, pace, todayStr]);
 
-  const picks = useMemo(
-    () => (daily ? buildPicks(daily, juniorFeed?.date === date ? juniorFeed.feed : null, isToday ? affinity : null) : []),
-    [daily, juniorFeed, date, affinity, isToday]
-  );
-
+  // 딥링크 카드 찾기 — 받은 피드에서 먼저, 없으면 받지 않은 수준을 한 번 받는다
   const findCard = useCallback(async (id) => {
-    const inJunior = juniorFeed?.feed?.cards?.find(c => c.id === id);
-    if (inJunior) return inJunior;
-    try {
-      const r = await fetch(`/api/daily/${date}/track/senior`);
-      if (!r.ok) return null;
-      const feed = await r.json();
-      return (feed.cards || []).find(c => c.id === id) || null;
-    } catch { return null; }
-  }, [juniorFeed, date]);
+    for (const lv of LEVELS) {
+      const hit = feeds[`${date}:${lv}`]?.cards?.find(c => c.id === id);
+      if (hit) return hit;
+    }
+    for (const lv of LEVELS.filter(l => !(`${date}:${l}` in feeds))) {
+      try {
+        const r = await fetch(`/api/daily/${date}/track/${lv}`);
+        const feed = r.ok ? await r.json() : null;
+        setFeeds(f => ({ ...f, [`${date}:${lv}`]: feed }));
+        const hit = feed?.cards?.find(c => c.id === id);
+        if (hit) return hit;
+      } catch { /* 다음 수준 */ }
+    }
+    return null;
+  }, [feeds, date]);
 
   const channelOf = (key) => (key.startsWith('track:') ? 'track' : key.startsWith('sig:') ? 'signal' : key);
 
@@ -284,7 +286,15 @@ export default function DailyView() {
         const channel = channelOf(key);
         trackRelearn('relearn_pick_add', { channel, source });
         trackRelearn('relearn_orbit_add', { source: channel }); // 퍼널 연속성(learn_view → orbit_add → …)
-        showToast(r.n > 1 ? t('relearn.app.toast.addedN', { n: r.n }) : t('relearn.app.toast.added'));
+        // 담기 반응(인계 5장): 낭독은 늘, 보이는 알림은 <1024만 2초 + 하단 바 강조. ≥1024는 새 줄 바탕(OrbitSection)
+        const msg = r.n > 1 ? t('relearn.app.toast.addedN', { n: r.n }) : t('relearn.app.toast.added');
+        setLive(''); requestAnimationFrame(() => setLive(msg));
+        if (isNarrow()) {
+          showToast(msg, { ms: 2000 });
+          setPulse(true);
+          if (pulseTimer.current) clearTimeout(pulseTimer.current);
+          pulseTimer.current = setTimeout(() => setPulse(false), 800);
+        }
       } else if (r.status === 'already') {
         showToast(t('relearn.app.toast.already'));
       } else {
@@ -300,17 +310,10 @@ export default function DailyView() {
   }, [addByKey, showToast, t]);
 
   // 버튼 클릭 — 비로그인은 그 자리에 로그인 안내(다시 누르면 닫힘)
-  const onAdd = useCallback((key, source, article) => {
+  const onAdd = useCallback((key, source, extra) => {
     if (!user) { setHintKey(h => (h === key ? null : key)); return; }
     if (busy[key] === 'adding') return;
-    const card = key.startsWith('track:') ? (picks.find(p => p.key === key)?.card) : undefined;
-    runAdd(key, source, { card, article });
-  }, [user, busy, picks, runAdd]);
-  const onAddCard = useCallback((card) => {
-    const key = `track:${card.id}`;
-    if (!user) { setHintKey(h => (h === key ? null : key)); return; }
-    if (busy[key] === 'adding') return;
-    runAdd(key, 'deep', { card });
+    runAdd(key, source, extra);
   }, [user, busy, runAdd]);
   const hintLogin = useCallback(() => onLogin(`add_hint_${hintKey ? channelOf(hintKey) : 'pick'}`, hintKey), [onLogin, hintKey]);
 
@@ -322,11 +325,11 @@ export default function DailyView() {
   }, [hintKey]);
   useEffect(() => { if (user) setHintKey(null); }, [user]);
 
-  // 버튼 상태
+  // 버튼 상태 — 트랙은 실습 묶음 id, 나머지는 할 일 제목으로 담김을 판정
   const stateOf = (key, isAdded) => busy[key] || (user && isAdded ? 'added' : 'idle');
-  const pickState = (p) => stateOf(p.key, p.ch === 'track' ? orbitBase.has(trackBaseId(p.card)) : paceTitles.has(taskTitleFor(p.key, daily, t)));
-  const cardState = (card) => stateOf(`track:${card.id}`, orbitBase.has(trackBaseId(card)));
-  const itemState = (key, article) => stateOf(key, paceTitles.has(taskTitleFor(key, daily, t, article)));
+  const addedOf = (key, { card, article } = {}) => (key.startsWith('track:')
+    ? orbitBase.has(trackBaseId(card))
+    : paceTitles.has(taskTitleFor(key, daily, t, article)));
 
   // ── ?add= 딥링크 · ?level= · 로그인 뒤 이어 담기 ──
   useEffect(() => {
@@ -344,49 +347,21 @@ export default function DailyView() {
     if (!user || !isToday || pendingRunning.current) return;
     const key = readPending();
     if (!key) return;
-    const needsFeed = key.startsWith('track:');
-    if (!daily || paceLoading || !data || (needsFeed && juniorFeed?.date !== date)) return; // 데이터가 다 온 뒤에
+    if (!daily || paceLoading || !data || trackLoading) return; // 데이터가 다 온 뒤에
     pendingRunning.current = true;
     clearPending();
     runAdd(key, 'deeplink').finally(() => { pendingRunning.current = false; });
-  }, [user, isToday, daily, paceLoading, data, juniorFeed, date, runAdd]);
+  }, [user, isToday, daily, paceLoading, data, trackLoading, runAdd]);
 
-  // ── #deep — 데이터가 로드된 뒤 Deep Dive로 ──
-  const deepScrolled = useRef(false);
-  useEffect(() => {
-    if (deepScrolled.current || !daily || typeof window === 'undefined' || window.location.hash !== '#deep') return;
-    deepScrolled.current = true;
-    requestAnimationFrame(() => document.getElementById('deep')?.scrollIntoView({ block: 'start' }));
-  }, [daily]);
-
-  // ── 채널 탭 ──
+  // ── 인덱스 탭 ──
   const study = daily?.study;
-  const zoneKeys = daily ? ['track', ...(daily.signal ? ['signal'] : []), ...(study?.prompt_snippet ? ['prompt'] : []), ...(study?.sentence_jp ? ['jp'] : [])] : [];
-  const curCh = zoneKeys.includes(activeCh) ? activeCh : (zoneKeys[0] || 'track');
-  const counts = {
-    track: trackCount,
-    signal: Math.min(SIGNAL_LIMIT, daily?.signal?.articles?.length || 0),
-    prompt: 1, jp: 1,
-  };
+  const chs = daily ? ['track', ...(daily.signal ? ['signal'] : []), ...(study?.prompt_snippet ? ['prompt'] : []), ...(study?.sentence_jp ? ['jp'] : [])] : [];
+  const curCh = chs.includes(activeCh) ? activeCh : (chs[0] || 'track');
   const selectCh = useCallback((k) => {
     setActiveCh(k);
     writePref(PREF_CHANNEL, k);
     trackRelearn('relearn_channel_select', { channel: k });
   }, []);
-  const openCh = (k) => {
-    selectCh(k);
-    requestAnimationFrame(() => document.getElementById('deep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  };
-  const onTabKey = (e) => {
-    const i = zoneKeys.indexOf(curCh);
-    const n = zoneKeys.length;
-    const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
-    if (next === undefined || n === 0) return;
-    e.preventDefault();
-    const k = zoneKeys[next];
-    selectCh(k);
-    document.getElementById(`rl-tab-${k}`)?.focus();
-  };
 
   // ── GA4 퍼널 ──
   useEffect(() => { if (isToday) trackRelearn('relearn_learn_view'); }, [isToday]);
@@ -405,103 +380,77 @@ export default function DailyView() {
   const handleAddCustom = async (title) => { const r = await addTask(title); trackRelearn('relearn_orbit_add', { source: 'custom' }); return r; };
   const handleReflectSave = async (text) => { const r = await saveDiary(text); trackRelearn('relearn_reflect_save'); return r; };
 
+  // 내 기록이 하나도 없으면 계정 메뉴의 내보내기 줄을 숨긴다(빈 파일 방지, addendum 2장)
+  const hasRecords = !!(profile?.completion?.picked) || (profile?.recentReflections || []).length > 0
+    || (data?.timeline || []).length > 0 || doneCount > 0 || !!(data?.current?.statement || '').trim();
+  const onExport = () => downloadExport({ t, date: todayStr, current: data?.current, timeline: data?.timeline });
+
   if (!active) return <Navigate to="/relearn/today" replace />;
 
-  const solo = !isToday && !user; // 지난 날짜 + 비로그인 = 패널 없이 콘텐츠만
-  const channelAdd = (ch) => (isToday ? (
+  const solo = !isToday && !user; // 지난 날짜 + 비로그인 = 쓰는 면 없이 읽는 면만
+  const addFor = (key, title, extra = {}) => (isToday ? (
     <AddButton
-      state={pickState({ ch, key: ch })}
-      label={t('relearn.app.btn.add')}
-      onClick={() => onAdd(ch, 'deep')}
-      hint={!user && hintKey === ch}
+      state={stateOf(key, addedOf(key, extra))}
+      ariaLabel={t('relearn.dy.addAria', { title })}
+      onClick={() => onAdd(key, 'deep', extra)}
+      hint={!user && hintKey === key}
       onLogin={hintLogin}
     />
   ) : null);
-  const picksLoading = !daily && !dailyError;
 
   return (
     <div className={`rl-page rl-app${isToday ? '' : ' rl-past'}`}>
       <AppHeader
-        date={date} isToday={isToday} todayStr={todayStr} dates={dates} doneDates={doneDates}
-        user={user} onLogin={onLogin} onLogout={logout} monthDays={profile?.practice?.monthDays || 0}
+        date={date} user={user} onLogin={onLogin} onLogout={logout}
+        onExport={onExport} canExport={hasRecords}
         subState={subState} onSubscribe={handleSubscribe} onUnsubscribe={handleUnsubscribe}
       />
-      {isToday && <h1 className="u-sr-only">{t('relearn.today.title')}</h1>}
+      {isToday
+        ? <h1 className="u-sr-only">{t('relearn.today.title')}</h1>
+        : <h1 className="u-sr-only">{t('relearn.app.pastTitle', { date: formatDay(date, locale) })}</h1>}
 
-      {/* 펼친 훈련 다이어리(WL:YYMHjsPSwESEq2VJUdlA) — 표지·제본·리본은 그림, 내용과 동작은 그대로 */}
-      <div className="dy-cover">
-      <div className={`rl-split dy-spread${solo ? ' solo' : ''}`}>
-        {isToday
-          ? <span className="dy-ribbon" aria-hidden="true" />
-          : <Link className="dy-totoday haptic-trigger" to="/relearn/today">{t('relearn.app.toToday')}</Link>}
-        {!solo && <span className="dy-stitch" aria-hidden="true" />}
-        <div className="rl-split-main dy-page">
-          {!isToday && <h1 className="rl-past-title">{t('relearn.app.pastTitle', { date: formatDay(date, locale) })}</h1>}
-          <DiaryHead date={date} locale={locale} />
-          {dailyError && <p className="rl-status">{dailyError}</p>}
-          {!dailyError && (
-            <TodayPicks
-              picks={picks} isToday={isToday} loading={picksLoading} user={user}
-              addState={pickState} onAdd={(key, src) => onAdd(key, src)} onOpen={openCh}
-              hintKey={hintKey} onLogin={hintLogin}
-            />
-          )}
+      {/* 펼친 다이어리 한 장(다이어리 4판) — 표지·제본·리본·종이는 그림(aria-hidden), 내용은 그 위 격자 칸 */}
+      <div className="dy-desk">
+        <div className={`dy-cover${solo ? ' solo' : ''}`}>
+          <div className={`dy-spread${solo ? ' solo' : ''}`}>
+            <span className="dy-paper is-left" aria-hidden="true" />
+            {!solo && <span className="dy-paper is-right" aria-hidden="true" />}
+            {!solo && <span className="dy-stitch" aria-hidden="true" />}
+            {isToday
+              ? <span className="dy-ribbon" aria-hidden="true" />
+              : <Link className="dy-totoday haptic-trigger" to="/relearn/today">{t('relearn.app.toToday')}</Link>}
 
-          {daily && (
-            <section className="rl-deep" id="deep" aria-labelledby="rlDeepTitle">
-              <div className="rl-ptitle">
-                <h2 id="rlDeepTitle">{t('relearn.app.deepTitle')}</h2>
-                <span>{t('relearn.app.deepSub')}</span>
+            <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /></div>
+            <div className="dy-cell dy-c-week">
+              <WeekRow date={date} todayStr={todayStr} dates={dates} doneDates={user ? doneDates : null} />
+            </div>
+            <div className="dy-cell dy-c-read">
+              {dailyError && <p className="dy-status">{dailyError}</p>}
+              {!daily && !dailyError && <p className="dy-status">{t('relearn.status.loading')}</p>}
+              {daily && (
+                <DiaryPanels
+                  daily={daily} trackFeed={trackFeed} trackLoading={trackLoading}
+                  level={level} onLevel={setLevel} affinity={affinity} isToday={isToday} user={user}
+                  curCh={curCh} onSelect={selectCh} addFor={addFor} chs={chs}
+                />
+              )}
+            </div>
+            {!solo && (
+              <div className="dy-cell dy-c-write">
+                <TodayLoop
+                  isToday={isToday} date={date}
+                  user={user} token={token} onLogin={onLogin} paceLoading={paceLoading}
+                  current={data?.current} timeline={data?.timeline} affinity={affinity} pulse={pulse}
+                  onToggle={handleToggle} onAccept={handleAccept} onAddCustom={handleAddCustom}
+                  onExclude={handleExclude} onRestore={handleRestore} onReflectSave={handleReflectSave}
+                />
               </div>
-              <div className="rl-tabs" role="tablist" aria-label={t('relearn.app.tabsAria')} onKeyDown={onTabKey}>
-                {zoneKeys.map(z => (
-                  <button
-                    key={z} type="button" id={`rl-tab-${z}`} role="tab"
-                    aria-selected={curCh === z} aria-controls="rl-ch-panel" tabIndex={curCh === z ? 0 : -1}
-                    className="rl-tab haptic-trigger" onClick={() => selectCh(z)}
-                  >
-                    <Icon name={ZONE_ICONS[z]} />
-                    <span className="rl-tab-long">{t(`relearn.app.channel.${z}`)}</span>
-                    <span className="rl-tab-short">{t(`relearn.app.channelShort.${z}`)}</span>
-                    {counts[z] > 0 && <span className="rl-tab-n">{counts[z]}</span>}
-                  </button>
-                ))}
-              </div>
-              <div className="rl-ch-sec" id="rl-ch-panel" role="tabpanel" aria-labelledby={`rl-tab-${curCh}`}>
-                {curCh === 'track' && (
-                  <TrackSignalFeed
-                    date={date} level={level} onLevel={setLevel} prefetched={juniorFeed}
-                    affinity={isToday ? affinity : null} isToday={isToday} user={user}
-                    cardState={cardState} onAddCard={onAddCard} hintKey={hintKey} onLogin={hintLogin}
-                    onCount={setTrackCount}
-                  />
-                )}
-                {curCh === 'signal' && daily.signal && (
-                  <SignalSection key={date} signal={daily.signal} limit={SIGNAL_LIMIT}
-                    isToday={isToday} user={user} itemState={itemState} onAdd={onAdd} hintKey={hintKey} onLogin={hintLogin} />
-                )}
-                {curCh === 'prompt' && study?.prompt_snippet && <PromptSection study={study} compact headerAction={channelAdd('prompt')} />}
-                {curCh === 'jp' && study?.sentence_jp && <JapaneseSection study={study} compact headerAction={channelAdd('jp')} />}
-              </div>
-            </section>
-          )}
-        </div>
-
-        {!solo && (
-          <div className="rl-split-side dy-page is-right">
-            <TodayLoop
-              isToday={isToday} date={date} todayStr={todayStr}
-              user={user} token={token} onLogin={onLogin} paceLoading={paceLoading}
-              current={data?.current} timeline={data?.timeline}
-              profile={profile} affinity={affinity} doneDates={doneDates}
-              onToggle={handleToggle} onAccept={handleAccept} onAddCustom={handleAddCustom}
-              onExclude={handleExclude} onRestore={handleRestore} onReflectSave={handleReflectSave}
-            />
+            )}
           </div>
-        )}
-      </div>
+        </div>
       </div>
 
+      <div className="u-sr-only" role="status" aria-live="polite">{live}</div>
       {toast && (
         <div className="rl-toast" role="status" aria-live="polite">
           <span>{toast.text}</span>

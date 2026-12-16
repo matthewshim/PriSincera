@@ -278,11 +278,12 @@
     "diary": {
       "loading": "기록 불러오는 중…",
       "weekLegacy": "이 날짜는 주 단위 기록 시기예요 — {weekId} 주({start} – {end})의 기록을 보여드려요.",
-      "exportHeader": "ReLearn 항해 기록 (Voyage Log)",
+      "exportHeader": "{name} 기록",
       "exportDate": "내보낸 날짜: {date}",
       "exportInProgress": "{date} · 진행 중",
       "exportNoReflect": "(회고 없음)",
-      "summaryGuest": "로그인하면 기록돼요"
+      "summaryGuest": "로그인하면 기록돼요",
+      "exportReflect": "오늘 기록"
     },
     "reflect": {
       "placeholder": "오늘의 실행을 한 줄로 — 다시 배운 것을 남겨 두세요.",
@@ -478,9 +479,9 @@
       },
       "all": "All",
       "btn": {
-        "add": "Add to Run",
+        "add": "담기",
         "addAll": "Add all {n}",
-        "added": "Added",
+        "added": "담음",
         "adding": "Adding…"
       },
       "loop": {
@@ -490,7 +491,7 @@
         "s3": "Run Log",
         "progress": "{done}/{total} done",
         "addBtn": "Add",
-        "recs": "Suggested {n}",
+        "recs": "추천 할 일 {n}개",
         "sampleTask1Cat": "AI/LLM",
         "sampleTask2Cat": "Signal",
         "aria": "Today's Run — Run, ReLearn, Run Log",
@@ -505,7 +506,7 @@
         "custom": "직접 추가 (예: 사이드 프로젝트 30분)",
         "search": "추천에서 찾기",
         "recsMore": "{n}개 더 보기",
-        "remove": "Run에서 빼기",
+        "remove": "빼기",
         "excludedFold": "뺀 항목 {n}개",
         "done": "완료",
         "undone": "완료 해제",
@@ -564,15 +565,15 @@
       "open": "자세히 보기",
       "pastTitle": "{date}의 배움",
       "picksAria": "Today's Picks — 채널별 대표 콘텐츠",
-      "loginHint": "로그인하면 Today's Run에 더해져요.",
+      "loginHint": "로그인하면 할 일에 담겨요.",
       "toast": {
-        "added": "Today's Run에 더했어요",
-        "addedN": "Today's Run에 {n}개 더했어요",
-        "already": "이미 Today's Run에 있어요",
+        "added": "할 일에 담았어요",
+        "addedN": "할 일에 {n}개 담았어요",
+        "already": "이미 할 일에 있어요",
         "notFound": "더할 항목을 찾지 못했어요",
         "fail": "더하지 못했어요. 잠시 뒤 다시 시도해 주세요",
-        "first": "첫 완주! ReLearn 한 줄이 열렸어요",
-        "pending": "로그인하면 Today's Run에 더해 드려요",
+        "first": "첫 완료! 오늘 기록에 한 줄 남겨 보세요",
+        "pending": "로그인하면 할 일에 담아 드려요",
         "close": "닫기"
       },
       "task": {
@@ -596,8 +597,48 @@
         "source": "원문",
         "filterAria": "카테고리",
         "empty": "이 카테고리의 기사가 없어요.",
-        "addAria": "{title} — Add to Run"
+        "addAria": "{title} — 담기"
+      },
+      "calDoneDay": "할 일을 끝낸 날",
+      "acct": {
+        "records": "내 기록",
+        "exportAria": "내 기록을 .md 파일로 내보내기"
       }
+    },
+    "dy": {
+      "weekAria": "날짜 이동",
+      "tabsAria": "오늘 콘텐츠",
+      "tab": {
+        "track": "익히기",
+        "signal": "읽기",
+        "prompt": "써보기",
+        "jp": "말하기"
+      },
+      "levelBtn": "수준: {level}, 바꾸기",
+      "steps": "실습 {n}단계",
+      "addAria": "{title} — 담기",
+      "moreArticles": "다른 기사 {n}개 보기",
+      "moreArticlesAgain": "다른 기사 {n}개 더 보기",
+      "showLess": "접기",
+      "promptKicker": "프롬프트",
+      "useWhen": "쓰는 때",
+      "taskMenu": "할 일 메뉴",
+      "remove": "빼기",
+      "doneFold": "끝낸 {n}개",
+      "todoAria": "할 일",
+      "recordAria": "오늘 기록",
+      "writeAria": "쓰는 면",
+      "guest": "로그인하면 담은 것이 할 일이 되고, 내 기록으로 쌓여요.",
+      "guestBtn": "Google로 시작하기",
+      "barTitle": "할 일",
+      "barTodo": "{done}/{total}",
+      "channel": {
+        "track": "Tech Track",
+        "signal": "IT Signal",
+        "prompt": "AI Prompt",
+        "jp": "Business Japanese"
+      },
+      "tabAria": "{tab}, {channel}"
     }
   },
   "errorBoundary": {

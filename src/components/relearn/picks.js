@@ -31,6 +31,9 @@ export const clipTitle = (s) => {
 /** 일본어 문장의 읽기 괄호 "今期(こんき)" → "今期" (반각·전각 괄호 모두) */
 export const plainJp = (s) => String(s || '').replace(/[(（][^)）]*[)）]/g, '');
 
+/** 후리가나 줄 "円滑(えんかつ)な 連携(れんけい)を" → 가나만 "えんかつな れんけいを"(한자 덩어리를 괄호 읽기로 바꾼다) */
+export const kanaLine = (s) => String(s || '').replace(/[\u3400-\u9FFF\uF900-\uFAFF々〆ヵヶ]+[(（]([^)）]*)[)）]/g, '$1').trim();
+
 /** 음성 합성용 일본어 — 읽기 괄호를 걷고 공백을 정리한다. 한자와 괄호 읽기를 둘 다 읽어 두 번 들리던 문제(2026-12-05 오너 피드백) */
 export const speakableJp = (s) => plainJp(s).replace(/\s+/g, ' ').trim();
 

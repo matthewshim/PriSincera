@@ -278,11 +278,12 @@
     "diary": {
       "loading": "記録を読み込み中…",
       "weekLegacy": "この日付は週単位記録の時期です — {weekId} 週（{start} – {end}）の記録を表示します。",
-      "exportHeader": "ReLearn 航海記録 (Voyage Log)",
+      "exportHeader": "{name}の記録",
       "exportDate": "エクスポート日: {date}",
       "exportInProgress": "{date} · 進行中",
       "exportNoReflect": "（振り返りなし）",
-      "summaryGuest": "ログインすると記録されます"
+      "summaryGuest": "ログインすると記録されます",
+      "exportReflect": "今日の記録"
     },
     "reflect": {
       "placeholder": "今日の実行を一行で — 学び直したことを残しておきましょう。",
@@ -478,9 +479,9 @@
       },
       "all": "All",
       "btn": {
-        "add": "Add to Run",
+        "add": "追加",
         "addAll": "Add all {n}",
-        "added": "Added",
+        "added": "追加済み",
         "adding": "Adding…"
       },
       "loop": {
@@ -490,7 +491,7 @@
         "s3": "Run Log",
         "progress": "{done}/{total} done",
         "addBtn": "Add",
-        "recs": "Suggested {n}",
+        "recs": "おすすめ {n}件",
         "sampleTask1Cat": "AI/LLM",
         "sampleTask2Cat": "Signal",
         "aria": "Today's Run — Run, ReLearn, Run Log",
@@ -505,7 +506,7 @@
         "custom": "自分で追加（例：サイドプロジェクト30分）",
         "search": "おすすめから探す",
         "recsMore": "さらに{n}件",
-        "remove": "Runから外す",
+        "remove": "外す",
         "excludedFold": "外した項目 {n}件",
         "done": "完了",
         "undone": "完了を取り消す",
@@ -545,7 +546,7 @@
       "prevDay": "前の日",
       "nextDay": "次の日",
       "calAria": "日付を選ぶ",
-      "calDone": "タスクを終えた日",
+      "calDone": "やることを終えた日",
       "calGuest": "ログインするとタスクを終えた日に印が付きます",
       "calFuture": "未来の日付は開けません",
       "practiceLabel": "今月",
@@ -564,15 +565,15 @@
       "open": "詳しく見る",
       "pastTitle": "{date}の学び",
       "picksAria": "Today's Picks — チャンネル別の代表コンテンツ",
-      "loginHint": "ログインするとToday's Runに追加されます。",
+      "loginHint": "ログインするとやることに追加されます。",
       "toast": {
-        "added": "Today's Runに追加しました",
-        "addedN": "Today's Runに{n}件追加しました",
-        "already": "すでにToday's Runにあります",
+        "added": "やることに追加しました",
+        "addedN": "やることに{n}件追加しました",
+        "already": "すでにやることにあります",
         "notFound": "追加する項目が見つかりませんでした",
         "fail": "追加できませんでした。少し待ってからもう一度お試しください",
-        "first": "最初の完了！ReLearnの一行が開きました",
-        "pending": "ログインするとToday's Runに追加します",
+        "first": "最初の完了！今日の記録に一行残しましょう",
+        "pending": "ログインするとやることに追加します",
         "close": "閉じる"
       },
       "task": {
@@ -596,8 +597,48 @@
         "source": "原文",
         "filterAria": "カテゴリー",
         "empty": "このカテゴリーの記事はありません。",
-        "addAria": "{title} — Add to Run"
+        "addAria": "{title} — 追加"
+      },
+      "calDoneDay": "やることを終えた日",
+      "acct": {
+        "records": "自分の記録",
+        "exportAria": "自分の記録を.mdファイルで書き出す"
       }
+    },
+    "dy": {
+      "weekAria": "日付の移動",
+      "tabsAria": "今日のコンテンツ",
+      "tab": {
+        "track": "学ぶ",
+        "signal": "読む",
+        "prompt": "試す",
+        "jp": "話す"
+      },
+      "levelBtn": "レベル：{level}、変更",
+      "steps": "実習{n}ステップ",
+      "addAria": "{title} — 追加",
+      "moreArticles": "他の記事{n}件を見る",
+      "moreArticlesAgain": "さらに{n}件",
+      "showLess": "閉じる",
+      "promptKicker": "プロンプト",
+      "useWhen": "使う場面",
+      "taskMenu": "やることのメニュー",
+      "remove": "外す",
+      "doneFold": "完了{n}件",
+      "todoAria": "やること",
+      "recordAria": "今日の記録",
+      "writeAria": "書く面",
+      "guest": "ログインすると、追加したものがやることになり、記録として残ります。",
+      "guestBtn": "Googleで始める",
+      "barTitle": "やること",
+      "barTodo": "{done}/{total}",
+      "channel": {
+        "track": "Tech Track",
+        "signal": "IT Signal",
+        "prompt": "AI Prompt",
+        "jp": "Business Japanese"
+      },
+      "tabAria": "{tab}, {channel}"
     }
   },
   "errorBoundary": {

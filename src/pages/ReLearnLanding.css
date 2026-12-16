@@ -67,7 +67,7 @@
   display: flex; align-items: center; height: var(--dy-line); padding: 0 var(--space-12); border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   font-size: var(--fs-xs); color: var(--dy-print-2); background: var(--dy-tab);
 }
-.rl-lp-tabs span.on { color: var(--dy-print); font-weight: 600; background: var(--dy-tab-on); }
+.rl-lp-tabs span.on { color: var(--dy-print); font-weight: 600; background: var(--dy-paper); }
 
 /* 날짜 머리 = 종이 석 줄 */
 .rl-lp-sample .dy-head { align-items: flex-end; min-height: calc(var(--dy-line) * 2); margin: 0 0 var(--dy-line); padding-bottom: 0; }

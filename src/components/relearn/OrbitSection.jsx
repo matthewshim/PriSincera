@@ -1,89 +1,80 @@
 /**
- * OrbitSection — Today's Run ① Run 단계: 오늘 할 일 체크리스트 + 직접 추가 + Suggested
+ * OrbitSection — 다이어리 4판 쓰는 면의 할 일(WL:XnnsfVhm5demZxzhlzXM, 인계 v4b 3-4·4-5·5·7장)
  *
- * 개편 4단계(추진계획서 v1.7.1 §Today's Run 패널): 일기장 탭이 사라지고 세 단계가 한 패널에 동시에 보인다.
- * 이 컴포넌트는 ①의 본문만 그린다(단계 머리는 TodayLoop). 데이터·뮤테이션은 usePaceNoteData를 셸에서 받는다.
- *   · 완료 체크는 green(§9-18 green = 완료), 진행 막대는 cyan
- *   · 분류 라벨은 무채색 — 서버가 주는 분류 색(task.color)은 지면 색 배정 밖이라 쓰지 않는다
- *   · Suggested(AI 추천)는 접어 두고, 펼치면 2개 + 나머지는 "더 보기"
- * 내부 이름(orbit·currentPace)은 코드·API에 그대로 둔다(D2 — 사용자 노출 문구만 바꾼다).
- *
- * props:
- *   current   — usePaceNoteData().data.current ({ currentPace, recommendedPace, ... })
- *   onToggle · onAccept · onAdd(title) · onExclude · onRestore — Promise 반환
- *   affinity  — profile.domainAffinity (nullable — 추천 사유 라벨용)
- *   emptyText — 빈 상태 문장(데스크톱 "왼쪽 픽" / 모바일 "위 픽")
+ * 이름표 없음("Run"·"1/3"·진행 막대 제거). 줄마다 체크 칸(role=checkbox) · 제목(2줄까지) · ··· 메뉴("빼기").
+ *   · 체크는 칸을 채우지 않고 cyan 획, 취소선도 cyan(§9-18 개정 — cyan = 내가 그은 것)
+ *   · 7개를 넘고 끝낸 것이 1개 이상이면 끝낸 것을 "끝낸 n개 ⌄" 한 줄로 접는다(4-5)
+ *   · 새로 담긴 줄은 0.8초 옅은 바탕을 깔았다 걷는다(5장 ③). 움직임 줄이기면 CSS가 끈다
+ *   · 직접 적기·추천 할 일·뺀 할 일 되살리기는 지금 기능 그대로 아래에 둔다
+ * 내부 이름(orbit·currentPace)은 코드·API에 그대로 둔다.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { ADD_MAX } from './picks';
 import './ReLearnSections.css';
-import Icon from '../common/Icon';
 
-const REC_VISIBLE = 2;
-
+const FOLD_OVER = 7;
+const tt = (v) => (typeof v === 'object' && v ? (v.ko || v.en || v.ja || '') : v);
 // 성장 루프 affinity 키 정규화 — pacenote-api recordSignal 과 동일 규칙
 const affKey = (c) => String(c || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-const tt = (v) => (typeof v === 'object' && v ? (v.ko || v.en || v.ja || '') : v);
 
-export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExclude, onRestore, affinity = null, emptyText }) {
+/** 체크 획(손으로 그은 모양) — 소개 견본과 같은 path */
+const Tick = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 L9.5 18 L21 3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
+function RowMenu({ onRemove }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return (
+    <span className="dy-rowmenu" ref={ref}>
+      <button type="button" className="dy-dots haptic-trigger" aria-haspopup="menu" aria-expanded={open}
+        aria-label={t('relearn.dy.taskMenu')} onClick={() => setOpen((o) => !o)}>···</button>
+      {open && (
+        <span className="dy-menu is-row" role="menu">
+          <button type="button" role="menuitem" className="haptic-trigger" autoFocus onClick={() => { setOpen(false); onRemove(); }}>
+            {t('relearn.dy.remove')}
+          </button>
+        </span>
+      )}
+    </span>
+  );
+}
+
+export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExclude, onRestore, affinity = null }) {
   const { t } = useTranslation();
   const [busyId, setBusyId] = useState(null);
   const [newTitle, setNewTitle] = useState('');
   const [adding, setAdding] = useState(false);
-  const [recsAll, setRecsAll] = useState(false);
+  const [foldOpen, setFoldOpen] = useState(false);
 
-  const handleAdd = async (e) => {
-    e?.preventDefault();
-    const title = newTitle.trim();
-    if (!title || !onAdd || adding) return;
-    setAdding(true);
-    try {
-      await onAdd(title);
-      setNewTitle('');
-    } catch (err) { console.error('[OrbitSection] add 실패:', err); }
-    finally { setAdding(false); }
-  };
-
-  // 뺀(excluded) 항목은 목록·진행률에서 숨기되 데이터는 보존 — 하단 접기에서 복원
   const allPace = current?.currentPace || [];
-  const pace = allPace.filter(x => !x.excluded);
-  const excludedPace = allPace.filter(x => x.excluded);
+  const pace = allPace.filter((x) => !x.excluded);
+  const excludedPace = allPace.filter((x) => x.excluded);
   const recs = current?.recommendedPace || [];
 
-  // ── 추천 검색 모달 (PaceNote 옴니 검색 승계): 추천 풀 검색 + 직접 추가 결합 ──
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [focusIdx, setFocusIdx] = useState(0);
-  const filteredRecs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return recs;
-    return recs.filter(r => String(tt(r.title) || '').toLowerCase().includes(q) || (r.category || '').toLowerCase().includes(q));
-  }, [recs, query]);
-  const navigable = useMemo(() => {
-    const items = [];
-    if (query.trim()) items.push({ id: '__custom__', title: query.trim(), isCustom: true });
-    filteredRecs.forEach(r => items.push(r));
-    return items;
-  }, [query, filteredRecs]);
-  useEffect(() => { setFocusIdx(0); }, [navigable.length]);
-  const closeSearch = () => { setSearchOpen(false); setQuery(''); };
-  const pickItem = async (item) => {
-    if (!item) return;
-    if (item.isCustom) { if (onAdd) await onAdd(item.title); }
-    else if (onAccept) await onAccept(item.id);
-    closeSearch();
-  };
-  const onSearchKey = (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setFocusIdx(p => (navigable.length ? (p + 1) % navigable.length : 0)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setFocusIdx(p => (navigable.length ? (p - 1 + navigable.length) % navigable.length : 0)); }
-    else if (e.key === 'Enter') { e.preventDefault(); pickItem(navigable[focusIdx]); }
-    else if (e.key === 'Escape') { closeSearch(); }
-  };
-
-  const done = pace.filter(x => x.completed).length;
-  const total = pace.length;
-  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  // 새로 담긴 줄 강조 — 처음 그릴 때 있던 줄은 빼고, 그 뒤에 생긴 id만 0.8초
+  const seen = useRef(null);
+  const [fresh, setFresh] = useState(() => new Set());
+  const ids = useMemo(() => pace.map((x) => x.id), [pace]);
+  useEffect(() => {
+    if (seen.current === null) { seen.current = new Set(ids); return undefined; }
+    const added = ids.filter((id) => !seen.current.has(id));
+    ids.forEach((id) => seen.current.add(id));
+    if (!added.length) return undefined;
+    setFresh(new Set(added));
+    const timer = setTimeout(() => setFresh(new Set()), 800);
+    return () => clearTimeout(timer);
+  }, [ids]);
 
   const run = async (id, fn) => {
     if (busyId || !fn) return;
@@ -91,143 +82,98 @@ export default function OrbitSection({ current, onToggle, onAccept, onAdd, onExc
     try { await fn(id); } catch (e) { console.error('[OrbitSection]', e); }
     finally { setBusyId(null); }
   };
+  const handleAdd = async (e) => {
+    e?.preventDefault();
+    const title = newTitle.trim();
+    if (!title || !onAdd || adding) return;
+    setAdding(true);
+    try { await onAdd(title); setNewTitle(''); } catch (err) { console.error('[OrbitSection] add 실패:', err); }
+    finally { setAdding(false); }
+  };
+
+  const doneList = pace.filter((x) => x.completed);
+  const fold = pace.length > FOLD_OVER && doneList.length > 0;
+  const open = fold ? pace.filter((x) => !x.completed) : pace;
+
+  const row = (task) => (
+    <li key={task.id} className={`dy-task${task.completed ? ' done' : ''}${fresh.has(task.id) ? ' is-new' : ''}`}>
+      <span
+        role="checkbox" tabIndex={0} aria-checked={!!task.completed} aria-disabled={busyId === task.id || undefined}
+        className="dy-box haptic-trigger" aria-labelledby={`dy-tt-${task.id}`}
+        onClick={() => run(task.id, onToggle)}
+        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); run(task.id, onToggle); } }}
+      >{task.completed ? <Tick /> : null}</span>
+      <span className="dy-tt" id={`dy-tt-${task.id}`}>{tt(task.title)}</span>
+      {onExclude ? <RowMenu onRemove={() => onExclude(task.id)} /> : <span />}
+    </li>
+  );
 
   const hasAffinity = affinity && Object.keys(affinity).length > 0;
-  const shownRecs = recsAll ? recs : recs.slice(0, REC_VISIBLE);
 
   return (
-    <div className="rl-run">
-      {total > 0 && (
-        <div className="rl-pbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t('relearn.app.loop.progress', { done, total })}>
-          <i style={{ width: `${pct}%` }} />
-        </div>
+    <div className="dy-todo">
+      {pace.length > 0 && (
+        <ul className="dy-tasks" aria-label={t('relearn.dy.todoAria')}>
+          {open.map(row)}
+        </ul>
       )}
-      <ul className="rl-tl">
-        {pace.map(task => (
-          <li key={task.id} className={`rl-ti${task.completed ? ' done' : ''}`}>
-            <button
-              type="button"
-              className={`rl-ck${task.completed ? ' on' : ''} haptic-trigger`}
-              onClick={() => run(task.id, onToggle)}
-              disabled={busyId === task.id}
-              aria-pressed={!!task.completed}
-              aria-label={task.completed ? t('relearn.app.loop.undone') : t('relearn.app.loop.done')}
-            >
-              {task.completed ? <Icon name="check" /> : null}
-            </button>
-            <span className="rl-tt">
-              {tt(task.title)}
-              {task.category && <span className="rl-tc">{task.category}</span>}
-            </span>
-            {!task.completed && onExclude ? (
-              <button type="button" className="rl-del haptic-trigger" onClick={() => onExclude(task.id)}
-                title={t('relearn.app.loop.remove')} aria-label={t('relearn.app.loop.remove')}>
-                <Icon name="close" />
-              </button>
-            ) : <span />}
-          </li>
-        ))}
-      </ul>
-      {total === 0 && <p className="rl-empty">{emptyText}</p>}
+      {fold && (
+        <>
+          <button type="button" className="dy-fold haptic-trigger" aria-expanded={foldOpen} aria-controls="dy-done-list"
+            onClick={() => setFoldOpen((o) => !o)}>
+            {t('relearn.dy.doneFold', { n: doneList.length })}
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
+          </button>
+          {foldOpen && <ul className="dy-tasks" id="dy-done-list">{doneList.map(row)}</ul>}
+        </>
+      )}
 
       {onAdd && (
-        <form className="rl-addr" onSubmit={handleAdd}>
+        <form className="dy-addr" onSubmit={handleAdd}>
           <input
-            className="rl-addr-in"
-            value={newTitle}
-            onChange={e => setNewTitle(e.target.value.slice(0, ADD_MAX))}
-            placeholder={t('relearn.app.loop.custom')}
-            aria-label={t('relearn.app.loop.custom')}
-            maxLength={ADD_MAX}
-            autoComplete="off"
+            className="dy-addr-in" value={newTitle} maxLength={ADD_MAX} autoComplete="off"
+            onChange={(e) => setNewTitle(e.target.value.slice(0, ADD_MAX))}
+            placeholder={t('relearn.app.loop.custom')} aria-label={t('relearn.app.loop.custom')}
           />
-          <button type="submit" className="rl-abtn haptic-trigger" disabled={adding || !newTitle.trim()}>
-            <Icon name="plus" /> {t('relearn.app.loop.addBtn')}
-          </button>
-          {recs.length > 0 && (
-            <button type="button" className="rl-abtn is-icon haptic-trigger" onClick={() => setSearchOpen(true)}
-              title={t('relearn.app.loop.search')} aria-label={t('relearn.app.loop.search')}>
-              <Icon name="search" />
-            </button>
+          {newTitle.trim() && (
+            <button type="submit" className="dy-textbtn haptic-trigger" disabled={adding}>{t('relearn.app.loop.addBtn')}</button>
           )}
         </form>
       )}
 
       {recs.length > 0 && (
-        <details className="rl-fold rl-recs">
-          <summary className="rl-fold-summary">{t('relearn.app.loop.recs', { n: recs.length })}</summary>
-          {shownRecs.map(item => {
-            const reason = hasAffinity ? (affinity[affKey(item.category)] > 0 ? 'strong' : 'stretch') : null;
-            return (
-              <div key={item.id} className="rl-rec">
-                {reason && <small className="rl-rec-why">{reason === 'strong' ? t('relearn.orbit.reasonStrong') : t('relearn.orbit.reasonStretch')}</small>}
-                <span className="rl-rec-t">{tt(item.title)}</span>
-                <button type="button" className="rl-iadd haptic-trigger" onClick={() => run(item.id, onAccept)}
-                  disabled={busyId === item.id} aria-label={t('relearn.app.loop.addBtn')}>
-                  <Icon name="plus" />
-                </button>
-              </div>
-            );
-          })}
-          {!recsAll && recs.length > REC_VISIBLE && (
-            <button type="button" className="rl-textbtn haptic-trigger" onClick={() => setRecsAll(true)}>
-              {t('relearn.app.loop.recsMore', { n: recs.length - REC_VISIBLE })}
-            </button>
-          )}
+        <details className="dy-sub">
+          <summary className="dy-textbtn">{t('relearn.app.loop.recs', { n: recs.length })}</summary>
+          <ul className="dy-recs">
+            {recs.map((item) => {
+              const reason = hasAffinity ? (affinity[affKey(item.category)] > 0 ? 'strong' : 'stretch') : null;
+              return (
+                <li key={item.id}>
+                  <span>
+                    {reason && <small>{reason === 'strong' ? t('relearn.orbit.reasonStrong') : t('relearn.orbit.reasonStretch')}</small>}
+                    {tt(item.title)}
+                  </span>
+                  <button type="button" className="rl-add haptic-trigger" onClick={() => run(item.id, onAccept)} disabled={busyId === item.id}
+                    aria-label={t('relearn.dy.addAria', { title: tt(item.title) })}>{t('relearn.app.btn.add')}</button>
+                </li>
+              );
+            })}
+          </ul>
         </details>
       )}
 
       {excludedPace.length > 0 && (
-        <details className="rl-fold rl-excluded-fold">
-          <summary className="rl-fold-summary">{t('relearn.app.loop.excludedFold', { n: excludedPace.length })}</summary>
-          <div className="rl-excluded-list">
-            {excludedPace.map(task => (
-              <div key={task.id} className="rl-excluded-item">
-                <span className="rl-excluded-t">{tt(task.title)}</span>
-                {onRestore && (
-                  <button type="button" className="rl-textbtn haptic-trigger" onClick={() => onRestore(task.id)}>
-                    <Icon name="cycle" /> {t('relearn.orbit.restore')}
-                  </button>
-                )}
-              </div>
+        <details className="dy-sub">
+          <summary className="dy-textbtn">{t('relearn.app.loop.excludedFold', { n: excludedPace.length })}</summary>
+          <ul className="dy-recs">
+            {excludedPace.map((task) => (
+              <li key={task.id}>
+                <span>{tt(task.title)}</span>
+                {onRestore && <button type="button" className="dy-textbtn haptic-trigger" onClick={() => onRestore(task.id)}>{t('relearn.orbit.restore')}</button>}
+              </li>
             ))}
-          </div>
+          </ul>
         </details>
-      )}
-
-      {searchOpen && (
-        <div className="rl-osearch-backdrop" onClick={closeSearch}>
-          <div className="rl-osearch-modal" role="dialog" aria-label={t('relearn.app.loop.searchAria')} onClick={e => e.stopPropagation()}>
-            <div className="rl-osearch-inputrow">
-              <span className="rl-osearch-ic"><Icon name="search" /></span>
-              <input
-                className="rl-osearch-input"
-                autoFocus
-                value={query}
-                onChange={e => { setQuery(e.target.value.slice(0, ADD_MAX)); }}
-                onKeyDown={onSearchKey}
-                placeholder={t('relearn.app.loop.searchPlaceholder')}
-                aria-label={t('relearn.app.loop.searchAria')}
-              />
-            </div>
-            <div className="rl-osearch-list">
-              {navigable.map((item, i) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  className={`rl-osearch-item ${i === focusIdx ? 'focus' : ''}`}
-                  onMouseEnter={() => setFocusIdx(i)}
-                  onClick={() => pickItem(item)}
-                >
-                  {item.isCustom
-                    ? <><span className="rl-osearch-tag custom">{t('relearn.app.loop.searchNewTag')}</span><span className="rl-osearch-t">{t('relearn.orbit.searchAddCustom', { title: item.title })}</span></>
-                    : <><span className="rl-osearch-tag">{item.category || t('relearn.orbit.searchRecTag')}</span><span className="rl-osearch-t">{tt(item.title)}</span></>}
-                </button>
-              ))}
-              {navigable.length === 0 && <div className="rl-osearch-empty">{t('relearn.app.loop.searchEmpty')}</div>}
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

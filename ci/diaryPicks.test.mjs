@@ -48,3 +48,11 @@ test('읽기: 추천 = 정렬 1위, 목록 = 2~5위, 나머지는 더 보기 —
   assert.equal(more[0].id, 'a5');
   assert.deepEqual(readPanel([]), { pick: null, list: [], more: [] });
 });
+
+test('말하기: 후리가나 줄은 한자를 괄호 읽기로 바꿔 가나만 남긴다', async () => {
+  const { kanaLine } = await import('../src/components/relearn/picks.js');
+  assert.equal(kanaLine('円滑(えんかつ)な 連携(れんけい)を 図(はか)る ため'), 'えんかつな れんけいを はかる ため');
+  assert.equal(kanaLine('前例（ぜんれい）にとらわれない'), 'ぜんれいにとらわれない');
+  assert.equal(kanaLine('ひらがなだけ'), 'ひらがなだけ');
+  assert.equal(kanaLine(undefined), '');
+});
