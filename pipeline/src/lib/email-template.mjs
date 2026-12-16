@@ -121,7 +121,7 @@ function formatDateLong(dateStr) {
   return `${m}월 ${d}일 ${dow}요일`;
 }
 
-/** 쿼리는 해시 앞에 붙인다(#deep 뒤에 붙이면 프래그먼트가 되어 서버·GA가 못 읽는다). */
+/** 쿼리는 해시 앞에 붙인다(해시 뒤에 붙이면 프래그먼트가 되어 서버·GA가 못 읽는다). 4판부터 메일 링크에 해시는 없다. */
 function withUtm(url, campaign) {
   const [base, hash] = String(url).split('#');
   const q = `utm_source=daily_mail&utm_medium=email&utm_campaign=${encodeURIComponent(campaign)}`;
@@ -349,13 +349,13 @@ export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeU
 </td></tr>`
     : '';
 
-  const deepLabel = rest > 0 ? `나머지 ${rest}개는 Deep Dive에서 →` : 'Deep Dive에서 전체 보기 →';
+  const deepLabel = rest > 0 ? `나머지 ${rest}개는 다이어리에서 보기 →` : '다이어리에서 전체 보기 →';
   const signalSection = more.length
     ? `<tr><td class="px" style="padding:28px 24px 0;">
   <p style="margin:0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${T1};">IT Signal</p>
   <p style="margin:2px 0 16px;font-family:${FONT};font-size:13px;color:${MU};">DM이 고른 ${more.length}개 더 · 에디터 코멘트와 함께</p>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${more.map((a, i) => signalItem(a, i, i === more.length - 1)).join('')}</table>
-  <p style="margin:4px 0 0;"><a href="${esc(withUtm(`${TODAY_URL}#deep`, 'deepdive'))}" target="_blank" style="font-family:${FONT};font-size:14px;color:${CYL};text-decoration:none;">${deepLabel}</a></p>
+  <p style="margin:4px 0 0;"><a href="${esc(withUtm(TODAY_URL, 'deepdive'))}" target="_blank" style="font-family:${FONT};font-size:14px;color:${CYL};text-decoration:none;">${deepLabel}</a></p>
 </td></tr>`
     : '';
 
