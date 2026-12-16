@@ -438,6 +438,7 @@
 /* 적기 칸 — 바닥 줄 바로 위 */
 .dy-compose { margin-top: var(--space-md); padding-top: var(--space-xs); border-top: 1px solid var(--dy-sep); }
 .dy-compose-h { margin: 0 0 var(--space-xs); font-size: var(--dy-f3); color: var(--dy-print-3); }
+.dy-wl-part { display: inline-block; }
 .dy-f { display: block; margin: var(--space-sm) 0 0; padding: 0; border: 0; min-width: 0; }
 .dy-f > span { display: block; padding: 0; font-size: var(--dy-f3); color: var(--dy-print-3); line-height: var(--leading-normal); }
 .dy-f input[type="text"], .dy-f textarea {

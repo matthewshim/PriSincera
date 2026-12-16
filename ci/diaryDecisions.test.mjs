@@ -375,6 +375,12 @@ test('화면 문구: relearn.dec 키가 세 언어에 같은 모양으로 있고
   assert.equal(L.ja.waymarkLine, 'Waymarkのやり方を取り入れました · 決めたことは、見直す日にもう一度たずねます');
   // 데이터가 넘어온 것으로 읽히는 낱말은 쓰지 않는다(ISO 권고 12/16, Waymark 체험판 기록은 파기)
   for (const l of ['ko', 'en', 'ja']) assert.doesNotMatch(L[l].waymarkLine, /이어 온|옮겨|continued from|migrat|引き継/);
+  // 화면은 " · " 에서만 접히게 두 덩어리로 나눠 그린다 — 세 언어 모두 가운뎃점이 정확히 하나
+  for (const l of ['ko', 'en', 'ja']) assert.equal(L[l].waymarkLine.split(' · ').length, 2, l);
+  const jsx = readSrc('src/components/relearn/DiaryDecisions.jsx');
+  assert.match(jsx, /t\('relearn\.dec\.waymarkLine'\)\.split\(' · '\)\.map\(/);
+  assert.match(jsx, /<span className="dy-wl-part">\{i < all\.length - 1 \? `\$\{part\} ·` : part\}<\/span>/);   // 가운뎃점은 앞 덩어리 끝
+  assert.match(readSrc('src/components/relearn/ReLearnDiary.css'), /\.dy-wl-part \{ display: inline-block; \}/);
 });
 
 test('화면 열림: 적기·쪽지는 열렸을 때만, 결정 모음·지우기는 기록이 있으면 늘(처리방침 7항·ISO ①)', () => {

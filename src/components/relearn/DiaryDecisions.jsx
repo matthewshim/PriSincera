@@ -127,7 +127,10 @@ function Composer({ dec, draft, onClose, say }) {
   };
   return (
     <form className="dy-compose" id={`${id}-form`} role="group" aria-label={t('relearn.dec.write')} onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape') onClose(false); }}>
-      <p className="dy-compose-h">{t('relearn.dec.waymarkLine')}</p>
+      {/* 가운뎃점에서만 접히게 두 덩어리로 나눠 그린다. 가운뎃점은 앞 덩어리 끝(값은 그대로, PD·디자이너 12/16) */}
+      <p className="dy-compose-h">{t('relearn.dec.waymarkLine').split(' · ').map((part, i, all) => (
+        <span key={i}>{i > 0 && ' '}<span className="dy-wl-part">{i < all.length - 1 ? `${part} ·` : part}</span></span>
+      ))}</p>
       <label className="dy-f">
         <span>{t('relearn.dec.fText')}</span>
         <input ref={first} type="text" value={text} maxLength={TEXT_MAX} required
