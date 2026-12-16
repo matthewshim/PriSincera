@@ -112,7 +112,7 @@ function Item({ kicker, title, href, action }) {
 
 export default function DiaryPanels({
   daily, trackFeed, trackLoading, level, onLevel, affinity, isToday, user,
-  curCh, onSelect, addFor, chs,
+  curCh, onSelect, addFor, chs, tabFoot = null,
 }) {
   const { t } = useTranslation();
   const [readShown, setReadShown] = useState(0);   // 더 보기로 펼친 기사 수(10개 단위)
@@ -250,6 +250,8 @@ export default function DiaryPanels({
         <Pick solo kicker={study.theme || ''} title={plainJp(study.sentence_jp)} lang="ja" action={addFor('jp', plainJp(study.sentence_jp))}>
           {study.sentence_furigana && <p className="dy-pron" lang="ja">{kanaLine(study.sentence_furigana)}</p>}
           {study.sentence_pronunciation_kr && <p className="dy-pron">{study.sentence_pronunciation_kr}</p>}
+          {/* 할 일 머리말에서 뺀 "×3"을 탭 안 한 줄로(구조안 v2 5장, CM 2-3) */}
+          <p className="dy-hint">{t('relearn.dy.speakHint')}</p>
           <SpeakButton text={study.sentence_jp} />
           {study.sentence_kr && <p className="dy-ps">{study.sentence_kr}</p>}
           {(study.vocabulary || []).length > 0 && (
@@ -271,6 +273,8 @@ export default function DiaryPanels({
 
   return (
     <>
+      {/* 탭 열: 탭 목록 + 맨 아래 설정 단추(tablist 밖, 구조안 v2 3장) */}
+      <div className="dy-tabcol">
       <div className="dy-tabs" role="tablist" aria-label={t('relearn.dy.tabsAria')} aria-orientation="vertical" onKeyDown={onTabKey}>
         {tabs.map((k) => (
           <button
@@ -282,6 +286,8 @@ export default function DiaryPanels({
             {t(`relearn.dy.tab.${k}`)}
           </button>
         ))}
+      </div>
+      {tabFoot}
       </div>
       <div className="dy-panels">
         {tabs.map((k) => (

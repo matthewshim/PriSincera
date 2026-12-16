@@ -1,10 +1,10 @@
-// 구독 고지(고지형) — AppHeader 구독 버튼 아래 한 줄, 3로케일, /privacy 링크, 사실과 다른 약속 없음 (WL:OnutVZvfIdYIas0gbdqA)
+// 구독 고지(고지형) — 계정 대화상자(DiaryAccount) 구독 버튼 아래 한 줄, 3로케일, /privacy 링크, 사실과 다른 약속 없음 (WL:OnutVZvfIdYIas0gbdqA)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const L = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(fs.readFileSync(`src/locales/${l}.json`, 'utf8'))]));
-const SRC = fs.readFileSync('src/components/relearn/AppHeader.jsx', 'utf8');
+const SRC = fs.readFileSync('src/components/relearn/DiaryAccount.jsx', 'utf8');   // 옛 AppHeader(계정 대화상자는 책 안 설정 단추로, WL:eNNSkssuZsahc4vG6As9)
 
 test('문구 — 3로케일 키 존재, ko 는 기준안 그대로(오너 결정 30일 삭제 문장 포함), 즉시 삭제 약속 없음', () => {
   assert.equal(L.ko.relearn.sub.notice, '구독하면 로그인한 이메일 주소로 매일 학습 메일을 보내 드립니다. 이메일 주소는 메일 발송에만 씁니다. 해지하면 메일 발송은 바로 멈추고, 구독 정보는 30일 뒤 삭제합니다(발송 기록은 90일 보관). 구독하지 않아도 서비스는 그대로 이용할 수 있습니다.');

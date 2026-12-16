@@ -438,7 +438,7 @@
         "excludedFold": "外した項目 {n}件",
         "placeholder": "何に気づきましたか？一行で十分です",
         "export": ".mdで書き出す",
-        "sampleTask1": "トークン数のロギングを設定する",
+        "sampleTask1": "学ぶ：トークン数のロギングを設定する",
         "sampleTask2": "読む: UX Research Cheat Sheet",
         "sampleReflect": "ロギングを入れてみると、再帰呼び出しが思ったより多かった。",
         "pastEmpty": "この日の記録はありません。",
@@ -474,9 +474,10 @@
         "close": "閉じる"
       },
       "task": {
-        "read": "読む: {title}",
-        "prompt": "実行: {title}",
-        "jp": "音読×3: {sentence}"
+        "track": "学ぶ：{step}",
+        "read": "読む：{title}",
+        "prompt": "試す：{title}",
+        "jp": "話す：{sentence}"
       },
       "levelAria": "レベル",
       "track": {
@@ -527,7 +528,8 @@
       },
       "tabAria": "{tab}, {channel}",
       "listen": "聞く",
-      "newWindow": "（新しいタブで開きます）"
+      "newWindow": "（新しいタブで開きます）",
+      "speakHint": "今日の文を声に出して3回読んでみましょう。"
     },
     "dec": {
       "waymarkLine": "Waymarkのやり方を取り入れました · 決めたことは、見直す日にもう一度たずねます",

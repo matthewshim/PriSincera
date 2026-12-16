@@ -438,7 +438,7 @@
         "excludedFold": "{n} removed",
         "placeholder": "What did you learn? One line is enough",
         "export": "Export .md",
-        "sampleTask1": "Set up token count logging",
+        "sampleTask1": "Learn: Set up token-count logging",
         "sampleTask2": "Read: UX Research Cheat Sheet",
         "sampleReflect": "Once logging was on, recursive calls turned out to be more common than I thought.",
         "pastEmpty": "No record for this day.",
@@ -474,9 +474,10 @@
         "close": "Close"
       },
       "task": {
+        "track": "Learn: {step}",
         "read": "Read: {title}",
-        "prompt": "Do: {title}",
-        "jp": "Read aloud ×3: {sentence}"
+        "prompt": "Try: {title}",
+        "jp": "Speak: {sentence}"
       },
       "levelAria": "Level",
       "track": {
@@ -527,7 +528,8 @@
       },
       "tabAria": "{tab}, {channel}",
       "listen": "Listen",
-      "newWindow": "(opens in a new tab)"
+      "newWindow": "(opens in a new tab)",
+      "speakHint": "Read today's sentence aloud three times."
     },
     "dec": {
       "waymarkLine": "We brought over Waymark's approach · We'll ask you again on your revisit date",

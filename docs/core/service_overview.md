@@ -55,7 +55,7 @@ target_files:
 - **AI Prompt / Business Japanese**: AI 생성 학습 콘텐츠.
 - **Tech Track**: 수준별(Junior–Mid / Senior–Lead) **하이브리드** — 실제 RSS 근거 위에 `학습(개념) → 실전(액션) → 원문`. 출처 정책은 [content_sourcing_policy](../daily-digest/content_sourcing_policy.md) 참조.
 - 과거 날짜 열람은 앱의 날짜 뷰(`/relearn/daily/:date` — 오늘과 같은 골격, Today's Run은 읽기 전용 — [relearn/ui_specification §9](../relearn/ui_specification.md)).
-- 이메일 채널: 매일 08:00(KST) 발송 **"ReLearn Daily"**. 2026-12-05부터 **v2 템플릿**(Today's Picks 4장 + IT Signal DM 2~4순위 + Today's Run 열기 버튼, 링크는 앱 `/relearn/today` 딥링크 `?add=` 등)으로 발송하고, v2 렌더가 실패하면 v1 템플릿으로 폴백한다([architecture_overview §3-1](architecture_overview.md)). 구독/해지는 앱 헤더의 계정 메뉴와 랜딩에서 관리.
+- 이메일 채널: 매일 08:00(KST) 발송 **"ReLearn Daily"**. 2026-12-05부터 **v2 템플릿**(Today's Picks 4장 + IT Signal DM 2~4순위 + Today's Run 열기 버튼, 링크는 앱 `/relearn/today` 딥링크 `?add=` 등)으로 발송하고, v2 렌더가 실패하면 v1 템플릿으로 폴백한다([architecture_overview §3-1](architecture_overview.md)). 구독/해지는 앱 설정 단추(탭 열 아래)의 계정 메뉴와 랜딩에서 관리.
 
 ### 2.2. 실행·복기(Run · ReLearn · Run Log) — 구 PaceNote
 - **Today's Run** 패널: ① Run(할 일 체크리스트) → ② ReLearn(한 줄 회고) → ③ Run Log(이번 달 실천일·최근 7일·회고 수·.md 내보내기)를 한 패널에.

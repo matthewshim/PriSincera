@@ -13,6 +13,8 @@ export const DEEP_LINK_RE = /^(?:track:[A-Za-z0-9_.-]{1,120}|signal|prompt|jp)$/
 // 로그인 뒤 이어 담기는 앱 안의 시그널 개별 기사(sig:)도 받는다
 const PENDING_RE = /^(?:track:[A-Za-z0-9_.-]{1,120}|sig:[A-Za-z0-9_.-]{1,120}|signal|prompt|jp)$/;
 
+import { orbitText } from '../../data/inputGuards.mjs';
+
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
 /** /add 100자 제한(서버는 UTF-16 length 로 검사) — 넘치면 코드포인트 단위로 잘라 말줄임표.
@@ -108,6 +110,17 @@ export function taskTitleFor(key, daily, t, article) {
     return s ? clipTitle(t('relearn.app.task.jp', { sentence: s })) : '';
   }
   return '';
+}
+
+/** 트랙 담기 — 실습 단계마다 "익히기: " 머리말을 붙여 add-orbit 에 보낸다(WL:eNNSkssuZsahc4vG6As9, 구조안 v2 5장).
+ *  머리말을 포함해 100자(서버 ORBIT_TEXT_MAX·ADD_MAX)로 자른다. id 는 그대로라 담김 판정(orbit-{id}-{n})은 바뀌지 않는다.
+ *  이미 저장된 할 일은 옛 꼴 그대로 둔다(이관 없음). */
+export function trackChallengeFor(ac, t) {
+  const tasks = (Array.isArray(ac?.tasks) ? ac.tasks : [])
+    .map((x) => orbitText(x))
+    .filter(Boolean)
+    .map((step) => clipTitle(t('relearn.app.task.track', { step })));
+  return { ...ac, tasks };
 }
 
 /** 그날 데이터에서 채널별 대표 1개씩 — 트랙은 **고른 수준의 피드**(trackFeed)에서 고른다 */

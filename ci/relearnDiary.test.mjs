@@ -122,8 +122,9 @@ test('가로줄 배경은 없다 — 기록 칸은 윗선만, 항목 사이는 �
   assert.doesNotMatch(css, /repeating-linear-gradient|var\(--dy-rule\)/);
   assert.match(css, /\.dy-rec \{[^}]*border-top: 1px solid var\(--dy-sep\);/);
   assert.match(css, /\.dy-pick \{[^}]*border-bottom: 1px solid var\(--dy-sep\)/);
-  // 요일 줄과 첫 할 일 사이 한 단계(md), 390 시트는 손잡이 다음이라 좁게
-  assert.match(css, /\.dy-todo \{ margin-top: var\(--space-md\); \}/);
+  // 요일 줄과 첫 할 일 사이 한 단계(md) — 날짜 아래 선 밑 쓰는 면 위 안쪽 여백으로 옮겨 감(구조안 v2 4장), 390 시트는 손잡이 다음이라 좁게
+  assert.match(css, /\.dy-todo \{ margin-top: 0; \}/);
+  assert.match(css, /\.dy-c-write \{ grid-column: 2; grid-row: 2; padding: var\(--space-md\) /);
   assert.match(css, /\.dy-sheet \.dy-todo \{ margin-top: var\(--space-xs\); \}/);
   // 소개 견본은 앱 부품(.dy-rec·.dy-pick)을 그대로 쓴다 — 견본만의 종이 줄 규칙이 없다
   assert.doesNotMatch(lp, /repeating-linear-gradient/);
