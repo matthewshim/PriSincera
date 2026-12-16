@@ -92,6 +92,7 @@ const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 export const REVISIT_COPY = Object.freeze({
   head: '다시 볼 날이 온 결정',
   sub: '지금은 어떤가요?',
+  tail: (date) => `— ${date}에 정한 것`,
   line: (text, date) => `“${text}” — ${date}에 정한 것`,
   button: '다이어리에서 답하기 →',
   buttonMore: (n) => `나머지 ${n}개와 함께 다이어리에서 답하기 →`,
@@ -187,7 +188,10 @@ function revisitSection(revisit) {
   const rows = items.map((x) => {
     const date = longDate(x.createdDate);
     const text = clipCodePoints(x.text);
-    return `<p style="margin:0 0 8px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:400;color:${T1};${wrap}">${esc(date ? REVISIT_COPY.line(text, date) : `“${text}”`)}</p>`;
+    /* 날짜 꼬리는 nowrap 한 덩어리로 통째 다음 줄에 넘긴다 — "정한 / 것"·"12월 / 3일" 갈림 방지. 13 MU 로 결정 글(15 T1)과
+       위계를 나눈다(디자이너 실측 1차 필수 1·권장, PD 12/17 채택). 꼬리 앞 빈칸은 span 밖이라 거기서 줄이 바뀐다 */
+    const tail = date ? ` <span style="white-space:nowrap;font-size:13px;color:${MU};">${esc(REVISIT_COPY.tail(date))}</span>` : '';
+    return `<p style="margin:0 0 8px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:400;color:${T1};${wrap}">${esc(`“${text}”`)}${tail}</p>`;
   }).join('');
   const more = Number(revisit.more) > 0 ? Number(revisit.more) : 0;
   const label = more ? REVISIT_COPY.buttonMore(more) : REVISIT_COPY.button;
@@ -197,7 +201,7 @@ function revisitSection(revisit) {
     <p style="margin:0;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};">${esc(REVISIT_COPY.head)}</p>
     <p style="margin:0 0 10px;font-family:${FONT};font-size:15px;line-height:22px;color:${T2};">${esc(REVISIT_COPY.sub)}</p>
     ${rows}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;"><tr><td style="background:${P.cy6};border:1px solid ${P.cy16};border-radius:6px;padding:12px 18px;"><a href="${esc(url)}" target="_blank" style="font-family:${FONT};font-size:14px;line-height:20px;font-weight:600;color:${CYL};text-decoration:none;">${esc(label)}</a></td></tr></table>
-    <p style="margin:12px 0 0;font-family:${FONT};font-size:12px;line-height:18px;color:${FAINT};word-break:keep-all;">${esc(REVISIT_COPY.off)}</p>
+    <p style="margin:12px 0 0;font-family:${FONT};font-size:12px;line-height:18px;color:${MU};word-break:keep-all;">${esc(REVISIT_COPY.off)}</p>
   </td></tr></table>`;
 }
 

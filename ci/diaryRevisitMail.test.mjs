@@ -179,7 +179,7 @@ test('자리 — 워드마크 </p> 바로 뒤, 소개글 앞', () => {
 
 test('문구 — CM 확정본: 머리·머리 아래·결정 줄(“” · M월 D일)·단추·끄는 법', () => {
   const h = renderDailyEmailParts({ ...base, revisit: { items: [{ id: 'x1', text: '주 1회 회고를 금요일로', createdDate: '2026-12-16' }], more: 0 } }).html;
-  for (const t of ['다시 볼 날이 온 결정', '지금은 어떤가요?', '“주 1회 회고를 금요일로” — 12월 16일에 정한 것', '다이어리에서 답하기 →', '메일로 묻지 않게 하려면 다이어리 계정 메뉴에서 &quot;메일로 다시 묻지 않기&quot;를 체크해 주세요.']) {
+  for (const t of ['다시 볼 날이 온 결정', '지금은 어떤가요?', '“주 1회 회고를 금요일로” <span style="white-space:nowrap;font-size:13px;color:#94A3B8;">— 12월 16일에 정한 것</span>', '다이어리에서 답하기 →', '메일로 묻지 않게 하려면 다이어리 계정 메뉴에서 &quot;메일로 다시 묻지 않기&quot;를 체크해 주세요.']) {
     assert.ok(h.includes(t), t);
   }
   assert.equal((h.match(/지금은 어떤가요\?/g) || []).length, 1, '질문은 한 번만');
@@ -374,4 +374,12 @@ test('위기 (d) — 사람별 위기 건수를 기록·로그에 남기지 않�
   assert.ok(seen.every((m) => !/위기|crisis/i.test(m)), seen.join('\n'));
   const src = readFileSync(new URL('../pipeline/src/lib/diary-revisit.mjs', import.meta.url), 'utf8');
   assert.ok(!/crisisCount|crisis\w*Count|위기 \$\{/.test(src));
+});
+
+test('디자이너 실측 1차 — 날짜 꼬리 nowrap·13 MU, 끄는 법 안내 줄 MU(대비 4.5 이상)', () => {
+  const html = renderDailyEmailParts({ ...SNAP_INPUT, revisit: { items: [{ id: 'a', text: '주 1회 회고', createdDate: '2026-12-03' }], more: 0 } }).html;
+  assert.match(html, /“주 1회 회고” <span style="white-space:nowrap;font-size:13px;color:#94A3B8;">— 12월 3일에 정한 것<\/span>/);
+  const box = html.slice(html.indexOf('다시 볼 날이 온 결정'));
+  const off = box.slice(0, box.indexOf('메일로 묻지 않게 하려면'));
+  assert.match(off, /color:#94A3B8;word-break:keep-all;">$/);
 });
