@@ -56,7 +56,7 @@
 /* ── 표지와 펼친 면 ── */
 .dy-cover {
   position: relative; box-sizing: border-box;
-  width: min(1200px, calc(100vw - 48px));
+  width: min(1200px, calc(100vw - 64px)); /* GNB(.nav-inner)와 같은 좌우 32 — 모든 폭에서 x 정렬 */
   padding: var(--space-md) var(--space-md) var(--space-md) calc(var(--space-md) + var(--dy-tabw));
   border-radius: var(--radius-md);
   background: linear-gradient(180deg, var(--dy-cover-edge), var(--dy-cover));
@@ -341,9 +341,9 @@
 .dy-login p { margin: 0 0 var(--space-12); font-size: var(--dy-f2); line-height: var(--leading-relaxed); color: var(--dy-print); }
 
 /* ── 폭 구간(인계 3-1, 구조안 v2 1장) ──
-   표지는 모든 ≥1024 폭에서 min(1200, 100vw − 48) 한 식. 요약·학습 포인트는 모든 폭에서 2줄까지(≥1280 1줄 말줄임을 대신함).
-   표지가 1200보다 좁은 1024~1247(1248 = 1200 + 48)에서만 안쪽 여백 lg · 날짜 4xl(1024~1279 를 대신함) */
-@media (min-width: 1024px) and (max-width: 1247px) {
+   표지는 모든 ≥1024 폭에서 min(1200, 100vw − 64) 한 식(GNB와 같은 좌우 32). 요약·학습 포인트는 모든 폭에서 2줄까지(≥1280 1줄 말줄임을 대신함).
+   표지가 1200보다 좁은 1024~1263(1264 = 1200 + 64)에서만 안쪽 여백 lg · 날짜 4xl(1024~1279 를 대신함) */
+@media (min-width: 1024px) and (max-width: 1263px) {
   .dy-c-date { padding: var(--space-lg) var(--space-lg) calc(var(--space-md) + 1px) var(--space-2xl); }
   .dy-c-week { padding: var(--space-lg) var(--space-lg) calc(var(--space-md) + 1px) var(--space-2xl); }
   .dy-c-read { padding: var(--space-md) var(--space-lg) var(--space-lg) var(--space-2xl); }

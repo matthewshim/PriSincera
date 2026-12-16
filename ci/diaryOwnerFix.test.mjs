@@ -85,12 +85,12 @@ test('설정 단추 — 로그인만, 아이콘은 settings 하나(대화상자 
   assert.match(read('src/components/common/Icon.jsx'), /^ {2}settings: </m);
 });
 
-test('CSS — 표지 1200 한 식, 구간 1248, 2줄 말줄임, 날짜 아래 선(--dy-sep·글 칸 폭·위아래 md), 탭 열 flex + margin-top:auto + 최소 lg', () => {
+test('CSS — 표지 1200 한 식, 구간 1264, 2줄 말줄임, 날짜 아래 선(--dy-sep·글 칸 폭·위아래 md), 탭 열 flex + margin-top:auto + 최소 lg', () => {
   const css = read('src/components/relearn/ReLearnDiary.css');
   const code = noComments(css);
-  assert.match(code, /width: min\(1200px, calc\(100vw - 48px\)\);/);
+  assert.match(code, /width: min\(1200px, calc\(100vw - 64px\)\);/);
   assert.doesNotMatch(code, /1288px|1279px|min-width: 1280px/);
-  assert.match(code, /@media \(min-width: 1024px\) and \(max-width: 1247px\)/);
+  assert.match(code, /@media \(min-width: 1024px\) and \(max-width: 1263px\)/);
   assert.doesNotMatch(code, /-webkit-line-clamp: 1/);
   assert.match(code, /\.dy-c-date::after, \.dy-c-week::after \{ content: ''; position: absolute; left: var\(--space-2xl\); right: var\(--space-xl\); bottom: 0; height: 1px; background: var\(--dy-sep\); \}/);
   assert.match(code, /\.dy-c-date \{ grid-column: 1; grid-row: 1; padding: var\(--space-lg\) var\(--space-xl\) calc\(var\(--space-md\) \+ 1px\) /);
