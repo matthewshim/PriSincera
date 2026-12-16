@@ -15,7 +15,9 @@
   --dy-edge-2: #1F1E26;
   --dy-rule-ink: #ADBAD6;
   --dy-margin-ink: #D6788C;
-  --dy-rule: color-mix(in srgb, var(--dy-rule-ink) 10%, transparent);
+  /* 선은 두 종류(디자이너 12/16 종이 줄 가독성): 종이 줄은 쓰는 면 배경에만 연하게, 항목·단계 사이는 구분선 */
+  --dy-rule: color-mix(in srgb, var(--dy-rule-ink) 6%, transparent);
+  --dy-sep: color-mix(in srgb, var(--dy-rule-ink) 14%, transparent);
   --dy-margin: color-mix(in srgb, var(--dy-margin-ink) 28%, transparent);
   --dy-gutter: rgba(0, 0, 0, 0.55);
   --dy-ribbon: #7A2F3F;
@@ -49,7 +51,9 @@
 }
 /* 여백선 */
 .dy-page::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--space-xl); width: 1px; background: var(--dy-margin); pointer-events: none; }
-.dy-page:not(.is-right) { position: relative; }   /* 오른쪽 면은 좁은 화면에서 하단 바(fixed)라 위치를 건드리지 않는다 */
+/* 오른쪽 면은 좁은 화면에서 하단 바(fixed)라 위치를 건드리지 않는다.
+   읽는 면(왼쪽)은 인쇄물 — 글 뒤 종이 줄 없이 항목 사이 구분선만(WL:OO7aL5JD7xE2otwH1JIz, 디자이너 12/16) */
+.dy-page:not(.is-right) { position: relative; background-image: none; }
 .dy-page.is-right { background-color: var(--dy-paper-2); }
 
 /* 리본 — 오늘에만 꽂힌다. 지난 날짜에는 같은 자리에 점선 꼬리표 "오늘로" */
@@ -95,13 +99,13 @@
 .dy-page .rl-meta, .dy-page .rl-tag, .dy-page .rl-badge { color: var(--dy-print-3); }
 
 /* Today's Picks — 넓은 화면은 카드 대신 줄 친 종이 위의 항목 줄. 휴대폰은 지금처럼 옆으로 넘기는 카드(Deep Dive 를 늦추지 않게) */
-.dy-page .rl-pk { background: none; border-color: var(--dy-rule); }
+.dy-page .rl-pk { background: none; border-color: var(--dy-sep); }
 @media (min-width: 769px) {
   .dy-page .rl-picks { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .dy-page .rl-pk {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-md); align-items: start;
     padding: var(--space-sm) 0; border: 0; border-radius: 0;
-    border-bottom: 1px solid var(--dy-rule);
+    border-bottom: 1px solid var(--dy-sep);
   }
   .dy-page .rl-pk > .rl-badge { grid-column: 1; border: 0; background: none; padding: 0; letter-spacing: var(--tracking-wider); }
   .dy-page .rl-pk-t, .dy-page .rl-pk-s { grid-column: 1; }
@@ -117,7 +121,8 @@
   .dy-page .rl-picks-sec { margin-bottom: var(--dy-line); }
   /* 추천 한 줄 = 종이 석 줄(제목이 두 줄이면 넉 줄): 머리 한 줄 · 제목 한두 줄 · 요약 한 줄.
      제목은 글자 크기를 종이 줄에서 잰다(36 ÷ 1.8 = 20px, --fs-lg 20.8 과 같은 단계) — 줄마다 종이 줄 한 칸(PD 12/15 ②) */
-  .dy-page .rl-pk { box-sizing: border-box; padding-block: 0; row-gap: 0; grid-auto-rows: minmax(var(--dy-line), auto); border-bottom: 0; }   /* 구분선은 종이 줄이 맡는다 */
+  .dy-page .rl-pk { box-sizing: border-box; padding-block: 0; row-gap: 0; grid-auto-rows: minmax(var(--dy-line), auto); border-bottom: 1px solid var(--dy-sep); }   /* 항목 사이 구분선(왼쪽 면엔 종이 줄이 없다) */
+  .dy-page .rl-pk:last-child { border-bottom: 0; }   /* 바로 아래 Deep Dive 머리와 겹치지 않게 */
   .dy-page .rl-pk > .rl-badge, .dy-page .rl-pk-s { align-self: center; }
   .dy-page .rl-pk-t { font-size: calc(var(--dy-line) / 1.8); line-height: var(--leading-loose); -webkit-line-clamp: 2; }
   .dy-page .rl-pk-s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -147,11 +152,13 @@
 /* Deep Dive 항목은 종이 위 인쇄물 — 상자를 그리지 않고 종이 줄 한 줄로 나눈다(디자이너 측정 ① 12/15) */
 .dy-page .rl-tcard, .dy-page .rl-feat > * {
   padding: var(--space-md) 0; border: 0; border-radius: 0; background: none;
-  border-bottom: 1px solid var(--dy-rule);
+  border-bottom: 1px solid var(--dy-sep);
 }
 .dy-page .rl-cards, .dy-page .rl-feat { gap: 0; }
 .dy-page .rl-rows { border: 0; border-radius: 0; background: none; }
-.dy-page .rl-srow { padding-inline: 0; border-top: 0; border-bottom: 1px solid var(--dy-rule); }
+.dy-page .rl-srow { padding-inline: 0; border-top: 0; border-bottom: 1px solid var(--dy-sep); }
+/* 카드 안 접기 줄(학습 포인트·실습 미리보기)은 윗선 없이 — 항목 사이 선과 겹쳐 읽히지 않게 */
+.dy-page .rl-card-fold { border-top: 0; }
 /* 작은 상자(분야·해시태그 배지)도 테두리 없는 작은 글자 머리로 */
 .dy-page .rl-badge { border: 0; background: none; padding: 0; }
 .dy-page .rl-learn-box, .dy-page .rl-ec { background: none; }
@@ -180,7 +187,7 @@
 /* 단계(Run·ReLearn·Run Log)도 상자 없이 종이 줄로 나눈다 — 비로그인 예시·휴대폰 시트 포함(디자이너 2차 후보 ① 12/15) */
 .dy-page.is-right .rl-stp, .dy-page.is-right .rl-stp.hot {
   padding-inline: 0; border: 0; border-radius: 0; background: none;
-  border-bottom: 1px solid var(--dy-rule);
+  border-bottom: 1px solid var(--dy-sep);
 }
 .dy-page.is-right .rl-stp:last-child { border-bottom: 0; }
 .dy-page.is-right .rl-rd { color: var(--orbit-cyan-light); border-left-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
@@ -251,7 +258,7 @@
   .dy-page .rl-chips::-webkit-scrollbar { display: none; }
   .dy-page .rl-chip { flex: none; }
   /* 추천 카드(옆으로 넘기기)도 상자 없이 — 칸 사이 세로 종이 줄 하나(디자이너 2차 후보 ② 12/15) */
-  .dy-page .rl-pk { padding: var(--space-sm) var(--space-md) var(--space-sm) 0; border: 0; border-radius: 0; background: none; border-right: 1px solid var(--dy-rule); }
+  .dy-page .rl-pk { padding: var(--space-sm) var(--space-md) var(--space-sm) 0; border: 0; border-radius: 0; background: none; border-right: 1px solid var(--dy-sep); }
   .dy-page .rl-pk + .rl-pk { padding-left: var(--space-md); }
   .dy-page .rl-pk:last-child { border-right: 0; }
   .dy-head-w { display: none; }
