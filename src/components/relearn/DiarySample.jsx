@@ -14,6 +14,7 @@ import DiaryHead from './DiaryHead';
 import CheckMark from './CheckMark';
 import { DIARY_TABS } from './DiaryPanels';
 import { weekDays } from './diary';
+import { DayFace } from './WeekRow';
 import {
   trackPanel, readPanel, catLabel, signalSummary, promptTitle, plainJp, TRACK_DOMAIN_LABEL,
 } from './picks';
@@ -40,7 +41,7 @@ function SampleWeek({ date }) {
         <span className="dy-week-arr">‹</span>
         {days.map((iso, i) => {
           const cls = `dy-day${i === at ? ' on td' : ''}${i > at ? ' fu' : ''}${i <= at && i > at - 3 ? ' ok' : ''}`;
-          return <span key={iso} className={cls}>{dow[i]}</span>;
+          return <span key={iso} className={cls}><DayFace dow={dow[i]} iso={iso} /></span>;
         })}
         <span className="dy-week-arr">›</span>
       </div>

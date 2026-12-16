@@ -2,7 +2,7 @@
 status: active
 domain: ReLearn
 last_updated: 2026-12-16
-version: v3.1
+version: v3.2
 target_files:
   - src/App.jsx
   - src/pages/ReLearnLanding.jsx
@@ -48,6 +48,7 @@ target_files:
 | **v2.0** | 2026-12-05 | **UX 개편 2~6단계 반영 — 본문 전면 재작성.** 라우트 분리(`/relearn` 소개 랜딩 `ReLearnLanding` · `/relearn/today` 앱 `DailyView`, noindex), 앱 헤더(`AppHeader`)·Today's Picks(`TodayPicks`)·Deep Dive 채널 탭·Today's Run 패널(`TodayLoop`), 딥링크 `?add=`·`?level=senior`·`#deep`, E1 용어(Add to Run · Today's Run · Run → ReLearn → Run Log, 채널 이름 영어), 색 §9-18. **폐지**: DiaryDock(→ TodayLoop), LoopReport(삭제), 교재 책갈피 탭·'일기장 궤도에 추가' 브리지, 루프 닫힘 푸터, '궤도·일기장' 화면 용어. target_files를 현존 파일로 교체 | ReLearn UI 전반 |
 | **v3.0** | 2026-12-16 | **다이어리 4판 1단계(B-1) 반영 — 본문 전면 재작성** (WL:XnnsfVhm5demZxzhlzXM). 이름 Thinker's Diary(`DIARY_NAME`), 펼친 책 한 장(읽는 면 날짜 머리·인덱스 탭 4개·겹친 패널 / 쓰는 면 요일 행·할 일·오늘 기록), 계정 메뉴 줄 순서·내보내기 이동, 쓰는 면 찾기 칸, <1024 하단 바·시트, 소개 견본 `DiarySample`, 색 §9-18 v7.31(완료 체크 cyan 획). **폐지**: Today's Picks·Deep Dive·Today's Run 패널·Run Log·앱 헤더 날짜 칩/달력/이번 달 배지·추천 모달·`#deep` 스크롤, E1 레이블(Add to Run 등). target_files를 현존 파일로 교체 | ReLearn UI 전반 |
 | **v3.1** | 2026-12-16 | **오너 수정 5건 반영** (WL:eNNSkssuZsahc4vG6As9). 표지 폭 `min(1200px, 100vw−64px)`(GNB와 같은 좌우 32)·요약/배울 점 전 폭 2줄, 앱 머리 줄 삭제(화면 읽기용 h1 유지), 설정 단추를 탭 열 아래(<1024는 날짜 줄 끝)로 옮김(`AppHeader`→`DiaryAccount`), 날짜 머리·요일 행 아래 1px 구분선(위아래 16, 첫 탭 윗변 정렬, <1024 없음), 할 일 제목 "{탭 이름}: {내용}"(익히기·읽기·써보기·말하기) · 말하기 "×3"은 탭 안내 줄로. 이미 저장된 할 일은 옮기지 않음 | ReLearn 다이어리 |
+| **v3.2** | 2026-12-16 | **요일 줄 오너 수정 2건** (WL:rySy9NyRIMSN2FaZj4f0, 디자이너 구조안 v1). 요일 칸에 날짜 숫자(두 줄, 표시는 숫자에만 — "칸 전체 굵기"를 대신함), "오늘로"를 리본 자리 점선 꼬리표에서 요일 줄 끝 글자 단추로(<1024 날짜 줄), en 화면 글자 "Today"·낭독 이름 키 신설 | ReLearn 다이어리 |
 
 ---
 
@@ -75,9 +76,9 @@ DailyView (/relearn/today · /relearn/daily/:date)
 │   │   ├─ dy-c-date  DiaryHead — 날짜 숫자 · 요일 · 연월(그림, aria-hidden), <1024는 오른쪽 끝에 설정 단추
 │   │   └─ dy-c-read  DiaryPanels — 탭 열(인덱스 탭 4개 + 맨 아래 설정 단추) + 패널 4개(한 칸에 겹침)
 │   └─ 쓰는 면(오른쪽)
-│       ├─ dy-c-week  WeekRow — ‹ 월 … 일 ›
+│       ├─ dy-c-week  WeekRow — ‹ 월 … 일 › 오늘로(요일 위·날짜 숫자 아래 두 줄)
 │       └─ dy-c-write TodayLoop — 할 일(OrbitSection) → 오늘 기록(ReflectionSection)
-├─ 지난 날짜: 리본 자리에 "오늘로" 링크
+├─ 지난 날짜: 리본 없음. "오늘로"는 요일 줄 끝(<1024 날짜 줄 오른쪽·설정 단추 왼쪽)
 └─ 토스트(담기 결과 · 딥링크 대기 안내, 비로그인이면 로그인 단추)
 ```
 
@@ -109,8 +110,10 @@ DailyView (/relearn/today · /relearn/daily/:date)
 
 ### 2-3. 요일 행 (`WeekRow`)
 
-- ‹ 월 화 수 목 금 토 일 › — 3판 앱 헤더의 날짜 칩·주간 팝오버를 대신한다.
-- 보는 날 = 밑줄·굵기(`aria-current=date`), 오늘 = 굵기, 앞으로 올 날과 발행본이 없는 날 = 흐림·누를 수 없음.
+- ‹ 월 화 수 목 금 토 일 › 오늘로 — 3판 앱 헤더의 날짜 칩·주간 팝오버를 대신한다.
+- 칸은 두 줄: 요일(print-3) 위, 날짜 숫자(print-2, tabular-nums, 월 없이) 아래. 숫자는 그림이고 이름은 aria-label "12월 14일 월요일…". 오늘·보는 날 표시(print·600)는 숫자에만, 보는 날 밑줄은 숫자 아래(top 37). 줄 높이 52(<1024도 52).
+- "오늘로"(`ToToday`, 글자 단추): 보는 날이 오늘이 아니거나 다른 주를 펼쳤을 때 보인다. 누르면 `/relearn/today`, 오늘을 보며 다른 주를 펼친 때는 이번 주로(초점은 오늘 칸). ≥1024는 › 오른쪽 끝에 늘 자리를 잡아 두고 오늘 화면에서는 숨긴다(visibility·aria-hidden·tabindex −1, 칸이 흔들리지 않게). <1024는 날짜 줄 오른쪽·설정 단추 왼쪽(높이 44). 화살표 이동 묶음 밖, Tab 한 번. 낭독 이름 `relearn.app.toTodayAria`(en "Go to today"). 펼친 주(offset)는 셸(`DailyView`)이 가진다.
+- 보는 날 = 숫자 밑줄·굵기(`aria-current=date`), 오늘 = 숫자 굵기, 앞으로 올 날과 발행본이 없는 날 = 흐림·누를 수 없음.
 - 할 일을 끝낸 날(로그인만) = cyan 체크. 색만으로 알리지 않게 이름에도 넣는다.
 - Tab 한 번에 들어가고 좌우 화살표로 움직인다(roving tabindex), Home/End. 이동은 GA `relearn_daily_jump{zone:'week_row'}`.
 
@@ -202,5 +205,5 @@ DailyView (/relearn/today · /relearn/daily/:date)
 
 ## 8. 지난 날짜 `/relearn/daily/:date`
 
-- 오늘과 같은 책 한 장. 다른 점: 화면 읽기용 제목 "{날짜}의 배움", 담기·직접 추가·리본 없음, 리본 자리에 "오늘로" 링크, 쓰는 면은 읽기 전용(비로그인은 쓰는 면 없음).
+- 오늘과 같은 책 한 장. 다른 점: 화면 읽기용 제목 "{날짜}의 배움", 담기·직접 추가·리본 없음, 요일 줄 "오늘로", 쓰는 면은 읽기 전용(비로그인은 쓰는 면 없음).
 - 메타는 `server.mjs`가 날짜별로 만들고 `useSEO`도 날짜 메타를 쓴다(noindex 아님). 날짜 이동은 요일 행 ‹ › 와 요일 단추.

@@ -453,7 +453,8 @@
         "nudge": "You just finished “{task}”. What did you learn?"
       },
       "today": "Today",
-      "toToday": "Back to today",
+      "toToday": "Today",
+      "toTodayAria": "Go to today",
       "account": "Account",
       "accountAria": "Account menu",
       "mail": "Daily mail",
