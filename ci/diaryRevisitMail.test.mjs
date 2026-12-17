@@ -163,7 +163,7 @@ const base = { date: TODAY, articles: [], totalCount: 0, unsubscribeUrl: 'https:
 const SNAP_INPUT = JSON.parse(readFileSync(new URL('./fixtures/dailyEmailV2_input.json', import.meta.url), 'utf8'));
 const SNAP_HTML = readFileSync(new URL('./fixtures/dailyEmailV2_noRevisit.html', import.meta.url), 'utf8');
 
-test('스냅숏 — 줄이 없으면 머지 전(e3756db) 템플릿 HTML 과 바이트 단위로 같다', () => {
+test('스냅숏 — 줄이 없으면 머지 전(e3756db) 템플릿 HTML 과 바이트 단위로 같다(앱 주소만 /thinkers-diary 로 바꿈, WL:hBOB7D93kV4rYUY1Unv1)', () => {
   assert.equal(renderDailyEmailParts(SNAP_INPUT).html, SNAP_HTML);
   assert.equal(renderDailyEmailParts({ ...SNAP_INPUT, revisit: null }).html, SNAP_HTML);
   assert.equal(renderDailyEmailParts({ ...SNAP_INPUT, revisit: { items: [], more: 0 } }).html, SNAP_HTML);
@@ -193,7 +193,7 @@ test('넘침 — 단추 문구에 합친다(“나머지 n개와 함께”), 총
   assert.ok(!/모두|전체|제외|외 \d+개/.test(h.slice(h.indexOf(REVISIT_COPY.head), h.indexOf('오늘의 배움') > 0 ? h.indexOf('오늘의 배움') : undefined)));
 });
 
-test('링크 — 단추 하나, /relearn/today 와 utm 뿐(결정 id·토큰·uid·이메일 0), 제목·미리보기 고정', () => {
+test('링크 — 단추 하나, /thinkers-diary/today 와 utm 뿐(결정 id·토큰·uid·이메일 0), 제목·미리보기 고정', () => {
   const plain = renderDailyEmailParts(base);
   const p = renderDailyEmailParts({ ...base, revisit: { items: [{ id: 'abcDEF123', text: '주 1회 회고를 금요일로 옮긴다', createdDate: '2026-12-17' }], more: 0 } });
   assert.equal(p.subject, plain.subject);
@@ -202,7 +202,7 @@ test('링크 — 단추 하나, /relearn/today 와 utm 뿐(결정 id·토큰·ui
   const links = [...p.html.matchAll(/href="([^"]*utm_campaign=revisit[^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
   assert.equal(links.length, 1);
   const u = new URL(links[0]);
-  assert.equal(u.origin + u.pathname, 'https://www.prisincera.com/relearn/today');
+  assert.equal(u.origin + u.pathname, 'https://www.prisincera.com/thinkers-diary/today');
   assert.deepEqual([...u.searchParams.keys()].sort(), ['utm_campaign', 'utm_medium', 'utm_source']);
 });
 

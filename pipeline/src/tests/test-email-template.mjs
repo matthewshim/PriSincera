@@ -63,7 +63,7 @@ assert(Object.values(PALETTE).every((h) => /^#[0-9A-F]{6}$/.test(h)), '팔레트
 
 // 담기 딥링크 키 형식 (웹 4단계와 고정 합의)
 assert(addToRunUrl('track:card-2026-12-05-j-01') ===
-  'https://www.prisincera.com/relearn/today?add=track%3Acard-2026-12-05-j-01&utm_source=daily_mail&utm_medium=email&utm_campaign=pick',
+  'https://www.prisincera.com/thinkers-diary/today?add=track%3Acard-2026-12-05-j-01&utm_source=daily_mail&utm_medium=email&utm_campaign=pick',
   '담기 URL: track 키 인코딩 + utm_source=daily_mail');
 assert(new URL(addToRunUrl('track:a b&c')).searchParams.get('add') === 'track:a b&c', '담기 키 왕복 디코딩');
 assert(addToRunUrl('signal').includes('?add=signal&utm_source=daily_mail'), '담기 URL: signal');
@@ -170,15 +170,15 @@ assert(!html.includes('픽이 아닌 기사'), 'DM 픽이 아닌 기사는 점�
 assert(count(html, 'AI 혁신의 미래를 짚는 분석') === 2, '1순위는 카드에만(제목 태그 + 카드 1회), 목록 중복 없음');
 assert(!/RSS_EN_EXCERPT/.test(html), '영어 RSS 원문(summary) 0건');
 assert(html.includes('나머지 12개는 다이어리에서 보기 →'), '나머지 N개 = total 16 - 4');
-assert(html.includes('/relearn/today?utm_source=daily_mail&amp;utm_medium=email&amp;utm_campaign=deepdive"'), '다이어리 링크: 해시 없이 첫 화면으로(4판에 #deep 대상 없음)');
+assert(html.includes('/thinkers-diary/today?utm_source=daily_mail&amp;utm_medium=email&amp;utm_campaign=deepdive"'), '다이어리 링크: 해시 없이 첫 화면으로(4판에 #deep 대상 없음)');
 assert(!html.includes('#deep') && !html.includes('Deep Dive'), '3판 이름·해시 0');
 assert(count(html, '원문 읽기 →') === 3, '원문은 글자 링크 3개');
 
 // 주요 버튼 1개
 assert(count(html, '오늘의 다이어리 펼치기') === 1, '주요 버튼 1개');
-assert(html.includes('href="https://www.prisincera.com/relearn/today?utm_source=daily_mail&amp;utm_medium=email&amp;utm_campaign=open"'), '주요 버튼 → /relearn/today');
+assert(html.includes('href="https://www.prisincera.com/thinkers-diary/today?utm_source=daily_mail&amp;utm_medium=email&amp;utm_campaign=open"'), '주요 버튼 → /thinkers-diary/today');
 assert(count(html, `background:${PALETTE.cy18o}`) === 1, '채운 버튼 배경은 1곳뿐');
-assert(!html.includes('/relearn/daily/'), '옛 데일리 포털 링크 없음');
+assert(!html.includes('/relearn') && !html.includes('/daily/'), '옛 주소·데일리 포털 링크 없음');
 
 // 삭제된 섹션 (M1 · M2)
 assert(!html.includes('PACE_NOTE_MARKER') && !html.includes('Pace Note'), 'Pace Note 섹션 없음 (M1)');

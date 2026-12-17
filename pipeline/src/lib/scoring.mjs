@@ -2,6 +2,7 @@
  * SIGNAL 스코어링 — Tier 가중치 적용 + 다양성 보장 선정 로직
  * Daily Model v2: selectTopN + assembleDailyDM 추가
  */
+import { DIARY_TODAY } from './diaryPath.mjs';
 
 const TIER_WEIGHTS = { 1: 1.5, 2: 1.0, 3: 0.7 };
 
@@ -164,7 +165,7 @@ export function assembleNewsletter({ issueNumber, editorNote, articles, closingR
   lines.push(`💬 **이번 주의 한 마디**\n`);
   lines.push(closingRemark);
   lines.push(`\n---\n`);
-  lines.push(`🔗 [prisincera.com에서 더 보기](https://www.prisincera.com/relearn/today)`);
+  lines.push(`🔗 [prisincera.com에서 더 보기](https://www.prisincera.com${DIARY_TODAY})`);
 
   return lines.join('\n');
 }
@@ -230,7 +231,7 @@ export function assembleDailyDM({ date, articles, dailyPageUrl, totalCount }) {
   lines.push(`📂 **오늘의 시그널 전체 보기 (${totalCount}개)**`);
   lines.push(`[👉 ${dailyPageUrl}](${dailyPageUrl})\n`);
   lines.push(`---\n`);
-  lines.push(`🔗 [ReLearn 구독 관리](https://www.prisincera.com/relearn/today)`);
+  lines.push(`🔗 [ReLearn 구독 관리](https://www.prisincera.com${DIARY_TODAY})`);
 
   return lines.join('\n');
 }

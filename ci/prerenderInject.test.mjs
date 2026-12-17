@@ -64,7 +64,7 @@ test('경로별 — 글 h1 은 그 글 경로에만, 그 외 지면의 #root 는
   const root = (url, l) => { const h = render(url, l); return h.slice(h.indexOf('<div id="root">'), h.indexOf('</div>', h.indexOf('<div id="root">')) + 6); };
 
   // 조각이 없어야 하는 지면 — 홈은 별도 폴백(server.mjs isHome)이라 여기서는 비어 있어야 한다
-  for (const url of ['/', '/relearn', '/relearn/today', '/relearn/daily/2026-12-05', '/waymark', '/sylphio', '/admin', '/no-such', '/builders-log/no-such-slug', '/planners-view/no-such-slug']) {
+  for (const url of ['/', '/thinkers-diary', '/thinkers-diary/today', '/thinkers-diary/daily/2026-12-05', '/waymark', '/sylphio', '/admin', '/no-such', '/builders-log/no-such-slug', '/planners-view/no-such-slug']) {
     assert.equal(root(url), '<div id="root"></div>', url);
   }
 

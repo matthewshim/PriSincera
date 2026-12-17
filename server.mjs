@@ -27,6 +27,7 @@ import { buildMetaTags, injectBeforeHead } from './src/data/ssrMeta.mjs';
 import { staticCacheControl } from './src/data/staticCache.mjs';
 import { sendUnsubPage } from './src/data/unsubPage.mjs';
 import { DIARY_NAME } from './src/data/diaryBrand.mjs';
+import { DIARY_BASE, diaryDaily, legacyDiaryTarget } from './pipeline/src/lib/diaryPath.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 import { finalErrorHandler } from './src/data/errorResponse.mjs';
@@ -495,8 +496,8 @@ app.get('/sitemap.xml', async (req, res) => {
     const baseUrl = 'https://www.prisincera.com';
     const staticPages = [
       { url: '/', changefreq: 'weekly', priority: 1.0 },
-      // ReLearn 소개 랜딩 — 오늘의 미리보기로 매일 갱신. 앱 /relearn/today 는 noindex 라 싣지 않는다(개편 3단계)
-      { url: '/relearn', changefreq: 'daily', priority: 0.9 },
+      // 다이어리 소개 랜딩 — 오늘의 미리보기로 매일 갱신. 앱(DIARY_TODAY)은 noindex 라 싣지 않는다(개편 3단계)
+      { url: DIARY_BASE, changefreq: 'daily', priority: 0.9 },
       { url: '/planners-view', changefreq: 'weekly', priority: 0.8,
         lastmod: plannersView.reduce((a, n) => { const d = n.updated || n.date; return d > a ? d : a; }, '') || undefined },
       { url: '/builders-log', changefreq: 'weekly', priority: 0.8,
@@ -518,7 +519,7 @@ app.get('/sitemap.xml', async (req, res) => {
 
     // Add daily digest issues
     for (const date of allDates) {
-      xml += `  <url>\n    <loc>${baseUrl}/relearn/daily/${date}</loc>\n    <lastmod>${date}</lastmod>\n    <changefreq>never</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
+      xml += `  <url>\n    <loc>${baseUrl}${diaryDaily(date)}</loc>\n    <lastmod>${date}</lastmod>\n    <changefreq>never</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
     }
 
     // Add Planner's View notes
@@ -576,10 +577,13 @@ function readPrerender(rel) {
   return prerenderCache.get(rel);
 }
 
-// ── ReLearn 통합: 구 독립 서비스 경로 301 (SEO 자산·과거 발송 메일 링크 보전) ──
-app.get(/^\/daily\/(\d{4}-\d{2}-\d{2})$/, (req, res) => res.redirect(301, `/relearn/daily/${req.params[0]}`));
-app.get(/^\/daily(\/.*)?$/, (req, res) => res.redirect(301, '/relearn'));
-app.get(/^\/pacenote(\/.*)?$/, (req, res) => res.redirect(301, '/relearn'));
+// ── 다이어리 옛 주소 301 (SEO 자산·과거 발송 메일 링크 보전) — 모두 새 주소로 한 번에 간다(WL:hBOB7D93kV4rYUY1Unv1) ──
+app.get(/^\/daily\/(\d{4}-\d{2}-\d{2})$/, (req, res) => res.redirect(301, diaryDaily(req.params[0])));
+app.get(/^\/daily(\/.*)?$/, (req, res) => res.redirect(301, DIARY_BASE));
+app.get(/^\/pacenote(\/.*)?$/, (req, res) => res.redirect(301, DIARY_BASE));
+/* /relearn 과 그 아래 → /thinkers-diary 같은 자리. 고정 접두어만 바꾸고 쿼리는 원문 그대로(legacyDiaryTarget).
+   /relearnx·/relearn-foo 는 이 규칙에 걸리지 않는다. */
+app.get(/^\/relearn(\/.*)?$/, (req, res) => res.redirect(301, legacyDiaryTarget(req.originalUrl)));
 
 // ── Sylphio 처리방침 → 약관 및 정책 센터로 일원화 (2026-12-08). App Store 등록 주소라 SSR 단계에서 301, 쿼리(?lang= 등) 보존 ──
 app.get(/^\/sylphio\/privacy\/?$/, (req, res) => {
@@ -685,14 +689,14 @@ app.use(async (req, res) => {
   });
 
   try {
-    const dailyMatch = req.originalUrl.match(/^\/relearn\/daily\/(\d{4}-\d{2}-\d{2})/);
+    const dailyMatch = req.originalUrl.startsWith(`${DIARY_BASE}/daily/`) && req.originalUrl.slice(DIARY_BASE.length).match(/^\/daily\/(\d{4}-\d{2}-\d{2})/);
     if (dailyMatch) {
       const dateStr = dailyMatch[1];
       // 날짜 메타는 데이터 조회 성패와 무관하게 항상 보장 (조회 실패 시 이 폴백이 그대로 나감)
       override = {
         pageTitle: `${dateStr} Daily Digest — ${DIARY_NAME}`,
         description: `${dateStr} 데일리 다이제스트 아카이브 — IT 시그널·테크 트랙·AI 프롬프트·비즈니스 일본어 전체 기록.`,
-        keywords: PAGE_META['/relearn'].keywords,
+        keywords: PAGE_META[DIARY_BASE].keywords,
       };
       // 대표글 OG 승격은 별도 격리 — 실패해도 위 폴백 메타는 유지된다
       try {
@@ -917,7 +921,7 @@ app.use(async (req, res) => {
      중복으로 간주해 영문·일문이 색인되지 않았다. 기본 로케일은 쿼리 없는 URL 을
      유지해 x-default 와 일치시킨다. hreflangLinks 에는 쿼리 없는 URL 을 넘긴다. */
   const cleanCanonical = meta.canonical;
-  /* noindex 지면(/relearn/today — 매일 바뀌는 앱 지면, 개편 3단계)은 robots 태그를 내보내고
+  /* noindex 지면(DIARY_TODAY — 매일 바뀌는 앱 지면, 개편 3단계)은 robots 태그를 내보내고
      hreflang 은 생략한다 — 색인하지 않는 문서끼리 언어 대체 관계를 선언할 이유가 없다.
      canonical 은 자기참조 그대로 둔다(noindex 와 다른 URL 을 가리키는 canonical 을 섞으면 신호가 충돌한다). */
   const canonicalUrl = req.locale === 'ko' ? cleanCanonical : `${cleanCanonical}?lang=${req.locale}`;
@@ -997,7 +1001,7 @@ app.use(async (req, res) => {
   html = injectBeforeHead(html, `${metaTags}${ldTag}`);
 
   // SPA HTML은 절대 캐시 금지 — 헤더 부재 시 브라우저/CDN 휴리스틱 캐시로
-  // 경로별(예: /relearn) 옛 번들 HTML이 고착되는 문제 방지 (express.static의
+  // 경로별(예: /thinkers-diary) 옛 번들 HTML이 고착되는 문제 방지 (express.static의
   // index.html no-cache 설정은 이 fallback 경로에는 적용되지 않음)
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');

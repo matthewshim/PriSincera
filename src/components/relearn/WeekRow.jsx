@@ -19,6 +19,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { trackRelearn } from './funnel';
 import { weekDays } from './diary';
+import { DIARY_TODAY, diaryDaily } from '../../../pipeline/src/lib/diaryPath.mjs';
 
 const label = (iso, locale) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -44,14 +45,14 @@ export function ToToday({ place, date, todayStr, offset, onOffset }) {
   const show = date !== todayStr || offset !== 0;
   if (!show && place === 'm') return null;
   const onClick = (e) => {
-    if (date !== todayStr) return;   // 다른 날 → 링크대로 /relearn/today
+    if (date !== todayStr) return;   // 다른 날 → 링크대로 DIARY_TODAY
     e.preventDefault();               // 오늘을 보며 다른 주를 펼친 때 → 이번 주로, 초점은 오늘 칸
     onOffset(0);
     requestAnimationFrame(() => document.querySelector(`.dy-week [data-k="${todayStr}"]`)?.focus());
   };
   return (
     <Link
-      to="/relearn/today" className={`dy-textbtn dy-totd is-${place}${show ? '' : ' is-off'} haptic-trigger`}
+      to={DIARY_TODAY} className={`dy-textbtn dy-totd is-${place}${show ? '' : ' is-off'} haptic-trigger`}
       aria-label={t('relearn.app.toTodayAria')} onClick={onClick}
       {...(show ? {} : { 'aria-hidden': 'true', tabIndex: -1 })}
     >{t('relearn.app.toToday')}</Link>
@@ -84,7 +85,7 @@ export default function WeekRow({ date, todayStr, dates, doneDates, offset = 0, 
   const go = (iso) => {
     if (iso === date) return;
     trackRelearn('relearn_daily_jump', { zone: 'week_row' });
-    navigate(iso === todayStr ? '/relearn/today' : `/relearn/daily/${iso}`);
+    navigate(iso === todayStr ? DIARY_TODAY : diaryDaily(iso));
   };
   const shift = (n) => { onOffset(offset + n); setFocusIso(n < 0 ? 'prev' : 'next'); };
 

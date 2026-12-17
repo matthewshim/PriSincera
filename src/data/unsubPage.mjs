@@ -8,6 +8,7 @@
  */
 import { escapeHtml } from './inputGuards.mjs';
 import { DIARY_NAME } from './diaryBrand.mjs';
+import { DIARY_BASE } from '../../pipeline/src/lib/diaryPath.mjs';
 
 export const CONTACT_EMAIL = 'matthew.shim@prisincera.com';
 
@@ -103,7 +104,7 @@ export function renderUnsubPage(kind) {
   <div class="card">
     <div class="icon">${icon}</div>
     <p class="msg" style="color:${color};">${e(ko[kind])}</p>${help}
-    <a href="https://www.prisincera.com/relearn" class="link" rel="noreferrer">${e(ko.back)}</a>
+    <a href="https://www.prisincera.com${DIARY_BASE}" class="link" rel="noreferrer">${e(ko.back)}</a>
   </div>
 </body>
 </html>`;

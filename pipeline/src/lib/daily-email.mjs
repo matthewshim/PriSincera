@@ -15,6 +15,7 @@
  */
 import { renderDailyEmailParts, formatDateShort, DIARY_NAME } from './email-template.mjs';
 import { renderDailyEmail as renderDailyEmailV1 } from './email-template-v1.mjs';
+import { DIARY_TODAY } from './diaryPath.mjs';
 
 /**
  * 구독자 발송에 v2 를 쓸지 — 코드 상수(환경 변수 아님). gcloud 없이 커밋 한 줄로 켜고 되돌리기 위해서다(PD 결정 2026-12-05).
@@ -25,7 +26,7 @@ import { renderDailyEmail as renderDailyEmailV1 } from './email-template-v1.mjs'
 export const MAIL_V2_ENABLED = true;
 
 /** 메일의 모든 "앱 열기" 목적지. v1 폴백의 dailyPageUrl 도 여기로 보낸다. */
-export const TODAY_URL = 'https://www.prisincera.com/relearn/today';
+export const TODAY_URL = `https://www.prisincera.com${DIARY_TODAY}`;
 
 /** 렌더 점검용 해지 URL — 실제 발송에는 쓰이지 않는다. */
 const PROBE_UNSUBSCRIBE_URL = 'https://www.prisincera.com/api/unsubscribe?probe=1';
@@ -138,7 +139,7 @@ export function prepareDailyEmail(params, deps = {}) {
     onDegraded(DEGRADED_V2_FALLBACK, 1);
   }
 
-  // 2) v1 폴백 — 앱 링크는 /relearn/today, Pace Note·Builder's Log 는 넘기지 않는다
+  // 2) v1 폴백 — 앱 링크는 DIARY_TODAY, Pace Note·Builder's Log 는 넘기지 않는다
   const v1Params = {
     date: params.date,
     articles: params.articles || [],

@@ -36,7 +36,7 @@ export async function isEmailAlreadySent(todayStr) {
  * @param {Object} [deps]       시험용 주입 — { send }(기본 mailer.sendToSubscribers)
  */
 export async function dispatchDailyEmail(todayStr, finalArticles, subscribers, studyData, trackFeed, revisit = null, { send = sendToSubscribers } = {}) {
-  // 메일 v2(개편 6단계): 앱 링크는 전부 /relearn/today — 템플릿이 고정으로 건다.
+  // 메일 v2(개편 6단계): 앱 링크는 전부 DIARY_TODAY — 템플릿이 고정으로 건다.
   // 발송 전 렌더 가드: v2 → (실패 시) v1 → (둘 다 실패 시) 발송 중단 + degraded.
   // 중단은 아래 Pending 락보다 먼저 일어나므로 락이 남지 않아 재실행으로 다시 보낼 수 있다.
   const params = buildDailyEmailParams({ date: todayStr, articles: finalArticles, studyData, trackFeed });

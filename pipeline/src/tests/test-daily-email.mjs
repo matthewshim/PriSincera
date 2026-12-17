@@ -90,7 +90,7 @@ try {
 assert(!v1err, `v1 이 대표 데이터로 예외 없이 렌더 ${v1err ? '(' + v1err.message + ')' : ''}`);
 assert(v1html.startsWith('<!DOCTYPE html>') && v1html.includes('</html>'), 'v1 HTML 완결');
 assert(v1html.includes('Title a1') && v1html.includes('今期') && v1html.includes('Act as a senior engineer'), 'v1: 시그널·일본어·프롬프트 포함');
-assert(v1html.includes(TODAY_URL) && !v1html.includes('/relearn/daily/'), 'v1: 앱 링크 = /relearn/today');
+assert(v1html.includes(TODAY_URL) && !v1html.includes('/thinkers-diary/daily/') && !v1html.includes('/relearn'), 'v1: 앱 링크 = /thinkers-diary/today');
 assert(!v1html.includes("Builder's Log") && !v1html.includes('builderslog'), 'v1: Builder\'s Log 섹션 제거됨');
 assert(v1html.includes('token=t'), 'v1: 개인화 해지 URL');
 // v1 은 latestBuilderLog 를 받아도 무시한다(원본은 commits[].msg 객체에서 던졌다)
@@ -135,7 +135,7 @@ for (const [label, badV2] of [
 {
   const g = prepareDailyEmail(params, { v2Enabled: true, renderV2: () => { throw new Error('boom'); }, log: quiet });
   const h = g.renderHtml('https://www.prisincera.com/api/unsubscribe?email=s%40x.y&token=v1tok');
-  assert(h.includes('<!DOCTYPE html>') && h.includes('token=v1tok') && h.includes(TODAY_URL), '경로 2: 구독자별 v1 HTML(해지 URL·/relearn/today)');
+  assert(h.includes('<!DOCTYPE html>') && h.includes('token=v1tok') && h.includes(TODAY_URL), '경로 2: 구독자별 v1 HTML(해지 URL·/thinkers-diary/today)');
   assert(g.errors.length === 1 && g.errors[0].includes('boom'), '경로 2: v2 오류 메시지 보존');
   assert(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(g.subject), '경로 2: 폴백 제목 이모지 0');
 }

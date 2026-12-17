@@ -1,5 +1,5 @@
 /**
- * DailyView — 다이어리 앱 (/relearn/today · /relearn/daily/:date) · 다이어리 4판(WL:XnnsfVhm5demZxzhlzXM)
+ * DailyView — 다이어리 앱 (/thinkers-diary/today · /thinkers-diary/daily/:date) · 다이어리 4판(WL:XnnsfVhm5demZxzhlzXM)
  *
  * 펼친 책 한 장: 머리 줄(두 면에 걸친 한 행 — 날짜 · 요일 행), 읽는 면(인덱스 탭 + 패널 4개), 쓰는 면(할 일 · 오늘 기록).
  * DOM·Tab 순서는 날짜, 요일 행, 탭, 패널, 쓰는 면 차례(인계 v4b 2장, 1440·1024·390 공통).
@@ -11,7 +11,7 @@
  *     로그인 뒤 이어서 담는다. 이미 담겼으면 두 번 담지 않는다. 처리 후 주소에서 add만 지운다(utm은 남긴다).
  *   ?level=senior — 트랙 수준을 Senior–Lead로 열고 기억값(rl.track)에도 반영
  * 주소 정리는 history.replaceState로 한다 — 라우터 navigate는 페이지뷰를 한 번 더 보내 GA 집계를 흐린다.
- * 날짜 없음 = 오늘(KST). 오늘 날짜의 /relearn/daily/:date 는 /relearn/today 로 수렴.
+ * 날짜 없음 = 오늘(KST). 오늘 날짜의 daily/:date 는 today 로 수렴. 주소 정본은 pipeline/src/lib/diaryPath.mjs.
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, Navigate } from 'react-router-dom';
@@ -39,6 +39,7 @@ import './ReLearnDaily.css';
 import '../components/relearn/ReLearnApp.css';
 import '../components/relearn/ReLearnDiary.css';
 import Icon from '../components/common/Icon';
+import { DIARY_TODAY, diaryDaily } from '../../pipeline/src/lib/diaryPath.mjs';
 
 const isNarrow = () => typeof window !== 'undefined' && !!window.matchMedia && !window.matchMedia('(min-width: 1024px)').matches;
 
@@ -80,17 +81,17 @@ export default function DailyView() {
   const { data, loading: paceLoading, toggleTask, acceptTask, saveDiary, addTask, addOrbit, excludeTask, restoreTask } = usePaceNoteData();
 
   useSEO(isToday ? {
-    title: PAGE_META['/relearn/today'].pageTitle,
-    description: PAGE_META['/relearn/today'].description,
-    keywords: PAGE_META['/relearn/today'].keywords,
-    ogImage: PAGE_META['/relearn/today'].ogImage,
-    ogUrl: 'https://www.prisincera.com/relearn/today',
-    noindex: true, // 매일 바뀌는 중복 지면 — 색인은 랜딩(/relearn)과 날짜 아카이브가 맡는다
+    title: PAGE_META[DIARY_TODAY].pageTitle,
+    description: PAGE_META[DIARY_TODAY].description,
+    keywords: PAGE_META[DIARY_TODAY].keywords,
+    ogImage: PAGE_META[DIARY_TODAY].ogImage,
+    ogUrl: `https://www.prisincera.com${DIARY_TODAY}`,
+    noindex: true, // 매일 바뀌는 중복 지면 — 색인은 랜딩(DIARY_BASE)과 날짜 아카이브가 맡는다
   } : {
     title: `${date} Daily Digest — ${DIARY_NAME}`,
     description: `${date} 데일리 다이제스트 아카이브 — IT 시그널·테크 트랙·AI 프롬프트·비즈니스 일본어 전체 기록.`, // i18n-ok — SSR 메타 로케일화는 i18n SSR 계획 Phase A 소관
     keywords: `PriSincera, ${DIARY_NAME}, 데일리 다이제스트, 아카이브`, // i18n-ok — 상동
-    ogUrl: `https://www.prisincera.com/relearn/daily/${date}`,
+    ogUrl: `https://www.prisincera.com${diaryDaily(date)}`,
   });
 
   // ── 딥링크 파라미터 (첫 렌더에서 한 번) ──
@@ -411,7 +412,7 @@ export default function DailyView() {
     downloadExport({ t, date: todayStr, current: data?.current, timeline: data?.timeline, decisions });
   };
 
-  if (!active) return <Navigate to="/relearn/today" replace />;
+  if (!active) return <Navigate to={DIARY_TODAY} replace />;
 
   /* 지난 날짜 + 비로그인 = 쓰는 칸만 없다. ≥1024 에서도 펼친 두 면·제본·요일 칸은 그대로 그리고 오른쪽 면은 빈 종이로 둔다
      (solo 구조안 v1 C안, PD 12/17 — 옛 "읽는 면만 한 장"을 대신함: 격자가 한 칸이 되며 요일 칸이 표지 위로 밀려났다) */
