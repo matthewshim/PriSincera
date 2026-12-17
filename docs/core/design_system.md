@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-16
-version: v7.31
+last_updated: 2026-12-17
+version: v7.32
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -24,6 +24,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.32** | 2026-12-17 | **§9-1 히어로 3단계 — 제목을 그림 속 글자로(PV·BL·Sylphio)** (WL:pYYeOewMjDdCeg1dSr73, 오너 "히어로 개선은 지금 바로 가능한가? 나머지는 권장대로") — `SectionHero`에 꼴 값 `look`(pv 표지·bl 표제란·sy 파장)을 두고 값은 `SectionHero.css` 하나가 정한다(지면 CSS 0, `.section-hero-*` 재선언 0). 제목 색은 서비스 색(PV·BL `--color-gold`, Sylphio `--accent-sylphio`), Sylphio 파장 세기 22%(상한 30%), 움직임 없음. 히어로는 판(plate) 안에 그림 층(`.section-hero-art`, aria-hidden, `data-arrive="play|still"`)과 글자 층(h1·p, 정지)으로 나눈다 — BL 선은 선마다 따로(`--d`), Sylphio는 파장 상자(mask 자리)·자막 띠 span. **대신하는 앞선 결정**: 12/15 공통 시각 값(그라디언트 제목·가운데 정렬)을 이 세 지면에서 대신하고, 11/01 "그라디언트 하나"도 이 세 제목에서는 대신한다(Waymark·다이어리 소개는 그대로). Sylphio 서브카피 1행 CM A안(ISO SEC-1217-09) | §9-1, SectionHero, heroMarkup |
 | **v7.31** | 2026-12-16 | **§9-18 다이어리 4판 개정 · §1-4 예외 · §1-3-1 예외 '다이어리 그림' 신설** (WL:XnnsfVhm5demZxzhlzXM, 오너 승인 4판 시안 "다이어리 4판 권장대로", 개정 문안은 디자이너 초안 mock_v4_notes 2장 조건 4) — 다이어리 책 안의 완료 체크는 칸을 채우지 않고 **cyan 획**으로 긋는다(사용자가 그은 표시 = '나의 것'). 이 지면에서 green은 쓰지 않는다(§1-4 예외). 표지·제본·여백선·리본·종이와 인덱스 탭 테두리 4색은 화면 요소의 색이 아니라 그림으로 보고 `--dy-*` 토큰을 등재했다(값은 ReLearnDiary.css 대조). Today's Run 패널·DM Pick 금색 표지·채널 아이콘 구분 서술은 4판에서 없어진 것으로 고쳤다 | §9-18, §1-4, §1-3-1, ReLearnDiary.css |
 | **v7.30** | 2026-12-15 | **§10-5 (7) 읽는 화면 목차 `.adm-toc` 등재** (WL:FJ3oejE9jOGjYmNpkgsc, 오너 승인 12/15 "읽는 화면 목차 권장대로") — 운영 체계·보고서·서비스 문서가 목차 하나를 같이 쓴다. 창 폭 1,864 이상은 1,096 칸 오른쪽 여백에 옆 목차(`.adm-toc-rail`, 폭 200~240), 그보다 좁으면 높이 40의 목차 막대(`.adm-toc-bar`). 서비스 문서는 1,864 이상에서 문서 목록을 왼쪽 여백으로 옮기고, 글 문단 최대 760·넓은 표와 코드는 1,030까지. 어드민 경계 1,864 추가로 `breakpoint-unique` 4 → 5 | §10-5, ReadToc, SandboxDoc, ServiceDocs, ci/pattern-budget |
 | **v7.29** | 2026-12-15 | **§10-5 어드민 가로 폭 통일** (WL:zEnd0XlxCHWL7n8QTNvb, 오너 승인 12/15) — 머리줄·왼쪽 메뉴·본문 틀을 모든 메뉴에서 1,920(`--admin-container`)으로 맞췄다(예전엔 대시보드만 1,920, 나머지 1,400이라 메뉴를 옮기면 자리가 뛰었다). 읽는 화면(운영 체계·보고서 목록과 보기·서비스 문서)은 본문 최대 1,096(`--admin-read`, 예전 1,400 틀의 본문 폭)을 가운데에 둔다. `--admin-container-wide` 폐지 | §10-5, AdminDashboard |
