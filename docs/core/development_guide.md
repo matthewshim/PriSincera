@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-14
-version: v2.8
+last_updated: 2026-12-17
+version: v2.9
 target_files:
   - server.mjs
   - src/data/staticCache.mjs
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v2.9** | 2026-12-17 | **다이어리 주소 갱신** — 디렉터리 구조 주석의 지면 주소를 `/thinkers-diary`로(옛 `/relearn`은 301, WL:hBOB7D93kV4rYUY1Unv1) | §디렉터리 |
 | **v2.8** | 2026-12-14 | **§5-4 신설 — 시험 중 바깥 연결 막기.** 시험이 운영에 닿지 않게 하는 방법과 새 모듈·새 시험을 만들 때 할 일 | pipeline/src/lib/test-net-block.mjs, ci/testNetBlock.test.mjs |
 | v2.7 | 2026-12-10 | **§6-3 수동 배포 사용 중지** — merge gate(Cloud Build 첫 스텝) 도입. `gcloud builds submit --tag`·새 이미지 `gcloud run deploy` 는 문을 거치지 않으므로 쓰지 않고, 긴급 시 §8-2 방법 1(트래픽 전환)으로 대응. 명령어 표 2행 갱신 | cloudbuild.yaml, ci/merge-gate.mjs |
 | v2.6 | 2026-12-10 | **§7-4 캐시 정책 현행화(QC-1210-01)** — 1년 immutable은 Vite 해시 산출물(`assets/<이름>-<8자>.js·css`)만, 해시 없는 js·css(예: `firebase-messaging-sw.js`)는 `no-cache`(ETag 재검증), 해시 없는 텍스트(txt·md·json·webmanifest·xml·html)는 5분. 판정은 `src/data/staticCache.mjs`. 오디오 1년 행은 코드와 달라 정정(기본 1일) | server.mjs, src/data/staticCache.mjs |
@@ -129,8 +130,8 @@ d:\prisincera\www\
 │   ├── lib/                    # 프레임워크 비의존 순수 유틸 (toc.js — 문서형 페이지 공용 목차 생성)
 │   ├── pages/                  # 페이지 컴포넌트
 │   │   ├── Home.jsx            #   메인 랜딩
-│   │   ├── ReLearn.jsx         #   /relearn (배움·실행·복기 통합 루프 — 구 /daily·/pacenote 승계)
-│   │   ├── ReLearnDaily.jsx    #   /relearn/daily/:date (다이제스트 아카이브 상세)
+│   │   ├── ReLearn.jsx         #   /thinkers-diary (배움·실행·복기 통합 루프 — 구 /daily·/pacenote 승계)
+│   │   ├── ReLearnDaily.jsx    #   /thinkers-diary/daily/:date (다이제스트 아카이브 상세)
 │   │   ├── BuildersLog.jsx / BuildersLogDetail.jsx # /builders-log (목록 + 상세)
 │   │   ├── PlannersView.jsx    #   /planners-view (뷰 중심 — 루트=최신 글, :slug=퍼머링크, 목록 없음)
 │   │   ├── AdminDashboard.jsx  #   /admin (콘텐츠·구독·서비스 문서 등)

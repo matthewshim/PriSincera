@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-11-12
-version: v1.1
+last_updated: 2026-12-17
+version: v1.2
 target_files:
   - src/styles/index.css
   - src/pages/Home.jsx
@@ -21,6 +21,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.2 | 2026-12-17 | **다이어리 주소 갱신** — 점검 대상 6·7의 주소를 `/thinkers-diary`·`/thinkers-diary/daily/:date`로(WL:hBOB7D93kV4rYUY1Unv1) | 대상 표 |
 | v1.1 | 2026-11-12 | **1차 실행 반영 — 결정 D-1~D-5 전건 확정 · §10 실행 기록 신설.** 1차는 본 계획의 티어·하네스 절차가 아니라 **홈 개선 작업 흐름 안에서** 수행됐고, 결과 정본은 [main_page_revision_plan §20](main_page_revision_plan.md)에 있다(중복 관리 금지 — 본 문서는 포인터만 둔다). 남은 가치는 **미실행 범위**이므로 §10-2에 잔여 매트릭스를 명시한다. 베이스라인 `6fc7bc7` → `c250405` 갱신 | §9·§10 |
 | v1.0 | 2026-11-01 | v6.1(AI 패턴 개선 8계층 58항목) 직후 **코드가 아닌 눈으로 보는 QA** 계획 최초 수립 — 위험 지도·범위 티어링·2트랙 방법론·판정 렌즈 10종·이슈 분류 3종(R/P/N) | 전 프런트엔드, design_system |
 
@@ -75,8 +76,8 @@ target_files:
 | 3 | Planner's View 상세 | `/planners-view/:slug` | 7편 (시리즈 5 + 단독) |
 | 4 | Builder's Log 목록 | `/builders-log` | featured + 그리드 |
 | 5 | Builder's Log 상세 | `/builders-log/:slug` | 14편, 액센트 3색 |
-| 6 | ReLearn (오늘) | `/relearn` | 4채널·데이터 의존 |
-| 7 | ReLearn 아카이브 | `/relearn/daily/:date` | 200+ 날짜 |
+| 6 | ReLearn (오늘) | `/thinkers-diary` | 4채널·데이터 의존 |
+| 7 | ReLearn 아카이브 | `/thinkers-diary/daily/:date` | 200+ 날짜 |
 | 8 | Sylphio 랜딩 | `/sylphio` | 제품 랜딩 |
 | 9 | Sylphio 가이드 | `/sylphio/guide` | 문서형(§9-11) |
 | 10 | Sylphio 개인정보 | `/legal/sylphio` (구 `/sylphio/privacy` → 301) | 문서형(§9-11) |

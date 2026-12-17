@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-10
-version: v1.3
+last_updated: 2026-12-17
+version: v1.4
 target_files:
   - server.mjs
   - admin-api.mjs
@@ -18,6 +18,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.4 | 2026-12-17 | **다이어리 주소 갱신** — 지면 주소 `/thinkers-diary`(옛 `/relearn`은 301, WL:hBOB7D93kV4rYUY1Unv1) | 지면 표 |
 | v1.3 | 2026-12-10 | 구독 등록·조회·해지(POST) API는 이메일 인증된 토큰만 받는다(미인증 403 `email_unverified`, SEC-1210-04 Medium). 검사는 `src/data/tokenEmail.mjs` | API |
 | v1.2 | 2026-11-27 | **Admin API 일람 현행화** — Builder's Log 발행 배관 5종 제거, 범용 `POST /ai/translate` 신설 등재(구 `/builderslog/translate` 개명 — 실소비자는 PaceNote 미션 풀) | methods_compendium §Admin API |
 | v1.0 | 2026-07-23 | 3층위(제품·운영 방법론 / 엔지니어링 기법 / API 엔드포인트) 최초 집약 정리 | Core |
@@ -53,7 +54,7 @@ target_files:
 ### 1-C. 제품 포트폴리오 (3제품 체제, 2026-07 승계 완료)
 | 제품 | 경로 | 핵심 가치 | 성격 |
 | :--- | :--- | :--- | :--- |
-| **ReLearn** | `/relearn` | 배움→실행→복기 통합 성장 루프 | 플래그십(Loop) |
+| **ReLearn** | `/thinkers-diary` | 배움→실행→복기 통합 성장 루프 | 플래그십(Loop) |
 | **Builder's Log** | `/builderslog` | 제작 과정 투명 공개 정적 CMS | 브랜딩 |
 | **Sylphio** | `/sylphio` | 온디바이스 AI 동시통역 비서 | 확장 제품 |
 
