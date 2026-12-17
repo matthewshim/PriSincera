@@ -80,7 +80,8 @@ const heroOf = (s) => { const a = s.indexOf('<SectionHero'), b = s.indexOf('</Se
 
 test('② 히어로 아래 칸의 버튼 동작은 그대로 — 로그인·체험 신청·다운로드(관문 B ①)', () => {
   const rl = stripComments(SRC['src/pages/ReLearnLanding.jsx']);
-  assert.match(heroOf(rl), /<SectionHero title=\{DIARY_NAME\}[^>]*>\s*\{!user && \(\s*<button key="cta" className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
+  // D1(WL:LoRs2aBcftha3qfIxDhY): 하위 메뉴가 서브카피 바로 아래, 로그인 CTA 는 그 아래(동작·문구·클래스는 그대로)
+  assert.match(heroOf(rl), /<SectionHero title=\{DIARY_NAME\}[^>]*>\s*<DiarySubnav key="subnav" current="about" \/>\s*\{!user && \(\s*<button key="cta" className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
   assert.match(rl, /const onHeroLogin = \(\) => \{\s*trackRelearn\('relearn_login_cta'\);\s*loginWithGoogle\(\)\.then\(\(\) => navigate\(APP_PATH\)\)/);
   const wm = heroOf(stripComments(SRC['src/pages/WaymarkLanding.jsx']));
   assert.match(wm, /<button type="button" className="wm-btn wm-btn-primary" onClick=\{tryBeta\}>/);

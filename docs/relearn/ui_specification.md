@@ -2,7 +2,7 @@
 status: active
 domain: ReLearn
 last_updated: 2026-12-17
-version: v3.3
+version: v3.4
 target_files:
   - src/App.jsx
   - src/pages/ReLearnLanding.jsx
@@ -54,6 +54,7 @@ target_files:
 | **v3.1** | 2026-12-16 | **오너 수정 5건 반영** (WL:eNNSkssuZsahc4vG6As9). 표지 폭 `min(1200px, 100vw−64px)`(GNB와 같은 좌우 32)·요약/배울 점 전 폭 2줄, 앱 머리 줄 삭제(화면 읽기용 h1 유지), 설정 단추를 탭 열 아래(<1024는 날짜 줄 끝)로 옮김(`AppHeader`→`DiaryAccount`), 날짜 머리·요일 행 아래 1px 구분선(위아래 16, 첫 탭 윗변 정렬, <1024 없음), 할 일 제목 "{탭 이름}: {내용}"(익히기·읽기·써보기·말하기) · 말하기 "×3"은 탭 안내 줄로. 이미 저장된 할 일은 옮기지 않음 | ReLearn 다이어리 |
 | **v3.2** | 2026-12-16 | **요일 줄 오너 수정 2건** (WL:rySy9NyRIMSN2FaZj4f0, 디자이너 구조안 v1). 요일 칸에 날짜 숫자(두 줄, 표시는 숫자에만 — "칸 전체 굵기"를 대신함), "오늘로"를 리본 자리 점선 꼬리표에서 요일 줄 끝 글자 단추로(<1024 날짜 줄), en 화면 글자 "Today"·낭독 이름 키 신설 | ReLearn 다이어리 |
 | **v3.3** | 2026-12-17 | **다이어리 4판 B-3 반영** (WL:XnnsfVhm5demZxzhlzXM, 계획 v1.4). §2-7 신설: 다시 볼 날 '날짜 고르기'(내일~365일), 계정 메뉴 "메일로 다시 묻지 않기"(구독자만), 데일리 메일 다시 묻기 상자, `.md` 내보내기 '결정 모음'(위기 기록도 원문·표시 없음, PD 12/17), 공개 열림 상태 `/api/diary/status`·소개 견본 쪽지. §2 지난 날짜 비로그인은 C안(≥1024 두 면·제본·요일 칸 유지, 쓰기 칸만 뺌 — "읽는 면만"을 대신함). §4에 상태·내보내기 경로 | ReLearn 다이어리, 메일 |
+| **v3.4** | 2026-12-17 | **D1 1부 — 하위 메뉴 "소개 · 오늘"(WL:LoRs2aBcftha3qfIxDhY, 오너 "D1 권장안대로 진행해")**. 소개 화면 히어로 아래 칸, 서브카피 아래 위 간격 24에 `DiarySubnav`: 링크 두 개(소개 `/thinkers-diary` · 오늘 `/thinkers-diary/today`), 글자 15(`--dy-f2`), 누르는 높이 44, 현재 칸 T1+2px 밑줄·`aria-current="page"`, 나머지 T2, 가운뎃점 aria-hidden. 비로그인 로그인 CTA는 메뉴 아래(+68). 오늘 화면의 히어로·메뉴 자리는 히어로 아이덴티티 개편의 오너 결정 뒤에 붙인다. 주소는 `/thinkers-diary…`(WL:hBOB7D93kV4rYUY1Unv1) | ReLearnLanding, DiarySubnav |
 
 ---
 

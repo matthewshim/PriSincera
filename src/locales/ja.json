@@ -587,6 +587,11 @@
       "rpick": "日付を選ぶ",
       "pickAria": "見直す日付",
       "errPick": "見直す日は明日から1年以内で選んでください。"
+    },
+    "subnav": {
+      "label": "ダイアリー",
+      "about": "紹介",
+      "today": "今日"
     }
   },
   "errorBoundary": {

@@ -17,6 +17,7 @@ import { PAGE_META } from '../data/seoMeta.mjs';
 import { trackRelearn } from '../components/relearn/funnel';
 import { writePref, PREF_CHANNEL } from '../components/relearn/prefs';
 import DiarySample from '../components/relearn/DiarySample';
+import DiarySubnav from '../components/relearn/DiarySubnav';
 import Icon from '../components/common/Icon';
 import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 import './ReLearn.css';
@@ -123,8 +124,10 @@ export default function ReLearnLanding() {
 
   return (
     <div className="rl-page rl-landing">
-      {/* ── 1. 히어로 — 공통 히어로(§9-1). 아래 칸은 로그인 CTA(비로그인일 때만) ── */}
+      {/* ── 1. 히어로 — 공통 히어로(§9-1). 아래 칸은 하위 메뉴 "소개 · 오늘"(오늘 화면과 같은 자리, D1),
+             그 아래 로그인 CTA(비로그인일 때만) ── */}
       <SectionHero title={DIARY_NAME} copy={t('relearn.hero.tagline')}>
+        <DiarySubnav key="subnav" current="about" />
         {!user && (
           <button key="cta" className="rl-hero-cta haptic-trigger" onClick={onHeroLogin}>
             {t('relearn.hero.loginCta')}

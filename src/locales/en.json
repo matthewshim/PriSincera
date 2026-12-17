@@ -587,6 +587,11 @@
       "rpick": "Pick a date",
       "pickAria": "Revisit date",
       "errPick": "Pick a revisit date from tomorrow up to a year from now."
+    },
+    "subnav": {
+      "label": "Diary",
+      "about": "About",
+      "today": "Today"
     }
   },
   "errorBoundary": {

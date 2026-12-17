@@ -587,6 +587,11 @@
       "rpick": "날짜 고르기",
       "pickAria": "다시 볼 날짜",
       "errPick": "다시 볼 날은 내일부터 1년 안에서 골라 주세요."
+    },
+    "subnav": {
+      "label": "다이어리",
+      "about": "소개",
+      "today": "오늘"
     }
   },
   "errorBoundary": {
