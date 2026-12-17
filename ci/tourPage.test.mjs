@@ -230,3 +230,23 @@ test('안내 끄고 이동 — 끔일 때는 빈 앵커로만 가서, 다시 켜
     assert.deepEqual(off.map((j) => j.at['aria-label']), on.map((j) => j.at['aria-label']), l);
   }
 });
+
+/* QC 2차 관찰(12/17, WL:rDCaIHUQ9tfccHHEkK8c) — 차트는 칸 폭에 가까운 폭으로 다시 그린 벌 중 하나만 보인다(축 글자 11~13px, 높이 과대 방지) */
+test('차트 폭 사다리 — 칸 폭 이하 가장 넓은 벌 하나만 보이고, 배율은 1~1.085 안이다', () => {
+  const css = html.slice(html.indexOf('<style'), html.indexOf('</style>'));
+  assert.ok(css.includes('.dash-demo-box:has(.dash-demo-cv){container-type:inline-size}.dash-demo-cv{display:block}.dash-demo-cv~.dash-demo-cv{display:none}'));
+  const rule = new Map([...css.matchAll(/@container \(min-width:(\d+)px\)\{\.dash-demo-box:has\(\.dash-demo-cv-(\d+)\) \.dash-demo-cv\{display:none\}\.dash-demo-box:has\(\.dash-demo-cv-\2\) \.dash-demo-cv-\2\{display:block\}\.dash-demo-box:has\(\.dash-demo-cv-\2\) col:first-child\{width:calc\(var\(--cv-lab\) \/ \1 \* 100%\)\}\}/g)].map((m) => [m[2], Number(m[1])]));
+  assert.equal((css.match(/@container/g) || []).length, rule.size);   // 모양이 다른 규칙은 없다
+  const ws = [...rule.values()].sort((a, b) => a - b);
+  ws.slice(1).forEach((w, i) => assert.ok(w / ws[i] <= 1.085, `${ws[i]}→${w}`));   // 이웃한 벌의 폭 차이는 8%(반올림 포함 8.5%) 이하
+  const boxes = html.split('<div class="dash-demo-box').slice(1).map((b) => [...b.matchAll(/<svg class="dash-demo-chart dash-demo-cv dash-demo-cv-(\d+)" viewBox="0 0 (\d+) \d+"/g)]).filter((v) => v.length);
+  assert.ok(boxes.length > 0);
+  for (const v of boxes) {
+    const w = v.map((m) => Number(m[2]));
+    assert.deepEqual(w, [...w].sort((a, b) => a - b));   // 좁은 벌이 앞(기본으로 보이는 것)
+    assert.equal(new Set(w).size, w.length);
+    for (const m of v.slice(1)) assert.equal(rule.get(m[1]), Number(m[2]), `cv-${m[1]}`);   // 그 폭 이상일 때만 바뀐다
+  }
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length);   // 벌마다 그라데이션 id 를 따로 둔다
+});
