@@ -75,7 +75,7 @@ test("'</head>' 주입 — $&·$`·$' 가 든 값도 그대로 들어간다(함�
 
 test('일자 아카이브 상세 — RSS 대표글 제목이 resolveMeta→buildMetaTags 경로에서 이스케이프된다', () => {
   for (const v of EVIL) {
-    const meta = resolveMeta('/relearn/daily/2026-12-10', { override: { pageTitle: `${v} — Daily Digest`, description: v, keywords: 'k', ogImage: `https://x.example.com/${v}` } });
+    const meta = resolveMeta('/thinkers-diary/daily/2026-12-10', { override: { pageTitle: `${v} — Daily Digest`, description: v, keywords: 'k', ogImage: `https://x.example.com/${v}` } });
     const p = parse(buildMetaTags({ ...base, title: meta.title, description: meta.description, keywords: meta.keywords, image: meta.ogImage, ogType: 'website' }));
     assert.equal(p.title, `${v} — Daily Digest | PriSincera`);
     assert.equal(p.desc, v);

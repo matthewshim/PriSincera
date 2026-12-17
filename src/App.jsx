@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import GoogleAnalytics from './components/common/GoogleAnalytics';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import { DIARY_BASE, DIARY_TODAY } from '../pipeline/src/lib/diaryPath.mjs';
 
 /* ── Code Splitting: page-level lazy imports ── */
 const Home = lazy(() => import('./pages/Home'));
@@ -62,11 +63,12 @@ function App() {
             <Route path="builders-log/:slug" element={<BuildersLogDetail />} />
 
             {/* Daily Digest·Pace Note는 ReLearn으로 통합 — 서버 301이 선행 처리 */}
-            {/* ReLearn — 소개 랜딩(/relearn) + 앱(/relearn/today, noindex) 분리 (개편 3단계).
-                날짜 뷰(DailyView): date 없으면 오늘, 있으면 그 날짜 (일자축 Phase 2) */}
-            <Route path="relearn" element={<ReLearnLanding />} />
-            <Route path="relearn/today" element={<DailyView />} />
-            <Route path="relearn/daily/:date" element={<DailyView />} />
+            {/* 다이어리 — 소개 랜딩(DIARY_BASE) + 앱(DIARY_TODAY, noindex) 분리 (개편 3단계).
+                날짜 뷰(DailyView): date 없으면 오늘, 있으면 그 날짜 (일자축 Phase 2).
+                옛 주소 /relearn 은 서버가 301 로 넘긴다(WL:hBOB7D93kV4rYUY1Unv1) */}
+            <Route path={DIARY_BASE.slice(1)} element={<ReLearnLanding />} />
+            <Route path={DIARY_TODAY.slice(1)} element={<DailyView />} />
+            <Route path={`${DIARY_BASE.slice(1)}/daily/:date`} element={<DailyView />} />
             
             {/* Sylphio Routes */}
             <Route path="sylphio" element={<SylphioLanding />} />
@@ -85,8 +87,8 @@ function App() {
             <Route path="guide/api-key" element={<ApiKeyGuide />} />
             
             {/* Legacy Redirects */}
-            <Route path="signal/*" element={<Navigate to="/relearn" replace />} />
-            <Route path="study/*" element={<Navigate to="/relearn" replace />} />
+            <Route path="signal/*" element={<Navigate to={DIARY_BASE} replace />} />
+            <Route path="study/*" element={<Navigate to={DIARY_BASE} replace />} />
             
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

@@ -2,7 +2,7 @@
  * JapaneseSection — 오늘의 비즈니스 일본어 원픽
  *
  * ReLearn Phase B-0 추출: DailyDigest의 detailTab==='japanese' 렌더 블록을
- * 동작·마크업 동일하게 컴포넌트화. /daily 와 /relearn(배움 채널)이 공용.
+ * 동작·마크업 동일하게 컴포넌트화. /daily 와 다이어리(/thinkers-diary)가 공용.
  * 스킨(CSS)은 DailyDigest.css 공유.
  */
 import { useState } from 'react';

@@ -1,9 +1,9 @@
 /**
- * ReLearnLanding (/relearn) — ReLearn 소개 랜딩
+ * ReLearnLanding (/thinkers-diary) — 다이어리 소개 랜딩
  *
- * 개편 3단계(추진계획서 v1.7.1 §구조·라우팅 · §랜딩): 소개는 랜딩이, 매일의 사용은 앱(/relearn/today)이 맡는다.
+ * 개편 3단계(추진계획서 v1.7.1 §구조·라우팅 · §랜딩): 소개는 랜딩이, 매일의 사용은 앱(/thinkers-diary/today)이 맡는다.
  * · 섹션 1 히어로 — 서비스 지면 공통 히어로(SectionHero, design_system §9-1). 문구·로케일 키·로그인 CTA는 그대로이며,
- *   CTA로 로그인에 성공하면 /relearn/today 로 이동한다(승인 항목 A3).
+ *   CTA로 로그인에 성공하면 앱(today)으로 이동한다(승인 항목 A3).
  * · 섹션 2~5 — 문제 공감 · 다이어리 견본(설명 3개 + 앱과 같은 부품의 펼친 면, DiarySample — 다이어리 4판 1-12) · 메일 · 닫는 CTA
  * 로그인 사용자도 이 지면을 그대로 본다(자동 이동 없음). 로그인 사용자의 지름길은 GNB가 맡는다.
  * 색 배정(design_system §9-18): cyan = 나의 것 · gold = 로그인 · green = 완료 · 보라 미사용.
@@ -24,9 +24,10 @@ import './ReLearnDaily.css';
 import '../components/relearn/ReLearnDiary.css';
 import './ReLearnLanding.css';
 import { DIARY_NAME } from '../data/diaryBrand.mjs';
+import { DIARY_BASE, DIARY_TODAY, diaryDaily } from '../../pipeline/src/lib/diaryPath.mjs';
 
 const todayKST = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-const APP_PATH = '/relearn/today';
+const APP_PATH = DIARY_TODAY;
 
 export default function ReLearnLanding() {
   const { user, loginWithGoogle } = useAuth();
@@ -34,11 +35,11 @@ export default function ReLearnLanding() {
   const navigate = useNavigate();
 
   useSEO({
-    title: PAGE_META['/relearn'].pageTitle,
-    description: PAGE_META['/relearn'].description,
-    keywords: PAGE_META['/relearn'].keywords,
-    ogImage: PAGE_META['/relearn'].ogImage,
-    ogUrl: 'https://www.prisincera.com/relearn',
+    title: PAGE_META[DIARY_BASE].pageTitle,
+    description: PAGE_META[DIARY_BASE].description,
+    keywords: PAGE_META[DIARY_BASE].keywords,
+    ogImage: PAGE_META[DIARY_BASE].ogImage,
+    ogUrl: `https://www.prisincera.com${DIARY_BASE}`,
   });
 
   // ── 섹션 3 견본 왼쪽 면: 그날 공개 데이터 — 오늘 데이터가 아직 없으면 가장 최근 발행일로 ──
@@ -64,7 +65,7 @@ export default function ReLearnLanding() {
   }, []);
 
   // 견본 왼쪽 면의 픽을 누르면 앱의 그 채널로 — 예전 미리보기와 같은 동작·계측(오너 12/15 "견본 링크 권장대로")
-  const previewPath = preview.date && preview.date !== todayKST() ? `/relearn/daily/${preview.date}` : APP_PATH;
+  const previewPath = preview.date && preview.date !== todayKST() ? diaryDaily(preview.date) : APP_PATH;
   const openPick = (ch) => {
     writePref(PREF_CHANNEL, ch); // 앱은 기억한 채널로 열린다(1단계 prefs) — 주소를 늘리지 않는다
     trackRelearn('relearn_channel_select', { channel: ch, source: 'landing_preview' });

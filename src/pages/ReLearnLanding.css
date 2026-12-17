@@ -2,7 +2,7 @@
 .rl-page.rl-landing { padding-top: 0; }
 
 /* ============================================================
-   ReLearnLanding (/relearn) — 소개 랜딩 섹션 2~7 (개편 3단계)
+   ReLearnLanding (/thinkers-diary) — 소개 랜딩 섹션 2~7 (개편 3단계)
    히어로는 공통 SectionHero(§9-1)를 쓴다 — 이 파일은 히어로를 건드리지 않는다. 버튼(.rl-hero-cta)은 ReLearn.css.
    토큰: src/styles/index.css 정본만 사용. 전 클래스 rl-lp- 프리픽스.
    색 배정(design_system §9-18): cyan = 나의 것(Run·진행·주요 동작, 면은 틴트 사다리)

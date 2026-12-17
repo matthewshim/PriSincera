@@ -20,6 +20,7 @@
  * 제목줄·미리보기 문구까지 필요하면:
  *   const { subject, preheader, html } = renderDailyEmailParts({ ...같은 인자 });
  */
+import { DIARY_TODAY } from './diaryPath.mjs';
 
 // ─── 색 (미리 계산) ──────────────────────────────
 
@@ -76,7 +77,7 @@ const DOMAIN_NAMES = {
 };
 
 const SITE = 'https://www.prisincera.com';
-const TODAY_URL = `${SITE}/relearn/today`;
+const TODAY_URL = `${SITE}${DIARY_TODAY}`;
 
 /* 서비스 이름. 정본은 src/data/diaryBrand.mjs 의 DIARY_NAME 이다. 여기서 import 하지 않는 이유:
    파이프라인 잡(Cloud Run Job) 이미지는 pipeline/ 만 담는다. 두 값이 같은지는 ci/relearnDiary.test.mjs 가 본다. */
@@ -144,7 +145,7 @@ function withUtm(url, campaign) {
 
 /**
  * 담기 딥링크. 키 형식은 웹(4단계)과 고정 합의: track:{cardId} · signal · prompt · jp
- * → https://www.prisincera.com/relearn/today?add={key}&utm_source=daily_mail&...
+ * → https://www.prisincera.com/thinkers-diary/today?add={key}&utm_source=daily_mail&...
  */
 function addToRunUrl(key) {
   return `${TODAY_URL}?add=${encodeURIComponent(key)}&utm_source=daily_mail&utm_medium=email&utm_campaign=pick`;
@@ -178,7 +179,7 @@ export function clipCodePoints(s, n = REVISIT_TEXT_MAX) {
 
 /** 다시 묻기 상자. 줄이 없으면 빈 문자열 — 줄 없는 수신자의 메일은 이 기능 전과 바이트 단위로 같다.
  *  위기에 걸린 결정은 수집 단계(diary-revisit isMailable)에서 이미 빠진다. 걸린 결정만 있는 사람은 items 가 비어 상자가 없다(PD 12/17).
- *  링크는 상자 하나에 단추 하나, 목적지 /relearn/today(결정 id·토큰·uid·이메일 0). */
+ *  링크는 상자 하나에 단추 하나, 목적지 DIARY_TODAY(결정 id·토큰·uid·이메일 0). */
 function revisitSection(revisit) {
   const items = Array.isArray(revisit?.items) ? revisit.items.filter((x) => x && nonEmpty(x.text)) : [];
   if (!items.length) return '';
@@ -366,7 +367,7 @@ function buildPicks({ date, trackCard, sig1, study }) {
  * @param {string} params.unsubscribeUrl - 구독 해지 URL (구독자별)
  * @param {Object} [params.studyData] - study_content 문서 (prompt_snippet · explanation · [prompt_title] · sentence_jp · sentence_kr)
  * @param {Object} [params.trackCard] - Tech Track 주니어-미드 1위 카드 (id · title · summary · domain). 없으면 카드 생략
- * @param {string} [params.dailyPageUrl] - 무시(주요 버튼은 /relearn/today 고정). 하위 호환용
+ * @param {string} [params.dailyPageUrl] - 무시(주요 버튼은 DIARY_TODAY 고정). 하위 호환용
  * @param {Array}  [params.paceNotes] - 무시(M1)
  * @param {Object} [params.latestBuilderLog] - 무시(M2)
  * @returns {{subject: string, preheader: string, html: string}}

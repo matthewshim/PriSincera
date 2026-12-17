@@ -5,6 +5,7 @@ import useScrollReveal from '../../hooks/useScrollReveal';
 import './WorkSection.css';
 import Icon from '../common/Icon';
 import { DIARY_NAME } from '../../data/diaryBrand.mjs';
+import { DIARY_BASE } from '../../../pipeline/src/lib/diaryPath.mjs';
 
 /**
  * WorkSection (홈 `Proof of Work`) — 균일 압축 2열 그리드.
@@ -26,7 +27,7 @@ import { DIARY_NAME } from '../../data/diaryBrand.mjs';
 const PRODUCTS = [
   { key: 'Planner',  name: "Planner's View", to: '/planners-view', icon: 'book',     accent: 'var(--accent-planner)' },
   { key: 'Builders', name: "Builder's Log",  to: '/builders-log',  icon: 'trail',    accent: 'var(--accent-log)' },
-  { key: 'ReLearn',  name: DIARY_NAME,        to: '/relearn',       icon: 'loop',     accent: 'var(--accent-relearn)' },
+  { key: 'ReLearn',  name: DIARY_NAME,        to: DIARY_BASE,       icon: 'loop',     accent: 'var(--accent-relearn)' },
   { key: 'Waymark',  name: 'Waymark',        to: '/waymark',       icon: 'compass',  accent: 'var(--accent-waymark)' },
   { key: 'Sylphio',  name: 'Sylphio',        to: '/sylphio',       icon: 'wind',     accent: 'var(--accent-sylphio)' },
 ];

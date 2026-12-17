@@ -5,12 +5,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import './Header.css';
 import Icon from '../common/Icon';
 import { DIARY_NAME } from '../../data/diaryBrand.mjs';
+import { DIARY_BASE, DIARY_TODAY, isDiaryPath } from '../../../pipeline/src/lib/diaryPath.mjs';
 
 function Header() {
   const { locale, setLocale, t, SUPPORTED_LANGUAGES } = useTranslation();
   const { user } = useAuth();
-  // ReLearn 진입 분기(개편 3단계): 비로그인 = 소개 랜딩, 로그인 = 오늘의 앱. 활성 표시는 두 주소 모두(/relearn 접두)
-  const relearnHref = user ? '/relearn/today' : '/relearn';
+  // 다이어리 진입 분기(개편 3단계): 비로그인 = 소개 랜딩, 로그인 = 오늘의 앱. 활성 표시는 두 주소 모두(DIARY_BASE 아래, 낱말 경계까지)
+  const relearnHref = user ? DIARY_TODAY : DIARY_BASE;
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -150,7 +151,7 @@ function Header() {
     if (location.pathname.startsWith('/builders-log')) return 'builders-theme';
     if (location.pathname.startsWith('/daily')) return 'daily-theme';
     if (location.pathname.startsWith('/pacenote')) return 'pacenote-theme';
-    if (location.pathname.startsWith('/relearn')) return 'relearn-theme';
+    if (isDiaryPath(location.pathname)) return 'relearn-theme';
     return '';
   };
 
@@ -215,7 +216,7 @@ function Header() {
           <Link to="/planners-view" className={`nav-link${location.pathname.startsWith('/planners-view') ? ' active' : ''}`} id="navPlannersView">{t('header.plannersView')}</Link>
           <Link to="/builders-log" className={`nav-link${location.pathname.startsWith('/builders-log') ? ' active' : ''}`} id="navBuildersLog">{t('header.buildersLog')}</Link>
           {/* 다이어리(옛 ReLearn) — 루프 서비스군 선두. 표시 이름은 상수 하나(src/data/diaryBrand.mjs), 전 언어 공통 영문 표기 */}
-          <Link to={relearnHref} className={`nav-link${location.pathname.startsWith('/relearn') ? ' active' : ''}`} id="navReLearn">
+          <Link to={relearnHref} className={`nav-link${isDiaryPath(location.pathname) ? ' active' : ''}`} id="navReLearn">
             {DIARY_NAME}
           </Link>
           {/* Waymark — ReLearn 다음 위상(의사결정 동반). 브랜드 리터럴(전 언어 공통) */}
@@ -340,7 +341,7 @@ function Header() {
           {/* 4. ReLearn (Unified Growth Loop) — 승계 위상: 루프 서비스군 선두(공존형 A안) */}
           <Link
             to={relearnHref}
-            className={`mobile-bento-nav-item relearn-loop-theme${location.pathname.startsWith('/relearn') ? ' active' : ''}`}
+            className={`mobile-bento-nav-item relearn-loop-theme${isDiaryPath(location.pathname) ? ' active' : ''}`}
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div className="bento-card-content">

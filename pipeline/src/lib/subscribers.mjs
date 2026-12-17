@@ -16,6 +16,7 @@
 import { createHmac, createHash } from 'crypto';
 import { db, COLLECTIONS } from './firestore.mjs';
 import { maskEmail } from './mask-email.mjs';
+import { DIARY_BASE } from './diaryPath.mjs';
 
 function getUnsubSecret() {
   return process.env.UNSUBSCRIBE_SECRET || '';
@@ -177,6 +178,6 @@ export function buildUnsubscribeUrl(email) {
     return `https://www.prisincera.com/api/unsubscribe?email=${encodeURIComponent(email)}&token=${token}`;
   } catch (err) {
     console.error('[Subscribers] buildUnsubscribeUrl 실패:', err.message);
-    return `https://www.prisincera.com/relearn`;
+    return `https://www.prisincera.com${DIARY_BASE}`;
   }
 }

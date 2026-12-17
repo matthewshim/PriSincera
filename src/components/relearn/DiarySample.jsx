@@ -1,5 +1,5 @@
 /**
- * DiarySample — 소개 지면(/relearn)의 다이어리 견본(WL:XnnsfVhm5demZxzhlzXM, 1-12)
+ * DiarySample — 소개 지면(/thinkers-diary)의 다이어리 견본(WL:XnnsfVhm5demZxzhlzXM, 1-12)
  *
  * 인계 addendum 3장 · addendum_b 1~2장(1단계 견본: 쪽지·바닥 줄 없음, 요일 월·화·수 체크) · CM 문구 ③⑥.
  *   · 앱과 같은 책을 같은 부품(.dy-*)으로 그린다. 앱 화면이 바뀌면 견본도 따라 바뀐다

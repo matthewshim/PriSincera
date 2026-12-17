@@ -8,6 +8,7 @@
  * ※ 컨테이너 런타임에는 src/data/ 만 COPY 되므로(Dockerfile) 본 모듈은 src/data 에 둔다.
  */
 import { DIARY_NAME } from './diaryBrand.mjs';
+import { DIARY_BASE, DIARY_TODAY, isUnder } from '../../pipeline/src/lib/diaryPath.mjs';
 
 export const SITE = 'PriSincera';
 export const BASE_URL = 'https://www.prisincera.com';
@@ -24,16 +25,17 @@ export const PAGE_META = {
     description: "20년 가까이 웹서비스를 만들어 온 Matthew Shim이 AI와 함께 직접 설계하고 만드는 기록. Planner's View · Builder's Log · Thinker's Diary · Waymark · Sylphio.",
     keywords: "PriSincera, 프리싱케라, Matthew Shim, 서비스 기획, 프로덕트 리더, 바이브 코딩, AI 서비스, Planner's View, Builder's Log, Thinker's Diary, ReLearn, Waymark, Sylphio",
   },
-  /* ReLearn — 개편 3단계(추진계획서 v1.7.1): /relearn 은 소개 랜딩(정본 주소·사이트맵 0.9 유지),
-     /relearn/today 는 오늘의 세션 앱(noindex — 매일 바뀌는 중복 지면). 날짜 아카이브
-     /relearn/daily/:date 는 server.mjs 가 날짜 메타를 따로 만든다(키워드만 '/relearn' 것을 쓴다). */
-  '/relearn': {
+  /* 다이어리 — 개편 3단계(추진계획서 v1.7.1): DIARY_BASE(/thinkers-diary)는 소개 랜딩(정본 주소·사이트맵 0.9 유지),
+     DIARY_TODAY 는 오늘의 세션 앱(noindex — 매일 바뀌는 중복 지면). 날짜 아카이브
+     DIARY_BASE/daily/:date 는 server.mjs 가 날짜 메타를 따로 만든다(키워드만 DIARY_BASE 것을 쓴다).
+     옛 주소 /relearn 은 서버 301(WL:hBOB7D93kV4rYUY1Unv1). */
+  [DIARY_BASE]: {
     ogImage: `${BASE_URL}/og-diary.png`,
     pageTitle: `${DIARY_NAME} — 매일 다시 배우는 성장 루프`,
     description: "매일 아침 발행되는 Tech Track·IT Signal·AI Prompt·Business Japanese 가운데 하나를 골라 오늘 할 일에 담고, 끝낸 뒤 오늘 기록에 한 줄을 적습니다. 담고 끝낸 분야가 내일의 추천을 바꾸는 배움 다이어리입니다.",
     keywords: "PriSincera, Thinker's Diary, ReLearn, 리런, 배움 다이어리, 성장 루프, 데일리 다이제스트, 테크 트랙, IT 시그널, AI 프롬프트, 비즈니스 일본어, 배움, 실행, 회고",
   },
-  '/relearn/today': {
+  [DIARY_TODAY]: {
     ogImage: `${BASE_URL}/og-diary.png`,
     pageTitle: `${DIARY_NAME} — 오늘의 세션`,
     description: "오늘 발행된 Tech Track·IT Signal·AI Prompt·Business Japanese와 오늘 할 일. 로그인하면 고른 배움이 할 일과 오늘 기록으로 이어집니다.",
@@ -139,7 +141,7 @@ export function matchStaticPath(pathname) {
   const path = (pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
   if (PAGE_META[path]) return path;
   const prefixes = Object.keys(PAGE_META)
-    .filter((p) => p !== '/' && path.startsWith(p))
+    .filter((p) => p !== '/' && isUnder(path, p))   // 낱말 경계까지 — /thinkers-diary-x 는 /thinkers-diary 가 아니다
     .sort((a, b) => b.length - a.length);
   return prefixes[0] || '/';
 }
@@ -171,7 +173,7 @@ export function resolveMeta(pathname, opts = {}) {
     canonical: opts.canonical || (!opts.override && PAGE_META[matchStaticPath(pathname)]?.canonicalPath
       ? `${BASE_URL}${PAGE_META[matchStaticPath(pathname)].canonicalPath}`
       : `${BASE_URL}${cleanPath === '/' ? '/' : cleanPath}`),
-    // 색인 제외 지면(예: /relearn/today). 동적 override 는 정적 항목의 noindex 를 물려받지 않는다.
+    // 색인 제외 지면(예: DIARY_TODAY). 동적 override 는 정적 항목의 noindex 를 물려받지 않는다.
     noindex: !opts.override && !!PAGE_META[matchStaticPath(pathname)]?.noindex,
   };
 }
