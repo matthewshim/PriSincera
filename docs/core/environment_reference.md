@@ -1,12 +1,14 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-09
-version: v1.6
+last_updated: 2026-12-17
+version: v1.7
 target_files:
   - server.mjs
   - admin-api.mjs
   - pacenote-api.mjs
+  - diary-decisions-api.mjs
+  - pipeline/src/lib/diary-revisit.mjs
   - cloudbuild.yaml
   - pipeline/src/lib/gemini.mjs
   - pipeline/src/lib/mailer.mjs
@@ -23,6 +25,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.7 | 2026-12-17 | §1에 다이어리 결정 기록 공개 플래그 `DIARY_DECISIONS_ENABLED`·`DIARY_DECISIONS_START` 등재. 데일리 메일 잡은 env를 읽지 않고 웹의 `/api/diary/status`로 같은 판정을 받는다(§2-1 아래 주) (WL:XnnsfVhm5demZxzhlzXM) | 웹 env, 파이프라인 |
 | v1.6 | 2026-12-09 | §1-1 `connect-src`에 `api.anthropic.com`·`generativelanguage.googleapis.com` 추가 — Waymark BYOK 브라우저 직접 호출(SEC-1209-04, P1). 전역 적용 | server.mjs CSP |
 | **v1.5** | 2026-12-05 | **`CURATION_V2` 등재 · `MAIL_V2_ENABLED`는 env가 아님을 명시 · `PURGE_DRY_RUN`(파기 단계, 기본 dry-run) · §1-1 웹 CSP 허용 도메인 신설** — CSP는 2026-12-05 GA4(`googletagmanager.com`·`*.google-analytics.com`·`*.analytics.google.com`·`www.google.com`)와 Pretendard(`cdn.jsdelivr.net`)를 추가했다. 이 문서는 그전까지 CSP를 다루지 않았다 | §1-1, §2-2 |
 | **v1.4** | 2026-12-04 | **Buttondown 계정 토큰 Regenerate → 계정 삭제 완료** — 외부 계정 자체를 제거. 우리 인프라에는 7개월간 소비자가 없었지만 **Cloud Logging 에 토큰 값이 평문으로 남아 있었다**(30일 보존, ~2026-12-29 만료). 개별 로그 엔트리 삭제는 불가하고 스트림 삭제는 다른 진단을 함께 파괴하므로, **값을 무효화하는 것이 유일한 중화 수단**이었다. 서비스 영향 0. **함께 v1.3 정정: 소비자는 하나가 아니었다** — 아래 참조 | 외부 계정 |
@@ -57,6 +60,8 @@ target_files:
 | `RUN_REGION` | Admin "지금 생성"이 Job 실행 시 리전 | Cloud Run env | 기본 `asia-northeast3` |
 | `CF_ZONE_ID` | Cloudflare 캐시 퍼지 존 ID | Cloud Run env/Secret | 선택 · **현재 미설정**(CDN 미사용, 코드 no-op — [admin-api.mjs:42](../../admin-api.mjs#L42)) |
 | `CF_API_TOKEN` | Cloudflare API 토큰 | Cloud Run env/Secret | 선택 · **현재 미설정**(no-op) |
+| `DIARY_DECISIONS_ENABLED` | 다이어리 결정 기록 적기·쪽지·메일 다시 묻기 공개 플래그 | Cloud Run env | 참 값일 때만 열림. 목록·지우기·내보내기는 꺼져도 열려 있다([diary-decisions-api.mjs](../../diary-decisions-api.mjs) `decisionsOpen`) |
+| `DIARY_DECISIONS_START` | 공개 시작일(KST `YYYY-MM-DD`) | Cloud Run env | 없으면 `2026-12-17`(처리방침 시행일). 두 값이 다 맞아야 열린다 |
 | `CDN_BASE_URL` | 캐시 퍼지 대상 베이스 URL | Cloud Run env | 선택 · **현재 미설정**. GCS 직접 서빙(CDN 없음) |
 | ~~`BUTTONDOWN_API_KEY`~~ | **폐기 (2026-11-30 은퇴 · 2026-12-04 토큰 Regenerate 후 계정 삭제)** | — | 마지막 소비자 `monitor.mjs` 은퇴와 함께 제거. Secret Manager 값이 2026-04-21 생성 이래 깨져 있어(그 값의 소비자는 `monitor` 하나) **7개월간 100% 실패**했고 그동안 아무 문제가 없었다. 웹 서비스가 쓰던 평문 env 값은 멀쩡했고 2026-04-29 까지 실제로 호출했다 |
 
@@ -102,6 +107,8 @@ GA4 gtag(2026-05)와 Pretendard CDN은 2026-04 CSP보다 나중에 들어와 **2
 | `FORCE_DISPATCH` | composer | 발송 락 무시하고 강제 재발송 중복 발송 주의 |
 
 > 사용법은 [operations_runbook](operations_runbook.md) §2 참조.
+
+> 데일리 메일의 결정 다시 묻기 상자는 잡 env가 아니라 웹 `GET https://www.prisincera.com/api/diary/status`(10초 제한)의 `decisions === true`로만 켜진다. 못 받거나 거짓이면 상자 없이 B-3 전과 같은 메일이 나간다([diary-revisit.mjs](../../pipeline/src/lib/diary-revisit.mjs) `fetchDecisionsOpen`).
 
 ### 2-2. 기능 플래그 (ReLearn 개편, 2026-12-05)
 

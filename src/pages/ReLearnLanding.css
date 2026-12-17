@@ -68,8 +68,11 @@
 .rl-lp-wait { min-height: var(--dy-line); padding: var(--space-lg) 0; color: var(--dy-print-3); }
 /* 견본 칸 1136은 앱의 1024~1279 폭대와 같다 — 화면이 ≥1280이어도 그 폭대 규칙을 쓴다(addendum 3장) */
 @media (min-width: 1280px) {
-  .rl-lp-sample .dy-c-date, .rl-lp-sample .dy-c-week { padding: var(--space-lg) var(--space-lg) 0 var(--space-2xl); }
-  .rl-lp-sample .dy-c-read, .rl-lp-sample .dy-c-write { padding: 0 var(--space-lg) var(--space-lg) var(--space-2xl); }
+  /* 선 아래 md 뒤에 쪽지·할 일이 오게 앱 1024~1279 와 같은 여백(디자이너 실측 1차 필수 3, PD 12/17 — 옛 위아래 0을 대신함:
+     요일 줄 선 6px 아래에 쪽지 테이프가 붙어 "14" 체크에 닿았다) */
+  .rl-lp-sample .dy-c-date, .rl-lp-sample .dy-c-week { padding: var(--space-lg) var(--space-lg) calc(var(--space-md) + 1px) var(--space-2xl); }
+  .rl-lp-sample .dy-c-read, .rl-lp-sample .dy-c-write { padding: var(--space-md) var(--space-lg) var(--space-lg) var(--space-2xl); }
+  .rl-lp-sample .dy-c-date::after, .rl-lp-sample .dy-c-week::after { right: var(--space-lg); }
   .rl-lp-sample .dy-head-n { font-size: var(--fs-4xl); }
   .rl-lp-sample .dy-c-read .dy-clamp { -webkit-line-clamp: 2; }
 }

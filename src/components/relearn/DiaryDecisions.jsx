@@ -14,7 +14,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { crisisMsg } from '../../data/waymarkCrisis.mjs';
-import { REVISIT, TEXT_MAX, REASON_MAX, isDue, revisitDateOf } from '../../data/diaryDecisions.mjs';
+import { REVISIT, REVISIT_PICK, TEXT_MAX, REASON_MAX, isDue, revisitDateOf, pickRange } from '../../data/diaryDecisions.mjs';
+
+const CHIPS = [...REVISIT, REVISIT_PICK];   // 1주 · 2주 · 1달 · 날짜 고르기(B-3, handoff_v4b 4-3)
 
 const API = '/api/pacenote/decisions';
 const md = (iso) => { const [, m, d] = String(iso || '').split('-').map(Number); return m && d ? `${m}/${d}` : ''; };
@@ -96,25 +98,30 @@ function Composer({ dec, draft, onClose, say }) {
   const [text, setText] = useState(draft?.text || '');
   const [reason, setReason] = useState('');
   const [revisit, setRevisit] = useState('1w');
+  const [picked, setPicked] = useState('');          // 날짜 고르기 값 'YYYY-MM-DD'
+  const range = pickRange();
+  const pickRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const first = useRef(null);
   const onChipKey = (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    const to = e.key === 'Home' ? 0 : e.key === 'End' ? REVISIT.length - 1
-      : step ? (REVISIT.indexOf(revisit) + step + REVISIT.length) % REVISIT.length : null;
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? CHIPS.length - 1
+      : step ? (CHIPS.indexOf(revisit) + step + CHIPS.length) % CHIPS.length : null;
     if (to == null) return;
     e.preventDefault();
-    setRevisit(REVISIT[to]);
-    e.currentTarget.querySelector(`[data-rv="${REVISIT[to]}"]`)?.focus();
+    setRevisit(CHIPS[to]);
+    e.currentTarget.querySelector(`[data-rv="${CHIPS[to]}"]`)?.focus();
   };
   useEffect(() => { first.current?.focus(); }, []);
+  const pickOk = revisit !== REVISIT_PICK || (picked >= range.min && picked <= range.max);
   const submit = async (e) => {
     e.preventDefault();
     if (!text.trim() || busy) return;
+    if (!pickOk) { setErr(t('relearn.dec.errPick')); pickRef.current?.focus(); return; }
     setBusy(true); setErr('');
     try {
-      const r = await dec.call('POST', '', { text, reason, revisit, ...(draft?.revisedFrom ? { revisedFrom: draft.revisedFrom } : {}) });
+      const r = await dec.call('POST', '', { text, reason, revisit, ...(revisit === REVISIT_PICK ? { revisitDate: picked } : {}), ...(draft?.revisedFrom ? { revisedFrom: draft.revisedFrom } : {}) });
       if (r.ok) {
         say(t('relearn.dec.saved', { date: md(r.data.item.revisitDate) }));
         await dec.refresh();
@@ -144,17 +151,26 @@ function Composer({ dec, draft, onClose, say }) {
         <span id={`${id}-rvl`}>{t('relearn.dec.fRevisit')}</span>
         {/* 칩 셋 — radiogroup + roving tabindex, 화살표로 옮긴다(디자이너 12/16 ②) */}
         <div role="radiogroup" aria-labelledby={`${id}-rvl`} className="dy-rv-g" onKeyDown={onChipKey}>
-          {REVISIT.map((c) => (
+          {CHIPS.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={revisit === c} tabIndex={revisit === c ? 0 : -1}
-              data-rv={c} className={`dy-chip${revisit === c ? ' on' : ''}`} onClick={() => setRevisit(c)}>
-              {t(`relearn.dec.r${c}`)}{revisit === c ? ` · ${md(revisitDateOf(c))}` : ''}
+              data-rv={c} className={`dy-chip${revisit === c ? ' on' : ''}`}
+              onClick={() => { setRevisit(c); if (c === REVISIT_PICK) requestAnimationFrame(() => pickRef.current?.focus()); }}>
+              {t(`relearn.dec.r${c}`)}
+              {revisit === c && c !== REVISIT_PICK ? ` · ${md(revisitDateOf(c))}` : ''}
+              {revisit === c && c === REVISIT_PICK && picked && pickOk ? ` · ${md(picked)}` : ''}
             </button>
           ))}
         </div>
+        {revisit === REVISIT_PICK && (
+          /* 기본 날짜 입력 — 내일 ~ 오늘+365일(서버도 같은 범위만 받는다) */
+          <input ref={pickRef} type="date" className="dy-rv-date" value={picked} min={range.min} max={range.max}
+            aria-label={t('relearn.dec.pickAria')} aria-invalid={!!picked && !pickOk}
+            onChange={(e) => { setPicked(e.target.value); setErr(''); }} />
+        )}
       </div>
       {err && <p className="dy-f-err" role="alert">{err}</p>}
       <div className="dy-compose-a">
-        <button type="submit" className="rl-add" disabled={busy || !text.trim()}>{busy ? t('relearn.dec.saving') : t('relearn.dec.save')}</button>
+        <button type="submit" className="rl-add" disabled={busy || !text.trim() || (revisit === REVISIT_PICK && !picked)}>{busy ? t('relearn.dec.saving') : t('relearn.dec.save')}</button>
         <button type="button" className="dy-textbtn" onClick={() => onClose(false)}>{t('relearn.dec.close')}</button>
       </div>
       <p className="dy-f-note">{t('relearn.dec.privacy')}</p>

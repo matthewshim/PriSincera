@@ -127,7 +127,9 @@ export function prepareDailyEmail(params, deps = {}) {
     return {
       version: 'v2',
       subject,
-      renderHtml: (unsubscribeUrl) => renderV2({ ...params, unsubscribeUrl }).html,
+      /* revisit: 수신자 한 사람의 다시 묻기 줄(B-3). 수신자마다 따로 조립한다 — 공용 본문에 끼워 넣지 않는다(ISO (라)) */
+      renderHtml: (unsubscribeUrl, revisit = null) => renderV2({ ...params, unsubscribeUrl, revisit }).html,
+      revisitSupported: true,
       errors,
     };
   } catch (err) {
@@ -153,6 +155,7 @@ export function prepareDailyEmail(params, deps = {}) {
       version: 'v1',
       subject,
       renderHtml: (unsubscribeUrl) => renderV1({ ...v1Params, unsubscribeUrl }),
+      revisitSupported: false,   // v1 폴백 메일에는 다시 묻기 줄을 넣지 않는다 → mailedOn 도 적지 않는다(다음 날 쪽지로 남음)
       errors,
     };
   } catch (err) {

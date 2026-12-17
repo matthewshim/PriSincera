@@ -30,8 +30,12 @@ test('화면 — 구독 버튼(미구독·재시도)일 때만, t() 텍스트 + 
   assert.ok(SRC.indexOf("t('relearn.sub.retry')") < i && i < SRC.indexOf("t('relearn.app.unsubAsk')"));
 });
 
-test('범위 — 체크박스·새 요청 없음', () => {
-  assert.ok(!/type="checkbox"/.test(SRC));
+test('범위 — 구독 고지에는 체크박스 없음(고지형), 새 요청 없음', () => {
+  // B-3: 대화상자의 체크 칸은 "메일로 다시 묻지 않기" 하나뿐(handoff_v4b 16장) — 구독 고지 블록에는 없다
+  assert.equal((SRC.match(/type="checkbox"/g) || []).length, 1);
+  const i = SRC.indexOf("t('relearn.sub.notice')");
+  assert.ok(!/type="checkbox"/.test(SRC.slice(SRC.lastIndexOf('{(', i), SRC.indexOf('</p>', i))));
+  assert.ok(SRC.indexOf('type="checkbox"') > SRC.indexOf("t('relearn.app.unsubBtn')"), '체크 칸은 구독 해지 줄 아래(addendum_b 3장)');
   assert.ok(!/\bfetch\(|axios|\/api\//.test(SRC));
 });
 

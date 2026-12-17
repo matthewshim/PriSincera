@@ -191,6 +191,14 @@ test('위기 저장 — 정한 것·이유 어느 쪽이든 걸리면 crisis:tru
     for (const said of SAID) assert.ok(!s.includes(said), '응답에 위기 원문 0');
   }
   assert.ok(list.body.items.every((x) => x.crisis === true));
+  // 내보내기만은 본인 사본이라 위기 기록도 원문 그대로(PD 12/17), 캐시하지 않는다
+  const ex = await call('GET', '/decisions/export');
+  assert.equal(ex.status, 200);
+  assert.equal(ex.body.items.length, 3);
+  const exs = JSON.stringify(ex.body);
+  for (const said of SAID) assert.ok(exs.includes(said), '내보내기에는 위기 원문');
+  assert.ok(ex.body.items.every((x) => !('crisis' in x) && typeof x.text === 'string' && typeof x.reason === 'string'), '내보내기 응답에 위기 표시 0');
+  assert.equal(ex.raw.headers.get('cache-control'), 'no-store');
   // 저장된 원문은 사용자의 것이라 문서에 남고(지우기 가능), 응답으로만 나가지 않는다
   assert.equal([...store.values()].filter((d) => d.crisis).length, 3);
   // 화면이 보일 안내 전문은 언어별 정본 하나(서버는 원문 대신 crisis 만 준다)
@@ -428,9 +436,9 @@ test('화면 지우기: 그 자리 확인(alertdialog), 취소에 초점, GA 이
   assert.match(jsx, /if \(ask\) cancelRef\.current\?\.focus\(\)/);
   assert.match(jsx, /dec\.call\('DELETE', `\/\$\{it\.id\}`\)/);
   assert.doesNotMatch(jsx, /trackRelearn|gtag|dataLayer|sendBeacon|localStorage|sessionStorage/);
-  // 칩 셋(1주·2주·1달)만 — 날짜 고르기는 B-3
-  assert.doesNotMatch(jsx, /type="date"/);
-  assert.match(jsx, /REVISIT\.map\(/);
+  // 칩 셋(1주·2주·1달) + 날짜 고르기(B-3) — 날짜 입력은 서버와 같은 범위(pickRange)를 min·max 로 건다
+  assert.match(jsx, /const CHIPS = \[\.\.\.REVISIT, REVISIT_PICK\]/);
+  assert.match(jsx, /type="date"[^>]*min=\{range\.min\} max=\{range\.max\}/);
 });
 
 test('화면 접근성: 칩은 radiogroup(이름=다시 볼 날)·radio·aria-checked·roving tabindex·화살표, 적기 칸은 group(이름=정한 것 적기)', () => {
@@ -456,4 +464,67 @@ test('화면 CSS: 단추는 --radius-sm, 결정 영역 색은 토큰만', () => 
   }
   assert.doesNotMatch(part.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9A-Fa-f]{3,8}\b/);
   assert.match(part, /\.dy-slip \{[^}]*background: var\(--dy-slip\)/);
+});
+
+// ── B-3: "메일로 다시 묻지 않기"(handoff_v4b 16장, 계획서 v1.4 4-4) ──
+test('메일 설정 — 자기 pacenotes 문서의 settings.noMailRevisit 하나만 쓰고, 프로필에 그대로 보인다', async () => {
+  assert.equal((await call('GET', '/profile')).body.settings.noMailRevisit, false, '기본은 메일로도 묻는다');
+  writes = [];
+  const r = await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: true, uid: 'uB' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { noMailRevisit: true });
+  assert.deepEqual(writes, [['set', 'pacenotes/uA']]);
+  assert.deepEqual(store.get('pacenotes/uA').settings, { noMailRevisit: true });
+  assert.equal(store.has('pacenotes/uB'), false);
+  assert.equal((await call('GET', '/profile')).body.settings.noMailRevisit, true);
+  assert.equal((await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: false })).status, 200);
+  assert.equal((await call('GET', '/profile')).body.settings.noMailRevisit, false);
+});
+
+test('메일 설정 — 불리언이 아니면 400, 닫혀 있으면 403, 토큰 없으면 401, 쓰기 0', async () => {
+  writes = [];
+  for (const body of [{}, { noMailRevisit: 'true' }, { noMailRevisit: 1 }, { noMailRevisit: null }]) {
+    assert.equal((await call('PATCH', '/decisions/me/mail-revisit', body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: true }, null)).status, 401);
+  process.env.DIARY_DECISIONS_ENABLED = 'false';
+  assert.equal((await call('PATCH', '/decisions/me/mail-revisit', { noMailRevisit: true })).status, 403);
+  assert.deepEqual(writes, []);
+});
+
+// ── B-3: 날짜 고르기(계획서 7-2 "다시 볼 날 오늘·과거·365일·366일") ──
+test('날짜 고르기 — 내일~오늘+365일만 받고, 오늘·과거·366일·틀린 날짜·빈 값은 400(쓰기 0)', async () => {
+  for (const [d, ok] of [[kstDay(Date.now(), 1), true], [kstDay(Date.now(), 365), true], [kstDay(), false], [kstDay(Date.now(), -1), false],
+    [kstDay(Date.now(), 366), false], ['2026-02-30', false], ['', false], [undefined, false], ['2026/12/31', false]]) {
+    writes = [];
+    const r = await call('POST', '/decisions', { text: '고른 날', reason: '', revisit: 'pick', revisitDate: d });
+    assert.equal(r.status, ok ? 201 : 400, String(d));
+    if (ok) assert.equal(r.body.item.revisitDate, d);
+    else assert.deepEqual(writes, []);
+  }
+  // 칩이면 revisitDate 는 무시하고 서버가 계산한다
+  const c = await call('POST', '/decisions', { text: '칩', reason: '', revisit: '1w', revisitDate: kstDay(Date.now(), 2) });
+  assert.equal(c.body.item.revisitDate, kstDay(Date.now(), 7));
+});
+
+test('내보내기 — 토큰 uid 것만, no-store, 위기 표시 없음, 쓰기 0, 로그는 경로·코드뿐(ISO 관문 B 12/17)', async () => {
+  await create({ text: SECRET, reason: REASON });
+  await create({ text: '요즘 사라지고 싶어요', reason: '' });
+  await create({ text: 'B의 결정', reason: '' }, 'TOKEN_B');
+  writes = []; logs = [];
+  const ex = await call('GET', '/decisions/export');
+  assert.equal(ex.status, 200);
+  assert.equal(ex.raw.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(ex.body.items.map((x) => x.text).sort(), [SECRET, '요즘 사라지고 싶어요'].sort(), '본인 것만, 위기 원문 포함');
+  assert.ok(!JSON.stringify(ex.body).includes('B의 결정'));
+  // 위기 기록과 일반 기록의 키가 같다(표시·구분 없음)
+  const keys = ex.body.items.map((x) => Object.keys(x).sort().join(','));
+  assert.equal(new Set(keys).size, 1, keys.join(' | '));
+  assert.ok(!keys[0].split(',').includes('crisis'));
+  assert.equal(writes.length, 0, '내보내기는 아무것도 쓰지 않는다');
+  assert.deepEqual(logs, ['[Decisions] export 200']);
+  // 플래그가 꺼져도 자기 사본은 받는다, 토큰 없으면 401
+  process.env.DIARY_DECISIONS_ENABLED = '';
+  assert.equal((await call('GET', '/decisions/export')).status, 200);
+  assert.equal((await call('GET', '/decisions/export', undefined, null)).status, 401);
 });

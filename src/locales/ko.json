@@ -280,7 +280,8 @@
       "exportInProgress": "{date} · 진행 중",
       "exportNoReflect": "(회고 없음)",
       "summaryGuest": "로그인하면 기록돼요",
-      "exportReflect": "오늘 기록"
+      "exportReflect": "오늘 기록",
+      "exportDecisions": "결정 모음"
     },
     "reflect": {
       "placeholder": "오늘의 실행을 한 줄로 — 다시 배운 것을 남겨 두세요.",
@@ -408,7 +409,9 @@
           "1단계: 개념 정리하기",
           "2단계: 예제 따라 하기",
           "3단계: 내 일에 적용해 보기"
-        ]
+        ],
+        "decText": "팀 회고는 격주로 줄이고, 그 시간에 실습을 한다",
+        "decReason": "매주 회고는 같은 얘기가 반복됐다"
       }
     },
     "today": {
@@ -491,7 +494,13 @@
       "calDoneDay": "할 일을 끝낸 날",
       "acct": {
         "records": "내 기록",
-        "exportAria": "내 기록을 .md 파일로 내보내기"
+        "exportAria": "내 기록을 .md 파일로 내보내기",
+        "noMailRevisit": "메일로 다시 묻지 않기",
+        "noMailRevisitHelp": "체크하면 메일로는 묻지 않아요. 다시 볼 날에 다이어리 쪽지로만 물어요.",
+        "noMailRevisitNoSub": "이 계정 이메일로 데일리 메일을 받지 않아서, 다시 볼 날에 다이어리 쪽지로만 물어요.",
+        "mailSaving": "저장 중…",
+        "mailSaved": "저장됨",
+        "mailFail": "저장 실패 — 다시 시도"
       }
     },
     "dy": {
@@ -574,7 +583,10 @@
       "deleted": "지웠어요.",
       "errDel": "지우지 못했어요. 다시 시도해 주세요.",
       "answered": "답했어요.",
-      "snoozed": "내일 다시 물어볼게요."
+      "snoozed": "내일 다시 물어볼게요.",
+      "rpick": "날짜 고르기",
+      "pickAria": "다시 볼 날짜",
+      "errPick": "다시 볼 날은 내일부터 1년 안에서 골라 주세요."
     }
   },
   "errorBoundary": {

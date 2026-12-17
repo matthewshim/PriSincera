@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-15
-version: v1.13
+last_updated: 2026-12-17
+version: v1.14
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -28,6 +28,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.14 | 2026-12-17 | §3 "데일리 메일에 결정 다시 묻기 상자가 안 보임" 신설 — 공개 열림 상태(`/api/diary/status`)부터 보고, 상자가 없어도 정상인 경우와 원문을 열지 않는 원칙 (WL:XnnsfVhm5demZxzhlzXM) | §3 |
 | **v1.13** | 2026-12-15 | **§2-2 보고서 = 문서와 판** — 같은 질문에 답하는 보고서는 한 문서(묶음)의 1판·2판…으로 올린다. 새 문서는 `put … --new "제목" --category … --kind … --status …`, 새 판은 `put … --group <묶음 id> --note "바뀐 것"`, 승인 기록은 `approve <묶음 id> --ver N`. 보고서는 올린 작업에만 붙고, 새 작업을 등록할 때는 붙일 수 없다. 작업 일지의 보고 문서는 최대 30개 | ci/report.mjs, Admin |
 | **v1.12** | 2026-12-14 | **§1-1 일정 변경 신설** — Cloud Scheduler의 시각을 바꾸면 대시보드의 예정 시각(`jobSchedule.mjs`)도 함께 고친다. §1의 일정을 2026-12-14 확인값으로 정정 | Operations, Admin |
 | **v1.11** | 2026-12-13 | **§2-2 담당별 토큰 사용량 올리기** — `ci/token-usage.mjs collect` → 확인 → `push`, 하루 한 번 | ci/token-usage.mjs |
@@ -224,6 +225,11 @@ node ci/token-usage.mjs push      # 합계를 확인한 뒤 올린다
 - `composer` 로그에서 SMTP 오류 확인 → `SMTP_*` 시크릿 점검([environment_reference](environment_reference.md) §2).
 - 발송 락(Firestore)으로 인해 "이미 발송됨" 처리됐는데 실제 미발송이면, 원인 해결 후 `FORCE_DISPATCH=true`로 1회 재실행(중복 발송 위험 — 락 상태 먼저 확인).
 - 로그에 `메일 렌더 실패(v2·v1)`가 있고 Q1에 `mail_render_abort`가 떴으면 락 없이 중단된 것이다 — §3-1 참조.
+
+### 데일리 메일에 결정 다시 묻기 상자가 안 보임 (2026-12-17~)
+- 잡 로그의 공개 열림 줄(열림/닫힘과 사유)부터 본다. 닫힘이면 웹 `GET /api/diary/status`가 `{"decisions":false}`이거나 응답을 못 받은 것이다 — 웹 env `DIARY_DECISIONS_ENABLED`·`DIARY_DECISIONS_START`([environment_reference](environment_reference.md) §1) 확인.
+- 열림인데 상자가 없으면 정상일 수 있다: 오늘이 다시 볼 날인 기다리는 결정이 없거나, 본인이 "메일로 다시 묻지 않기"를 켰거나, 위기 기록뿐이거나, 같은 날 이미 실린 결정(`mailedOn`)이다. 잡 로그에는 건수만 남고 원문·주소는 없다. 결정 원문을 확인하려고 운영 데이터를 열지 않는다.
+- 상자 장애가 메일 발송을 막지는 않는다(수집 오류는 빈 결과로 넘어간다).
 
 ### Admin "지금 생성"이 "실행 중…"에서 멈춤
 - Admin은 Job을 트리거하고 폴링합니다. **하이브리드 생성은 수십 초~수 분** 걸릴 수 있어 폴링이 먼저 끝난 것처럼 보일 수 있음.

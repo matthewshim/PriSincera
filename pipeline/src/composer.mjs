@@ -22,6 +22,8 @@ import { filterAndCapArticles, mapEditorComments, isCurationV2, prepareCurationP
 import { persistCandidatePool } from './services/CandidatePoolService.mjs';
 import { dispatchDailyEmail, isEmailAlreadySent } from './services/MailService.mjs';
 import { getActiveSubscribers } from './lib/subscribers.mjs';
+import { fetchDecisionsOpen, collectRevisitLines } from './lib/diary-revisit.mjs';
+import { db as revisitDb, auth as revisitAuth } from './lib/firestore.mjs';
 import { withJobRun, reportDegraded } from './lib/job-run.mjs';
 import { exitAfter } from './lib/exit-after.mjs';
 
@@ -184,7 +186,12 @@ async function main() {
   let emailResult = { sent: 0, total: 0 };
   
   if (subscribers.length > 0) {
-    emailResult = await dispatchDailyEmail(todayStr, finalArticles, subscribers, studyData, trackFeed);
+    // 다이어리 다시 묻기 줄(B-3, 계획서 v1.4 4-4-1): 웹 서버의 열림 판정을 읽고, 열렸을 때만 모은다.
+    // 판정 실패·닫힘·수집 실패는 모두 "줄 없음"일 뿐이고 데일리 메일은 그대로 나간다.
+    const gate = await fetchDecisionsOpen();
+    console.log(`[Composer] 다이어리 열림 판정: ${gate.open ? '열림' : '닫힘'}(${gate.reason})`);
+    const revisit = gate.open ? await collectRevisitLines(subscribers, todayStr, { db: revisitDb, auth: revisitAuth }) : null;
+    emailResult = await dispatchDailyEmail(todayStr, finalArticles, subscribers, studyData, trackFeed, revisit);
   } else {
     console.log('[Composer] 구독자가 없습니다. 이메일 발송 스킵.');
   }

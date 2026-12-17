@@ -2,11 +2,13 @@
  * 다이어리 결정 기록 — 서버(diary-decisions-api.mjs)와 화면(DiaryDecisions.jsx)이 같이 쓰는 순수 함수.
  * 다이어리 4판 2단계(B-2, WL:XnnsfVhm5demZxzhlzXM, 계획서 v1.3 4-1). Firestore·DOM 의존 없음.
  */
-import { isString, kstDay } from './inputGuards.mjs';
+import { isString, kstDay, isCalendarDate } from './inputGuards.mjs';
 
 export const TEXT_MAX = 200;
 export const REASON_MAX = 1000;
-export const REVISIT = ['1w', '2w', '1m'];     // 날짜 고르기는 B-3(PD 12/16)
+export const REVISIT = ['1w', '2w', '1m'];     // 칩 셋. 날짜 고르기는 REVISIT_PICK(B-3)
+export const REVISIT_PICK = 'pick';
+export const PICK_MAX_DAYS = 365;              // 날짜 고르기 범위: 내일 ~ 오늘+365일(계획서 7-2 "365일·366일")
 export const ANSWERS = ['keep', 'revise', 'unsure'];
 // 제어문자: 정한 것은 줄바꿈까지 거부, 이유는 줄바꿈(\n)만 허용
 const CTRL_ALL = /[\u0000-\u001F\u007F]/;
@@ -21,6 +23,21 @@ export function revisitDateOf(chip, now = Date.now()) {
   const [y, m, d] = today.split('-').map(Number);
   const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();      // 다음 달 마지막 날
   return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+/** 날짜 고르기 범위(KST) — 오늘·과거는 받지 않는다(오늘 적은 것을 오늘 다시 묻지 않는다) */
+export function pickRange(now = Date.now()) {
+  return { min: kstDay(now, 1), max: kstDay(now, PICK_MAX_DAYS) };
+}
+
+/** 요청 본문 → 다시 볼 날. 칩이면 칩 계산, 'pick' 이면 revisitDate 가 실제 날짜이고 범위 안일 때만. 그 밖은 null */
+export function revisitDateFrom(body, now = Date.now()) {
+  const chip = body?.revisit;
+  if (chip !== REVISIT_PICK) return revisitDateOf(chip, now);
+  const d = body?.revisitDate;
+  if (!isCalendarDate(d)) return null;
+  const { min, max } = pickRange(now);
+  return d >= min && d <= max ? d : null;
 }
 
 /** 입력 검사 → { text, reason } 또는 { error } */

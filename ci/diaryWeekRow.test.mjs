@@ -1,3 +1,4 @@
+import '../pipeline/src/lib/test-net-block.mjs';   // 시험 중 이 컴퓨터 밖으로 나가는 연결 막기
 // 다이어리 요일 줄 오너 수정 2건(WL:rySy9NyRIMSN2FaZj4f0) — "오늘로"를 요일 줄 끝으로, 요일마다 날짜 숫자
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -71,4 +72,30 @@ test('날짜 숫자는 ISO 의 일(앞 0 없음)', async () => {
   assert.equal(n('2026-12-01'), 1);
   assert.equal(n('2026-11-30'), 30);
   assert.equal(n('2027-01-04'), 4);
+});
+
+// ── B-3: 비로그인 지난 날짜(solo) — 두 면 그대로, 쓰는 칸만 뺀다(구조안 2026-12-17_solo_weekrow v1 C안, PD 확정) ──
+test('solo — 펼친 두 면·제본은 늘 그리고 쓰는 칸만 조건부, 한 칸 격자 규칙은 없다', () => {
+  const view = fs.readFileSync(new URL('../src/pages/DailyView.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
+  assert.match(view, /<div className="dy-cover">\s*<div className="dy-spread">/);
+  assert.match(view, /<span className="dy-paper is-right" aria-hidden="true" \/>\s*<span className="dy-stitch" aria-hidden="true" \/>/);
+  assert.match(view, /\{!solo && \(\s*<div className="dy-cell dy-c-write">/);
+  assert.doesNotMatch(view, /dy-spread\$\{solo/);
+  assert.doesNotMatch(css, /\.dy-spread\.solo/);
+  assert.match(css, /\.dy-c-week \{ grid-column: 2; grid-row: 1;/);
+});
+
+// ── B-3: 소개 견본 2단계 — 앱과 같은 판정(GET /api/diary/status)으로 쪽지·바닥 줄을 보인다(addendum_b 2장) ──
+test('견본 — 열림 판정은 공개 status 의 불리언 true 만, 쪽지·바닥 줄은 그림(단추 0), 390 쪽지 숨김', () => {
+  const ds = fs.readFileSync(new URL('../src/components/relearn/DiarySample.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
+  assert.match(ds, /fetch\('\/api\/diary\/status'/);
+  assert.match(ds, /setOpen\(d\?\.decisions === true\)/);
+  assert.match(ds, /\{decOpen && \(\s*<section className="dy-slip is-sample"/);
+  assert.match(ds, /\{decOpen && \(\s*<div className="dy-floor is-sample" aria-hidden="true">/);
+  const slip = ds.slice(ds.indexOf('dy-slip is-sample'), ds.indexOf('<div className="dy-todo">'));
+  const floor = ds.slice(ds.indexOf('dy-floor is-sample'));
+  assert.doesNotMatch(slip + floor.slice(0, 400), /<button/);
+  assert.match(css, /@media not all and \(min-width: 1024px\) \{ \.dy-slip\.is-sample \{ display: none; \} \}/);
 });

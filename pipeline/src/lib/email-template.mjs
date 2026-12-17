@@ -86,6 +86,20 @@ const WORDMARK_HEAD = DIARY_NAME.slice(0, DIARY_NAME.lastIndexOf(' '));
 const WORDMARK_TAIL = DIARY_NAME.slice(DIARY_NAME.lastIndexOf(' ') + 1);
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
+/* 다시 묻기 상자 문구 — 한 곳에만 둔다. 정본: cm/20261216_diary_copy/b3_mail_reask_box.md(CM 12/17, PD 확정).
+   자리·모양 정본: design/2026-12-17_mail_revisit_box/structure_v1.md(디자이너 판정, PD 확정). 메일은 ko 한 벌.
+   총수 표현("모두"·"n건 제외")을 쓰지 않는다 — 위기로 뺀 결정이 있다는 흔적을 남기지 않는다(ISO 12/17 (a)). */
+export const REVISIT_COPY = Object.freeze({
+  head: '다시 볼 날이 온 결정',
+  sub: '지금은 어떤가요?',
+  tail: (date) => `— ${date}에 정한 것`,
+  line: (text, date) => `“${text}” — ${date}에 정한 것`,
+  button: '다이어리에서 답하기 →',
+  buttonMore: (n) => `나머지 ${n}개와 함께 다이어리에서 답하기 →`,
+  off: '메일로 묻지 않게 하려면 다이어리 계정 메뉴에서 "메일로 다시 묻지 않기"를 체크해 주세요.',
+});
+export const REVISIT_TEXT_MAX = 40;   // 코드포인트 기준(서로게이트 쌍을 가르지 않는다). 처리방침 4항 "40자가 넘으면 줄여서"에 맞춤 — 디자이너 판정 36을 대신함(PD 12/17)
+
 // ─── Helper ─────────────────────────────────────
 
 function escapeHtml(str) {
@@ -155,6 +169,41 @@ function clip(s, n) {
 }
 
 const nonEmpty = (s) => typeof s === 'string' && s.trim() !== '';
+
+/** 코드포인트 기준 말줄임 — 이모지·서로게이트 쌍을 반으로 가르지 않는다 */
+export function clipCodePoints(s, n = REVISIT_TEXT_MAX) {
+  const cps = Array.from(oneLine(s));
+  return cps.length > n ? cps.slice(0, n).join('') + '…' : cps.join('');
+}
+
+/** 다시 묻기 상자. 줄이 없으면 빈 문자열 — 줄 없는 수신자의 메일은 이 기능 전과 바이트 단위로 같다.
+ *  위기에 걸린 결정은 수집 단계(diary-revisit isMailable)에서 이미 빠진다. 걸린 결정만 있는 사람은 items 가 비어 상자가 없다(PD 12/17).
+ *  링크는 상자 하나에 단추 하나, 목적지 /relearn/today(결정 id·토큰·uid·이메일 0). */
+function revisitSection(revisit) {
+  const items = Array.isArray(revisit?.items) ? revisit.items.filter((x) => x && nonEmpty(x.text)) : [];
+  if (!items.length) return '';
+  /* 쪽지 머리와 같은 날짜 꼴(Intl month:'long', day:'numeric', ko) — "12월 16일" */
+  const longDate = (d) => { const [, m, day] = String(d || '').split('-'); return m && day ? `${Number(m)}월 ${Number(day)}일` : ''; };
+  const wrap = 'word-break:keep-all;overflow-wrap:anywhere;';
+  const rows = items.map((x) => {
+    const date = longDate(x.createdDate);
+    const text = clipCodePoints(x.text);
+    /* 날짜 꼬리는 nowrap 한 덩어리로 통째 다음 줄에 넘긴다 — "정한 / 것"·"12월 / 3일" 갈림 방지. 13 MU 로 결정 글(15 T1)과
+       위계를 나눈다(디자이너 실측 1차 필수 1·권장, PD 12/17 채택). 꼬리 앞 빈칸은 span 밖이라 거기서 줄이 바뀐다 */
+    const tail = date ? ` <span style="white-space:nowrap;font-size:13px;color:${MU};">${esc(REVISIT_COPY.tail(date))}</span>` : '';
+    return `<p style="margin:0 0 8px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:400;color:${T1};${wrap}">${esc(`“${text}”`)}${tail}</p>`;
+  }).join('');
+  const more = Number(revisit.more) > 0 ? Number(revisit.more) : 0;
+  const label = more ? REVISIT_COPY.buttonMore(more) : REVISIT_COPY.button;
+  const url = withUtm(TODAY_URL, 'revisit');
+  return `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;border:1px solid ${P.lineOut};border-radius:12px;"><tr><td style="padding:16px 18px;">
+    <p style="margin:0;font-family:${FONT};font-size:13px;line-height:20px;color:${MU};">${esc(REVISIT_COPY.head)}</p>
+    <p style="margin:0 0 10px;font-family:${FONT};font-size:15px;line-height:22px;color:${T2};">${esc(REVISIT_COPY.sub)}</p>
+    ${rows}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;"><tr><td style="background:${P.cy6};border:1px solid ${P.cy16};border-radius:6px;padding:12px 18px;"><a href="${esc(url)}" target="_blank" style="font-family:${FONT};font-size:14px;line-height:20px;font-weight:600;color:${CYL};text-decoration:none;">${esc(label)}</a></td></tr></table>
+    <p style="margin:12px 0 0;font-family:${FONT};font-size:12px;line-height:18px;color:${MU};word-break:keep-all;">${esc(REVISIT_COPY.off)}</p>
+  </td></tr></table>`;
+}
 
 // ─── 데이터 정리 ─────────────────────────────────
 
@@ -322,7 +371,7 @@ function buildPicks({ date, trackCard, sig1, study }) {
  * @param {Object} [params.latestBuilderLog] - 무시(M2)
  * @returns {{subject: string, preheader: string, html: string}}
  */
-export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeUrl, studyData, trackCard } = {}) {
+export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeUrl, studyData, trackCard, revisit = null } = {}) {
   const all = Array.isArray(articles) ? articles.filter(Boolean) : [];
   const ranked = rankSignals(all);
   const sig1 = ranked[0] || null;
@@ -373,7 +422,7 @@ export function renderDailyEmailParts({ date, articles, totalCount, unsubscribeU
 
 <tr><td class="px" style="padding:32px 24px 4px;">
   <p style="margin:0;font-family:${FONT};font-size:13px;color:${MU};">${esc(formatDateLong(date))}</p>
-  <p class="h1" style="margin:6px 0 0;font-family:${FONT};font-size:28px;line-height:36px;font-weight:700;color:${T1};letter-spacing:-0.01em;">${esc(WORDMARK_HEAD)} <span style="color:${CYL};">${esc(WORDMARK_TAIL)}</span></p>
+  <p class="h1" style="margin:6px 0 0;font-family:${FONT};font-size:28px;line-height:36px;font-weight:700;color:${T1};letter-spacing:-0.01em;">${esc(WORDMARK_HEAD)} <span style="color:${CYL};">${esc(WORDMARK_TAIL)}</span></p>${revisitSection(revisit)}
   <p style="margin:10px 0 0;font-family:${FONT};font-size:15px;line-height:24px;color:${T2};word-break:keep-all;">${intro}</p>
 </td></tr>
 
