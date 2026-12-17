@@ -4,6 +4,9 @@ import { useTranslation } from '../contexts/LanguageContext';
 import useSEO from '../hooks/useSEO';
 import { PAGE_META, BASE_URL } from '../data/seoMeta.mjs';
 import { LEGAL_EFFECTIVE } from '../data/legalDates.mjs';
+
+/** 한국 시간 오늘(YYYY-MM-DD). 시행일이 아직 오지 않았으면 정보 줄을 "시행 예정"으로 보인다. */
+const todayKst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 import useScrollSpy from '../hooks/useScrollSpy';
 import './LegalCenter.css';
 
@@ -134,7 +137,7 @@ export default function LegalCenter({ svc = 'site', doc = 'privacy', metaKey = '
       {entry ? (
         <>
           <p className="lc-meta">
-            <span>{t('legalCenter.effective', { date: LEGAL_EFFECTIVE[service.key] })}</span>
+            <span>{t(LEGAL_EFFECTIVE[service.key] > todayKst() ? 'legalCenter.effectiveUpcoming' : 'legalCenter.effective', { date: LEGAL_EFFECTIVE[service.key] })}</span>
             <span className="lc-meta-url">prisincera.com{entry.path}</span>
             <span>{t('legalCenter.scope', { name: service.name, scope: t(`legalCenter.services.${service.key}.scope`) })}</span>
           </p>
