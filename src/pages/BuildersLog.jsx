@@ -39,7 +39,7 @@ export default function BuildersLog() {
   return (
     <div className="builders-log-wrapper">
       <div className="log-container">
-        <SectionHero title="Builder's Log" copy={t('buildersLog.heroParagraph')} />
+        <SectionHero look="bl" title="Builder's Log" copy={t('buildersLog.heroParagraph')} />
 
         <section className="chapters-section">
           {logMeta.length > 0 && indexTable(ctx, logMeta)}

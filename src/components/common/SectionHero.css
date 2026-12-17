@@ -31,6 +31,91 @@
   white-space: pre-line;
 }
 
+/* ── 꼴(look) — 히어로 3단계 "제목을 그림 속 글자로"(WL:pYYeOewMjDdCeg1dSr73, 오너 "나머지는 권장대로").
+      12/15 공통 시각 값(그라디언트 제목·가운데 정렬)을 이 세 지면에서 대신한다. 11/01 "그라디언트 하나"도 이 세 제목에서는 대신한다
+      — 제목은 그림 속 글자이고 색은 서비스 색(PV·BL 금색, Sylphio 사파이어)이다. 지면 CSS 0, 값은 이 파일 하나. ── */
+.section-hero--pv .section-hero-title,
+.section-hero--bl .section-hero-title,
+.section-hero--sy .section-hero-title {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+/* 판 — 그림 층(.section-hero-art, aria-hidden)과 글자 층(h1·p)을 겹쳐 놓는 자리. 그림 층은 나중에 움직일 층이고
+   (움직임 값은 인터랙션 설계 v2 확정 뒤), data-arrive="still" 이면 transition 없음. 글자 층은 정지 */
+.section-hero-plate { position: relative; }
+.section-hero-art { position: absolute; inset: 0; pointer-events: none; }
+.section-hero-art[data-arrive="still"],
+.section-hero-art[data-arrive="still"] * { transition: none; }
+.section-hero-plate > .section-hero-title,
+.section-hero-plate > .section-hero-copy { position: relative; }
+
+/* PV — 책장 앞에 세운 표지 한 권(그림 층 .section-hero-cover). 제목·서브카피는 그 위의 실제 글자 */
+.section-hero--pv .section-hero-plate {
+  display: inline-block;
+  width: min(500px, 100%);
+  padding: var(--space-xl) var(--space-xl) var(--space-xl) calc(var(--space-xl) + var(--space-sm));   /* 왼쪽은 책등 그늘 10 만큼 더 */
+  text-align: left;
+}
+.section-hero--pv .section-hero-cover {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-gold) 9%, var(--bg-void));
+  border-radius: var(--radius-xs) var(--radius-sm) var(--radius-sm) var(--radius-xs);
+  box-shadow: inset 10px 0 0 color-mix(in srgb, var(--bg-void) 25%, transparent), 0 20px 40px var(--bg-void);
+}
+.section-hero--pv .section-hero-title { color: var(--color-gold); font-weight: 600; margin-bottom: var(--space-md); }
+.section-hero--pv .section-hero-copy { font-size: var(--fs-base); }
+
+/* BL — 도면 종이(모눈은 배경) 위 표제란. 선은 선마다 따로(--d = 순서, 나중에 차례로 그릴 자리). 제목은 TITLE 칸의 글자 */
+.section-hero--bl .section-hero-plate {
+  display: inline-block;
+  width: min(760px, 100%);
+  padding: var(--space-lg) var(--space-xl) var(--space-xl);
+  text-align: left;
+}
+.section-hero--bl .section-hero-plate::before {
+  content: 'TITLE';
+  position: relative;
+  display: block;
+  margin-bottom: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking-wider);
+  color: var(--dw-ink);
+}
+.section-hero--bl .section-hero-sheet {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--dw-grid-major) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, var(--dw-grid-major) 1px, transparent 1px) 0 0 / 60px 60px,
+    var(--dw-paper);
+}
+.section-hero--bl .section-hero-line { position: absolute; background: var(--dw-line); }
+.section-hero--bl .section-hero-line.is-t { top: 0; left: 0; right: 0; height: 1px; }
+.section-hero--bl .section-hero-line.is-b { bottom: 0; left: 0; right: 0; height: 1px; }
+.section-hero--bl .section-hero-line.is-l { top: 0; bottom: 0; left: 0; width: 1px; }
+.section-hero--bl .section-hero-line.is-r { top: 0; bottom: 0; right: 0; width: 1px; }
+.section-hero--bl .section-hero-line.is-x { top: calc(var(--space-sm) * -2); left: 0; right: 0; height: 1px; }   /* 치수선 */
+.section-hero--bl .section-hero-title { color: var(--color-gold); font-size: calc(var(--fs-display) * 1.5); margin-bottom: var(--space-md); }
+
+/* Sylphio — 파장이 제목·서브카피 뒤를 가로지른다. 세기 22%(30% 넘지 않음 — 넘으면 글자 대비가 4.5 아래로), 움직임 없음.
+   파장 상자(.section-hero-wavebox)는 나중에 mask 를 걸 자리, 자막 띠(.section-hero-band)는 서브카피 첫 줄 뒤 자리(값은 v2 적용 때) */
+.section-hero--sy .section-hero-wavebox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -63px;
+  height: 220px;
+  color: color-mix(in srgb, var(--accent-sylphio) 22%, transparent);
+}
+.section-hero--sy .section-hero-wave { display: block; width: 100%; height: 100%; }
+.section-hero--sy .section-hero-band { position: absolute; left: 0; right: 0; top: 0; height: 0; }
+.section-hero--sy .section-hero-title { color: var(--accent-sylphio); font-weight: 600; font-size: calc(var(--fs-display) * 1.5); }
+
 @media (max-width: 768px) {
   .section-hero {
     padding-top: 120px;
@@ -39,4 +124,10 @@
   .section-hero-title {
     font-size: var(--fs-4xl);
   }
+
+  .section-hero--pv .section-hero-plate { padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl); }
+  .section-hero--bl .section-hero-plate { padding: var(--space-md) var(--space-lg) var(--space-lg); }
+  .section-hero--bl .section-hero-title,
+  .section-hero--sy .section-hero-title { font-size: var(--fs-4xl); }
+  .section-hero--sy .section-hero-wavebox { top: -63px; height: 160px; }
 }

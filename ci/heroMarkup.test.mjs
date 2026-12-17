@@ -111,11 +111,45 @@ test('④ PV·BL 목록 첫 HTML 조각의 히어로가 지면과 같은 마크�
   const manifest = JSON.parse(readFileSync(join(DIST, 'prerender', 'manifest.json'), 'utf8'));
   const loc = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(readFileSync(`src/locales/${l}.json`, 'utf8'))]));
   for (const l of ['ko', 'en', 'ja']) {
-    for (const [route, title, copy] of [['/planners-view', "Planner's View", loc[l].plannersView.heroParagraph], ['/builders-log', "Builder's Log", loc[l].buildersLog.heroParagraph]]) {
+    for (const [route, look, title, copy] of [['/planners-view', 'pv', "Planner's View", loc[l].plannersView.heroParagraph], ['/builders-log', 'bl', "Builder's Log", loc[l].buildersLog.heroParagraph]]) {
       const body = readFileSync(join(DIST, 'prerender', manifest[route][l]), 'utf8');
-      const want = renderToStaticMarkup(sectionHero(h, { title, copy }));
+      const want = renderToStaticMarkup(sectionHero(h, { look, title, copy }));   // 히어로 3단계 꼴(WL:pYYeOewMjDdCeg1dSr73) — 조각은 그림 층 still
       assert.ok(body.includes(want), `${route} ${l}`);
       assert.equal((body.match(/<h1[\s>]/g) || []).length, 1, `${route} ${l} h1 은 하나`);
     }
   }
+});
+
+/* 히어로 3단계(WL:pYYeOewMjDdCeg1dSr73) — 꼴별 그림 층·글자 층 분리, 재생 판정(ISO SEC-1217-14) */
+test('⑤ 꼴 — 그림 층은 aria-hidden·data-arrive, 글자(h1·p)는 그림 층 밖의 실제 글자, 모르는 꼴은 공통 마크업', () => {
+  for (const look of ['pv', 'bl', 'sy']) {
+    const html = renderToStaticMarkup(sectionHero(h, { look, title: 'T', copy: 'C' }));
+    assert.match(html, new RegExp(`^<header class="section-hero section-hero--${look}"><div class="section-hero-plate"><div class="section-hero-art" aria-hidden="true" data-arrive="still">`), look);
+    assert.match(html, /<\/div><h1 class="section-hero-title">T<\/h1><p class="section-hero-copy">C<\/p><\/div><\/header>$/, look);   // 글자는 그림 층 다음, 판 안
+    assert.equal((html.match(/<h1/g) || []).length, 1);
+  }
+  const bl = renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T' }));
+  assert.equal((bl.match(/class="section-hero-line is-/g) || []).length, 5);   // 선마다 따로
+  for (let d = 0; d < 5; d++) assert.ok(bl.includes(`style="--d:${d}"`), `--d:${d}`);
+  const sy = renderToStaticMarkup(sectionHero(h, { look: 'sy', title: 'T', arrive: 'play' }));
+  assert.match(sy, /data-arrive="play"><div class="section-hero-wavebox"><svg class="section-hero-wave"[^>]*><path d="M0 /);
+  assert.ok(sy.includes('<span class="section-hero-band"></span>'));
+  assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'zz', title: 'T' })), '<header class="section-hero"><h1 class="section-hero-title">T</h1></header>');
+  assert.match(renderToStaticMarkup(sectionHero(h, { look: 'pv', title: 'T', arrive: 'x' })), /data-arrive="still"/);
+});
+
+test('⑥ 재생 판정 — 첫 히어로 재생, SPA 이동은 기록 없을 때만, 값은 고정 "1", 저장소 오류는 조용히', async () => {
+  const { decideArrive, _resetFirstHero } = await import('../src/components/common/heroArrive.mjs');
+  const src = stripComments(readFileSync('src/components/common/heroArrive.mjs', 'utf8'));
+  assert.match(src, /store\.setItem\(k, '1'\)/);
+  assert.doesNotMatch(src, /Date\.now|uid|email|gtag|fetch\(/);
+  const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), m }; };
+  _resetFirstHero(); const s = mem();
+  assert.equal(decideArrive('pv', s), 'play');   // ① 첫 히어로
+  assert.equal(decideArrive('pv', s), 'still');  // 기록 있음
+  assert.equal(decideArrive('bl', s), 'play');   // ② 다른 서비스 처음
+  assert.deepEqual([...s.m.values()], ['1', '1']);
+  const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  _resetFirstHero(); assert.equal(decideArrive('sy', bad), 'play');
+  assert.equal(decideArrive('sy', bad), 'still');
 });
