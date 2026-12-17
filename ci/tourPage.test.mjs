@@ -60,7 +60,7 @@ test('주소 — 정해 둔 하나만 열린다', async () => {
   app.use((req, res) => res.status(404).send('없음'));
   const srv = app.listen(0, '127.0.0.1');
   await once(srv, 'listening');
-  const ask = (path, method = 'GET') => new Promise((ok, no) => http.request({ host: '127.0.0.1', port: srv.address().port, path, method }, (r) => { let b = ''; r.on('data', (c) => { b += c; }).on('end', () => ok({ status: r.statusCode, headers: r.headers, body: b })); }).on('error', no).end());
+  const ask = (path, method = 'GET') => new Promise((ok, no) => http.request({ host: '127.0.0.1', port: srv.address().port, path, method }, (r) => { let b = ''; r.setEncoding('utf8'); r.on('data', (c) => { b += c; }).on('end', () => ok({ status: r.statusCode, headers: r.headers, body: b })); }).on('error', no).end());
   try {
     const got = await ask(`${TOUR_PATH}?a=1`);
     assert.equal(got.status, 200);
@@ -87,7 +87,7 @@ test('글의 링크 — 이 페이지만 새 창', () => {
   assert.match(read('src/pages/BuildersLogDetail.jsx'), /\{\.\.\.tourLinkProps\(rest\.href\)\}/);
 });
 
-/* ── 숫자가 서로 맞는지 ── 크기 셋 × 상태 셋. 값을 따로 적어 두지 않고, 화면의 글자끼리 맞춰 본다 */
+/* ── 숫자가 서로 맞는지 ── 크기 넷(넓은 PC·PC·태블릿·휴대폰) × 상태 셋. 값을 따로 적어 두지 않고, 화면의 글자끼리 맞춰 본다 */
 const num = (t) => Number(String(t).replace(/[^\d.]/g, ''));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const tree = parse(read(TOUR_FILE));
@@ -101,7 +101,7 @@ function daily(box) {
   const ht = all(box, '.ht')[0], t = ht || all(box, '.vt')[0], body = one(t, 'tbody').kids.map(cells);
   return ht ? body[0].slice(1).map((_, i) => body.map((row) => row[i + 1])) : body.map((row) => row.slice(2));
 }
-const LAYS = ['x', 'l', 's'], STATES = ['warn', 'good', 'lost'];
+const LAYS = ['x', 'l', 'm', 's'], STATES = ['warn', 'good', 'lost'];
 const each = (fn) => LAYS.forEach((l) => STATES.forEach((s) => fn(screen(l, s), `${l} ${s}`, s, l)));
 
 test('숫자 — 날짜 지난 일과 작업 현황', () => each(({ area, tiles }, at, state) => {
@@ -157,7 +157,7 @@ test('숫자 — 합계 줄과 휴대폰 탭 표시', () => each(({ a, area, til
     if (k === 'content') assert.equal(v[0] + v[1], v[2], at2);
     else assert.ok(Math.abs(sum(v.slice(0, -1)) - v.at(-1)) <= 2, at2);   // 반올림해서 보여 주는 값
   }
-  if (lay !== 's') return;
+  if (lay !== 's' && lay !== 'm') return;   // 탭형(태블릿·휴대폰)
   const mark = (k) => all(one(a, `.t-${k}`), '.mark').length > 0;
   assert.equal(mark('work'), state === 'lost' || num(tiles[0].value) > 0, at);
   assert.equal(mark('ops'), num(tiles[3].value) + num(tiles[6].value) > 0, at);
@@ -192,5 +192,41 @@ test('못 불러옴 — 다시 불러오기는 처음 상황으로 돌리고, �
 });
 
 test('넓은 배치의 자동화 격자는 마지막 날짜를 숫자로 적는다', () => {
-  for (const [l, last] of [['x', '21'], ['l', '오늘'], ['s', '오늘']]) for (const s of STATES) assert.equal(text(all(all(screen(l, s).area('jobs'), '.is-head')[0], 'i').at(-1)), last, `${l} ${s}`);
+  for (const [l, last] of [['x', '21'], ['l', '오늘'], ['m', '오늘'], ['s', '오늘']]) for (const s of STATES) assert.equal(text(all(all(screen(l, s).area('jobs'), '.is-head')[0], 'i').at(-1)), last, `${l} ${s}`);
+});
+
+/* QC 1차 관찰(12/17, WL:rDCaIHUQ9tfccHHEkK8c) — 배치 구간·닫기 자리·안내 다시 켜기 */
+const html = read(TOUR_FILE);
+test('배치 — 넷이 겹치거나 빈 구간 없이 휴대폰 ~699 · 태블릿 700~1199 · PC 1200~1439 · 넓은 PC 1440~', () => {
+  const css = html.slice(html.indexOf('<style'), html.indexOf('</style>'));
+  for (const rule of ['@media (min-width:1440px){.dash-demo-lay-x{display:block}}',
+    '@media (min-width:1200px) and (max-width:1439.98px){.dash-demo-lay-l{display:block}',
+    '@media (min-width:700px) and (max-width:1199.98px){.dash-demo-lay-m{display:block}',
+    '@media (max-width:699.98px){.dash-demo-lay-s{display:block}']) assert.ok(css.includes(rule), rule);
+  assert.equal(one(tree, '.lay-m').kids[0].at.class, 'dash-demo-board dash-demo-is-m');   // 실제 대시보드 768 폭(탭형) 조각
+  assert.equal(all(one(tree, '.lay-m'), '.tab').length, 4);
+});
+
+test('닫기 — 영역 칸의 닫기 앵커는 칸과 같은 자리에 멈추고, 안내를 켜 두면 아래 여백을 늘 둔다', () => {
+  const css = html.slice(html.indexOf('<style'), html.indexOf('</style>'));
+  assert.ok(css.includes('.dash-demo-slot{position:relative;min-width:0;scroll-margin-top:16px}'));
+  assert.ok(css.includes('.dash-demo-slot>.dash-demo-anchor{scroll-margin-top:16px}'));
+  assert.equal((css.match(/\.dash-demo-page:has\(#dash-demo-guide:checked\)\{padding-bottom:(46|50)vh\}/g) || []).length, 2);   // 안내 켬이면 늘 아래 여백
+  for (const l of LAYS) for (const d of all(inState(one(tree, `.lay-${l}`), 'warn'), '.dock')) {
+    const close = all(d, 'a').find((a) => text(a) === '닫기');
+    assert.match(close.at.href, new RegExp(`^#dash-demo-${l}-[a-z0-9]+-x$`), l);
+  }
+});
+
+test('안내 끄고 이동 — 끔일 때는 빈 앵커로만 가서, 다시 켜도 화면 밖 안내가 열리지 않는다', () => {
+  const css = html.slice(html.indexOf('<style'), html.indexOf('</style>'));
+  assert.ok(css.includes('.dash-demo-jump-off,.dash-demo-page:has(#dash-demo-guide:not(:checked)) .dash-demo-jump:not(.dash-demo-jump-off){display:none}'));
+  assert.ok(css.includes('.dash-demo-page:has(#dash-demo-guide:not(:checked)) .dash-demo-jump-off{display:block}'));
+  for (const l of LAYS) {
+    const jumps = all(inState(one(tree, `.lay-${l}`), 'warn'), '.jump');
+    const on = jumps.filter((j) => !/jump-off/.test(j.at.class)), off = jumps.filter((j) => /jump-off/.test(j.at.class));
+    assert.equal(on.length, 4, l); assert.equal(off.length, 4, l);
+    assert.deepEqual(off.map((j) => j.at.href), on.map((j) => `${j.at.href}-x`), l);
+    assert.deepEqual(off.map((j) => j.at['aria-label']), on.map((j) => j.at['aria-label']), l);
+  }
 });
