@@ -103,6 +103,7 @@
     "disclaimer": "이 글은 필자 개인의 견해이며, 소속 조직의 공식 입장이 아닙니다.",
     "empty": "아직 발행된 글이 없습니다.",
     "crossCta": "Builder's Log 살펴보기",
+    "heroLabel": "주간",
     "heroParagraph": "만드는 일이 쉬워진 시대에, 무엇이 어려워졌는지 적습니다.\nProduct planning, from the inside.",
     "part": "{n}편",
     "newBadge": "NEW",
@@ -1022,7 +1023,7 @@
   "sylphio": {
     "landing": {
       "heroTitle": "Sylphio",
-      "heroTagline": "듣는 순간 자막이 되는, 온디바이스 통역 정령.\nHear it once, read it instantly.",
+      "heroTagline": "듣는 순간 자막이 되는, 실시간 통역 정령.\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Store에서 무료 다운로드",
       "heroSysReq": "시스템 요구사항: macOS 15 (Sequoia) 이상, Apple 칩(M1 이후) Mac",
       "featuresTitle": "침묵과 캡처 실패를 없앤 Mac 전용 설계",
@@ -1091,7 +1092,7 @@
     },
     "guide": {
       "heroTitle": "Sylphio",
-      "heroTagline": "듣는 순간 자막이 되는, 온디바이스 통역 정령.\nHear it once, read it instantly.",
+      "heroTagline": "듣는 순간 자막이 되는, 실시간 통역 정령.\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Store에서 무료 다운로드",
       "heroSysReq": "시스템 요구사항: macOS 15 (Sequoia) 이상, Apple 칩(M1 이후) Mac",
       "byokTitle": "BYOK (Bring Your Own Key) 아키텍처의 장점",
@@ -1137,7 +1138,7 @@
     },
     "privacy": {
       "heroTitle": "Sylphio",
-      "heroTagline": "듣는 순간 자막이 되는, 온디바이스 통역 정령.\nHear it once, read it instantly.",
+      "heroTagline": "듣는 순간 자막이 되는, 실시간 통역 정령.\nHear it once, read it instantly.",
       "heroCtaDownload": "Mac App Store에서 무료 다운로드",
       "heroSysReq": "시스템 요구사항: macOS 15 (Sequoia) 이상, Apple 칩(M1 이후) Mac",
       "intro": "PriSincera(이하 '당사')는 macOS 앱 Sylphio(이하 '앱')를 제공합니다. 당사는 자체 서버를 운영하지 않으며 사용자의 음성·녹음·자막·회의록·API Key를 수집하거나 열람하지 않습니다. 본 방침은 앱이 어떤 데이터를 어디에서 처리하는지, 그리고 사용자가 켠 기능에 따라 어떤 데이터가 외부 서비스로 전송되는지 설명합니다.\n최종 수정: 2026-12-14",

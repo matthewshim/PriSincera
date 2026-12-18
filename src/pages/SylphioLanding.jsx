@@ -150,7 +150,7 @@ export default function SylphioLanding() {
     <div className="sylphio-landing">
       {/* --- HERO SECTION --- */}
       {/* 서비스 지면 공통 히어로(§9-1). 아래 칸은 다운로드 CTA와 요구사항 잔글씨 */}
-      <SectionHero title={d.heroTitle} copy={d.heroTagline}>
+      <SectionHero look="sy" title={d.heroTitle} copy={d.heroTagline}>
         <div key="cta" className="sylphio-hero-ctas">
           <a 
             href="#" 
