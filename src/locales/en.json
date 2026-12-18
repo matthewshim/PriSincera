@@ -1169,7 +1169,8 @@
           "title": "3. Data processed by Apple",
           "bullets": [
             "Speech recognition: The App uses Apple's Speech framework. If an on-device model is unavailable for the language, speech may be processed on Apple's servers, subject to Apple's Privacy Policy.",
-            "Translation: Runs on-device via Apple's Translation framework. Apple may collect usage and performance information, such as the app's bundle ID and the source and target languages; this does not include the original or translated text of your captions."
+            "Translation: Runs on-device via Apple's Translation framework. Apple may collect usage and performance information, such as the app's bundle ID and the source and target languages; this does not include the original or translated text of your captions.",
+            "Crash reports: If you choose to share data with app developers in your Mac's settings, we can view crash reports for the App through Apple. Crash reports from TestFlight builds are shared regardless of this setting. The App itself does not send any diagnostic data."
           ]
         },
         {
