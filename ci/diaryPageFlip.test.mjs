@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { flipTo, waitForPage, isPlainClick } from '../src/components/relearn/pageFlip.mjs';
+import { flipTo, waitForPage, isPlainClick, bookTop, alignBook, KEEP_SCROLL } from '../src/components/relearn/pageFlip.mjs';
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -99,4 +99,29 @@ test('주간 줄 날짜 바꿈도 같은 넘김 — 지난 날은 prev, 뒷날�
   const wr = read('src/components/relearn/WeekRow.jsx');
   assert.match(wr, /flipTo\(navigate, iso === todayStr \? DIARY_TODAY : diaryDaily\(iso\), \{\s*dir: iso < date \? 'prev' : 'next', match: \(pg\) => pg === `day:\$\{iso\}`,/);
   assert.doesNotMatch(wr, /navigate\(iso === todayStr/);
+});
+
+test('책 위끝 맞춤 — .dy-desk 위끝 − GNB 보다 아래일 때만 그 자리로, 위면 그대로, 이동은 keepScroll(WL:RYbvqpz8UrUCXFWkn3Dy)', async () => {
+  /** 히어로 600 아래 책(문서 기준 위끝 600), GNB 53 → 맞출 자리 547 */
+  const withDesk = (scrollY) => {
+    const f = fakeWin({ scrollY });
+    const desk = { getBoundingClientRect: () => ({ top: 600 - f.win.scrollY }) };
+    f.doc.querySelector = (sel) => (sel === '.dy-desk' ? desk : null);
+    f.win.getComputedStyle = () => ({ getPropertyValue: (k) => (k === '--dy-gnb' ? ' 53px' : '') });
+    return f;
+  };
+  assert.equal(bookTop(withDesk(0).win), 547);
+  assert.equal(bookTop(withDesk(900).win), 547);   // 어디서 재도 같은 문서 위치
+  const deep = withDesk(1400); alignBook(deep.win);
+  assert.deepEqual(deep.log, [['scroll', { top: 547, behavior: 'instant' }]]);
+  const top = withDesk(200); alignBook(top.win);
+  assert.deepEqual(top.log, []);   // 히어로를 보고 있으면 그대로
+  assert.equal(bookTop(fakeWin().win), 0);   // 책이 없으면 맨 위(예전과 같음)
+  // 넘김 이동은 state.keepScroll 을 싣는다 — App ScrollToTop 이 0 으로 되돌리지 않게
+  const f = withDesk(1400); const calls = [];
+  flipTo((to, opt) => { calls.push([to, opt]); f.navigate(to); }, '/t', { match: (pg) => pg.startsWith('day:') }, f.win);
+  await new Promise((q) => setTimeout(q, 50));
+  assert.deepEqual(calls, [['/t', { state: KEEP_SCROLL }]]);
+  assert.deepEqual(f.log[0], ['scroll', { top: 547, behavior: 'instant' }]);
+  assert.deepEqual(KEEP_SCROLL, { keepScroll: true });
 });

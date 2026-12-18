@@ -14,7 +14,7 @@ test('"오늘로" — 리본 자리 꼬리표를 대신해 ≥1024 요일 줄 �
   assert.match(dv, /const \[weekOff, setWeekOff\] = useState\(0\);/);
   assert.match(dv, /useEffect\(\(\) => \{ setWeekOff\(0\); \}, \[date\]\);/);
   // <1024 날짜 줄: 날짜 머리 → 오늘로 → 설정 단추
-  assert.match(dv, /<DiaryHead date=\{date\} locale=\{locale\} \/><ToToday place="m" date=\{date\} todayStr=\{todayStr\} offset=\{weekOff\} onOffset=\{setWeekOff\} \/>\{acct\('m'\)\}/);
+  assert.match(dv, /<DiaryHead date=\{date\} locale=\{locale\} label=\{isToday \? formatDay\(date, locale\) : t\('relearn\.app\.pastTitle', \{ date: formatDay\(date, locale\) \}\)\} \/><ToToday place="m" date=\{date\} todayStr=\{todayStr\} offset=\{weekOff\} onOffset=\{setWeekOff\} \/>\{acct\('m'\)\}/);
   assert.match(dv, /<WeekRow [^>]*offset=\{weekOff\} onOffset=\{setWeekOff\}/);
   const wr = noComments(read('src/components/relearn/WeekRow.jsx'));
   assert.match(wr, /const show = date !== todayStr \|\| offset !== 0;/);
@@ -78,7 +78,7 @@ test('날짜 숫자는 ISO 의 일(앞 0 없음)', async () => {
 test('solo — 펼친 두 면·제본은 늘 그리고 쓰는 칸만 조건부, 한 칸 격자 규칙은 없다', () => {
   const view = fs.readFileSync(new URL('../src/pages/DailyView.jsx', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
-  assert.match(view, /<DiaryBook current="today" pageKey=\{`day:\$\{date\}`\} tagline>\s*<div className="dy-spread">/);   // 표지 판은 DiaryBook(책 안 v2)
+  assert.match(view, /<DiaryBook current="today" pageKey=\{`day:\$\{date\}`\} name=\{false\}>\s*<div className="dy-spread">/);   // 표지 판은 DiaryBook(책 안 v2)
   assert.match(view, /<span className="dy-paper is-right" aria-hidden="true" \/>\s*<span className="dy-stitch" aria-hidden="true" \/>/);
   assert.match(view, /\{!solo && \(\s*<div className="dy-cell dy-c-write">/);
   assert.doesNotMatch(view, /dy-spread\$\{solo/);

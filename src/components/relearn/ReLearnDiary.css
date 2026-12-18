@@ -47,7 +47,7 @@
 }
 
 /* ── 지면: 책상 위에 책 한 권. 표지는 탭 열까지 포함해 컨테이너 1200(GNB 선과 같음, 오너 지적 12/16 — 1288을 대신함) ── */
-.rl-page.rl-app { max-width: none; padding-inline: 0; background: var(--dy-desk); }
+.rl-page.rl-app { max-width: none; padding-inline: 0; padding-top: 0; background: var(--dy-desk); }   /* 맨 위는 공통 히어로(WL:RYbvqpz8UrUCXFWkn3Dy) — GNB 자리 53 은 히어로가 맡는다, 소개(.rl-landing)와 같다 */
 .rl-page.rl-landing { max-width: none; padding: 0 0 var(--space-2xl); background: var(--dy-desk); }   /* 소개 화면도 같은 책상 — 맨 위는 공통 히어로 look dy(히어로 4단계, 책 안 v2 의 GNB 자리 패딩을 대신함) */
 /* ── 책 머리 줄(책 안 v2, WL:LoRs2aBcftha3qfIxDhY) — 표지 판 안 첫 줄. 책 밖에 떠 있는 히어로·띠는 없다.
       책 이름(쪽 머리, cyan 20) · 오늘 화면은 문구 1행(13, print-2) · 오른쪽 끝 하위 메뉴. 1440: 머리 줄 85–149, 메뉴 101–145 · x 1216–1288,
@@ -95,6 +95,7 @@ html[data-pg-kind="day"] .dy-c-write { view-transition-name: dy-page-w; }
   ::view-transition-new(dy-page-w) { animation: none; }
 }
 .dy-desk { display: flex; justify-content: center; padding: var(--space-xl) var(--space-lg) var(--space-2xl); }   /* 앱 머리 줄이 없어져 윗여백 md → xl(구조안 v2 3장) */
+.rl-app .dy-desk { padding-top: 0; }   /* 오늘·지난 날짜도 히어로 바로 아래에서 책이 시작(소개 .rl-landing .dy-desk 와 같은 값, 디자이너 dy4 2판 6-5장) */
 
 /* 줄바꿈(인계 8장) — 한글 낱자 끊김 막기, 일본어는 엄격 규칙 + 구 단위(지원 브라우저만, PD 12/16) */
 .dy-spread p, .dy-spread li, .dy-pt, .dy-it-t { text-wrap: pretty; }
@@ -160,7 +161,7 @@ html[data-pg-kind="day"] .dy-c-write { view-transition-name: dy-page-w; }
 .dy-desk :is(button, summary, [role='checkbox']):not(:disabled, .dy-shade) { cursor: pointer; }
 
 /* ── 머리 줄: 날짜(왼쪽) · 요일 행(오른쪽), 같은 높이 52 ── */
-.dy-head { display: flex; align-items: flex-end; gap: var(--space-12); height: 52px; }
+.dy-head { display: flex; align-items: flex-end; gap: var(--space-12); height: 52px; font-size: inherit; font-weight: inherit; }   /* h2(WL:RYbvqpz8UrUCXFWkn3Dy) — 브라우저 기본 제목 크기·굵기를 지운다 */
 .dy-head-n { font-size: var(--fs-display); line-height: var(--leading-none); font-weight: 400; letter-spacing: var(--tracking-tight); color: var(--dy-print); }
 .dy-head-m { display: flex; flex-direction: column; padding-bottom: 2px; line-height: var(--leading-snug); }
 .dy-head-m b { font-size: var(--dy-f2); font-weight: 600; color: var(--dy-print); }
