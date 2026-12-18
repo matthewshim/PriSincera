@@ -6,7 +6,6 @@ import logMeta from '../data/buildersLogMeta.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { indexTable, featuredSheet, sheetCard } from '../lib/blSheetView.mjs';
 import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
-import { blHeroCells } from '../components/common/heroMarkup.mjs';
 import './BuildersLog.css';
 
 /* 도면철(WL:DzvPB7qZRBXabUD29WUT) — 챕터 목록표 · 최신 챕터 · 챕터 카드.
@@ -40,7 +39,7 @@ export default function BuildersLog() {
   return (
     <div className="builders-log-wrapper">
       <div className="log-container">
-        <SectionHero look="bl" title="Builder's Log" copy={t('buildersLog.heroParagraph')} cells={blHeroCells(logMeta)} />
+        <SectionHero look="bl" title="Builder's Log" copy={t('buildersLog.heroParagraph')} />
 
         <section className="chapters-section">
           {logMeta.length > 0 && indexTable(ctx, logMeta)}

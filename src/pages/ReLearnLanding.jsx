@@ -2,10 +2,11 @@
  * ReLearnLanding (/thinkers-diary) — 다이어리 소개 랜딩
  *
  * 개편 3단계(추진계획서 v1.7.1 §구조·라우팅 · §랜딩): 소개는 랜딩이, 매일의 사용은 앱(/thinkers-diary/today)이 맡는다.
- * 책 안 v2(WL:LoRs2aBcftha3qfIxDhY, report_diary_inbook_v2 · 디자이너 12/18 배치 ①~⑥) — 오늘 화면과 같은 책(DiaryBook) 한 권.
- *   공통 히어로(SectionHero)를 쓰지 않는다(12/15 공통 히어로 전 지면 적용을 대신함 — 오너 12/17 "모든 디자인을 책 안에").
- *   책 머리 줄(책 이름·메뉴)이 히어로 자리이고, 장은 속표지 → 견본 → 메일 → 시작, 왼쪽 탭 열(390 은 머리 줄 아래 가로 줄)로 옮겨 다닌다.
- * · 첫 펼침면 — 왼쪽 속표지(연도·책 이름 h1·문구 두 줄·로그인 CTA, 쪽 i), 오른쪽 문제 공감(쪽 ii). 로그인 CTA 는 그대로(승인 항목 A3)
+ * 맨 위는 공통 히어로(look dy "하루 한 줄이 쌓인다", 히어로 4단계 WL:BPWtl3Mv2tFh9fBl5lGV, 오너 12/18 "시안 좋다") — 책 이름 h1·문구 두 줄·
+ *   로그인 CTA(승인 항목 A3, 동작·문구 그대로)는 히어로가 맡는다. 12/17 "모든 디자인을 책 안에"는 소개 화면 맨 위에서 이것으로 대신함.
+ * 그 아래 책 안 v2(WL:LoRs2aBcftha3qfIxDhY, report_diary_inbook_v2 · 디자이너 12/18 배치 ①~⑥) — 오늘 화면과 같은 책(DiaryBook) 한 권.
+ *   머리 줄에는 책 이름 없이 메뉴만(히어로 h1 이 이름). 장은 머리말 → 견본 → 메일 → 시작, 왼쪽 탭 열(390 은 머리 줄 아래 가로 줄).
+ * · 첫 펼침면 = 머리말 — 왼쪽 연도·문제 제기 한 문장(쪽 i), 오른쪽 풀어 쓴 두 문단(쪽 ii). 속표지(이름·문구·CTA)를 대신함
  * · 견본 장 — 설명 3개 띠 + DiarySample 펼친 면을 겉표지 없이 이 책의 다음 쪽으로(시안의 "오른쪽 쪽 작은 카드"를 대신함 —
  *   견본이 두 쪽짜리 부품이라, 디자이너 12/18). 견본에는 쪽 번호 없음(견본 자체에 날짜)
  * · 메일·시작 펼침면 — 왼쪽 메일(쪽 iii), 오른쪽 닫는 CTA(쪽 iv). 펼침면 사이에만 넘긴 쪽 단면 띠
@@ -23,6 +24,7 @@ import { writePref, PREF_CHANNEL } from '../components/relearn/prefs';
 import DiarySample from '../components/relearn/DiarySample';
 import Icon from '../components/common/Icon';
 import DiaryBook from '../components/relearn/DiaryBook';
+import SectionHero from '../components/common/SectionHero';
 import './ReLearn.css';
 import './ReLearnDaily.css';
 import '../components/relearn/ReLearnDiary.css';
@@ -36,7 +38,7 @@ const kstYear = () => todayKST().slice(0, 4);
 
 /* 장 — 탭 이름은 언어팩 relearn.landing.book.tabs.<key>, 장 제목 id 로 옮겨 간다(제목에 초점, tabindex -1) */
 const CHAPTERS = [
-  { key: 'cover', id: 'dyChCover', tone: 'learn' },
+  { key: 'preface', id: 'dyChPreface', tone: 'learn' },
   { key: 'sample', id: 'dyChSample', tone: 'read' },
   { key: 'mail', id: 'dyChMail', tone: 'try' },
   { key: 'start', id: 'dyChStart', tone: 'speak' },
@@ -90,12 +92,6 @@ export default function ReLearnLanding() {
     ogImage: PAGE_META[DIARY_BASE].ogImage,
     ogUrl: `https://www.prisincera.com${DIARY_BASE}`,
   });
-
-  // GNB 노출 — 공통 히어로가 붙이던 신호(body.hero-ready)를 이 화면이 직접 붙인다(오늘 화면 DailyView 와 같음, 책 안 v2)
-  useEffect(() => {
-    document.body.classList.add('hero-ready');
-    return () => document.body.classList.remove('hero-ready');
-  }, []);
 
   // ── 섹션 3 견본 왼쪽 면: 그날 공개 데이터 — 오늘 데이터가 아직 없으면 가장 최근 발행일로 ──
   const [preview, setPreview] = useState({ state: 'loading', date: null, daily: null, trackFeed: null });
@@ -199,29 +195,26 @@ export default function ReLearnLanding() {
       </ol>
     </nav>
   );
-  const [tag1, tag2] = String(t('relearn.hero.tagline')).split('\n');
 
   return (
     <div className="rl-page rl-landing">
-      <DiaryBook current="about" pageKey="about" aside={tabs} className="dy-lbook">
-        {/* ── 첫 펼침면 — 속표지 | 문제 공감 ── */}
+      <SectionHero look="dy" title={DIARY_NAME} copy={t('relearn.hero.tagline')}>
+        {!user && (
+          <button key="cta" className="rl-hero-cta haptic-trigger" onClick={onHeroLogin}>
+            {t('relearn.hero.loginCta')}
+          </button>
+        )}
+      </SectionHero>
+      <DiaryBook current="about" pageKey="about" aside={tabs} name={false} className="dy-lbook">
+        {/* ── 첫 펼침면 = 머리말 — 왼쪽 연도·문제 제기 한 문장(i) | 오른쪽 풀어 쓴 두 문단(ii) ── */}
         <div className="dy-lspread">
           <span className="dy-ribbon" aria-hidden="true" />
-          <section className="dy-lpg is-l dy-lcover" aria-labelledby="dyChCover">
+          <section className="dy-lpg is-l dy-lpreface" aria-labelledby="dyChPreface">
             <p className="dy-lyear" aria-hidden="true">{kstYear()}</p>
-            <h1 className="dy-ltitle" id="dyChCover" tabIndex={-1}>{DIARY_NAME}</h1>
-            <p className="dy-lsub">{tag1}</p>
-            {tag2 && <p className="dy-lsub2" lang="en">{tag2}</p>}
-            <span className="dy-lrule" aria-hidden="true" />
-            {!user && (
-              <button className="rl-hero-cta haptic-trigger" onClick={onHeroLogin}>
-                {t('relearn.hero.loginCta')}
-              </button>
-            )}
+            <h2 className="dy-lh2 is-lead" id="dyChPreface" tabIndex={-1}>{t('relearn.landing.empathy.title')}</h2>
             <span className="dy-folio is-l" aria-hidden="true">i</span>
           </section>
-          <section className="dy-lpg is-r" aria-labelledby="dyLpEmpathy">
-            <h2 className="dy-lh2" id="dyLpEmpathy">{t('relearn.landing.empathy.title')}</h2>
+          <section className="dy-lpg is-r" aria-labelledby="dyChPreface">
             <p className="dy-lp">{t('relearn.landing.empathy.p1')}</p>
             <p className="dy-lp">{t('relearn.landing.empathy.p2')}</p>
             <span className="dy-folio is-r" aria-hidden="true">ii</span>

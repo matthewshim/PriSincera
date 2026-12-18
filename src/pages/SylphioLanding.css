@@ -14,7 +14,6 @@
 
 /* --- Hero — 공통 컴포넌트(src/components/common/SectionHero)가 맡는다(§9-1). 아래 칸(CTA·요구사항)만 여기 둔다 --- */
 /* 셸(.sylphio-landing)에 옆 여백이 없어 히어로 칸에만 준다 — 예전 .sylphio-hero 와 같은 값 */
-.sylphio-landing > .section-hero { padding-left: var(--space-lg); padding-right: var(--space-lg); }
 
 /* 버튼 글자 접힘 — .rl-hero-cta 와 같은 처리(좁은 화면 옆 여백 축소 + 일본어 구 단위 접힘) */
 .sylphio-hero-ctas .btn-primary { text-wrap: balance; }
@@ -23,10 +22,10 @@
 .sylphio-hero-ctas {
   display: flex;
   gap: var(--space-md);
-  justify-content: center;
+  justify-content: flex-start;   /* 히어로 글자 블록 왼쪽 정렬(4단계 R2 — 12/15 가운데를 대신함) */
   align-items: center;
   flex-wrap: wrap;
-  margin-top: var(--space-xl); /* 서브카피 아래 간격 — 예전엔 서브카피의 margin-bottom 이 맡았다 */
+  margin-top: var(--space-xl); /* 서브카피 아래 32 — R2 */
 }
 
 /* ==========================================================================

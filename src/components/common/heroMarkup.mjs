@@ -5,99 +5,60 @@
  * JSX 없이 `h`(React.createElement)만 쓰는 이유는 조각 생성기가 번들 없이 Node 에서 바로 불러오기 때문이다.
  *
  * - title·copy 는 **텍스트만** 받는다(문자열이 아니면 그리지 않는다) — HTML 문자열 주입 경로를 두지 않는다.
- * - 지면마다 다른 것은 서브카피 아래 칸(CTA·칩·요구사항)과 꼴(look)뿐이다. 아래 칸은 요소(children)로만 받는다.
+ * - 지면마다 다른 것은 장면(look)과 서브카피 아래 칸(CTA·칩·요구사항)뿐이다. 아래 칸은 요소(children)로만 받는다.
  * - 시각 값은 src/components/common/SectionHero.css 하나가 정한다. 지면 CSS 는 h1·서브카피를 다시 선언하지 않는다.
  *
- * 꼴(look) — 히어로 3단계 "제목을 그림 속 글자로"(WL:pYYeOewMjDdCeg1dSr73, 오너 "나머지는 권장대로"):
- *   pv — 서가 앞 표지(제목·서브카피가 표지 위 글자, 제목 금색, 표지 위 라벨 "주간")
- *   bl — 도면 표제란(제목·서브카피 1행이 표제란 안, 2행은 아래 칸, SHEET·REV 칸, 바깥 치수선 A—A′)
- *   sy — 파장이 제목·서브카피 뒤를 가로지름(사파이어 22%), 2행 사파이어 틴트, 1행 뒤 자막 띠
- *   없음 — 12/15 공통 시각 값 그대로(Waymark·다이어리 소개)
+ * 히어로 4단계 공통 규칙 R1~R5(WL:BPWtl3Mv2tFh9fBl5lGV, report_hero_stage4_v2 · 오너 12/18 "시안 좋다"):
+ *   높이 600/520 고정, 글자 블록은 컨테이너 왼쪽·제목 위끝 140/120·폭 560, 장면은 화면 전체 폭 뒤 무대(aria-hidden),
+ *   글자 쪽 가림막 85%, 바닥판 72/48(장면 그림 안). 3단계의 "제목을 그림 속 글자로"(표지·표제란)를 대신한다 — 제목은 그림 밖 같은 자리.
+ * 꼴(look) = 장면 — pv 서재(래스터 <picture>) · bl 과정 벽 · sy 회의 창 자막(D안) · dy 하루 한 줄이 쌓인다 · wm 빈 무대(장면은 다음 WL)
+ *   bl·sy·dy 의 SVG 는 SectionHero.jsx 의 HeroScene 이 폭에 맞는 한 벌만 늦게 불러 .section-hero-scene 에 넣는다(조각에는 빈 자리).
  *
- * 층 나누기(PD 12/17): 그림(장면·표지·표제란 선·파장)은 aria-hidden 그림 층, 제목·서브카피는 그 위의 실제 글자(정지).
- * 그림에 글자를 굽지 않는다. 도착 동작은 인터랙션 설계 v3(SEC-1217-15) — 값은 SectionHero.css, 재생 판정은 heroArrive.mjs.
+ * 층 나누기: 그림(장면·가림막)은 aria-hidden 그림 층, 제목·서브카피는 그 위의 실제 글자(정지). 그림에 글자를 굽지 않는다.
+ * 도착 동작은 R5(인터랙션 v3 규칙 그대로, 값은 SectionHero.css), 재생 판정은 heroArrive.mjs.
  */
 const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
-export const HERO_LOOKS = ['pv', 'bl', 'sy'];
-
-/* Sylphio 파장 — 막대 150개, 높이는 정해 둔 식(무작위 없음 — 지면·조각·시험이 같은 그림). 경로 하나로 그린다 */
-const WAVE = { n: 150, w: 4, step: 8.6, h: 220 };
-export function wavePath({ n, w, step, h } = WAVE) {
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const bh = Math.max(4, Math.round(Math.abs(Math.sin(i * 0.29) * Math.cos(i * 0.083)) * h));
-    d += `M${+(i * step).toFixed(1)} ${(h - bh) / 2}h${w}v${bh}h-${w}z`;
-  }
-  return d;
-}
-const WAVE_D = wavePath();
-
+export const HERO_LOOKS = ['pv', 'bl', 'sy', 'dy', 'wm'];
+/** SVG 장면을 늦게 불러 넣는 꼴(나머지: pv 는 래스터, wm 은 장면 없음) */
+export const SVG_SCENES = ['bl', 'sy', 'dy'];
 export const HERO_ARRIVE = ['play', 'still'];
 
-/* BL 표제란 아래 칸 — SHEET = 챕터 수(목록과 같은 배열), REV = 가장 최근 장의 날짜 YY.MM.DD(개정 표기, 목록표 날짜와 같은 형식 —
-   새 장이 실리면 저절로 바뀐다, 디자이너 12/18). 무드의 "REV 3"은 뜻 없는 값이라 쓰지 않는다. 언어별 문구 없음 */
-export const blHeroCells = (chapters) => {
-  const list = Array.isArray(chapters) ? chapters : [];
-  const rev = /^\d{4}-\d{2}-\d{2}/.test(String(list[0]?.date || '')) ? String(list[0].date).slice(2, 10).replace(/-/g, '.') : '';
-  return [`SHEET ${list.length}`, rev ? `REV ${rev}` : ''].filter(Boolean);
-};
-
-/* 책 실루엣 — PV 장면의 양쪽 묶음(시안 9권·8권). 높이·색은 SectionHero.css 의 nth-child 가 정한다(인라인 값 없음) */
-const BOOKS = { l: 9, r: 8 };
-const line = (h, key, cls, d) => h('span', { key, className: `section-hero-line ${cls}`, style: { '--d': d } });
-
-/* 그림 층 — aria-hidden, 도착 때 한 번 움직이는 층(인터랙션 설계 v3). data-arrive 가 still 이면 transition 없음.
-   장면(scene) = 히어로 뒤 무대(PV 서가 뒷판·책, BL 바깥 치수선·A—A′), 판 안 그림 = 표지·표제란·파장 */
-function layer(h, key, cls, arrive, kids) {
-  return h('div', { key, className: cls, 'aria-hidden': 'true', 'data-arrive': arrive }, ...kids);
-}
-function scene(h, lk, arrive) {
-  if (lk === 'pv') return layer(h, 'scene', 'section-hero-art section-hero-scene', arrive, [
-    h('span', { key: 'case', className: 'section-hero-case' }),
-    ...['l', 'r'].map((side) => h('span', { key: side, className: `section-hero-books is-${side}` },
-      ...Array.from({ length: BOOKS[side] }, (_, i) => h('i', { key: i })))),
-    h('span', { key: 'shelf', className: 'section-hero-shelf' }),
-  ]);
-  if (lk === 'bl') return layer(h, 'scene', 'section-hero-art section-hero-scene', arrive, [
-    line(h, 'base', 'is-base', 0),                       // ① 기준선 A—A′
-    h('span', { key: 'lb', className: 'section-hero-dimlabel' }, 'A — A′'),
-    line(h, 'dl', 'is-dim-l', 1), line(h, 'dr', 'is-dim-r', 1),   // ② 범위선
-  ]);
-  return null;
-}
-function art(h, lk, arrive, cells) {
-  if (lk === 'pv') return layer(h, 'art', 'section-hero-art', arrive, [
-    h('span', { key: 'sh', className: 'section-hero-shadow' }),  // 그림자 층 — 표지가 앞으로 나오며 생긴다
-    h('span', { key: 'cv', className: 'section-hero-cover' }),
-  ]);
-  if (lk === 'bl') return layer(h, 'art', 'section-hero-art', arrive, [
-    h('span', { key: 'sh', className: 'section-hero-sheet' }),   // 모눈 — 종이라 움직이지 않는다
-    line(h, 't', 'is-t', 2), line(h, 'l', 'is-l', 2), line(h, 'r', 'is-r', 2),   // ③ 표제란 윗변·옆변
-    line(h, 'b', 'is-b', 3), line(h, 'x', 'is-x', 3), line(h, 'y', 'is-y', 3),   // ④ 아랫변·칸 나눔(y 는 좁은 화면 둘째 칸)
-    h('span', { key: 'cells', className: 'section-hero-cells' },  // SHEET·REV — 기록 번호 칸(도면 표기, 영문 고정)
-      ...cells.map((c, i) => h('span', { key: i }, c))),
-  ]);
-  if (lk === 'sy') return layer(h, 'art', 'section-hero-art', arrive, [
-    h('div', { key: 'wb', className: 'section-hero-wavebox' },   // 막대 묶음 한 상자 — mask 가 한 번 지나간다
-      h('svg', { className: 'section-hero-wave', viewBox: `0 0 ${WAVE.n * WAVE.step} ${WAVE.h}`, preserveAspectRatio: 'xMidYMid slice', focusable: 'false' },
-        h('path', { d: WAVE_D, fill: 'currentColor' }))),
-  ]);
-  return null;
+/* PV 서재 래스터 — 폭 세 벌(tools/hero-scenes/raster-pv.mjs 출력). 768 이하 390, 1900 이상 1920, 그 사이 1440(HeroScene 과 같은 구간) */
+const PV_SRC = '/hero/pv_';
+function pvPicture(h) {
+  const set = (w, fmt) => `${PV_SRC}${w}.${fmt}`;
+  return h('picture', { key: 'pic', className: 'section-hero-pic' },
+    h('source', { key: 'm-a', media: '(max-width: 768px)', srcSet: set(390, 'avif'), type: 'image/avif' }),
+    h('source', { key: 'm-w', media: '(max-width: 768px)', srcSet: set(390, 'webp'), type: 'image/webp' }),
+    h('source', { key: 'x-a', media: '(min-width: 1900px)', srcSet: set(1920, 'avif'), type: 'image/avif' }),
+    h('source', { key: 'x-w', media: '(min-width: 1900px)', srcSet: set(1920, 'webp'), type: 'image/webp' }),
+    h('source', { key: 'd-a', srcSet: set(1440, 'avif'), type: 'image/avif' }),
+    h('img', { key: 'img', src: set(1440, 'webp'), alt: '', width: 1440, height: 600, decoding: 'async', fetchPriority: 'high' }));
 }
 
-/* 서브카피 — 꼴이 있으면 줄(\n)마다 span 으로 나눈다(글자는 그대로, 정지). BL 2행은 표제란 아래 칸, Sylphio 2행은 사파이어 틴트,
-   Sylphio 1행 뒤에는 자막 띠(aria-hidden, 그림이라 data-arrive 를 함께 단다) */
-function copyLines(h, lk, copyText, arrive) {
+/* 무대(그림 층) — 장면 · (PV) 다운라이트 켜짐 층 · 글자 쪽 가림막 · GNB 뒤 가림막 · (wm) 바닥판 */
+function stage(h, lk, arrive) {
+  return h('div', { key: 'stage', className: 'section-hero-stage', 'aria-hidden': 'true', 'data-arrive': arrive },
+    lk === 'pv' ? pvPicture(h) : h('div', { key: 'scene', className: 'section-hero-scene', 'data-scene': lk }),
+    lk === 'pv' ? h('span', { key: 'dim', className: 'section-hero-dim' }) : null,
+    h('span', { key: 'scrim', className: 'section-hero-scrim' }),
+    h('span', { key: 'gnb', className: 'section-hero-gnbshade' }),
+    lk === 'wm' ? h('span', { key: 'floor', className: 'section-hero-floor' }) : null);
+}
+
+/* 서브카피 — 줄(\n)마다 span(1행 본문색, 2행 서비스 색 85%) */
+function copyLines(h, copyText) {
   const [l1, ...rest] = copyText.split('\n');
   const l2 = rest.join(' ');
   return h('p', { key: 'c', className: 'section-hero-copy' },
-    h('span', { key: '1', className: 'section-hero-copy-l1' },
-      lk === 'sy' ? h('span', { key: 'bd', className: 'section-hero-band', 'aria-hidden': 'true', 'data-arrive': arrive }) : null,
-      l1),
+    h('span', { key: '1', className: 'section-hero-copy-l1' }, l1),
     l2 ? h('span', { key: '2', className: 'section-hero-copy-l2' }, l2) : null);
 }
 
-export function sectionHero(h, { title, copy, children, look, arrive, label, cells } = {}) {
+/**
+ * @param sr  h1 바로 뒤 화면 읽기 전용 한 줄(PV 언어팩 기존 키 plannersView.heroLabel "주간" — 장면의 "WEEKLY" 표찰은 그림이라 이 글이 정보를 맡는다)
+ */
+export function sectionHero(h, { title, copy, children, look, arrive, sr } = {}) {
   const kids = children == null ? [] : [].concat(children);
   const copyText = text(copy);
   const lk = HERO_LOOKS.includes(look) ? look : '';
@@ -108,16 +69,12 @@ export function sectionHero(h, { title, copy, children, look, arrive, label, cel
       ...kids);
   }
   const play = HERO_ARRIVE.includes(arrive) ? arrive : 'still';
-  const labelText = text(label);
-  const cellTexts = Array.isArray(cells) ? cells.map(text).filter(Boolean) : [];
-  /* 판(plate) — 그림 층과 글자 층을 겹쳐 놓는 자리. 글자는 정지(§9-1 v7.28 "진입 애니메이션 없음"은 글자에 그대로).
-     PV 는 글자가 표지에 인쇄된 사물이라 판 전체가 표지와 함께 앞으로 나온다(투명도는 건드리지 않는다) */
+  const srText = text(sr);
   return h('header', { className: `section-hero section-hero--${lk}` },
-    scene(h, lk, play),
-    h('div', { key: 'plate', className: 'section-hero-plate' },
-      art(h, lk, play, cellTexts),
-      labelText ? h('span', { key: 'lb', className: 'section-hero-label' }, labelText) : null,
+    stage(h, lk, play),
+    h('div', { key: 'text', className: 'section-hero-text' },
       h('h1', { key: 't', className: 'section-hero-title' }, text(title)),
-      copyText ? copyLines(h, lk, copyText, play) : null),
-    ...kids);
+      srText ? h('p', { key: 'sr', className: 'u-sr-only' }, srText) : null,
+      copyText ? copyLines(h, copyText) : null,
+      ...kids));
 }

@@ -43,13 +43,12 @@ export default function WaymarkLanding() {
   return (
     <div className="wm-page">
 
-      {/* HERO — 서비스 지면 공통 히어로(§9-1). 아래 칸은 CTA 두 개와 기대 칩 */}
-      <SectionHero title="Waymark" copy={t('waymark.hero.sub')}>
+      {/* HERO — 서비스 지면 공통 히어로(§9-1). 아래 칸은 CTA 두 개, 기대 칩은 below(768 이하 히어로 아래) */}
+      <SectionHero look="wm" title="Waymark" copy={t('waymark.hero.sub')} below={<div className="wm-chip"><span className="wm-chip-dot" aria-hidden="true"></span> {t('waymark.hero.chip')}</div>}>
         <div key="cta" className="wm-hero-cta">
           <button type="button" className="wm-btn wm-btn-primary" onClick={tryBeta}>{t('waymark.hero.ctaTry')}<Icon name="arrowRight" size={15} /></button>
           <Link to="/builders-log/introducing-waymark" className="wm-btn wm-btn-ghost">{t('waymark.hero.ctaPrimary')}</Link>
         </div>
-        <div key="chip" className="wm-chip"><span className="wm-chip-dot" aria-hidden="true"></span> {t('waymark.hero.chip')}</div>
       </SectionHero>
 
       {/* 문제 공감 — 선언 블록. eyebrow·리드를 떼고 한 문장을 크게 세운다(P3-1 형식 ①/4) */}

@@ -1,4 +1,4 @@
-// 다이어리 쪽 넘김(WL:LoRs2aBcftha3qfIxDhY, 인터랙션 설계 v3 7장 · report_diary_inbook_v2)
+// 다이어리 쪽 넘김(WL:LoRs2aBcftha3qfIxDhY, 인터랙션 설계 v3 7장 · report_diary_inbook_v2) — 날짜 바꿈만(소개↔오늘은 히어로 4단계 WL:BPWtl3Mv2tFh9fBl5lGV 에서 없앰)
 // 순서: 누름 → 위끝 맞춤(즉시) → View Transition 안에서 쪽 교체 → 새 쪽만 0.3s·24px. reduced-motion·미지원은 즉시. 스와이프·3D 없음.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,19 +35,19 @@ function fakeWin({ scrollY = 0, reduce = false, vt = true } = {}) {
 test('넘김 — 위끝 맞춤은 즉시(instant), 갱신 콜백 안에서 쪽 교체, 끝나면 html 표식을 지운다', async () => {
   const f = fakeWin({ scrollY: 400 });
   let done = 0;
-  const r = flipTo(f.navigate, '/t', { dir: 'next', kind: 'book', match: (pg) => pg.startsWith('day:'), onDone: () => { done++; } }, f.win);
+  const r = flipTo(f.navigate, '/t', { dir: 'next', match: (pg) => pg.startsWith('day:'), onDone: () => { done++; } }, f.win);
   assert.equal(r, 'flip');
   assert.deepEqual(f.log[0], ['scroll', { top: 0, behavior: 'instant' }]);
-  assert.deepEqual(f.log[1], ['vt', { pgDir: 'next', pgKind: 'book' }]);
+  assert.deepEqual(f.log[1], ['vt', { pgDir: 'next', pgKind: 'day' }]);
   await new Promise((q) => setTimeout(q, 50));
   assert.deepEqual(f.log.find((x) => x[0] === 'nav'), ['nav', '/t']);
   assert.equal(done, 1);
   assert.deepEqual(f.root.dataset, {});
 });
 
-test('넘김 — 이미 맨 위면 스크롤하지 않는다, 날짜 바꿈은 kind day · prev', async () => {
+test('넘김 — 이미 맨 위면 스크롤하지 않는다, prev', async () => {
   const f = fakeWin();
-  flipTo(f.navigate, '/b', { dir: 'prev', kind: 'day', match: (pg) => pg === 'about' }, f.win);
+  flipTo(f.navigate, '/b', { dir: 'prev', match: (pg) => pg === 'about' }, f.win);
   assert.equal(f.log.filter((x) => x[0] === 'scroll').length, 0);
   assert.deepEqual(f.log[0], ['vt', { pgDir: 'prev', pgKind: 'day' }]);
   await new Promise((q) => setTimeout(q, 50));
@@ -89,13 +89,14 @@ test('CSS — 새 쪽만 0.3s·24px(흐림 없음), 옛 쪽 숨김, 묶음 애�
   assert.match(css, /::view-transition-new\(dy-page-w\) \{ animation: dy-page-in var\(--duration-fast\) var\(--ease-out\) both; \}/);
   assert.match(css, /@keyframes dy-page-in \{ from \{ opacity: 0; transform: translateX\(var\(--pg-dx\)\); \} \}/);
   const vt = css.slice(css.indexOf('html[data-pg-dir]'), css.indexOf('.dy-desk {'));
-  assert.equal((vt.match(/@keyframes /g) || []).length, 1);   // 넘김 몫은 dy-page-in 하나(쪽 전체·날짜 바꿈 함께)
+  assert.equal((vt.match(/@keyframes /g) || []).length, 1);   // 넘김 몫은 dy-page-in 하나(날짜 바꿈)
+  assert.doesNotMatch(css, /data-pg-kind="book"/);   // 소개 ↔ 오늘 쪽 전체 넘김 없음(히어로 4단계 보고서 7장)
   assert.doesNotMatch(css.slice(css.indexOf('html[data-pg-dir]'), css.indexOf('.dy-desk {')), /blur|rotateY|perspective/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*::view-transition-new\(dy-page\),\s*::view-transition-new\(dy-page-w\) \{ animation: none; \}/);
 });
 
 test('주간 줄 날짜 바꿈도 같은 넘김 — 지난 날은 prev, 뒷날은 next, 새 쪽의 그 날 칸에 초점', () => {
   const wr = read('src/components/relearn/WeekRow.jsx');
-  assert.match(wr, /flipTo\(navigate, iso === todayStr \? DIARY_TODAY : diaryDaily\(iso\), \{\s*dir: iso < date \? 'prev' : 'next', kind: 'day', match: \(pg\) => pg === `day:\$\{iso\}`,/);
+  assert.match(wr, /flipTo\(navigate, iso === todayStr \? DIARY_TODAY : diaryDaily\(iso\), \{\s*dir: iso < date \? 'prev' : 'next', match: \(pg\) => pg === `day:\$\{iso\}`,/);
   assert.doesNotMatch(wr, /navigate\(iso === todayStr/);
 });
