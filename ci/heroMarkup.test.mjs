@@ -25,13 +25,16 @@ export const H1_EXCEPTIONS = {
   'src/pages/ApiKeyGuide.jsx': '문서형 화면 머리',
   'src/pages/LegalCenter.jsx': '문서형 화면 머리(약관·개인정보)',
   'src/pages/DailyView.jsx': '앱 화면(ReLearn 오늘·지난 날짜)',
+  'src/pages/ReLearnLanding.jsx': '다이어리 소개 — 책 안 속표지의 책 이름(책 안 v2, 12/15 공통 히어로 적용을 대신함, 오너 12/17)',
   'src/pages/waymark/WaymarkApp.jsx': '앱 화면(Waymark 입장·신청)',
   'src/components/common/ErrorBoundary.jsx': '오류 화면',
   'src/pages/AdminDashboard.jsx': '내부 어드민 — 공개 서비스 지면 아님',
 };
 
 /** 서비스 지면(목록·랜딩) — 공통 히어로를 써야 하는 곳 */
-const SERVICE_PAGES = ['src/pages/PlannersView.jsx', 'src/pages/BuildersLog.jsx', 'src/pages/ReLearnLanding.jsx', 'src/pages/WaymarkLanding.jsx', 'src/pages/SylphioLanding.jsx'];
+/** 다이어리 소개(ReLearnLanding)는 책 안 v2(WL:LoRs2aBcftha3qfIxDhY)로 빠졌다 — 오늘 화면과 같은 책(DiaryBook), 옛 히어로 클래스 검사는 그대로 */
+const SERVICE_PAGES = ['src/pages/PlannersView.jsx', 'src/pages/BuildersLog.jsx', 'src/pages/WaymarkLanding.jsx', 'src/pages/SylphioLanding.jsx'];
+const BOOK_PAGES = ['src/pages/ReLearnLanding.jsx'];
 
 const walk = (d) => readdirSync(d).flatMap((n) => {
   const p = join(d, n);
@@ -61,7 +64,7 @@ test('① 일부러 어긴 입력 — 새 지면이 h1 을 직접 그리면 잡�
   assert.deepEqual(strayH1(bad), ['src/pages/NewLanding.jsx', 'src/pages/NewList.mjs']);
 });
 
-test('② 서비스 지면 다섯 곳이 공통 히어로를 쓰고, 옛 히어로 클래스가 남지 않았다', () => {
+test('② 서비스 지면 네 곳이 공통 히어로를 쓰고(다이어리 소개는 책 안), 옛 히어로 클래스가 남지 않았다', () => {
   for (const p of SERVICE_PAGES) {
     const s = SRC[p];
     assert.match(s, /import SectionHero from '\.\.\/components\/common\/SectionHero'/, p);
@@ -69,7 +72,9 @@ test('② 서비스 지면 다섯 곳이 공통 히어로를 쓰고, 옛 히어�
     assert.ok(!/hero-ready/.test(stripComments(s)), `${p}: body.hero-ready 는 공통 컴포넌트가 붙인다`);
   }
   const old = /pvl-hero|log-hero-section|hero-heading|hero-paragraph|rl-hero-title|rl-hero-tagline|wm-hero-title|wm-hero-sub|className="tagline/;
-  for (const p of [...SERVICE_PAGES, 'ci/prerender-articles.mjs']) {
+  for (const p of BOOK_PAGES) assert.ok(!/SectionHero/.test(stripComments(SRC[p])), `${p}: 책 안 화면은 공통 히어로를 쓰지 않는다`);
+  for (const p of BOOK_PAGES) assert.match(SRC[p], /document\.body\.classList\.add\('hero-ready'\);\s*return \(\) => document\.body\.classList\.remove\('hero-ready'\);/, `${p}: GNB 신호는 화면이 직접(공통 히어로가 없어서)`);
+  for (const p of [...SERVICE_PAGES, ...BOOK_PAGES, 'ci/prerender-articles.mjs']) {
     const s = p.startsWith('ci/') ? readFileSync(p, 'utf8') : SRC[p];
     assert.ok(!old.test(stripComments(s)), `${p}: 옛 지면별 히어로 클래스`);
   }
@@ -80,8 +85,9 @@ const heroOf = (s) => { const a = s.indexOf('<SectionHero'), b = s.indexOf('</Se
 
 test('② 히어로 아래 칸의 버튼 동작은 그대로 — 로그인·체험 신청·다운로드(관문 B ①)', () => {
   const rl = stripComments(SRC['src/pages/ReLearnLanding.jsx']);
-  // D1(WL:LoRs2aBcftha3qfIxDhY): 하위 메뉴가 서브카피 바로 아래, 로그인 CTA 는 그 아래(동작·문구·클래스는 그대로)
-  assert.match(heroOf(rl), /<SectionHero title=\{DIARY_NAME\}[^>]*>\s*<DiarySubnav key="subnav" current="about" \/>\s*\{!user && \(\s*<button key="cta" className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
+  // 책 안 v2(WL:LoRs2aBcftha3qfIxDhY): 로그인 CTA 는 속표지 쪽(책 이름·문구 아래) — 동작·문구·클래스는 그대로(승인 항목 A3)
+  const cover = rl.slice(rl.indexOf('className="dy-lpg is-l dy-lcover"'), rl.indexOf('className="dy-lpg is-r"'));
+  assert.match(cover, /<h1 className="dy-ltitle" id="dyChCover" tabIndex=\{-1\}>\{DIARY_NAME\}<\/h1>[\s\S]*\{!user && \(\s*<button className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
   assert.match(rl, /const onHeroLogin = \(\) => \{\s*trackRelearn\('relearn_login_cta'\);\s*loginWithGoogle\(\)\.then\(\(\) => navigate\(APP_PATH\)\)/);
   const wm = heroOf(stripComments(SRC['src/pages/WaymarkLanding.jsx']));
   assert.match(wm, /<button type="button" className="wm-btn wm-btn-primary" onClick=\{tryBeta\}>/);

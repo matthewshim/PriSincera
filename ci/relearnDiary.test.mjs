@@ -41,7 +41,7 @@ test('다이어리 그림 색 — 시안은 내가 쓴 것(--dy-c*)에만, 금�
 
 test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것은 탭과 제목 링크(앱의 그 채널로)뿐, 안내 한 줄은 오늘로', () => {
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
-  const a = src.indexOf('className="rl-lp-sec rl-lp-sample"'), b = src.indexOf('rl-lp-mailsec');
+  const a = src.indexOf('className="dy-lsample rl-lp-sample"'), b = src.indexOf('className="dy-lspread is-last"');   // 책 안 v2 견본 장
   assert.ok(a > 0 && b > a, '견본 구역');
   const sample = src.slice(a, b);
   assert.match(sample, /<DiarySample date=\{preview\.date\} daily=\{preview\.daily\} trackFeed=\{preview\.trackFeed\} appPath=\{previewPath\} onOpen=\{openPick\} \/>/);
@@ -77,7 +77,7 @@ test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것�
   assert.match(src, /trackRelearn\('relearn_channel_select', \{ channel: ch, source: 'landing_preview' \}\)/);
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'preview', channel: ch \}\)/);
   // 히어로·닫는 CTA는 그대로
-  assert.match(src, /<SectionHero title=\{DIARY_NAME\}/);   // 히어로는 이름 표기만 바꾼다(3판 ⑧)
+  assert.match(src, /<h1 className="dy-ltitle" id="dyChCover" tabIndex=\{-1\}>\{DIARY_NAME\}<\/h1>/);   // 이름 표기만 바꾼다(3판 ⑧) — 책 안 v2 속표지의 책 이름(공통 히어로를 대신함)
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)/);
   const want = {
     ko: ['How it works · 다이어리 한 페이지 견본', '오늘의 다이어리 펼치기'],
@@ -109,8 +109,8 @@ test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../src/pages/ReLearnLanding.css', import.meta.url), 'utf8');
   assert.match(src, /<Link className="rl-lp-btn is-ink is-lg haptic-trigger" to=\{APP_PATH\}/);
-  const stmt = css.match(/\.rl-lp-stmt \{[^}]*\}/)[0];
-  assert.doesNotMatch(stmt, /border-left|accent-relearn/);
+  // 책 안 v2: 문제 공감은 첫 펼침면 오른쪽 쪽(.dy-lh2·.dy-lp) — 시안 띠·시안 글자 없음
+  for (const sel of ['dy-lh2', 'dy-lp']) assert.doesNotMatch(css.match(new RegExp(`\\.${sel} \\{[^}]*\\}`))[0], /border-left|accent-relearn|cyan/, sel);
   const ink = css.match(/\.rl-lp-btn\.is-ink \{[^}]*\}/)[0];
   assert.doesNotMatch(ink, /accent-relearn|cyan|gold/);
 });
