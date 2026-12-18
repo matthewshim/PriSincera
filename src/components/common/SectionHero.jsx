@@ -14,8 +14,11 @@ import { decideArrive } from './heroArrive.mjs';
  * @param children        서브카피 아래 칸(CTA·칩·요구사항) — 요소로만
  * @param look            장면 — 'pv' 서재 · 'bl' 과정 벽 · 'sy' 회의 창 자막 · 'dy' 하루 한 줄 · 'wm' 빈 무대. 값은 SectionHero.css
  * @param sr              h1 뒤 화면 읽기 전용 한 줄(PV 언어팩 plannersView.heroLabel "주간·Weekly·週刊") — 텍스트만
+ * @param below           아래 칸 끝의 부가 요소(안내문·칩) — 769 이상은 글자 블록 안, 768 이하는 히어로 바로 아래(520 + 16).
+ *                        390 에서 장면 그림·바닥판과 겹치거나 히어로 밖으로 넘쳐서(디자이너 판정 12/18 13:41 수정 1·2, R1·R4).
+ *                        같은 요소를 두 자리에 그리고 CSS 로 한 곳만 보인다(display none — 화면 읽기도 한 번).
  */
-export default function SectionHero({ title, copy, children, look, sr }) {
+export default function SectionHero({ title, copy, children, look, sr, below }) {
   const [arrive] = useState(() => {
     let store = null;
     let reduce = false;
@@ -28,7 +31,10 @@ export default function SectionHero({ title, copy, children, look, sr }) {
     document.body.classList.add('hero-ready');
     return () => document.body.classList.remove('hero-ready');
   }, []);
+  const kids = children == null ? [] : [].concat(children);
+  const inner = below ? [...kids, createElement('div', { key: 'below', className: 'section-hero-below is-in' }, below)] : children;
   return createElement(Fragment, null,
-    sectionHero(createElement, { title, copy, children, look, arrive, sr }),
+    sectionHero(createElement, { title, copy, children: inner, look, arrive, sr }),
+    below ? createElement('div', { className: 'section-hero-below is-out' }, below) : null,
     SVG_SCENES.includes(look) ? createElement(HeroScene, { look }) : null);
 }

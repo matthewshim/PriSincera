@@ -200,6 +200,19 @@ test('⑦ R5 도착 동작 — @keyframes 0(transition+@starting-style), 재생 
   assert.match(idx, /--duration-fast:\s*0\.3s/); assert.match(idx, /--duration-slow:\s*1(\.0)?s/);
 });
 
+test('⑩ 부가 요소(below) — 769 이상은 글자 블록 안, 768 이하는 히어로 아래 520 + 16·x 24(디자이너 판정 12/18 수정 1·2)', () => {
+  const sy = stripComments(SRC['src/pages/SylphioLanding.jsx']), wm = stripComments(SRC['src/pages/WaymarkLanding.jsx']);
+  assert.match(sy, /<SectionHero look="sy"[^>]*below=\{<p className="u-fineprint">\{d\.heroSysReq\}<\/p>\}>/);
+  assert.match(wm, /<SectionHero look="wm"[^>]*below=\{<div className="wm-chip">/);
+  assert.equal((sy.match(/heroSysReq/g) || []).length, 1); assert.equal((wm.match(/waymark\.hero\.chip/g) || []).length, 1);   // 두 자리 그리기는 컴포넌트가 한다
+  const jsx = readFileSync('src/components/common/SectionHero.jsx', 'utf8');
+  assert.match(jsx, /className: 'section-hero-below is-in'/); assert.match(jsx, /className: 'section-hero-below is-out'/);
+  assert.match(HERO_CSS, /\.section-hero-below\.is-out \{ display: none; \}/);
+  const m = HERO_CSS.slice(HERO_CSS.indexOf('@media (max-width: 768px)'));
+  assert.match(m, /\.section-hero-text > \.section-hero-below\.is-in \{ display: none; \}/);
+  assert.match(m, /\.section-hero-below\.is-out \{[^}]*display: block;[^}]*left: calc\(var\(--space-lg\) - \(50vw - 50%\)\);[^}]*margin: calc\(var\(--space-md\) - var\(--space-2xl\)\) 0 var\(--space-2xl\);/);
+});
+
 test('⑨ 장면 파일 — 꼴마다 세 폭(390·1440·1920), 그림 층 표식(hs-*)이 있고 스크립트·외부 참조·이벤트 속성이 없다, PV 래스터 용량 한도', () => {
   const dir = 'src/components/common/scenes';
   const files = (lk) => (lk === 'dy' ? ['ko', 'en', 'ja'].map((l) => `dy_${l}`) : [lk === 'sy' ? 'sy_d' : lk]);   // 다이어리 손글씨는 언어별

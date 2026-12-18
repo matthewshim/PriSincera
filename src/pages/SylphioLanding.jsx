@@ -149,8 +149,8 @@ export default function SylphioLanding() {
   return (
     <div className="sylphio-landing">
       {/* --- HERO SECTION --- */}
-      {/* 서비스 지면 공통 히어로(§9-1). 아래 칸은 다운로드 CTA와 요구사항 잔글씨 */}
-      <SectionHero look="sy" title={d.heroTitle} copy={d.heroTagline}>
+      {/* 서비스 지면 공통 히어로(§9-1). 아래 칸은 다운로드 CTA, 요구사항 잔글씨는 below(768 이하 히어로 아래) */}
+      <SectionHero look="sy" title={d.heroTitle} copy={d.heroTagline} below={<p className="u-fineprint">{d.heroSysReq}</p>}>
         <div key="cta" className="sylphio-hero-ctas">
           <a 
             href="#" 
@@ -161,7 +161,6 @@ export default function SylphioLanding() {
             <Icon name="download" /><span>{d.heroCtaDownload}</span>
           </a>
         </div>
-        <p key="req" className="u-fineprint">{d.heroSysReq}</p>
       </SectionHero>
       
       {/* --- CORE FEATURES SECTION --- */}
