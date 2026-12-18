@@ -326,6 +326,8 @@ button { background: none; border: none; font: inherit; color: inherit; }
 
 
 @media (prefers-reduced-motion: reduce) {
+    /* 전역 부드러운 스크롤도 끈다(WL:mV9sJltMt4uqzuQTVUX7) — html smooth 가 behavior 'auto'·앵커 이동·포커스 이동까지 미끄러지게 했다 */
+    html { scroll-behavior: auto; }
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
