@@ -174,6 +174,10 @@ test('⑦ 도착 동작 CSS — @keyframes 0(transition+@starting-style), still 
   assert.match(css, new RegExp(`\\.section-hero--pv \\.section-hero-cover \\{[^}]*background: ${coverColor(undefined, 1)};`));
   assert.match(css, /mask-image: linear-gradient\(90deg, black 46%, transparent 54%\)/);
   assert.match(css, /--accent-sylphio\) 22%/);   // 파장 세기 22%(상한 30%)
+  // PV 표지 — 라벨은 위, 제목·본문은 아래 여백에 붙는다(≥769 세로 묶음, 390은 흐름 그대로 · 디자이너 12/18 재대조)
+  assert.match(css, /\.section-hero--pv \.section-hero-plate \{[^}]*display: inline-flex;[^}]*flex-direction: column;/);
+  assert.match(css, /\.section-hero--pv \.section-hero-label \{[^}]*margin-bottom: auto;/);
+  assert.match(css, /@media \(max-width: 768px\)[\s\S]*\.section-hero--pv \.section-hero-plate \{ display: inline-block;/);
 });
 
 test('⑥ 재생 판정 — 첫 히어로 재생, SPA 이동은 기록 없을 때만, 값은 고정 "1", 저장소 오류는 조용히', async () => {

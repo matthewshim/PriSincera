@@ -103,10 +103,11 @@
 .section-hero--pv .section-hero-books i:nth-child(5n + 4) { height: 186px; }
 .section-hero--pv .section-hero-books i:nth-child(5n) { height: 222px; }
 .section-hero--pv .section-hero-plate {
-  display: inline-block;
+  display: inline-flex;   /* 세로 묶음 — 라벨은 위, 제목·본문은 아래 여백에 붙는다(책 표지의 상단 표기·하단 제목, 디자이너 12/18 재대조. "글자는 위에 붙은 그대로"를 대신함) */
+  flex-direction: column;
   width: min(500px, 100%);
   padding: var(--space-xl) var(--space-xl) var(--space-xl) calc(var(--space-xl) + var(--space-sm));   /* 왼쪽은 책등 그늘 10 만큼 더 */
-  min-height: 300px;   /* 표지 아랫단이 책 줄 앞에 겹쳐 선다(무드 150–450, 디자이너 12/18 수정 1). 글자는 위에 붙은 그대로 */
+  min-height: 300px;   /* 표지 아랫단이 책 줄 앞에 겹쳐 선다(무드 150–450, 디자이너 12/18 수정 1) */
   text-align: left;
   transform-origin: 50% 100%;
 }
@@ -118,7 +119,8 @@
   box-shadow: inset 10px 0 0 color-mix(in srgb, var(--bg-void) 25%, transparent);
 }
 .section-hero--pv .section-hero-shadow { position: absolute; inset: 0; border-radius: var(--radius-sm); box-shadow: 0 26px 50px var(--bg-void); }
-.section-hero--pv .section-hero-label { display: block; margin-bottom: var(--space-md); font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--color-gold); }
+.section-hero--pv .section-hero-label { display: block; margin-bottom: auto;   /* 판의 남는 높이가 라벨 아래 여백이 된다(≥769, 390은 md) */
+  font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--color-gold); }
 .section-hero--pv .section-hero-title { color: var(--color-gold); font-weight: 600; margin-bottom: var(--space-md); }
 .section-hero--pv .section-hero-copy { font-size: var(--fs-base); }
 /* 도착 — 표지가 앞으로 나온다(scale .97→1, 기준점 아래 가운데) + 그림자가 생긴다. 글자는 표지에 인쇄된 것이라 함께 움직인다(최대 9px) */
@@ -295,7 +297,8 @@
 
   .section-hero--pv,
   .section-hero--bl { min-height: 560px; }
-  .section-hero--pv .section-hero-plate { min-height: 0; padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl); }
+  .section-hero--pv .section-hero-label { margin-bottom: var(--space-md); }
+  .section-hero--pv .section-hero-plate { display: inline-block; min-height: 0; padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl); }
   .section-hero--pv .section-hero-books.is-l { right: auto; left: var(--space-lg); }
   .section-hero--pv .section-hero-books.is-r { left: auto; right: var(--space-lg); }
   .section-hero--bl { --bl-cell: 48px; }
