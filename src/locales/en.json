@@ -1106,7 +1106,7 @@
       "geminiStep4": "Instantly copy the unique key string (starting with AIzaSy...) using the provided button and save it securely.",
       "geminiPriceHeader": "Gemini Pricing & Free Tier",
       "geminiFreeTitle": "Free Tier",
-      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn't use your API key; it runs on Apple on-device translation (Google web translation is used as a fallback only if you turn it on in Settings).\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Once your quota resets, try again with '정밀 재분석' (Re-analyze) in '대화 기록' (History).\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key.",
+      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn't use your API key; it runs on Apple on-device translation.\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Once your quota resets, try again with '정밀 재분석' (Re-analyze) in '대화 기록' (History).\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key.",
       "geminiPayTitle": "Pay-as-you-go Tier",
       "geminiPayDesc": "To remove the daily cap, you can register billing. Input costs about $0.075 per 1M tokens.",
       "openaiTitle": "Get an OpenAI API Key",
@@ -1169,16 +1169,12 @@
           "title": "3. Data processed by Apple",
           "bullets": [
             "Speech recognition: The App uses Apple's Speech framework. If an on-device model is unavailable for the language, speech may be processed on Apple's servers, subject to Apple's Privacy Policy.",
-            "Translation: On macOS 15 or later, translation runs on-device via Apple's Translation framework.",
+            "Translation: Runs on-device via Apple's Translation framework. Apple may collect usage and performance information, such as the app's bundle ID and the source and target languages; this does not include the original or translated text of your captions.",
             "Purchases: Pro purchases and restores are handled by Apple's In-App Purchase. We never receive payment information."
           ]
         },
         {
-          "title": "4. Optional: Google web translation (off by default)",
-          "content": "Only if you enable \"Use Google web translation when Apple translation is unavailable\" in Settings, recognized caption text is sent to Google for translation when on-device translation is unavailable or fails (e.g., macOS 14 or earlier, language pack not installed, or a language pair Apple Translation does not support). Audio is never sent.\nGoogle Privacy Policy: https://policies.google.com/privacy"
-        },
-        {
-          "title": "5. Optional: Pro BYOK (your own API key)",
+          "title": "4. Optional: Pro BYOK (your own API key)",
           "bullets": [
             "In Pro, when you enter your own API key and turn on BYOK, meeting content is sent to the AI provider to create AI summaries and enhanced notes.",
             "When a meeting ends, caption text is sent to the provider you selected (Google or OpenAI) to create a summary. If you selected Google Gemini and turned on recording, the recording and captions are sent to Google automatically to create enhanced notes. The same applies when you recreate meeting notes or enhanced notes from saved records. Data goes directly from this Mac to that provider and does not pass through PriSincera servers.",
@@ -1189,23 +1185,23 @@
           ]
         },
         {
-          "title": "6. Local speech model download",
+          "title": "5. Local speech model download",
           "content": "The first time you use local enhanced notes, after your confirmation, the App downloads a speech recognition model (~1.6 GB) from Hugging Face (argmaxinc/whisperkit-coreml, openai/whisper-large-v3). Standard request data (such as your IP address) may be visible to Hugging Face; no audio or captions are sent."
         },
         {
-          "title": "7. Children",
+          "title": "6. Children",
           "content": "The App is not directed to children under 13 (14 in Korea) and does not knowingly process children's personal data."
         },
         {
-          "title": "8. Your choices",
+          "title": "7. Your choices",
           "content": "All App data stays on your device, so you can view and delete it yourself (\"History\" tab, removing your API key, deleting the App). For data sent to third-party providers, contact those providers."
         },
         {
-          "title": "9. Changes",
+          "title": "8. Changes",
           "content": "We will post changes on this page and update the \"Last updated\" date. Material changes will also be announced in the App."
         },
         {
-          "title": "10. Contact",
+          "title": "9. Contact",
           "content": "If you have any questions about this policy, please email us.\nEmail: matthew.shim@prisincera.com"
         }
       ],

@@ -98,7 +98,7 @@ export const PAGE_META = {
   '/legal/sylphio': {
     ogImage: `${BASE_URL}/og-sylphio.png`,
     pageTitle: 'Sylphio 개인정보 처리방침',
-    description: '개발사 서버 없이 기기 중심으로 동작하는 Sylphio의 개인정보 처리방침. 로컬 녹음 저장·삭제, 선택 기능(Google 웹 번역, BYOK)에 따른 외부 전송, Apple 음성 인식, 로컬 모델 다운로드를 투명하게 고지합니다.',
+    description: '개발사 서버 없이 기기 중심으로 동작하는 Sylphio의 개인정보 처리방침. 로컬 녹음 저장·삭제, 선택 기능(BYOK)에 따른 외부 전송, Apple 음성 인식, 로컬 모델 다운로드를 투명하게 고지합니다.',
     keywords: 'Sylphio 개인정보, 프라이버시, 로컬 녹음, BYOK, 온디바이스 번역',
   },
   '/waymark': {
