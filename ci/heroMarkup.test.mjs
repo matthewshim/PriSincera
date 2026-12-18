@@ -181,6 +181,9 @@ test('⑦ 도착 동작 CSS — @keyframes 0(transition+@starting-style), still 
   assert.match(css, new RegExp(`\\.section-hero--pv \\.section-hero-cover \\{[^}]*background: ${coverColor(undefined, 1)};`));
   assert.match(css, /mask-image: linear-gradient\(90deg, black 46%, transparent 54%\)/);
   assert.match(css, /--accent-sylphio\) 22%/);   // 파장 세기 22%(상한 30%)
+  // BL 표제란 머리 'TITLE' 은 그림 표기 — 대체 글 '' 로 화면 읽기에서 뺀다(QC-1218-02)
+  assert.match(css, /content: 'TITLE' \/ '';/);
+  assert.doesNotMatch(css, /content: 'TITLE';/);
   // PV 표지 — 라벨은 위, 제목·본문은 아래 여백에 붙는다(≥769 세로 묶음, 390은 흐름 그대로 · 디자이너 12/18 재대조)
   assert.match(css, /\.section-hero--pv \.section-hero-plate \{[^}]*display: inline-flex;[^}]*flex-direction: column;/);
   assert.match(css, /\.section-hero--pv \.section-hero-label \{[^}]*margin-bottom: auto;/);
