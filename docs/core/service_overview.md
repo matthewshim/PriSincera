@@ -23,7 +23,7 @@ target_files:
 | :--- | :--- | :--- | :--- |
 | v1.0 | 2026-06-24 | 서비스 전체 개요·제품 포트폴리오·성장 플라이휠 최초 정의 | Service |
 | v1.1 | 2026-07-15 | **ReLearn 출시 반영** — 통합 성장 루프 서비스(`/relearn`) 포트폴리오 등재. Daily Digest·PaceNote는 전환기 병존 후 리런으로 승계 예정([relearn/product_strategy](../relearn/product_strategy.md) §4·§5-1) | Service, ReLearn |
-| v1.6 | 2026-12-17 | **다이어리 주소 이전·D1** — 지면 주소를 `/thinkers-diary`(소개)·`/thinkers-diary/today`(앱)로 옮김(옛 `/relearn` 301). 소개 화면 히어로 아래 칸에 하위 메뉴 "소개 · 오늘"(오늘 화면 자리는 히어로 결정 뒤, WL:hBOB7D93kV4rYUY1Unv1·LoRs2aBcftha3qfIxDhY) | Thinker's Diary |
+| v1.6 | 2026-12-17 | **다이어리 주소 이전** — 지면 주소를 `/thinkers-diary`(소개)·`/thinkers-diary/today`(앱)로 옮김(옛 `/relearn` 301, `/daily`·`/pacenote` 넘김도 쿼리를 원문 그대로 이음, WL:hBOB7D93kV4rYUY1Unv1) | Thinker's Diary |
 | v1.5 | 2026-12-05 | **ReLearn UX 개편 2~6단계 반영** — 지면을 소개 랜딩(`/relearn`)과 앱(`/relearn/today`)으로 분리, 채널·루프 용어를 E1(Tech Track · IT Signal · AI Prompt · Business Japanese, Add to Run · Today's Run · Run → ReLearn → Run Log)로, 데일리 메일 v2 켜짐, 큐레이션 v2는 배포됐으나 꺼져 있음(`CURATION_V2`) | Service, ReLearn |
 | v1.4 | 2026-09-22 | Planner's View IA 전환 반영 — 목록 없는 뷰 중심에서 **시리즈 연재 구조**(루트=목록)로 승격 | Service, PlannersView |
 | v1.3 | 2026-08-31 | **Planner's View 신설 등재** — 기획자 관점 섹션(`/planners-view`, GNB 1순위) 포트폴리오 추가. Builder's Log와의 경계(제작 기록 vs 관점)를 명시하고 잘못 적힌 `/builderslog` 경로를 `/builders-log`로 정정 | Service, PlannersView |
