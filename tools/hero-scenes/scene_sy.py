@@ -133,5 +133,5 @@ def sy_c(W, mob):
 
 if __name__ == '__main__':
     for name, fn in [('sy_d', sy_d)]:   # 오너 승인 D 안만(B·C 는 시안 비교용)
-        for W, mob in [(1440, False), (1920, False), (390, True)]:
+        for W, mob in [(1440, False), (1920, False)]:   # 390 은 v4 S·M 이 대신함(scene_*4.py, WL:BPWtl3Mv2tFh9fBl5lGV)
             s = fn(W, mob); p = os.path.join(OUT, f'{name}_{W}.svg'); open(p, 'w').write(s); print(p, len(s))

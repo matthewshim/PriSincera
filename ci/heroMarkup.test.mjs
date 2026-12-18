@@ -140,10 +140,12 @@ test('⑤ 꼴 — 무대는 aria-hidden·data-arrive, 글자 블록은 무대 �
     assert.equal(html.includes('section-hero-dim'), look === 'pv', look);
     assert.doesNotMatch(html, /section-hero-(plate|art|band|label|cells|wave)/);   // 3단계 꼴이 남지 않았다
   }
-  // PV — 래스터 <picture>(avif·webp, 768 이하 390 · 1900 이상 1920), 대체 글 빈 값, "주간"은 h1 바로 뒤 sr-only
+  // PV — 래스터 <picture>(avif·webp, v4 ≤599 S · ≤768 M · ≤1279 L · 1900 이상 1920 · 그 밖 1440), 대체 글 빈 값, "주간"은 h1 바로 뒤 sr-only
   const pv = renderToStaticMarkup(sectionHero(h, { look: 'pv', title: 'T', sr: '<b>주간</b>', copy: 'a' }));
-  assert.ok(pv.includes('<picture class="section-hero-pic"><source media="(max-width: 768px)" srcSet="/hero/pv_390.avif" type="image/avif"/>'));
-  assert.ok(pv.includes('<source media="(min-width: 1900px)" srcSet="/hero/pv_1920.webp" type="image/webp"/>'));
+  const srcs = [...pv.matchAll(/<source (?:media="([^"]+)" )?srcSet="\/hero\/pv_(\w+)\.(avif|webp)"/g)].map((m) => `${m[1] || '-'} ${m[2]} ${m[3]}`);
+  assert.deepEqual(srcs, ['(max-width: 599px) S avif', '(max-width: 599px) S webp', '(max-width: 768px) M avif', '(max-width: 768px) M webp',
+    '(max-width: 1279px) L avif', '(max-width: 1279px) L webp', '(min-width: 1900px) 1920 avif', '(min-width: 1900px) 1920 webp', '- 1440 avif']);
+  assert.ok(pv.includes('<picture class="section-hero-pic"><source media="(max-width: 599px)" srcSet="/hero/pv_S.avif" type="image/avif"/>'));
   assert.match(pv, /<img src="\/hero\/pv_1440\.webp" alt="" width="1440" height="600" decoding="async" fetchPriority="high"\/><\/picture>/);
   assert.ok(pv.includes('<h1 class="section-hero-title">T</h1><p class="u-sr-only">&lt;b&gt;주간&lt;/b&gt;</p><p class="section-hero-copy">'));
   assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'zz', title: 'T', copy: 'a\nb' })), '<header class="section-hero"><h1 class="section-hero-title">T</h1><p class="section-hero-copy">a\nb</p></header>');
@@ -214,7 +216,7 @@ test('⑩ 부가 요소(below) — 769 이상은 글자 블록 안, 768 이하�
   assert.match(m, /\.section-hero-below\.is-out \{[^}]*display: block;[^}]*left: calc\(var\(--space-lg\) - \(50vw - 50%\)\);[^}]*margin: calc\(var\(--space-md\) - var\(--space-2xl\)\) 0 var\(--space-2xl\);/);
 });
 
-test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(r1 390·1440·1920 · 다이어리 v4 S·M·L·1440·1920 + ja Sn), 그림 층 표식(hs-*)이 있고 스크립트·외부 참조·이벤트 속성이 없다, PV 래스터 용량 한도', async () => {
+test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(v4 S·M·L·1440·1920, 다이어리는 언어별 + ja Sn), 그림 층 표식(hs-*)이 있고 스크립트·외부 참조·이벤트 속성이 없다, PV 래스터 용량 한도', async () => {
   const dir = 'src/components/common/scenes';
   const { bandOf } = await import('../src/components/common/heroBands.mjs');
   const files = (lk) => (lk === 'dy' ? ['ko', 'en', 'ja'].map((l) => `dy_${l}`) : [lk === 'sy' ? 'sy_d' : lk]);   // 다이어리 손글씨는 언어별
@@ -230,8 +232,11 @@ test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(r1 390·1440·192
       assert.match(svg, /^<svg[\s\S]*<\/svg>\s*$/, p);
       assert.doesNotMatch(svg, /<script|<foreignObject|<image|@font-face|\bon[a-z]+\s*=|(?:href|src)\s*=\s*["'](?!#)/i, p);
       if (lk === 'dy') assert.doesNotMatch(svg, /<text|font-family/, p);   // 손글씨는 글꼴 윤곽(path) — 글꼴을 싣지 않는다(디자이너 dy3, ISO C6). Sylphio 자막은 <text> 그림
-      const hook = { bl: /class="hs-a"/, sy: /class="hs-sy-flow"/, dy: /class="hs-dy-today"/ }[lk];
-      assert.match(svg, hook, p);
+      const hooks = { bl: [/class="hs-a"/, /class="hs-pick"/, /class="hs-x"/], sy: [/class="hs-sy-wave"/, /class="hs-sy-sub"/], dy: [/class="hs-dy-today"/] }[lk];
+      for (const hook of hooks) assert.match(svg, hook, p);
+      if (lk === 'sy') assert.equal(/class="hs-sy-flow"/.test(svg), !['S', 'M'].includes(w), p);   // 휴대폰 S·M 은 흐름선 없음(소리 표시는 오버레이 마이크 막대, 디자이너 4절 ③④)
+      const vb = { S: '0 0 600 520', M: '0 0 768 520', L: '0 0 1280 600', 1440: '0 0 1440 600', 1920: '0 0 1920 600', Sn: '0 0 600 520' }[w];
+      assert.match(svg, new RegExp(`^<svg[^>]*viewBox="${vb}"[^>]*preserveAspectRatio="${['S', 'M', 'L', 'Sn'].includes(w) ? 'xMinYMax' : 'xMidYMax'} slice"`), p);
     }
   }
   assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.svg')).sort(), [...used].sort());   // 쓰지 않는 장면 파일이 남지 않는다(옛 dy_*_390 등)
@@ -239,11 +244,14 @@ test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(r1 390·1440·192
   assert.match(scene, /import \{ sceneQueries, sceneBand, sceneFile \} from '\.\/heroBands\.mjs';/);
   assert.match(scene, /\}, \[look, locale\]\);/);   // 언어가 바뀌면 손글씨도 바꾼다
   assert.match(scene, /import\.meta\.glob\('\.\/scenes\/\*\.svg', \{ query: '\?raw', import: 'default' \}\)/);
-  for (const [w, kb] of [[390, 60], [1440, 120], [1920, 120]]) {
+  const PV_W = [['S', 60], ['M', 60], ['L', 120], [1440, 120], [1920, 120]];   // AVIF 한도(KB) — WebP 는 같은 이름으로 있기만 하면 된다
+  assert.deepEqual(readdirSync('public/hero').sort(), PV_W.flatMap(([w]) => [`pv_${w}.avif`, `pv_${w}.webp`]).sort());   // 옛 pv_390 이 남지 않는다
+  assert.deepEqual(readdirSync('tools/hero-scenes/pv').sort(), PV_W.map(([w]) => `pv_${w}.svg`).sort());
+  for (const [w, kb] of PV_W) {
     for (const fmt of ['avif', 'webp']) {
       const p = `public/hero/pv_${w}.${fmt}`;
       assert.ok(existsSync(p), p);
-      assert.ok(statSync(p).size <= kb * 1024, `${p} ${statSync(p).size}`);
+      if (fmt === 'avif') assert.ok(statSync(p).size <= kb * 1024, `${p} ${statSync(p).size}`);
     }
   }
 });
@@ -270,7 +278,7 @@ test('⑥ 재생 판정 — 첫 히어로 재생, SPA 이동은 기록 없을 �
   assert.equal(decideArrive('zz', mem()), 'still');   // 꼴 없음 — 대상 아님
 });
 
-test('⑪ 폭 구간 표 — 다이어리 v4(경계값 전부), PV·BL·Sylphio 는 R1 그대로(라이브 화면 불변), ja 389 미만 Sn(WL:RYbvqpz8UrUCXFWkn3Dy)', async () => {
+test('⑪ 폭 구간 표 — 네 지면(다이어리·BL·Sylphio·PV) 모두 v4(경계값 전부), PV 래스터도 같은 표, ja 다이어리 389 미만 Sn(WL:RYbvqpz8UrUCXFWkn3Dy·WL:BPWtl3Mv2tFh9fBl5lGV)', async () => {
   const { sceneBand, sceneFile, sceneQueries, BANDS, BAND_OF } = await import('../src/components/common/heroBands.mjs');
   /** 폭 w 에서 미디어 쿼리 판정 — max-width·min-width 두 꼴만 쓴다 */
   const at = (w) => (q) => { const m = q.match(/\((max|min)-width: ([\d.]+)px\)/); return m[1] === 'max' ? w <= +m[2] : w >= +m[2]; };
@@ -285,16 +293,23 @@ test('⑪ 폭 구간 표 — 다이어리 v4(경계값 전부), PV·BL·Sylphio 
   assert.equal(sceneFile('dy', 'L', 'xx'), './scenes/dy_ko_L.svg');   // 모르는 언어는 ko
   assert.ok(sceneQueries('dy', 'ja').includes('(max-width: 388.98px)'));
   assert.ok(!sceneQueries('dy', 'ko').includes('(max-width: 388.98px)'));
-  // PV·BL·Sylphio — 새 장면이 오기 전까지 R1(768 이하 390 · 1900 이상 1920 · 그 사이 1440)
-  assert.deepEqual(BAND_OF, { dy: 'v4' });
-  assert.deepEqual(BANDS.r1, { base: '1440', rows: [['(max-width: 768px)', '390'], ['(min-width: 1900px)', '1920']] });
-  for (const lk of ['bl', 'sy']) {
-    for (const [w, b] of [[360, '390'], [768, '390'], [769, '1440'], [1279, '1440'], [1899, '1440'], [1900, '1920']]) assert.equal(sceneBand(lk, at(w), 'ja'), b, `${lk} ${w}`);
+  // BL·Sylphio·PV — 다이어리와 같은 v4, 언어 무관(ja 도 Sn 없음)
+  assert.deepEqual(BAND_OF, { dy: 'v4', bl: 'v4', sy: 'v4', pv: 'v4' });
+  assert.deepEqual(Object.keys(BANDS), ['v4']);   // 옛 R1(768 이하 390)은 남지 않는다
+  for (const lk of ['bl', 'sy', 'pv']) {
+    for (const [w, b] of Object.entries(dy)) for (const l of ['ko', 'en', 'ja']) assert.equal(sceneBand(lk, at(+w), l), b, `${lk} ${l} ${w}`);
+    assert.ok(!sceneQueries(lk, 'ja').includes('(max-width: 388.98px)'));
   }
-  assert.equal(sceneFile('sy', '390'), './scenes/sy_d_390.svg');
-  const pv = readFileSync('src/components/common/heroMarkup.mjs', 'utf8');   // PV 래스터 <picture> 도 R1 그대로
-  assert.equal((pv.match(/media: '\(max-width: 768px\)'/g) || []).length, 2);
-  assert.equal((pv.match(/media: '\(min-width: 1900px\)'/g) || []).length, 2);
+  assert.equal(sceneFile('sy', 'S'), './scenes/sy_d_S.svg');
+  assert.equal(sceneFile('bl', 'M', 'ja'), './scenes/bl_M.svg');
+  const pv = readFileSync('src/components/common/heroMarkup.mjs', 'utf8');   // PV 래스터 <picture> 는 같은 표의 줄을 그대로 쓴다(미디어 쿼리를 따로 적지 않는다)
+  assert.match(pv, /import \{ BANDS \} from '\.\/heroBands\.mjs';/);
+  assert.match(pv, /\.\.\.BANDS\.v4\.rows\.flatMap\(/);
+  assert.doesNotMatch(pv, /media: '\(/);
+  const hc = readFileSync('src/components/common/SectionHero.css', 'utf8');   // S·M·L 왼쪽 아래 고정, 1280 이상 가운데 아래
+  assert.match(hc, /\.section-hero-pic img \{[^}]*object-position: 0% 100%;/);
+  assert.match(hc, /@media \(min-width: 1280px\) \{ \.section-hero-pic img \{ object-position: 50% 100%; \} \}/);
+  assert.equal(BANDS.v4.rows[2][0], '(max-width: 1279px)');   // L 의 끝 = CSS 경계 1280 − 1
 });
 
 test('⑫ 글 상세 히어로(ArticleHero) — 목록 장면 흐리게 · 최소 600/520 · 장면 아래 붙음 · 경로 96/76 · 글자 끝 + 32(휴대폰 24 + 띠 92) + 바닥판 · 지면·조각 같은 마크업(WL:RUCJUC5VpJjjdFsh9Z7h)', async () => {

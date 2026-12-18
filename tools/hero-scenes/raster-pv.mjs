@@ -5,10 +5,10 @@
 import sharp from 'sharp';
 import { readFileSync, statSync } from 'node:fs';
 const SRC = new URL('./pv/', import.meta.url), OUT = new URL('../../public/hero/', import.meta.url);
-const LIMIT = { 1440: 120, 1920: 120, 390: 60 };
+const LIMIT = { S: 60, M: 60, L: 120, 1440: 120, 1920: 120 };   // S·M·L 은 v4 폭 구간(WL:BPWtl3Mv2tFh9fBl5lGV), 옛 390 은 S·M 이 대신함
 const Q = { avif: Number(process.env.AVIF_Q || 50), webp: Number(process.env.WEBP_Q || 70) };
 let bad = 0;
-for (const w of [1440, 1920, 390]) {
+for (const w of ['S', 'M', 'L', 1440, 1920]) {
   const svg = readFileSync(new URL(`pv_${w}.svg`, SRC));
   const img = sharp(svg, { density: 144 });   // 72dpi × 2 = 2배 해상도
   const meta = await img.metadata();
