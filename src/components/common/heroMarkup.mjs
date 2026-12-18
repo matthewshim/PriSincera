@@ -34,8 +34,13 @@ const WAVE_D = wavePath();
 
 export const HERO_ARRIVE = ['play', 'still'];
 
-/* BL 표제란 아래 칸 — SHEET = 챕터 수(목록과 같은 배열 길이), REV = 무드보드 값(디자이너 대조에서 뜻 확정) */
-export const blHeroCells = (sheets) => [`SHEET ${Number(sheets) || 0}`, 'REV 3'];
+/* BL 표제란 아래 칸 — SHEET = 챕터 수(목록과 같은 배열), REV = 가장 최근 장의 날짜 YY.MM.DD(개정 표기, 목록표 날짜와 같은 형식 —
+   새 장이 실리면 저절로 바뀐다, 디자이너 12/18). 무드의 "REV 3"은 뜻 없는 값이라 쓰지 않는다. 언어별 문구 없음 */
+export const blHeroCells = (chapters) => {
+  const list = Array.isArray(chapters) ? chapters : [];
+  const rev = /^\d{4}-\d{2}-\d{2}/.test(String(list[0]?.date || '')) ? String(list[0].date).slice(2, 10).replace(/-/g, '.') : '';
+  return [`SHEET ${list.length}`, rev ? `REV ${rev}` : ''].filter(Boolean);
+};
 
 /* 책 실루엣 — PV 장면의 양쪽 묶음(시안 9권·8권). 높이·색은 SectionHero.css 의 nth-child 가 정한다(인라인 값 없음) */
 const BOOKS = { l: 9, r: 8 };

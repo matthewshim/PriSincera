@@ -221,7 +221,7 @@ for (const l of LOCALES) {
 
   // ── Builder's Log 목록 — 도면철: 챕터 목록표 · 최신 챕터 · 챕터 카드(지면과 같은 함수, 같은 배열 순서)
   write('bl', '_index', l, routeOf('bl'), l, html(h('div', { className: 'log-container' },
-    sectionHero(h, { look: 'bl', title: "Builder's Log", copy: t(l, 'buildersLog.heroParagraph'), cells: blHeroCells(bl.length) }),
+    sectionHero(h, { look: 'bl', title: "Builder's Log", copy: t(l, 'buildersLog.heroParagraph'), cells: blHeroCells(bl) }),
     h('section', { className: 'chapters-section' },
       indexTable(blCtx(l), bl),
       featuredSheet(blCtx(l), bl[0]),

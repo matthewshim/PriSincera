@@ -111,10 +111,10 @@ test('④ PV·BL 목록 첫 HTML 조각의 히어로가 지면과 같은 마크�
   const manifest = JSON.parse(readFileSync(join(DIST, 'prerender', 'manifest.json'), 'utf8'));
   const loc = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(readFileSync(`src/locales/${l}.json`, 'utf8'))]));
   for (const l of ['ko', 'en', 'ja']) {
-    const sheets = JSON.parse(readFileSync('src/data/buildersLogMeta.json', 'utf8')).length;
+    const chapters = JSON.parse(readFileSync('src/data/buildersLogMeta.json', 'utf8'));
     for (const [route, props] of [
       ['/planners-view', { look: 'pv', title: "Planner's View", label: loc[l].plannersView.heroLabel, copy: loc[l].plannersView.heroParagraph }],
-      ['/builders-log', { look: 'bl', title: "Builder's Log", copy: loc[l].buildersLog.heroParagraph, cells: blHeroCells(sheets) }]]) {
+      ['/builders-log', { look: 'bl', title: "Builder's Log", copy: loc[l].buildersLog.heroParagraph, cells: blHeroCells(chapters) }]]) {
       const body = readFileSync(join(DIST, 'prerender', manifest[route][l]), 'utf8');
       const want = renderToStaticMarkup(sectionHero(h, props));   // 히어로 3단계 꼴(WL:pYYeOewMjDdCeg1dSr73) — 조각은 그림 층 still
       assert.ok(body.includes(want), `${route} ${l}`);
@@ -139,13 +139,15 @@ test('⑤ 꼴 — 장면·그림 층은 aria-hidden·data-arrive, 글자(라벨�
   assert.equal((pv.match(/<i><\/i>/g) || []).length, 17);
   assert.ok(pv.includes('<span class="section-hero-label">주간</span><h1 class="section-hero-title">T</h1>'));   // 라벨은 글자 층(실제 텍스트)
   assert.ok(pv.includes('<p class="section-hero-copy"><span class="section-hero-copy-l1">a</span><span class="section-hero-copy-l2">b</span></p>'));
-  const bl = renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', copy: 'a\nb', cells: blHeroCells(18) }));
+  const bl = renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', copy: 'a\nb', cells: blHeroCells([{ date: '2026-12-15' }, { date: '2026-12-06' }]) }));
   assert.equal((bl.match(/class="section-hero-line is-/g) || []).length, 9);   // 선마다 따로: 장면 3 + 표제란 6
   for (const [cls, d] of [['is-base', 0], ['is-dim-l', 1], ['is-dim-r', 1], ['is-t', 2], ['is-l', 2], ['is-r', 2], ['is-b', 3], ['is-x', 3], ['is-y', 3]]) {
     assert.ok(bl.includes(`<span class="section-hero-line ${cls}" style="--d:${d}"></span>`), cls);   // 기준선 → 범위선 → 표제란 윗변·옆변 → 아랫변·칸
   }
   assert.ok(bl.includes('<span class="section-hero-dimlabel">A — A′</span>'));
-  assert.ok(bl.includes('<span class="section-hero-cells"><span>SHEET 18</span><span>REV 3</span></span>'));
+  assert.ok(bl.includes('<span class="section-hero-cells"><span>SHEET 2</span><span>REV 26.12.15</span></span>'));   // SHEET = 장 수, REV = 최근 장 날짜
+  assert.deepEqual(blHeroCells([]), ['SHEET 0']);   // 장이 없으면 REV 없음
+  assert.deepEqual(blHeroCells([{ date: 'x' }]), ['SHEET 1']);
   assert.ok(bl.includes('<span class="section-hero-copy-l2">b</span>'));
   assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', cells: ['<b>x</b>', {}] })).includes('&lt;b&gt;x&lt;/b&gt;'), true);   // 칸도 텍스트만
   const sy = renderToStaticMarkup(sectionHero(h, { look: 'sy', title: 'T', copy: 'a\nb', arrive: 'play' }));

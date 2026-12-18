@@ -40,7 +40,7 @@ export default function BuildersLog() {
   return (
     <div className="builders-log-wrapper">
       <div className="log-container">
-        <SectionHero look="bl" title="Builder's Log" copy={t('buildersLog.heroParagraph')} cells={blHeroCells(logMeta.length)} />
+        <SectionHero look="bl" title="Builder's Log" copy={t('buildersLog.heroParagraph')} cells={blHeroCells(logMeta)} />
 
         <section className="chapters-section">
           {logMeta.length > 0 && indexTable(ctx, logMeta)}

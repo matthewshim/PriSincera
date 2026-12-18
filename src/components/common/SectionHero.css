@@ -106,6 +106,7 @@
   display: inline-block;
   width: min(500px, 100%);
   padding: var(--space-xl) var(--space-xl) var(--space-xl) calc(var(--space-xl) + var(--space-sm));   /* 왼쪽은 책등 그늘 10 만큼 더 */
+  min-height: 300px;   /* 표지 아랫단이 책 줄 앞에 겹쳐 선다(무드 150–450, 디자이너 12/18 수정 1). 글자는 위에 붙은 그대로 */
   text-align: left;
   transform-origin: 50% 100%;
 }
@@ -135,9 +136,20 @@
   --bl-ink: color-mix(in srgb, var(--color-gold) 70%, transparent);   /* 도면 표기(TITLE·A—A′·SHEET·REV) — --dw-ink(60%)는 종이 위 4.18 이라 글자 대비 4.5 미달 */
   text-align: left;
 }
+/* 바깥 틀 안 도면 종이 — 기준선부터 히어로 끝까지(무드 3단계: 히어로 전체가 모눈 종이, 디자이너 12/18 수정 2).
+   모눈은 표제란 모눈과 줄이 맞게 판 위끝 − 기준선(140 − 110 = 30)만큼 내린다. 틀은 닫지 않는다 — 종이 끝이 틀 끝, 열린 범위선은 치수 보조선 */
+.section-hero--bl .section-hero-scene::before {
+  content: '';
+  position: absolute;
+  inset: 110px 0 0;
+  background:
+    linear-gradient(var(--dw-grid-major) 1px, transparent 1px) 0 30px / 60px 60px,
+    linear-gradient(90deg, var(--dw-grid-major) 1px, transparent 1px) 0 30px / 60px 60px,
+    var(--dw-paper);
+}
 .section-hero--bl .section-hero-scene .is-base { top: 110px; left: 0; right: 0; height: 1px; }
 .section-hero--bl .section-hero-scene .is-dim-l,
-.section-hero--bl .section-hero-scene .is-dim-r { top: 110px; bottom: 50px; width: 1px; }
+.section-hero--bl .section-hero-scene .is-dim-r { top: 110px; bottom: 0; width: 1px; }
 .section-hero--bl .section-hero-scene .is-dim-l { left: 0; }
 .section-hero--bl .section-hero-scene .is-dim-r { right: 0; }
 .section-hero--bl .section-hero-dimlabel {
@@ -230,6 +242,8 @@
   position: absolute;
   left: 0;
   right: 0;
+  width: min(100%, 1290px);   /* = viewBox 너비(150 × 8.6) — 1440·1920 배율 1(slice 로 커져 위아래가 잘리던 것, 디자이너 12/18 수정 3). 390 은 가로만 잘림 */
+  margin-inline: auto;
   top: -63px;
   height: 220px;
   color: color-mix(in srgb, var(--accent-sylphio) 22%, transparent);
@@ -281,7 +295,7 @@
 
   .section-hero--pv,
   .section-hero--bl { min-height: 560px; }
-  .section-hero--pv .section-hero-plate { padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl); }
+  .section-hero--pv .section-hero-plate { min-height: 0; padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl); }
   .section-hero--pv .section-hero-books.is-l { right: auto; left: var(--space-lg); }
   .section-hero--pv .section-hero-books.is-r { left: auto; right: var(--space-lg); }
   .section-hero--bl { --bl-cell: 48px; }
@@ -289,6 +303,7 @@
   .section-hero--bl .section-hero-scene .is-dim-l,
   .section-hero--bl .section-hero-scene .is-dim-r { top: 90px; }
   .section-hero--bl .section-hero-dimlabel { top: 68px; }
+  .section-hero--bl .section-hero-scene::before { inset: 90px 0 0; }   /* 기준선 90, 판 위끝 120 — 차이 30 그대로 */
   .section-hero--bl .section-hero-plate { padding: var(--space-md) var(--space-lg) var(--bl-cell); }
   .section-hero--bl .section-hero-copy-l2 { margin-top: var(--space-md); }
   .section-hero--bl .section-hero-line.is-y { display: block; bottom: calc(var(--bl-cell) * 2); left: 0; right: 0; height: 1px; }
