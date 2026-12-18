@@ -30,13 +30,15 @@ const PageFallback = (
 );
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
 
   // 즉시 이동 — 전역 scroll-behavior: smooth 를 따르면, 부드럽게 올라가는 사이에 새 지면의 본문이
   // 늦게 들어와 페이지가 길어질 때 WebKit(사파리)이 맨 위가 아니라 아래쪽에서 멈췄다(글을 열면 본문 끝 근처에서 열림).
+  // 다이어리 날짜 넘김·소개↔오늘 메뉴는 책 위끝을 스스로 맞추고 state.keepScroll 을 싣는다(pageFlip.mjs KEEP_SCROLL, WL:RYbvqpz8UrUCXFWkn3Dy)
   useEffect(() => {
+    if (state?.keepScroll) return;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]);
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- 주소가 바뀔 때만, state 는 그때의 값을 읽는다
 
   return null;
 }

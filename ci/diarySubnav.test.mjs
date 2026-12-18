@@ -30,12 +30,13 @@ test('문구 — 세 언어 이름(CM 확인 12/17)', () => {
 const book = read('src/components/relearn/DiaryBook.jsx');
 const daily = read('src/pages/DailyView.jsx');
 
-test('자리 — 두 화면 모두 DiaryBook 머리 줄 메뉴, 소개는 책 이름·문구 없음·오늘은 책 이름 + 문구 1행', () => {
+test('자리 — 두 화면 모두 DiaryBook 머리 줄 메뉴, 책 이름·문구는 세 화면 모두 히어로가 맡는다(WL:RYbvqpz8UrUCXFWkn3Dy)', () => {
   assert.match(book, /<div className="dy-bookhead">\s*\{name \? \(\s*<p className="dy-bookname">[\s\S]*?<\/p>\s*\) : <span className="dy-bookname" aria-hidden="true" \/>\}\s*<DiarySubnav current=\{current\} \/>\s*<\/div>\s*\{aside\}\s*<div className="dy-page" data-pg=\{pageKey\}>\{children\}<\/div>/);
   // 소개 화면 머리 줄에는 책 이름 없음 — 히어로 h1 이 맡는다(히어로 4단계 보고서 4장)
   assert.match(landing, /<DiaryBook current="about" pageKey="about" aside=\{tabs\} name=\{false\} className="dy-lbook">/);
   assert.doesNotMatch(landing, /<DiaryBook[^>]*tagline/);
-  assert.match(daily, /<DiaryBook current="today" pageKey=\{`day:\$\{date\}`\} tagline>/);
+  assert.match(daily, /<DiaryBook current="today" pageKey=\{`day:\$\{date\}`\} name=\{false\}>/);   // 오늘 화면 책 이름 + 문구 1행을 대신함(디자이너 dy4 2판 6-4장)
+  assert.doesNotMatch(daily, /<DiaryBook[^>]*tagline/);
   assert.doesNotMatch(landing + daily, /<DiarySubnav /);   // 메뉴는 DiaryBook 한 곳에서만
   // 머리 줄 격자: 이름 · 문구 · 메뉴(3열), <1024 는 1행 이름·메뉴, 2행 문구
   assert.match(css, /\.dy-bookhead \{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto;/);
@@ -52,7 +53,11 @@ test('모양 — 글자 15(--dy-f2), 누르는 높이 44, 현재 칸 print + 2px
   assert.match(css, /^\.rl-app, \.rl-landing, \.dy-subnav \{/m);   // 소개 화면(.rl-landing)에서도 다이어리 토큰이 정의된다
 });
 
-test('메뉴 누름 — 평범한 링크(소개 ↔ 오늘 쪽 넘김을 대신함, 히어로 4단계 WL:BPWtl3Mv2tFh9fBl5lGV 보고서 7장)', () => {
+test('메뉴 누름 — 링크 + 책 위끝 맞춤(쪽 넘김 없음), 스크롤을 가져간다(WL:RYbvqpz8UrUCXFWkn3Dy, 디자이너 dy4 2판 6-6장)', () => {
   const code = nav.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(code, /flipTo|pageFlip|onClick|useNavigate/);
+  assert.doesNotMatch(code, /flipTo|useNavigate/);   // 소개 ↔ 오늘 쪽 넘김은 여전히 없다
+  assert.match(code, /const onNav = \(e\) => \{ if \(isPlainClick\(e\)\) alignBook\(window\); \};/);   // 수정 키·새 탭은 손대지 않는다
+  assert.equal((code.match(/<Link to=\{DIARY_(?:BASE|TODAY)\} state=\{KEEP_SCROLL\} onClick=\{onNav\} /g) || []).length, 2);
+  const app = read('src/App.jsx');
+  assert.match(app, /if \(state\?\.keepScroll\) return;\s*window\.scrollTo\(\{ top: 0, left: 0, behavior: 'instant' \}\);/);
 });

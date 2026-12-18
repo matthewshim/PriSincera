@@ -56,11 +56,13 @@ test('담기 제목 — 읽기·써보기·말하기는 새 머리말, 트랙은
   assert.match(dv, /addOrbit\(trackChallengeFor\(c\.action_challenge, t\), c\.domain\)/);
 });
 
-test('앱 머리 줄 없음 — 워드마크·금색 로그인·app_header 출처가 사라지고, 숨은 h1 은 남는다', () => {
+test('앱 머리 줄 없음 — 워드마크·금색 로그인·app_header 출처가 사라지고, h1 은 공통 히어로·날짜 줄은 h2(WL:RYbvqpz8UrUCXFWkn3Dy)', () => {
   const dv = noComments(read('src/pages/DailyView.jsx'));
   assert.ok(!fs.existsSync('src/components/relearn/AppHeader.jsx'));
   assert.doesNotMatch(dv, /AppHeader|rl-abar/);
-  assert.equal((dv.match(/<h1 className="u-sr-only">/g) || []).length, 2);   // 오늘·지난 날 중 하나
+  assert.doesNotMatch(dv, /<h1/);   // 숨은 h1(오늘 title·지난 날 pastTitle)을 대신해 SectionHero 가 h1 을 그린다(디자이너 dy4 2판 6-2장)
+  assert.match(dv, /<SectionHero look="dy" title=\{DIARY_NAME\} copy=\{t\('relearn\.hero\.tagline'\)\}>/);
+  assert.match(noComments(read('src/components/relearn/DiaryHead.jsx')), /<h2 className="dy-head">\s*\{label \? <span className="u-sr-only">\{label\}<\/span> : null\}/);
   const src = noComments(read('src/components/relearn/DiaryAccount.jsx'));
   assert.doesNotMatch(src, /app_header|is-gold|rl-abar|DIARY_NAME/);
   for (const f of ['src/components/relearn/ReLearnApp.css', 'src/components/relearn/ReLearnDiary.css']) assert.doesNotMatch(noComments(read(f)), /\.rl-abar/, f);
@@ -74,7 +76,7 @@ test('설정 단추 — 로그인만, 아이콘은 settings 하나(대화상자 
   assert.match(src, /aria-haspopup="dialog" aria-expanded=\{pop === 'acct'\} aria-label=\{t\('relearn\.app\.accountAria'\)\} title=\{t\('relearn\.app\.accountAria'\)\}/);
   assert.match(src, /e\.key === 'Escape'\) \{ setPop\(null\); btnRef\.current\?\.focus\(\); \}/);
   const dv = noComments(read('src/pages/DailyView.jsx'));
-  assert.match(dv, /<DiaryHead date=\{date\} locale=\{locale\} \/>(?:<ToToday [^>]*\/>)?\{acct\('m'\)\}/);
+  assert.match(dv, /<DiaryHead date=\{date\} locale=\{locale\} label=\{isToday \? formatDay\(date, locale\) : t\('relearn\.app\.pastTitle', \{ date: formatDay\(date, locale\) \}\)\} \/>(?:<ToToday [^>]*\/>)?\{acct\('m'\)\}/);
   assert.match(dv, /tabFoot=\{acct\('pc'\)\}/);
   assert.match(dv, /: <div className="dy-tabcol">\{acct\('pc'\)\}<\/div>\}/);   // 읽는 면을 못 불러와도 단추는 있다
   const panels = noComments(read('src/components/relearn/DiaryPanels.jsx'));

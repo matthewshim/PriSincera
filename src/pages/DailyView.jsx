@@ -40,6 +40,7 @@ import '../components/relearn/ReLearnApp.css';
 import '../components/relearn/ReLearnDiary.css';
 import Icon from '../components/common/Icon';
 import DiaryBook from '../components/relearn/DiaryBook';
+import SectionHero from '../components/common/SectionHero';
 import { DIARY_TODAY, diaryDaily } from '../../pipeline/src/lib/diaryPath.mjs';
 
 const isNarrow = () => typeof window !== 'undefined' && !!window.matchMedia && !window.matchMedia('(min-width: 1024px)').matches;
@@ -133,10 +134,6 @@ export default function DailyView() {
   }, []);
   useEffect(() => () => { [toastTimer, pulseTimer].forEach((r) => r.current && clearTimeout(r.current)); }, []);
 
-  useEffect(() => {
-    document.body.classList.add('hero-ready');
-    return () => document.body.classList.remove('hero-ready');
-  }, []);
 
   // 그 날짜의 글로벌 콘텐츠 (공개)
   useEffect(() => {
@@ -441,20 +438,26 @@ export default function DailyView() {
 
   return (
     <div className={`rl-page rl-app${isToday ? '' : ' rl-past'}`}>
-      {isToday
-        ? <h1 className="u-sr-only">{t('relearn.today.title', { name: DIARY_NAME })}</h1>
-        : <h1 className="u-sr-only">{t('relearn.app.pastTitle', { date: formatDay(date, locale) })}</h1>}
+      {/* 공통 히어로 look dy — 소개·오늘·지난 날짜 세 화면이 같은 히어로(WL:RYbvqpz8UrUCXFWkn3Dy, 디자이너 dy4 2판 6장 · 오너 12/18 "제안대로 진행").
+          h1 은 히어로 제목, 날짜는 책 날짜 줄(DiaryHead)이 h2. 로그인 단추는 비로그인일 때만(source today_hero·past_hero) */}
+      <SectionHero look="dy" title={DIARY_NAME} copy={t('relearn.hero.tagline')}>
+        {!user && (
+          <button key="cta" className="rl-hero-cta haptic-trigger" onClick={() => onLogin(isToday ? 'today_hero' : 'past_hero')}>
+            {t('relearn.hero.loginCta')}
+          </button>
+        )}
+      </SectionHero>
 
       {/* 펼친 다이어리 한 장(다이어리 4판) — 표지·제본·리본·종이는 그림(aria-hidden), 내용은 그 위 격자 칸.
           책 껍데기(DiaryBook) — 표지 판이 머리 줄(책 이름·문구·메뉴 "소개 · 오늘")까지 올라온다(책 안 v2, WL:LoRs2aBcftha3qfIxDhY) */}
-      <DiaryBook current="today" pageKey={`day:${date}`} tagline>
+      <DiaryBook current="today" pageKey={`day:${date}`} name={false}>
           <div className="dy-spread">
             <span className="dy-paper is-left" aria-hidden="true" />
             <span className="dy-paper is-right" aria-hidden="true" />
             <span className="dy-stitch" aria-hidden="true" />
             {isToday && <span className="dy-ribbon" aria-hidden="true" />}
 
-            <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /><ToToday place="m" date={date} todayStr={todayStr} offset={weekOff} onOffset={setWeekOff} />{acct('m')}</div>
+            <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} label={isToday ? formatDay(date, locale) : t('relearn.app.pastTitle', { date: formatDay(date, locale) })} /><ToToday place="m" date={date} todayStr={todayStr} offset={weekOff} onOffset={setWeekOff} />{acct('m')}</div>
             <div className="dy-cell dy-c-week">
               <WeekRow date={date} todayStr={todayStr} dates={dates} doneDates={user ? doneDates : null} offset={weekOff} onOffset={setWeekOff} />
             </div>

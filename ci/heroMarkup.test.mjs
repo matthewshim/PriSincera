@@ -25,7 +25,6 @@ export const H1_EXCEPTIONS = {
   'src/pages/BuildersLogDetail.jsx': '글 상세 — h1 은 글 제목',
   'src/pages/ApiKeyGuide.jsx': '문서형 화면 머리',
   'src/pages/LegalCenter.jsx': '문서형 화면 머리(약관·개인정보)',
-  'src/pages/DailyView.jsx': '앱 화면(ReLearn 오늘·지난 날짜)',
   'src/pages/waymark/WaymarkApp.jsx': '앱 화면(Waymark 입장·신청)',
   'src/components/common/ErrorBoundary.jsx': '오류 화면',
   'src/pages/AdminDashboard.jsx': '내부 어드민 — 공개 서비스 지면 아님',
@@ -213,12 +212,17 @@ test('⑩ 부가 요소(below) — 769 이상은 글자 블록 안, 768 이하�
   assert.match(m, /\.section-hero-below\.is-out \{[^}]*display: block;[^}]*left: calc\(var\(--space-lg\) - \(50vw - 50%\)\);[^}]*margin: calc\(var\(--space-md\) - var\(--space-2xl\)\) 0 var\(--space-2xl\);/);
 });
 
-test('⑨ 장면 파일 — 꼴마다 세 폭(390·1440·1920), 그림 층 표식(hs-*)이 있고 스크립트·외부 참조·이벤트 속성이 없다, PV 래스터 용량 한도', () => {
+test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(r1 390·1440·1920 · 다이어리 v4 S·M·L·1440·1920 + ja Sn), 그림 층 표식(hs-*)이 있고 스크립트·외부 참조·이벤트 속성이 없다, PV 래스터 용량 한도', async () => {
   const dir = 'src/components/common/scenes';
+  const { bandOf } = await import('../src/components/common/heroBands.mjs');
   const files = (lk) => (lk === 'dy' ? ['ko', 'en', 'ja'].map((l) => `dy_${l}`) : [lk === 'sy' ? 'sy_d' : lk]);   // 다이어리 손글씨는 언어별
+  const widths = (lk) => { const t = bandOf(lk); return [...t.rows.map(([, w]) => w), t.base]; };
+  const pairs = (lk) => [...widths(lk).flatMap((x) => files(lk).map((f) => [x, f])), ...(lk === 'dy' ? [['Sn', 'dy_ja']] : [])];
+  const used = new Set();
   for (const lk of SVG_SCENES) {
-    for (const [w, f] of [390, 1440, 1920].flatMap((x) => files(lk).map((f) => [x, f]))) {
+    for (const [w, f] of pairs(lk)) {
       const p = join(dir, `${f}_${w}.svg`);
+      used.add(`${f}_${w}.svg`);
       assert.ok(existsSync(p), p);
       const svg = readFileSync(p, 'utf8');
       assert.match(svg, /^<svg[\s\S]*<\/svg>\s*$/, p);
@@ -228,8 +232,9 @@ test('⑨ 장면 파일 — 꼴마다 세 폭(390·1440·1920), 그림 층 표�
       assert.match(svg, hook, p);
     }
   }
+  assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.svg')).sort(), [...used].sort());   // 쓰지 않는 장면 파일이 남지 않는다(옛 dy_*_390 등)
   const scene = readFileSync('src/components/common/HeroScene.jsx', 'utf8');
-  assert.match(scene, /const MQ = \['\(max-width: 768px\)', '\(min-width: 1900px\)'\];/);
+  assert.match(scene, /import \{ sceneQueries, sceneBand, sceneFile \} from '\.\/heroBands\.mjs';/);
   assert.match(scene, /\}, \[look, locale\]\);/);   // 언어가 바뀌면 손글씨도 바꾼다
   assert.match(scene, /import\.meta\.glob\('\.\/scenes\/\*\.svg', \{ query: '\?raw', import: 'default' \}\)/);
   for (const [w, kb] of [[390, 60], [1440, 120], [1920, 120]]) {
@@ -261,4 +266,31 @@ test('⑥ 재생 판정 — 첫 히어로 재생, SPA 이동은 기록 없을 �
   assert.equal(r.m.get('hero-arrived:bl'), '1');
   _resetFirstHero(); assert.equal(decideArrive('sy', bad, true), 'still');
   assert.equal(decideArrive('zz', mem()), 'still');   // 꼴 없음 — 대상 아님
+});
+
+test('⑪ 폭 구간 표 — 다이어리 v4(경계값 전부), PV·BL·Sylphio 는 R1 그대로(라이브 화면 불변), ja 389 미만 Sn(WL:RYbvqpz8UrUCXFWkn3Dy)', async () => {
+  const { sceneBand, sceneFile, sceneQueries, BANDS, BAND_OF } = await import('../src/components/common/heroBands.mjs');
+  /** 폭 w 에서 미디어 쿼리 판정 — max-width·min-width 두 꼴만 쓴다 */
+  const at = (w) => (q) => { const m = q.match(/\((max|min)-width: ([\d.]+)px\)/); return m[1] === 'max' ? w <= +m[2] : w >= +m[2]; };
+  const dy = { 360: 'S', 389: 'S', 390: 'S', 599: 'S', 600: 'M', 768: 'M', 769: 'L', 960: 'L', 1279: 'L', 1280: '1440', 1440: '1440', 1899: '1440', 1900: '1920', 1920: '1920' };
+  for (const [w, b] of Object.entries(dy)) {
+    assert.equal(sceneBand('dy', at(+w), 'ko'), b, `dy ko ${w}`);
+    assert.equal(sceneBand('dy', at(+w), 'en'), b, `dy en ${w}`);
+    assert.equal(sceneBand('dy', at(+w), 'ja'), +w < 389 ? 'Sn' : b, `dy ja ${w}`);
+  }
+  assert.equal(sceneBand('dy', at(388.98), 'ja'), 'Sn');
+  assert.equal(sceneFile('dy', 'Sn', 'ja'), './scenes/dy_ja_Sn.svg');
+  assert.equal(sceneFile('dy', 'L', 'xx'), './scenes/dy_ko_L.svg');   // 모르는 언어는 ko
+  assert.ok(sceneQueries('dy', 'ja').includes('(max-width: 388.98px)'));
+  assert.ok(!sceneQueries('dy', 'ko').includes('(max-width: 388.98px)'));
+  // PV·BL·Sylphio — 새 장면이 오기 전까지 R1(768 이하 390 · 1900 이상 1920 · 그 사이 1440)
+  assert.deepEqual(BAND_OF, { dy: 'v4' });
+  assert.deepEqual(BANDS.r1, { base: '1440', rows: [['(max-width: 768px)', '390'], ['(min-width: 1900px)', '1920']] });
+  for (const lk of ['bl', 'sy']) {
+    for (const [w, b] of [[360, '390'], [768, '390'], [769, '1440'], [1279, '1440'], [1899, '1440'], [1900, '1920']]) assert.equal(sceneBand(lk, at(w), 'ja'), b, `${lk} ${w}`);
+  }
+  assert.equal(sceneFile('sy', '390'), './scenes/sy_d_390.svg');
+  const pv = readFileSync('src/components/common/heroMarkup.mjs', 'utf8');   // PV 래스터 <picture> 도 R1 그대로
+  assert.equal((pv.match(/media: '\(max-width: 768px\)'/g) || []).length, 2);
+  assert.equal((pv.match(/media: '\(min-width: 1900px\)'/g) || []).length, 2);
 });
