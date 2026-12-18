@@ -30,9 +30,10 @@ test('문구 — 세 언어 이름(CM 확인 12/17)', () => {
 const book = read('src/components/relearn/DiaryBook.jsx');
 const daily = read('src/pages/DailyView.jsx');
 
-test('자리 — 두 화면 모두 DiaryBook 머리 줄(책 이름 · 문구 · 메뉴), 소개는 문구 없음·오늘은 문구 1행', () => {
-  assert.match(book, /<div className="dy-bookhead">\s*<p className="dy-bookname">[\s\S]*?<\/p>\s*<DiarySubnav current=\{current\} \/>\s*<\/div>\s*\{aside\}\s*<div className="dy-page" data-pg=\{pageKey\}>\{children\}<\/div>/);
-  assert.match(landing, /<DiaryBook current="about" pageKey="about" aside=\{tabs\} className="dy-lbook">/);
+test('자리 — 두 화면 모두 DiaryBook 머리 줄 메뉴, 소개는 책 이름·문구 없음·오늘은 책 이름 + 문구 1행', () => {
+  assert.match(book, /<div className="dy-bookhead">\s*\{name \? \(\s*<p className="dy-bookname">[\s\S]*?<\/p>\s*\) : <span className="dy-bookname" aria-hidden="true" \/>\}\s*<DiarySubnav current=\{current\} \/>\s*<\/div>\s*\{aside\}\s*<div className="dy-page" data-pg=\{pageKey\}>\{children\}<\/div>/);
+  // 소개 화면 머리 줄에는 책 이름 없음 — 히어로 h1 이 맡는다(히어로 4단계 보고서 4장)
+  assert.match(landing, /<DiaryBook current="about" pageKey="about" aside=\{tabs\} name=\{false\} className="dy-lbook">/);
   assert.doesNotMatch(landing, /<DiaryBook[^>]*tagline/);
   assert.match(daily, /<DiaryBook current="today" pageKey=\{`day:\$\{date\}`\} tagline>/);
   assert.doesNotMatch(landing + daily, /<DiarySubnav /);   // 메뉴는 DiaryBook 한 곳에서만
@@ -51,9 +52,7 @@ test('모양 — 글자 15(--dy-f2), 누르는 높이 44, 현재 칸 print + 2px
   assert.match(css, /^\.rl-app, \.rl-landing, \.dy-subnav \{/m);   // 소개 화면(.rl-landing)에서도 다이어리 토큰이 정의된다
 });
 
-test('메뉴 누름 — 다른 칸은 쪽 넘김(소개 → 오늘 next, 오늘 → 소개 prev), 지금 칸·새 탭은 기본 동작', () => {
-  assert.match(nav, /about: \{ to: DIARY_BASE, dir: 'prev', match: \(pg\) => pg === 'about' \}/);
-  assert.match(nav, /today: \{ to: DIARY_TODAY, dir: 'next', match: \(pg\) => String\(pg\)\.startsWith\('day:'\) \}/);
-  assert.match(nav, /if \(current === k \|\| !isPlainClick\(e\)\) return;/);
-  assert.match(nav, /flipTo\(navigate, to, \{ dir, kind: 'book', match,/);
+test('메뉴 누름 — 평범한 링크(소개 ↔ 오늘 쪽 넘김을 대신함, 히어로 4단계 WL:BPWtl3Mv2tFh9fBl5lGV 보고서 7장)', () => {
+  const code = nav.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(code, /flipTo|pageFlip|onClick|useNavigate/);
 });

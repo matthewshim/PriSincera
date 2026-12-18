@@ -48,7 +48,7 @@
 
 /* ── 지면: 책상 위에 책 한 권. 표지는 탭 열까지 포함해 컨테이너 1200(GNB 선과 같음, 오너 지적 12/16 — 1288을 대신함) ── */
 .rl-page.rl-app { max-width: none; padding-inline: 0; background: var(--dy-desk); }
-.rl-page.rl-landing { max-width: none; padding: var(--dy-gnb) 0 var(--space-2xl); background: var(--dy-desk); }   /* 소개 화면도 같은 책상(책 안 v2) — 공통 히어로 자리 패딩 0을 대신함 */
+.rl-page.rl-landing { max-width: none; padding: 0 0 var(--space-2xl); background: var(--dy-desk); }   /* 소개 화면도 같은 책상 — 맨 위는 공통 히어로 look dy(히어로 4단계, 책 안 v2 의 GNB 자리 패딩을 대신함) */
 /* ── 책 머리 줄(책 안 v2, WL:LoRs2aBcftha3qfIxDhY) — 표지 판 안 첫 줄. 책 밖에 떠 있는 히어로·띠는 없다.
       책 이름(쪽 머리, cyan 20) · 오늘 화면은 문구 1행(13, print-2) · 오른쪽 끝 하위 메뉴. 1440: 머리 줄 85–149, 메뉴 101–145 · x 1216–1288,
       책 이름 x 216. 펼침면은 149 부터. <1024 는 1행 이름·메뉴, 2행 문구 ── */
@@ -77,11 +77,10 @@
 
 /* ── 쪽 넘김(인터랙션 설계 v3 7장, pageFlip.mjs) — 넘기는 동안에만 이름을 붙인다. 루트는 찍지 않는다(나머지는 바로 바뀜).
       옛 쪽은 바로 숨기고, 쪽 묶음은 움직이지 않는다(판 높이는 새 쪽 높이로 바로). 새 쪽만 0.3s 에 24px 넘어온다(흐림 없음).
-      소개 ↔ 오늘 = 쪽 전체(.dy-page), 날짜 바꿈 = 주간 줄 아래 읽는 칸·쓰는 칸만(주간 줄은 그대로). @keyframes 는 이 하나 ── */
+      날짜 바꿈만 — 주간 줄 아래 읽는 칸·쓰는 칸만(주간 줄은 그대로). 소개 ↔ 오늘 쪽 전체 넘김은 히어로 4단계에서 없앴다. @keyframes 는 이 하나 ── */
 html[data-pg-dir] { view-transition-name: none; }
 html[data-pg-dir="next"] { --pg-dx: 24px; }
 html[data-pg-dir="prev"] { --pg-dx: -24px; }
-html[data-pg-kind="book"] .dy-page { view-transition-name: dy-page; }
 html[data-pg-kind="day"] .dy-c-read { view-transition-name: dy-page; }
 html[data-pg-kind="day"] .dy-c-write { view-transition-name: dy-page-w; }
 ::view-transition-group(dy-page),

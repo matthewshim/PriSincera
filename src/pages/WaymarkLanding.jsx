@@ -44,7 +44,7 @@ export default function WaymarkLanding() {
     <div className="wm-page">
 
       {/* HERO — 서비스 지면 공통 히어로(§9-1). 아래 칸은 CTA 두 개와 기대 칩 */}
-      <SectionHero title="Waymark" copy={t('waymark.hero.sub')}>
+      <SectionHero look="wm" title="Waymark" copy={t('waymark.hero.sub')}>
         <div key="cta" className="wm-hero-cta">
           <button type="button" className="wm-btn wm-btn-primary" onClick={tryBeta}>{t('waymark.hero.ctaTry')}<Icon name="arrowRight" size={15} /></button>
           <Link to="/builders-log/introducing-waymark" className="wm-btn wm-btn-ghost">{t('waymark.hero.ctaPrimary')}</Link>

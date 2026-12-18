@@ -50,7 +50,7 @@ font-size: var(--fs-micro);color: var(--text-muted); margin: 0 0 var(--space-sm)
 }
 
 /* ── Hero — 공통 컴포넌트(src/components/common/SectionHero)가 맡는다(§9-1). 아래 칸(CTA·칩)만 여기 둔다 ── */
-.wm-hero-cta { display: flex; gap: var(--space-md); justify-content: center; flex-wrap: wrap; margin-top: var(--space-xl); }
+.wm-hero-cta { display: flex; gap: var(--space-md); justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-xl); }   /* 왼쪽 정렬 — 4단계 R2(12/15 가운데를 대신함) */
 .wm-chip {
   display: inline-flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-xl);
   font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--tracking-wider); color: var(--color-indigo);

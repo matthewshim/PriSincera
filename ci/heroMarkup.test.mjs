@@ -7,6 +7,7 @@ import '../pipeline/src/lib/test-net-block.mjs'; // 외부로 나가는 요청 �
  * ② 서비스 지면 다섯 곳이 공통 컴포넌트를 쓰고, 옛 지면별 히어로 클래스가 남지 않았다.
  * ③ 문구는 텍스트로만 들어간다 — HTML 문자열은 그리지 않는다.
  * ④ 첫 HTML 조각(PV·BL 목록)이 지면과 같은 마크업이다.
+ * 히어로 4단계(WL:BPWtl3Mv2tFh9fBl5lGV, report_hero_stage4_v2): ⑤ 무대·글자 블록 마크업 ⑦ R5 도착 동작 ⑧ R1~R4 값 ⑨ 장면 파일.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { sectionHero, blHeroCells } from '../src/components/common/heroMarkup.mjs';
+import { sectionHero, HERO_LOOKS, SVG_SCENES } from '../src/components/common/heroMarkup.mjs';
 
 /** h1 을 직접 그려도 되는 파일 — 서비스 지면(목록·랜딩)이 아닌 화면 */
 export const H1_EXCEPTIONS = {
@@ -25,16 +26,15 @@ export const H1_EXCEPTIONS = {
   'src/pages/ApiKeyGuide.jsx': '문서형 화면 머리',
   'src/pages/LegalCenter.jsx': '문서형 화면 머리(약관·개인정보)',
   'src/pages/DailyView.jsx': '앱 화면(ReLearn 오늘·지난 날짜)',
-  'src/pages/ReLearnLanding.jsx': '다이어리 소개 — 책 안 속표지의 책 이름(책 안 v2, 12/15 공통 히어로 적용을 대신함, 오너 12/17)',
   'src/pages/waymark/WaymarkApp.jsx': '앱 화면(Waymark 입장·신청)',
   'src/components/common/ErrorBoundary.jsx': '오류 화면',
   'src/pages/AdminDashboard.jsx': '내부 어드민 — 공개 서비스 지면 아님',
 };
 
 /** 서비스 지면(목록·랜딩) — 공통 히어로를 써야 하는 곳 */
-/** 다이어리 소개(ReLearnLanding)는 책 안 v2(WL:LoRs2aBcftha3qfIxDhY)로 빠졌다 — 오늘 화면과 같은 책(DiaryBook), 옛 히어로 클래스 검사는 그대로 */
-const SERVICE_PAGES = ['src/pages/PlannersView.jsx', 'src/pages/BuildersLog.jsx', 'src/pages/WaymarkLanding.jsx', 'src/pages/SylphioLanding.jsx'];
-const BOOK_PAGES = ['src/pages/ReLearnLanding.jsx'];
+/** 다이어리 소개(ReLearnLanding)는 히어로 4단계(WL:BPWtl3Mv2tFh9fBl5lGV)에서 다시 공통 히어로(look dy) — 책 안 v2 의 "책 이름 = 속표지 h1" 예외를 대신함 */
+const SERVICE_PAGES = ['src/pages/PlannersView.jsx', 'src/pages/BuildersLog.jsx', 'src/pages/WaymarkLanding.jsx', 'src/pages/SylphioLanding.jsx', 'src/pages/ReLearnLanding.jsx'];
+const PAGE_LOOK = { 'src/pages/PlannersView.jsx': 'pv', 'src/pages/BuildersLog.jsx': 'bl', 'src/pages/SylphioLanding.jsx': 'sy', 'src/pages/ReLearnLanding.jsx': 'dy', 'src/pages/WaymarkLanding.jsx': 'wm' };
 
 const walk = (d) => readdirSync(d).flatMap((n) => {
   const p = join(d, n);
@@ -64,17 +64,15 @@ test('① 일부러 어긴 입력 — 새 지면이 h1 을 직접 그리면 잡�
   assert.deepEqual(strayH1(bad), ['src/pages/NewLanding.jsx', 'src/pages/NewList.mjs']);
 });
 
-test('② 서비스 지면 네 곳이 공통 히어로를 쓰고(다이어리 소개는 책 안), 옛 히어로 클래스가 남지 않았다', () => {
+test('② 서비스 지면 다섯 곳이 공통 히어로를 저마다의 꼴로 쓰고, 옛 히어로 클래스가 남지 않았다', () => {
   for (const p of SERVICE_PAGES) {
     const s = SRC[p];
     assert.match(s, /import SectionHero from '\.\.\/components\/common\/SectionHero'/, p);
-    assert.match(s, /<SectionHero\s/, p);
+    assert.match(s, new RegExp(`<SectionHero look="${PAGE_LOOK[p]}"`), p);
     assert.ok(!/hero-ready/.test(stripComments(s)), `${p}: body.hero-ready 는 공통 컴포넌트가 붙인다`);
   }
   const old = /pvl-hero|log-hero-section|hero-heading|hero-paragraph|rl-hero-title|rl-hero-tagline|wm-hero-title|wm-hero-sub|className="tagline/;
-  for (const p of BOOK_PAGES) assert.ok(!/SectionHero/.test(stripComments(SRC[p])), `${p}: 책 안 화면은 공통 히어로를 쓰지 않는다`);
-  for (const p of BOOK_PAGES) assert.match(SRC[p], /document\.body\.classList\.add\('hero-ready'\);\s*return \(\) => document\.body\.classList\.remove\('hero-ready'\);/, `${p}: GNB 신호는 화면이 직접(공통 히어로가 없어서)`);
-  for (const p of [...SERVICE_PAGES, ...BOOK_PAGES, 'ci/prerender-articles.mjs']) {
+  for (const p of [...SERVICE_PAGES, 'ci/prerender-articles.mjs']) {
     const s = p.startsWith('ci/') ? readFileSync(p, 'utf8') : SRC[p];
     assert.ok(!old.test(stripComments(s)), `${p}: 옛 지면별 히어로 클래스`);
   }
@@ -85,9 +83,8 @@ const heroOf = (s) => { const a = s.indexOf('<SectionHero'), b = s.indexOf('</Se
 
 test('② 히어로 아래 칸의 버튼 동작은 그대로 — 로그인·체험 신청·다운로드(관문 B ①)', () => {
   const rl = stripComments(SRC['src/pages/ReLearnLanding.jsx']);
-  // 책 안 v2(WL:LoRs2aBcftha3qfIxDhY): 로그인 CTA 는 속표지 쪽(책 이름·문구 아래) — 동작·문구·클래스는 그대로(승인 항목 A3)
-  const cover = rl.slice(rl.indexOf('className="dy-lpg is-l dy-lcover"'), rl.indexOf('className="dy-lpg is-r"'));
-  assert.match(cover, /<h1 className="dy-ltitle" id="dyChCover" tabIndex=\{-1\}>\{DIARY_NAME\}<\/h1>[\s\S]*\{!user && \(\s*<button className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
+  // 히어로 4단계: 로그인 CTA 는 다시 히어로 아래 칸(책 안 v2 속표지에서 옮김) — 동작·문구·클래스는 그대로(승인 항목 A3)
+  assert.match(heroOf(rl), /<SectionHero look="dy" title=\{DIARY_NAME\} copy=\{t\('relearn\.hero\.tagline'\)\}>\s*\{!user && \(\s*<button key="cta" className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
   assert.match(rl, /const onHeroLogin = \(\) => \{\s*trackRelearn\('relearn_login_cta'\);\s*loginWithGoogle\(\)\.then\(\(\) => navigate\(APP_PATH\)\)/);
   const wm = heroOf(stripComments(SRC['src/pages/WaymarkLanding.jsx']));
   assert.match(wm, /<button type="button" className="wm-btn wm-btn-primary" onClick=\{tryBeta\}>/);
@@ -118,76 +115,115 @@ test('④ PV·BL 목록 첫 HTML 조각의 히어로가 지면과 같은 마크�
   const manifest = JSON.parse(readFileSync(join(DIST, 'prerender', 'manifest.json'), 'utf8'));
   const loc = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(readFileSync(`src/locales/${l}.json`, 'utf8'))]));
   for (const l of ['ko', 'en', 'ja']) {
-    const chapters = JSON.parse(readFileSync('src/data/buildersLogMeta.json', 'utf8'));
     for (const [route, props] of [
-      ['/planners-view', { look: 'pv', title: "Planner's View", label: loc[l].plannersView.heroLabel, copy: loc[l].plannersView.heroParagraph }],
-      ['/builders-log', { look: 'bl', title: "Builder's Log", copy: loc[l].buildersLog.heroParagraph, cells: blHeroCells(chapters) }]]) {
+      ['/planners-view', { look: 'pv', title: "Planner's View", sr: loc[l].plannersView.heroLabel, copy: loc[l].plannersView.heroParagraph }],
+      ['/builders-log', { look: 'bl', title: "Builder's Log", copy: loc[l].buildersLog.heroParagraph }]]) {
       const body = readFileSync(join(DIST, 'prerender', manifest[route][l]), 'utf8');
-      const want = renderToStaticMarkup(sectionHero(h, props));   // 히어로 3단계 꼴(WL:pYYeOewMjDdCeg1dSr73) — 조각은 그림 층 still
+      const want = renderToStaticMarkup(sectionHero(h, props));   // 히어로 4단계 꼴 — 조각은 무대 still(BL 장면 자리는 빈 칸, 지면이 채운다)
       assert.ok(body.includes(want), `${route} ${l}`);
       assert.equal((body.match(/<h1[\s>]/g) || []).length, 1, `${route} ${l} h1 은 하나`);
     }
   }
 });
 
-/* 히어로 3단계(WL:pYYeOewMjDdCeg1dSr73) — 꼴별 그림 층·글자 층 분리, 재생 판정(ISO SEC-1217-14) */
-test('⑤ 꼴 — 장면·그림 층은 aria-hidden·data-arrive, 글자(라벨·h1·p)는 판 안 그림 층 다음의 실제 글자, 모르는 꼴은 공통 마크업', () => {
-  for (const look of ['pv', 'bl', 'sy']) {
-    const html = renderToStaticMarkup(sectionHero(h, { look, title: 'T', copy: 'C' }));
-    assert.match(html, new RegExp(`^<header class="section-hero section-hero--${look}">`), look);
-    assert.match(html, /<div class="section-hero-plate"><div class="section-hero-art" aria-hidden="true" data-arrive="still">/, look);
-    assert.match(html, /<\/div><h1 class="section-hero-title">T<\/h1><p class="section-hero-copy"><span class="section-hero-copy-l1">(<span class="section-hero-band"[^>]*><\/span>)?C<\/span><\/p><\/div><\/header>$/, look);   // 글자는 그림 층 다음, 판 안
+/* 히어로 4단계(WL:pYYeOewMjDdCeg1dSr73 의 3단계 꼴을 대신함, WL:BPWtl3Mv2tFh9fBl5lGV) — 무대(그림 층)와 글자 블록 분리 */
+test('⑤ 꼴 — 무대는 aria-hidden·data-arrive, 글자 블록은 무대 다음의 실제 글자, 모르는 꼴은 공통 마크업', () => {
+  assert.deepEqual(HERO_LOOKS, ['pv', 'bl', 'sy', 'dy', 'wm']);
+  assert.deepEqual(SVG_SCENES, ['bl', 'sy', 'dy']);
+  for (const look of HERO_LOOKS) {
+    const html = renderToStaticMarkup(sectionHero(h, { look, title: 'T', copy: 'a\nb', children: [h('a', { key: 'x', href: '/x' }, 'go')] }));
+    assert.match(html, new RegExp(`^<header class="section-hero section-hero--${look}"><div class="section-hero-stage" aria-hidden="true" data-arrive="still">`), look);
+    assert.ok(html.endsWith('<div class="section-hero-text"><h1 class="section-hero-title">T</h1><p class="section-hero-copy"><span class="section-hero-copy-l1">a</span><span class="section-hero-copy-l2">b</span></p><a href="/x">go</a></div></header>'), look);
     assert.equal((html.match(/<h1/g) || []).length, 1);
-    assert.equal((html.match(/aria-hidden="true"/g) || []).length, 2, look);   // 장면+그림 층(PV·BL) / 그림 층+자막 띠(Sylphio)
+    assert.equal((html.match(/aria-hidden="true"/g) || []).length, 1, look);   // 무대 하나만 — 글자 블록은 숨기지 않는다
+    assert.equal(html.includes(`<div class="section-hero-scene" data-scene="${look}"></div>`), SVG_SCENES.includes(look) || look === 'wm', look);
+    assert.equal(html.includes('section-hero-floor'), look === 'wm', look);   // 바닥판은 장면 그림 안, wm 만 CSS
+    assert.equal(html.includes('section-hero-dim'), look === 'pv', look);
+    assert.doesNotMatch(html, /section-hero-(plate|art|band|label|cells|wave)/);   // 3단계 꼴이 남지 않았다
   }
-  // 장면 — PV 서가(책 9+8권·선반), BL 바깥 치수선(기준선·범위선 둘·A—A′). Sylphio 는 장면 없음
-  const pv = renderToStaticMarkup(sectionHero(h, { look: 'pv', title: 'T', label: '주간', copy: 'a\nb' }));
-  assert.match(pv, /^<header class="section-hero section-hero--pv"><div class="section-hero-art section-hero-scene" aria-hidden="true" data-arrive="still"><span class="section-hero-case"><\/span>/);
-  assert.equal((pv.match(/<i><\/i>/g) || []).length, 17);
-  assert.ok(pv.includes('<span class="section-hero-label">주간</span><h1 class="section-hero-title">T</h1>'));   // 라벨은 글자 층(실제 텍스트)
-  assert.ok(pv.includes('<p class="section-hero-copy"><span class="section-hero-copy-l1">a</span><span class="section-hero-copy-l2">b</span></p>'));
-  const bl = renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', copy: 'a\nb', cells: blHeroCells([{ date: '2026-12-15' }, { date: '2026-12-06' }]) }));
-  assert.equal((bl.match(/class="section-hero-line is-/g) || []).length, 9);   // 선마다 따로: 장면 3 + 표제란 6
-  for (const [cls, d] of [['is-base', 0], ['is-dim-l', 1], ['is-dim-r', 1], ['is-t', 2], ['is-l', 2], ['is-r', 2], ['is-b', 3], ['is-x', 3], ['is-y', 3]]) {
-    assert.ok(bl.includes(`<span class="section-hero-line ${cls}" style="--d:${d}"></span>`), cls);   // 기준선 → 범위선 → 표제란 윗변·옆변 → 아랫변·칸
-  }
-  assert.ok(bl.includes('<span class="section-hero-dimlabel">A — A′</span>'));
-  assert.ok(bl.includes('<span class="section-hero-cells"><span>SHEET 2</span><span>REV 26.12.15</span></span>'));   // SHEET = 장 수, REV = 최근 장 날짜
-  assert.deepEqual(blHeroCells([]), ['SHEET 0']);   // 장이 없으면 REV 없음
-  assert.deepEqual(blHeroCells([{ date: 'x' }]), ['SHEET 1']);
-  assert.ok(bl.includes('<span class="section-hero-copy-l2">b</span>'));
-  assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', cells: ['<b>x</b>', {}] })).includes('&lt;b&gt;x&lt;/b&gt;'), true);   // 칸도 텍스트만
-  const sy = renderToStaticMarkup(sectionHero(h, { look: 'sy', title: 'T', copy: 'a\nb', arrive: 'play' }));
-  assert.doesNotMatch(sy, /section-hero-scene/);
-  assert.match(sy, /data-arrive="play"><div class="section-hero-wavebox"><svg class="section-hero-wave"[^>]*><path d="M0 /);
-  assert.ok(sy.includes('<span class="section-hero-copy-l1"><span class="section-hero-band" aria-hidden="true" data-arrive="play"></span>a</span><span class="section-hero-copy-l2">b</span>'));
+  // PV — 래스터 <picture>(avif·webp, 768 이하 390 · 1900 이상 1920), 대체 글 빈 값, "주간"은 h1 바로 뒤 sr-only
+  const pv = renderToStaticMarkup(sectionHero(h, { look: 'pv', title: 'T', sr: '<b>주간</b>', copy: 'a' }));
+  assert.ok(pv.includes('<picture class="section-hero-pic"><source media="(max-width: 768px)" srcSet="/hero/pv_390.avif" type="image/avif"/>'));
+  assert.ok(pv.includes('<source media="(min-width: 1900px)" srcSet="/hero/pv_1920.webp" type="image/webp"/>'));
+  assert.match(pv, /<img src="\/hero\/pv_1440\.webp" alt="" width="1440" height="600" decoding="async" fetchPriority="high"\/><\/picture>/);
+  assert.ok(pv.includes('<h1 class="section-hero-title">T</h1><p class="u-sr-only">&lt;b&gt;주간&lt;/b&gt;</p><p class="section-hero-copy">'));
   assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'zz', title: 'T', copy: 'a\nb' })), '<header class="section-hero"><h1 class="section-hero-title">T</h1><p class="section-hero-copy">a\nb</p></header>');
-  assert.match(renderToStaticMarkup(sectionHero(h, { look: 'pv', title: 'T', arrive: 'x' })), /data-arrive="still"/);
+  assert.match(renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', arrive: 'x' })), /data-arrive="still"/);
+  assert.match(renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', arrive: 'play' })), /data-arrive="play"/);
 });
 
-test('⑦ 도착 동작 CSS — @keyframes 0(transition+@starting-style), still 은 transition 없음, reduced-motion 은 지연까지 0, 표지 색 = coverColor(무연재, 1편)', async () => {
-  const css = stripComments(readFileSync('src/components/common/SectionHero.css', 'utf8'));
+const HERO_CSS = stripComments(readFileSync('src/components/common/SectionHero.css', 'utf8'));
+const LOOK_SEL = '.section-hero--pv, .section-hero--bl, .section-hero--sy, .section-hero--dy, .section-hero--wm';
+const ruleOf = (css, sel) => { const i = css.indexOf(`${sel} {`); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)); };
+
+test('⑧ R1~R4 — 높이 600/520 · 제목 140/120 · 글자 x 컨테이너 왼쪽(390 은 24) · 폭 560 · 가림막 85% · 바닥판 72/48 · 왼쪽 정렬 단색 제목', () => {
+  const d = ruleOf(HERO_CSS, LOOK_SEL);
+  for (const v of ['--hero-h: 600px;', '--hero-floor: 72px;', '--hero-top: 140px;', '--hero-x: max(var(--space-lg), calc(50vw - var(--container) / 2));', '--hero-w: 560px;',
+    '--hero-scrim: color-mix(in srgb, var(--bg-void) 85%, transparent);', 'height: var(--hero-h);', 'margin: 0 0 var(--space-2xl);', 'text-align: left;']) assert.ok(d.includes(v), v);
+  const m = HERO_CSS.slice(HERO_CSS.indexOf('@media (max-width: 768px)'));
+  assert.ok(m.includes('--hero-h: 520px; --hero-floor: 48px; --hero-top: 120px; --hero-x: var(--space-lg);'));
+  assert.ok(m.includes('linear-gradient(180deg, var(--hero-scrim) 0, var(--hero-scrim) 280px, transparent 380px)'));
+  const title = ruleOf(HERO_CSS, '.section-hero-text > .section-hero-title');
+  for (const v of ['font-size: var(--fs-display);', 'font-weight: 500;', 'white-space: nowrap;', 'color: var(--hero-c);', 'background: none;']) assert.ok(title.includes(v), v);
+  assert.doesNotMatch(title, /gradient/);
+  assert.match(ruleOf(HERO_CSS, '.section-hero-text'), /top: var\(--hero-top\); left: calc\(var\(--hero-x\) - \(50vw - 50%\)\); width: min\(var\(--hero-w\)/);
+  assert.match(HERO_CSS, /\.section-hero-scrim \{ background: linear-gradient\(90deg, var\(--hero-scrim\) 0, var\(--hero-scrim\) var\(--hero-x\), transparent calc\(var\(--hero-x\) \+ var\(--hero-focus\)\)\); \}/);
+  for (const [lk, c] of [['sy', 'sylphio'], ['dy', 'relearn'], ['wm', 'waymark']]) assert.ok(HERO_CSS.includes(`.section-hero--${lk} { --hero-c: var(--accent-${c}); }`), lk);
+  // 지면 CSS 는 히어로 글자·높이를 다시 정하지 않는다(값은 이 파일 하나)
+  for (const p of walk('src').filter((f) => /\.css$/.test(f) && !f.endsWith('SectionHero.css'))) {
+    assert.doesNotMatch(readFileSync(p, 'utf8'), /\.section-hero(-title|-copy|-text|-stage|--)/, p);
+  }
+});
+
+test('⑦ R5 도착 동작 — @keyframes 0(transition+@starting-style), 재생 때만 전이, still·reduced-motion 은 끝 상태, 글자는 정지, 합계 1.2s 이내', () => {
+  const css = HERO_CSS;
   assert.doesNotMatch(css, /@keyframes|animation\s*:/);
-  assert.equal((css.match(/@starting-style/g) || []).length, 3);   // PV·BL·Sylphio 한 덩어리씩
+  assert.equal((css.match(/@starting-style/g) || []).length, 4);   // PV·BL·Sylphio·Diary 한 덩어리씩(Waymark 는 동작 없음)
   for (const m of css.matchAll(/([^{}]+)\{[^{}]*\btransition:\s*(?![\s]|none)[^;]+;/g)) {
     assert.match(m[1], /data-arrive="play"/, `재생 때만 전이: ${m[1].trim()}`);
   }
-  assert.match(css, /\.section-hero-art\[data-arrive="still"\],\s*\.section-hero-art\[data-arrive="still"\] \*,\s*\.section-hero-band\[data-arrive="still"\] \{ transition: none; \}/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*transition-delay: 0s;[^}]*\}/);
-  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {   // 글자(제목·서브카피·라벨)에는 투명도를 걸지 않는다 — LCP 후보
-    if (/section-hero-(title|copy|label)/.test(m[1]) && !/section-hero-(band|art)/.test(m[1])) assert.doesNotMatch(m[2], /opacity/, m[1].trim());
+  assert.match(css, /\.section-hero-stage\[data-arrive="still"\] \* \{ transition: none; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.section-hero-stage \* \{ transition-duration: 0s; transition-delay: 0s; \}/);
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {   // 글자 블록·바닥판에는 투명도·전이를 걸지 않는다 — LCP 후보, 바닥판 정지
+    if (/section-hero-(title|copy|text|floor)/.test(m[1])) assert.doesNotMatch(m[2], /opacity|transition/, m[1].trim());
   }
-  const { coverColor } = await import('../src/data/pvCover.mjs');
-  assert.match(css, new RegExp(`\\.section-hero--pv \\.section-hero-cover \\{[^}]*background: ${coverColor(undefined, 1)};`));
-  assert.match(css, /mask-image: linear-gradient\(90deg, black 46%, transparent 54%\)/);
-  assert.match(css, /--accent-sylphio\) 22%/);   // 파장 세기 22%(상한 30%)
-  // BL 표제란 머리 'TITLE' 은 그림 표기 — 대체 글 '' 로 화면 읽기에서 뺀다(QC-1218-02)
-  assert.match(css, /content: 'TITLE' \/ '';/);
-  assert.doesNotMatch(css, /content: 'TITLE';/);
-  // PV 표지 — 라벨은 위, 제목·본문은 아래 여백에 붙는다(≥769 세로 묶음, 390은 흐름 그대로 · 디자이너 12/18 재대조)
-  assert.match(css, /\.section-hero--pv \.section-hero-plate \{[^}]*display: inline-flex;[^}]*flex-direction: column;/);
-  assert.match(css, /\.section-hero--pv \.section-hero-label \{[^}]*margin-bottom: auto;/);
-  assert.match(css, /@media \(max-width: 768px\)[\s\S]*\.section-hero--pv \.section-hero-plate \{ display: inline-block;/);
+  // 합계 — BL 마지막 단계(--i 6) 0.6s + fast 0.3s = 0.9s, X 는 --i 4 + fast 지연 + fast = 1.0s, Sylphio·Diary 는 0.9s + fast = 1.2s, PV slow 1.0s
+  const bl = readFileSync('src/components/common/scenes/bl_1440.svg', 'utf8');
+  const maxI = Math.max(...[...bl.matchAll(/--i:(\d+)/g)].map((x) => Number(x[1])));
+  assert.ok(maxI * 0.1 + 0.3 <= 1.2, `BL 마지막 단계 ${maxI}`);
+  assert.match(css, /\.hs-sy-sub \{ transition: opacity var\(--duration-fast\) var\(--ease-out\) 0\.9s; \}/);
+  assert.match(css, /\.hs-dy-today \{ transition: clip-path var\(--duration-slow\) var\(--ease-smooth\); \}/);
+  assert.doesNotMatch(css, /hs-dy-tip/);   // 펜·빛점은 끝 상태 그대로(디자이너 dy3)
+  const idx = readFileSync('src/styles/index.css', 'utf8');
+  assert.match(idx, /--duration-fast:\s*0\.3s/); assert.match(idx, /--duration-slow:\s*1(\.0)?s/);
+});
+
+test('⑨ 장면 파일 — 꼴마다 세 폭(390·1440·1920), 그림 층 표식(hs-*)이 있고 스크립트·외부 참조·이벤트 속성이 없다, PV 래스터 용량 한도', () => {
+  const dir = 'src/components/common/scenes';
+  const files = (lk) => (lk === 'dy' ? ['ko', 'en', 'ja'].map((l) => `dy_${l}`) : [lk === 'sy' ? 'sy_d' : lk]);   // 다이어리 손글씨는 언어별
+  for (const lk of SVG_SCENES) {
+    for (const [w, f] of [390, 1440, 1920].flatMap((x) => files(lk).map((f) => [x, f]))) {
+      const p = join(dir, `${f}_${w}.svg`);
+      assert.ok(existsSync(p), p);
+      const svg = readFileSync(p, 'utf8');
+      assert.match(svg, /^<svg[\s\S]*<\/svg>\s*$/, p);
+      assert.doesNotMatch(svg, /<script|<foreignObject|<image|@font-face|\bon[a-z]+\s*=|(?:href|src)\s*=\s*["'](?!#)/i, p);
+      if (lk === 'dy') assert.doesNotMatch(svg, /<text|font-family/, p);   // 손글씨는 글꼴 윤곽(path) — 글꼴을 싣지 않는다(디자이너 dy3, ISO C6). Sylphio 자막은 <text> 그림
+      const hook = { bl: /class="hs-a"/, sy: /class="hs-sy-flow"/, dy: /class="hs-dy-today"/ }[lk];
+      assert.match(svg, hook, p);
+    }
+  }
+  const scene = readFileSync('src/components/common/HeroScene.jsx', 'utf8');
+  assert.match(scene, /const MQ = \['\(max-width: 768px\)', '\(min-width: 1900px\)'\];/);
+  assert.match(scene, /\}, \[look, locale\]\);/);   // 언어가 바뀌면 손글씨도 바꾼다
+  assert.match(scene, /import\.meta\.glob\('\.\/scenes\/\*\.svg', \{ query: '\?raw', import: 'default' \}\)/);
+  for (const [w, kb] of [[390, 60], [1440, 120], [1920, 120]]) {
+    for (const fmt of ['avif', 'webp']) {
+      const p = `public/hero/pv_${w}.${fmt}`;
+      assert.ok(existsSync(p), p);
+      assert.ok(statSync(p).size <= kb * 1024, `${p} ${statSync(p).size}`);
+    }
+  }
 });
 
 test('⑥ 재생 판정 — 첫 히어로 재생, SPA 이동은 기록 없을 때만, 값은 고정 "1", 저장소 오류는 조용히', async () => {

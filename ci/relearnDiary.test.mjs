@@ -78,7 +78,8 @@ test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것�
   assert.match(src, /trackRelearn\('relearn_channel_select', \{ channel: ch, source: 'landing_preview' \}\)/);
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'preview', channel: ch \}\)/);
   // 히어로·닫는 CTA는 그대로
-  assert.match(src, /<h1 className="dy-ltitle" id="dyChCover" tabIndex=\{-1\}>\{DIARY_NAME\}<\/h1>/);   // 이름 표기만 바꾼다(3판 ⑧) — 책 안 v2 속표지의 책 이름(공통 히어로를 대신함)
+  assert.match(src, /<SectionHero look="dy" title=\{DIARY_NAME\}/);   // 이름 표기만 바꾼다(3판 ⑧) — 히어로 4단계에서 다시 공통 히어로 h1(책 안 v2 속표지를 대신함)
+  assert.match(src, /<h2 className="dy-lh2 is-lead" id="dyChPreface" tabIndex=\{-1\}>/);   // 첫 장 = 머리말
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)/);
   const want = {
     ko: ['How it works · 다이어리 한 페이지 견본', '오늘의 다이어리 펼치기'],

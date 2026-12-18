@@ -83,7 +83,7 @@ export default function PlannersView() {
   return (
     <div className="pvl-wrapper">
       <div className="pvl-container">
-        <SectionHero look="pv" title="Planner's View" label={t('plannersView.heroLabel')} copy={t('plannersView.heroParagraph')} />
+        <SectionHero look="pv" title="Planner's View" sr={t('plannersView.heroLabel')} copy={t('plannersView.heroParagraph')} />
 
         {groups.length === 0 ? (
           <div className="pvl-empty">

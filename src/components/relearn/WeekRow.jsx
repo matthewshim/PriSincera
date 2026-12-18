@@ -88,7 +88,7 @@ export default function WeekRow({ date, todayStr, dates, doneDates, offset = 0, 
     trackRelearn('relearn_daily_jump', { zone: 'week_row' });
     // 날짜 바꿈 = 주간 줄 아래 읽는 칸·쓰는 칸만 넘어온다(인터랙션 설계 v3 7장). 지난 날 = 왼쪽에서, 뒷날 = 오른쪽에서. 초점은 새 쪽의 그 날 칸
     flipTo(navigate, iso === todayStr ? DIARY_TODAY : diaryDaily(iso), {
-      dir: iso < date ? 'prev' : 'next', kind: 'day', match: (pg) => pg === `day:${iso}`,
+      dir: iso < date ? 'prev' : 'next', match: (pg) => pg === `day:${iso}`,
       onDone: () => document.querySelector(`.dy-week [data-k="${iso}"]`)?.focus({ preventScroll: true }),
     });
   };

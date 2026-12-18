@@ -356,7 +356,7 @@
       "cta": "Continue with Google"
     },
     "landing": {
-      "book": { "tabsLabel": "Chapters", "tabs": { "cover": "Preface", "sample": "Sample", "mail": "Mail", "start": "Start" } },
+      "book": { "tabsLabel": "Chapters", "tabs": { "preface": "Preface", "sample": "Sample", "mail": "Mail", "start": "Start" } },
       "empathy": {
         "title": "You read every day. So why does so little stick?",
         "p1": "Newsletters and feeds pile up daily, but unless you put what you read into practice once, you won't recall even the headline next week.",
