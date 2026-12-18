@@ -168,7 +168,7 @@
   padding: var(--space-lg) var(--space-xl) 0;
 }
 .section-hero--bl .section-hero-plate::before {
-  content: 'TITLE';
+  content: 'TITLE' / '';   /* 그림 표기 — 대체 글 '' 로 화면 읽기에서 뺀다(SHEET·REV·A—A′ 의 aria-hidden 과 같은 처리, QC-1218-02) */
   position: relative;
   z-index: 1;   /* 그림 층(모눈 종이)보다 앞 */
   display: block;

@@ -78,7 +78,7 @@ test('날짜 숫자는 ISO 의 일(앞 0 없음)', async () => {
 test('solo — 펼친 두 면·제본은 늘 그리고 쓰는 칸만 조건부, 한 칸 격자 규칙은 없다', () => {
   const view = fs.readFileSync(new URL('../src/pages/DailyView.jsx', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../src/components/relearn/ReLearnDiary.css', import.meta.url), 'utf8');
-  assert.match(view, /<div className="dy-cover">\s*<div className="dy-spread">/);
+  assert.match(view, /<DiaryBook current="today" pageKey=\{`day:\$\{date\}`\} tagline>\s*<div className="dy-spread">/);   // 표지 판은 DiaryBook(책 안 v2)
   assert.match(view, /<span className="dy-paper is-right" aria-hidden="true" \/>\s*<span className="dy-stitch" aria-hidden="true" \/>/);
   assert.match(view, /\{!solo && \(\s*<div className="dy-cell dy-c-write">/);
   assert.doesNotMatch(view, /dy-spread\$\{solo/);

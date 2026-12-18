@@ -3,7 +3,7 @@
  *
  * 인계 addendum 3장 · addendum_b 1~2장(1단계 견본: 쪽지·바닥 줄 없음, 요일 월·화·수 체크) · CM 문구 ③⑥.
  *   · 앱과 같은 책을 같은 부품(.dy-*)으로 그린다. 앱 화면이 바뀌면 견본도 따라 바뀐다
- *   · 견본 안에서 누르는 것은 탭과 링크뿐. 담음·체크·요일 행은 그림이다(눌러도 아무 일 없는 단추를 두지 않는다)
+ *   · 견본 안에서 누르는 것은 제목 링크뿐(인덱스 탭 없음 — 장 탭은 소개 장 탭 열 한 줄, 디자이너 12/18). 담음·체크·요일 행은 그림이다(눌러도 아무 일 없는 단추를 두지 않는다)
  *   · 왼쪽 면은 라이브(미리보기 날짜의 공개 GET), 오른쪽 면은 견본(할 일은 라이브 실습 단계, 없으면 견본 3줄)
  *   · 결정(쪽지·바닥 줄)은 앱과 같은 근거로 보인다 — 공개 GET /api/diary/status 가 열림일 때만(addendum_b 2장, B-3).
  *     못 받거나 닫힘이면 1단계 견본 그대로. 쪽지·바닥 줄도 그림이다(단추 아닌 span, 눌러도 아무 일 없는 단추를 두지 않는다).
@@ -22,8 +22,6 @@ import {
 } from './picks';
 
 const SAMPLE_LIST = 2;   // 익히기 목록 2행(addendum 3장)
-const tabId = (k) => `dy-sample-tab-${k}`;
-const panelId = (k) => `dy-sample-panel-${k}`;
 
 /** 체크 획 — 앱 할 일과 같은 path */
 const Tick = () => (
@@ -86,22 +84,9 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
     jp: !!study?.sentence_jp,
   };
   const tabs = DIARY_TABS.filter((k) => has[k]);
-  const [cur, setCur] = useState(null);
-  const curCh = tabs.includes(cur) ? cur : tabs[0];
-
-  const onTabKey = (e) => {
-    const vertical = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches;
-    const keys = vertical ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: 1, ArrowLeft: -1 };
-    const i = tabs.indexOf(curCh);
-    let next;
-    if (keys[e.key]) next = (i + keys[e.key] + tabs.length) % tabs.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = tabs.length - 1;
-    if (next === undefined || !tabs.length) return;
-    e.preventDefault();
-    setCur(tabs[next]);
-    document.getElementById(tabId(tabs[next]))?.focus();
-  };
+  // 인덱스 탭은 그리지 않는다 — 소개 화면의 견본은 "다이어리 한 쪽"이고, 장 구분 탭은 책에 한 줄(소개 장 탭 열)만(디자이너 12/18).
+  // 앱 탭 열(익히기·읽기·써보기·말하기)을 대신함. 보이는 채널은 앱의 첫 탭 순서대로 처음 있는 것 하나
+  const curCh = tabs[0];
 
   // 제목은 앱의 그 채널로 가는 링크(기존 견본 링크와 같은 동작·계측 — onOpen)
   const toApp = (ch, title, lang) => (
@@ -198,27 +183,8 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
         <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /></div>
         <div className="dy-cell dy-c-week"><SampleWeek date={date} /></div>
         <div className="dy-cell dy-c-read">
-          <div className="dy-tabcol">{/* 앱과 같은 탭 열(설정 단추 없음 — 견본은 비로그인 화면) */}
-          <div className="dy-tabs" role="tablist" aria-label={t('relearn.dy.tabsAria')} aria-orientation="vertical" onKeyDown={onTabKey}>
-            {tabs.map((k) => (
-              <button
-                key={k} type="button" role="tab" id={tabId(k)} data-ch={k}
-                aria-selected={curCh === k} aria-controls={panelId(k)} tabIndex={curCh === k ? 0 : -1}
-                aria-label={t('relearn.dy.tabAria', { tab: t(`relearn.dy.tab.${k}`), channel: t(`relearn.dy.channel.${k}`) })}
-                className="dy-tab haptic-trigger" onClick={() => setCur(k)}
-              >
-                {t(`relearn.dy.tab.${k}`)}
-              </button>
-            ))}
-          </div>
-          </div>
           <div className="dy-panels">
-            {tabs.map((k) => (
-              <div key={k} id={panelId(k)} role="tabpanel" aria-labelledby={tabId(k)}
-                className={`dy-panel${curCh === k ? ' on' : ''}`} inert={curCh !== k}>
-                {panels[k]()}
-              </div>
-            ))}
+            {curCh && <div className="dy-panel on" data-ch={curCh}>{panels[curCh]()}</div>}
           </div>
         </div>
         <div className="dy-cell dy-c-write" role="group" aria-label={t('relearn.landing.demo.ariaPanel')}>

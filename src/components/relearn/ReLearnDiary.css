@@ -6,7 +6,7 @@
    글자 크기: 13·15·20 세 단계와 날짜 숫자 하나. 20 = 종이 줄 36 ÷ 1.8, 15 = 36 ÷ 2.4(줄에서 잰 단계), 13 ≈ --fs-xs.
    글자 대비: 종이 위 가장 흐린 글자 print-3 = 4.76:1 이상. 안 고른 탭·쪽지 위 흐린 글자는 print-2(인계 6장).
    ============================================================ */
-.rl-app, .rl-lp-sample, .rl-lp-close {   /* 소개 화면(/thinkers-diary)의 견본·닫는 단추도 같은 그림 토큰을 쓴다 */
+.rl-app, .rl-landing, .dy-subnav {   /* 소개 화면(/thinkers-diary)도 같은 책이라 같은 그림 토큰을 쓴다(책 안 v2) */
   --dy-desk: #020205;
   --dy-cover: #1B1A24;
   --dy-cover-edge: #2A2836;
@@ -27,6 +27,8 @@
   --dy-print-2: #A8A5AE;
   --dy-print-3: #87848F;
   --dy-line: 36px;          /* 줄 친 종이 한 줄 */
+  --dy-gnb: 53px;           /* GNB 높이 — 책상이 그 아래에서 시작(.rl-app padding-top 53 과 같은 값) */
+  --dy-edge-w: 9px;         /* 오른쪽 쪽 단면 세 겹(3·6·9) 폭 */
   /* 4판 새 토큰(인계 6장) */
   --dy-tabw: 64px;
   --dy-pageh: 640px;
@@ -46,6 +48,53 @@
 
 /* ── 지면: 책상 위에 책 한 권. 표지는 탭 열까지 포함해 컨테이너 1200(GNB 선과 같음, 오너 지적 12/16 — 1288을 대신함) ── */
 .rl-page.rl-app { max-width: none; padding-inline: 0; background: var(--dy-desk); }
+.rl-page.rl-landing { max-width: none; padding: var(--dy-gnb) 0 var(--space-2xl); background: var(--dy-desk); }   /* 소개 화면도 같은 책상(책 안 v2) — 공통 히어로 자리 패딩 0을 대신함 */
+/* ── 책 머리 줄(책 안 v2, WL:LoRs2aBcftha3qfIxDhY) — 표지 판 안 첫 줄. 책 밖에 떠 있는 히어로·띠는 없다.
+      책 이름(쪽 머리, cyan 20) · 오늘 화면은 문구 1행(13, print-2) · 오른쪽 끝 하위 메뉴. 1440: 머리 줄 85–149, 메뉴 101–145 · x 1216–1288,
+      책 이름 x 216. 펼침면은 149 부터. <1024 는 1행 이름·메뉴, 2행 문구 ── */
+.dy-bookhead {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-md);
+  padding: 0 var(--space-md) var(--space-xs);
+}
+.dy-bookname { display: contents; }
+.dy-bookname-n { font-size: var(--dy-f1); font-weight: 500; color: var(--dy-c); white-space: nowrap; }
+.dy-bookname-s { min-width: 0; font-size: var(--dy-f3); color: var(--dy-print-2); }
+.dy-bookhead .dy-subnav { grid-column: 3; }
+.dy-page { position: relative; }
+/* 하위 메뉴 "소개 · 오늘"(6afde23 그대로 — 글자 15 --dy-f2, 누르는 높이 44, 현재 칸 print + 아래 2px 밑줄, 나머지 print-2).
+   자리만 히어로 아래 칸 → 책 머리 줄 오른쪽 끝(책 안 v2 — D1 자리를 대신함, 히어로가 없어져서). 초점은 전역 :focus-visible 링 */
+.dy-subnav { display: flex; align-items: center; gap: var(--space-xs); margin: 0; }
+.dy-subnav-link {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-sm);
+  font-size: var(--dy-f2); color: var(--dy-print-2); text-decoration: none;   /* 15 = 다이어리 글자 단계 --dy-f2(줄 36 ÷ 2.4) */
+}
+.dy-subnav-link:hover { color: var(--dy-print); }
+.dy-subnav-link[aria-current="page"] { color: var(--dy-print); }
+.dy-subnav-link[aria-current="page"]::after {
+  content: ''; position: absolute; left: var(--space-sm); right: var(--space-sm); bottom: 8px; height: 2px; background: currentColor;
+}
+.dy-subnav-dot { color: var(--dy-print-2); font-size: var(--dy-f2); }
+
+/* ── 쪽 넘김(인터랙션 설계 v3 7장, pageFlip.mjs) — 넘기는 동안에만 이름을 붙인다. 루트는 찍지 않는다(나머지는 바로 바뀜).
+      옛 쪽은 바로 숨기고, 쪽 묶음은 움직이지 않는다(판 높이는 새 쪽 높이로 바로). 새 쪽만 0.3s 에 24px 넘어온다(흐림 없음).
+      소개 ↔ 오늘 = 쪽 전체(.dy-page), 날짜 바꿈 = 주간 줄 아래 읽는 칸·쓰는 칸만(주간 줄은 그대로). @keyframes 는 이 하나 ── */
+html[data-pg-dir] { view-transition-name: none; }
+html[data-pg-dir="next"] { --pg-dx: 24px; }
+html[data-pg-dir="prev"] { --pg-dx: -24px; }
+html[data-pg-kind="book"] .dy-page { view-transition-name: dy-page; }
+html[data-pg-kind="day"] .dy-c-read { view-transition-name: dy-page; }
+html[data-pg-kind="day"] .dy-c-write { view-transition-name: dy-page-w; }
+::view-transition-group(dy-page),
+::view-transition-group(dy-page-w) { animation: none; }
+::view-transition-old(dy-page),
+::view-transition-old(dy-page-w) { animation: none; opacity: 0; }
+::view-transition-new(dy-page),
+::view-transition-new(dy-page-w) { animation: dy-page-in var(--duration-fast) var(--ease-out) both; }
+@keyframes dy-page-in { from { opacity: 0; transform: translateX(var(--pg-dx)); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(dy-page),
+  ::view-transition-new(dy-page-w) { animation: none; }
+}
 .dy-desk { display: flex; justify-content: center; padding: var(--space-xl) var(--space-lg) var(--space-2xl); }   /* 앱 머리 줄이 없어져 윗여백 md → xl(구조안 v2 3장) */
 
 /* 줄바꿈(인계 8장) — 한글 낱자 끊김 막기, 일본어는 엄격 규칙 + 구 단위(지원 브라우저만, PD 12/16) */
@@ -356,6 +405,9 @@
 /* <1024: 한 면씩(390 구조). 쓰는 면은 하단 바에서 여는 시트 */
 @media not all and (min-width: 1024px) {
   .dy-desk { padding: var(--space-sm) var(--space-sm) 0; }
+  .dy-bookhead { grid-template-columns: minmax(0, 1fr) auto; padding: 0 var(--space-sm) var(--space-sm); }   /* 1행 이름·메뉴, 2행 문구 */
+  .dy-bookname-s { grid-column: 1 / -1; grid-row: 2; }
+  .dy-bookhead .dy-subnav { grid-column: 2; grid-row: 1; }
   .dy-cover { width: 100%; max-width: 640px; padding: var(--space-sm); border-radius: var(--radius-md); }
   .dy-spread { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; min-height: 0; }
   .dy-spread::after, .dy-stitch, .dy-paper.is-right, .dy-ribbon { display: none; }

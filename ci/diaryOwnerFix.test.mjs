@@ -100,6 +100,6 @@ test('CSS — 표지 1200 한 식, 구간 1264, 2줄 말줄임, 날짜 아래 �
   // 390: 선 없음, 탭 열은 감싸개만(contents), PC 단추 숨김, 날짜 줄 단추 44
   const m = code.slice(code.indexOf('@media not all and (min-width: 1024px)'));
   for (const r of [/\.dy-c-date::after, \.dy-c-week::after \{ display: none; \}/, /\.dy-tabcol \{ display: contents; \}/, /\.dy-acct\.is-pc \{ display: none; \}/, /\.dy-acct\.is-m \.dy-acct-btn \{ width: 44px; height: 44px;/]) assert.match(m, r);
-  // 견본(소개 화면)도 같은 탭 열 감싸개
-  assert.match(read('src/components/relearn/DiarySample.jsx'), /<div className="dy-tabcol">/);
+  // 견본(소개 화면)은 인덱스 탭을 그리지 않는다 — 장 탭은 소개 장 탭 열 한 줄(디자이너 12/18, "같은 탭 열 감싸개"를 대신함)
+  assert.doesNotMatch(read('src/components/relearn/DiarySample.jsx'), /dy-tabcol|role="tab"/);
 });

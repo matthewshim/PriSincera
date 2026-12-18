@@ -39,6 +39,7 @@ import './ReLearnDaily.css';
 import '../components/relearn/ReLearnApp.css';
 import '../components/relearn/ReLearnDiary.css';
 import Icon from '../components/common/Icon';
+import DiaryBook from '../components/relearn/DiaryBook';
 import { DIARY_TODAY, diaryDaily } from '../../pipeline/src/lib/diaryPath.mjs';
 
 const isNarrow = () => typeof window !== 'undefined' && !!window.matchMedia && !window.matchMedia('(min-width: 1024px)').matches;
@@ -444,9 +445,9 @@ export default function DailyView() {
         ? <h1 className="u-sr-only">{t('relearn.today.title', { name: DIARY_NAME })}</h1>
         : <h1 className="u-sr-only">{t('relearn.app.pastTitle', { date: formatDay(date, locale) })}</h1>}
 
-      {/* 펼친 다이어리 한 장(다이어리 4판) — 표지·제본·리본·종이는 그림(aria-hidden), 내용은 그 위 격자 칸 */}
-      <div className="dy-desk">
-        <div className="dy-cover">
+      {/* 펼친 다이어리 한 장(다이어리 4판) — 표지·제본·리본·종이는 그림(aria-hidden), 내용은 그 위 격자 칸.
+          책 껍데기(DiaryBook) — 표지 판이 머리 줄(책 이름·문구·메뉴 "소개 · 오늘")까지 올라온다(책 안 v2, WL:LoRs2aBcftha3qfIxDhY) */}
+      <DiaryBook current="today" pageKey={`day:${date}`} tagline>
           <div className="dy-spread">
             <span className="dy-paper is-left" aria-hidden="true" />
             <span className="dy-paper is-right" aria-hidden="true" />
@@ -481,8 +482,7 @@ export default function DailyView() {
               </div>
             )}
           </div>
-        </div>
-      </div>
+      </DiaryBook>
 
       <div className="u-sr-only" role="status" aria-live="polite">{live}</div>
       {toast && (
