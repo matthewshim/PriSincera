@@ -404,7 +404,7 @@ html[data-pg-kind="day"] .dy-c-write { view-transition-name: dy-page-w; }
 /* <1024: 한 면씩(390 구조). 쓰는 면은 하단 바에서 여는 시트 */
 @media not all and (min-width: 1024px) {
   .dy-desk { padding: var(--space-sm) var(--space-sm) 0; }
-  .dy-bookhead { grid-template-columns: minmax(0, 1fr) auto; padding: 0 var(--space-sm) var(--space-sm); }   /* 1행 이름·메뉴, 2행 문구 */
+  .dy-bookhead { grid-template-columns: minmax(0, 1fr) auto; padding: 0 var(--space-sm) var(--space-md); }   /* 1행 이름·메뉴, 2행 문구. 아래 md = 문구↔종이 16(1440 과 같은 리듬, 머리 줄 72→80 — 시안 91 을 대신함, 디자이너 판정 12/18 수정 3) */
   .dy-bookname-s { grid-column: 1 / -1; grid-row: 2; }
   .dy-bookhead .dy-subnav { grid-column: 2; grid-row: 1; }
   .dy-cover { width: 100%; max-width: 640px; padding: var(--space-sm); border-radius: var(--radius-md); }
