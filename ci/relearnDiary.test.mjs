@@ -80,6 +80,9 @@ test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것�
   // 히어로·닫는 CTA는 그대로
   assert.match(src, /<SectionHero look="dy" title=\{DIARY_NAME\}/);   // 이름 표기만 바꾼다(3판 ⑧) — 히어로 4단계에서 다시 공통 히어로 h1(책 안 v2 속표지를 대신함)
   assert.match(src, /<h2 className="dy-lh2 is-lead" id="dyChPreface" tabIndex=\{-1\}>/);   // 첫 장 = 머리말
+  // 장 탭 3개(머리말·견본·시작) — 메일·시작은 한 펼침면이라 "시작"이 그 펼침면 머리(메일 쪽 제목)로 간다(디자이너 QC-1218-04, 탭 4개를 대신함)
+  assert.match(src, /const CHAPTERS = \[\s*\{ key: 'preface', id: 'dyChPreface', tone: 'learn' \},\s*\{ key: 'sample', id: 'dyChSample', tone: 'read' \},\s*\{ key: 'start', id: 'dyChMail', tone: 'speak' \},\s*\];/);
+  for (const l of ['ko', 'en', 'ja']) assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8')).relearn.landing.book.tabs), ['preface', 'sample', 'start'], l);
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)/);
   const want = {
     ko: ['How it works · 다이어리 한 페이지 견본', '오늘의 다이어리 펼치기'],
