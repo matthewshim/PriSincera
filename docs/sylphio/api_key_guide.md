@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-12-14
-version: v1.8
+last_updated: 2026-12-18
+version: v1.9
 target_files:
   - src/pages/SylphioApiKeyGuide.jsx
   - src/pages/SylphioApiKeyGuide.css
@@ -24,10 +24,11 @@ target_files:
 | v1.6 | 2026-11-15 | **앱 1.0 한국어 화면 전용 대응(앱 인수인계 K·3-1항)** — en·ja 앱 설정 단계(appStep2~5·7)·FAQ1의 화면 이름을 앱의 한국어 표기 그대로 적고 뜻을 괄호로 병기('Pro 라이선스'·'유효성 검사'·'대상 AI 모델 선택' 등), 정밀 회의록·정밀 재생성도 동일. en·ja 본문 상단에 화면 언어 안내(uiLangNotice). ko appStep5를 실제 화면('대상 AI 모델 선택', 모델 3종)으로 정정. 랜딩 가격 각주 아래 en·ja 화면 언어·무료 번역 범위 안내 추가(히어로 불변) | src/locales/*.json, src/pages/SylphioApiKeyGuide.jsx, src/pages/SylphioLanding.jsx |
 | v1.7 | 2026-12-12 | **정밀 회의록 전송 설명 정정** — 녹음과 함께 자막도 전송되고, Google Gemini를 선택하고 녹음을 켜면 자동으로 전송·생성된다는 점을 개요와 Gemini 동작 특징에 반영. 다른 내용은 그대로 | docs/sylphio/, src/locales/*.json |
 | v1.8 | 2026-12-14 | **버튼 이름 정정** — 앱에 없는 '정밀 재생성'을 실제 이름인 '정밀 재분석'으로 고치고, 누르는 자리('대화 기록')를 가이드 화면 문구(ko·en·ja)에도 적음 | docs/sylphio/, src/locales/*.json |
+| v1.9 | 2026-12-18 | **1.0 완전 무료 정합** — 머리말 "Pro 라이선스 사용자들이"와 Part 3 안내의 "Pro 라이선스를 획득하거나"를 뺐다(12/12 오너 확정, 처리방침 2번과 같은 날 게시). 이력 줄의 Pro 언급은 기록이라 그대로 | docs/sylphio/ |
 
 ---
 
-본 문서는 Sylphio(실피오) Pro 라이선스 사용자들이 개인용 API Key를 연동하여 최고 품질의 **AI 회의 요약 보고서 및 Action Items(AI Executive Summary)** 기능을 최고 품질(Gemini, OpenAI)로 한계 없이 누릴 수 있도록 돕는 **AI 서비스별 API 키 발급 및 요금제 연동 기술 안내 매뉴얼**입니다.
+본 문서는 Sylphio(실피오) 사용자가 개인용 API Key를 연동하여 최고 품질의 **AI 회의 요약 보고서 및 Action Items(AI Executive Summary)** 기능을 최고 품질(Gemini, OpenAI)로 한계 없이 누릴 수 있도록 돕는 **AI 서비스별 API 키 발급 및 요금제 연동 기술 안내 매뉴얼**입니다.
 
 > [!NOTE]
 > **BYOK (Bring Your Own Key) 아키텍처의 장점**
@@ -94,7 +95,7 @@ OpenAI의 GPT-4o-mini 엔진은 뛰어난 대화 요약 능력과 고속 응답�
 > [!NOTE]
 > **무료 제공 범위 안내**
 > * 라이선스나 API Key를 입력하지 않은 기본 무료 상태에서는 **영어(English)와 한국어(Korean)**에 대해서만 실시간 번역 자막이 무제한으로 지원됩니다.
-> * 그 외 다국어(일본어, 중국어 등)를 선택하여 번역을 개시하거나, 세션 종료 후 AI 요약본 생성을 원하실 경우에는 Pro 라이선스를 획득하거나 아래 가이드에 따라 API Key를 연동해야 합니다.
+> * 그 외 다국어(일본어, 중국어 등)를 선택하여 번역을 개시하거나, 세션 종료 후 AI 요약본 생성을 원하실 경우에는 아래 가이드에 따라 API Key를 연동해야 합니다.
 
 1. macOS에 단독 설치된 **`Sylphio.app`**을 기동합니다.
 2. 대기 화면 우측 상단의 **설정 기어 버튼**을 클릭하여 환경설정 창을 엽니다.
