@@ -14,7 +14,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { sectionHero } from '../src/components/common/heroMarkup.mjs';
+import { sectionHero, blHeroCells } from '../src/components/common/heroMarkup.mjs';
 
 /** h1 을 직접 그려도 되는 파일 — 서비스 지면(목록·랜딩)이 아닌 화면 */
 export const H1_EXCEPTIONS = {
@@ -111,9 +111,12 @@ test('④ PV·BL 목록 첫 HTML 조각의 히어로가 지면과 같은 마크�
   const manifest = JSON.parse(readFileSync(join(DIST, 'prerender', 'manifest.json'), 'utf8'));
   const loc = Object.fromEntries(['ko', 'en', 'ja'].map((l) => [l, JSON.parse(readFileSync(`src/locales/${l}.json`, 'utf8'))]));
   for (const l of ['ko', 'en', 'ja']) {
-    for (const [route, look, title, copy] of [['/planners-view', 'pv', "Planner's View", loc[l].plannersView.heroParagraph], ['/builders-log', 'bl', "Builder's Log", loc[l].buildersLog.heroParagraph]]) {
+    const sheets = JSON.parse(readFileSync('src/data/buildersLogMeta.json', 'utf8')).length;
+    for (const [route, props] of [
+      ['/planners-view', { look: 'pv', title: "Planner's View", label: loc[l].plannersView.heroLabel, copy: loc[l].plannersView.heroParagraph }],
+      ['/builders-log', { look: 'bl', title: "Builder's Log", copy: loc[l].buildersLog.heroParagraph, cells: blHeroCells(sheets) }]]) {
       const body = readFileSync(join(DIST, 'prerender', manifest[route][l]), 'utf8');
-      const want = renderToStaticMarkup(sectionHero(h, { look, title, copy }));   // 히어로 3단계 꼴(WL:pYYeOewMjDdCeg1dSr73) — 조각은 그림 층 still
+      const want = renderToStaticMarkup(sectionHero(h, props));   // 히어로 3단계 꼴(WL:pYYeOewMjDdCeg1dSr73) — 조각은 그림 층 still
       assert.ok(body.includes(want), `${route} ${l}`);
       assert.equal((body.match(/<h1[\s>]/g) || []).length, 1, `${route} ${l} h1 은 하나`);
     }
@@ -121,21 +124,54 @@ test('④ PV·BL 목록 첫 HTML 조각의 히어로가 지면과 같은 마크�
 });
 
 /* 히어로 3단계(WL:pYYeOewMjDdCeg1dSr73) — 꼴별 그림 층·글자 층 분리, 재생 판정(ISO SEC-1217-14) */
-test('⑤ 꼴 — 그림 층은 aria-hidden·data-arrive, 글자(h1·p)는 그림 층 밖의 실제 글자, 모르는 꼴은 공통 마크업', () => {
+test('⑤ 꼴 — 장면·그림 층은 aria-hidden·data-arrive, 글자(라벨·h1·p)는 판 안 그림 층 다음의 실제 글자, 모르는 꼴은 공통 마크업', () => {
   for (const look of ['pv', 'bl', 'sy']) {
     const html = renderToStaticMarkup(sectionHero(h, { look, title: 'T', copy: 'C' }));
-    assert.match(html, new RegExp(`^<header class="section-hero section-hero--${look}"><div class="section-hero-plate"><div class="section-hero-art" aria-hidden="true" data-arrive="still">`), look);
-    assert.match(html, /<\/div><h1 class="section-hero-title">T<\/h1><p class="section-hero-copy">C<\/p><\/div><\/header>$/, look);   // 글자는 그림 층 다음, 판 안
+    assert.match(html, new RegExp(`^<header class="section-hero section-hero--${look}">`), look);
+    assert.match(html, /<div class="section-hero-plate"><div class="section-hero-art" aria-hidden="true" data-arrive="still">/, look);
+    assert.match(html, /<\/div><h1 class="section-hero-title">T<\/h1><p class="section-hero-copy"><span class="section-hero-copy-l1">(<span class="section-hero-band"[^>]*><\/span>)?C<\/span><\/p><\/div><\/header>$/, look);   // 글자는 그림 층 다음, 판 안
     assert.equal((html.match(/<h1/g) || []).length, 1);
+    assert.equal((html.match(/aria-hidden="true"/g) || []).length, 2, look);   // 장면+그림 층(PV·BL) / 그림 층+자막 띠(Sylphio)
   }
-  const bl = renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T' }));
-  assert.equal((bl.match(/class="section-hero-line is-/g) || []).length, 5);   // 선마다 따로
-  for (let d = 0; d < 5; d++) assert.ok(bl.includes(`style="--d:${d}"`), `--d:${d}`);
-  const sy = renderToStaticMarkup(sectionHero(h, { look: 'sy', title: 'T', arrive: 'play' }));
+  // 장면 — PV 서가(책 9+8권·선반), BL 바깥 치수선(기준선·범위선 둘·A—A′). Sylphio 는 장면 없음
+  const pv = renderToStaticMarkup(sectionHero(h, { look: 'pv', title: 'T', label: '주간', copy: 'a\nb' }));
+  assert.match(pv, /^<header class="section-hero section-hero--pv"><div class="section-hero-art section-hero-scene" aria-hidden="true" data-arrive="still"><span class="section-hero-case"><\/span>/);
+  assert.equal((pv.match(/<i><\/i>/g) || []).length, 17);
+  assert.ok(pv.includes('<span class="section-hero-label">주간</span><h1 class="section-hero-title">T</h1>'));   // 라벨은 글자 층(실제 텍스트)
+  assert.ok(pv.includes('<p class="section-hero-copy"><span class="section-hero-copy-l1">a</span><span class="section-hero-copy-l2">b</span></p>'));
+  const bl = renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', copy: 'a\nb', cells: blHeroCells(18) }));
+  assert.equal((bl.match(/class="section-hero-line is-/g) || []).length, 9);   // 선마다 따로: 장면 3 + 표제란 6
+  for (const [cls, d] of [['is-base', 0], ['is-dim-l', 1], ['is-dim-r', 1], ['is-t', 2], ['is-l', 2], ['is-r', 2], ['is-b', 3], ['is-x', 3], ['is-y', 3]]) {
+    assert.ok(bl.includes(`<span class="section-hero-line ${cls}" style="--d:${d}"></span>`), cls);   // 기준선 → 범위선 → 표제란 윗변·옆변 → 아랫변·칸
+  }
+  assert.ok(bl.includes('<span class="section-hero-dimlabel">A — A′</span>'));
+  assert.ok(bl.includes('<span class="section-hero-cells"><span>SHEET 18</span><span>REV 3</span></span>'));
+  assert.ok(bl.includes('<span class="section-hero-copy-l2">b</span>'));
+  assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'bl', title: 'T', cells: ['<b>x</b>', {}] })).includes('&lt;b&gt;x&lt;/b&gt;'), true);   // 칸도 텍스트만
+  const sy = renderToStaticMarkup(sectionHero(h, { look: 'sy', title: 'T', copy: 'a\nb', arrive: 'play' }));
+  assert.doesNotMatch(sy, /section-hero-scene/);
   assert.match(sy, /data-arrive="play"><div class="section-hero-wavebox"><svg class="section-hero-wave"[^>]*><path d="M0 /);
-  assert.ok(sy.includes('<span class="section-hero-band"></span>'));
-  assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'zz', title: 'T' })), '<header class="section-hero"><h1 class="section-hero-title">T</h1></header>');
+  assert.ok(sy.includes('<span class="section-hero-copy-l1"><span class="section-hero-band" aria-hidden="true" data-arrive="play"></span>a</span><span class="section-hero-copy-l2">b</span>'));
+  assert.equal(renderToStaticMarkup(sectionHero(h, { look: 'zz', title: 'T', copy: 'a\nb' })), '<header class="section-hero"><h1 class="section-hero-title">T</h1><p class="section-hero-copy">a\nb</p></header>');
   assert.match(renderToStaticMarkup(sectionHero(h, { look: 'pv', title: 'T', arrive: 'x' })), /data-arrive="still"/);
+});
+
+test('⑦ 도착 동작 CSS — @keyframes 0(transition+@starting-style), still 은 transition 없음, reduced-motion 은 지연까지 0, 표지 색 = coverColor(무연재, 1편)', async () => {
+  const css = stripComments(readFileSync('src/components/common/SectionHero.css', 'utf8'));
+  assert.doesNotMatch(css, /@keyframes|animation\s*:/);
+  assert.equal((css.match(/@starting-style/g) || []).length, 3);   // PV·BL·Sylphio 한 덩어리씩
+  for (const m of css.matchAll(/([^{}]+)\{[^{}]*\btransition:\s*(?![\s]|none)[^;]+;/g)) {
+    assert.match(m[1], /data-arrive="play"/, `재생 때만 전이: ${m[1].trim()}`);
+  }
+  assert.match(css, /\.section-hero-art\[data-arrive="still"\],\s*\.section-hero-art\[data-arrive="still"\] \*,\s*\.section-hero-band\[data-arrive="still"\] \{ transition: none; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*transition-delay: 0s;[^}]*\}/);
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {   // 글자(제목·서브카피·라벨)에는 투명도를 걸지 않는다 — LCP 후보
+    if (/section-hero-(title|copy|label)/.test(m[1]) && !/section-hero-(band|art)/.test(m[1])) assert.doesNotMatch(m[2], /opacity/, m[1].trim());
+  }
+  const { coverColor } = await import('../src/data/pvCover.mjs');
+  assert.match(css, new RegExp(`\\.section-hero--pv \\.section-hero-cover \\{[^}]*background: ${coverColor(undefined, 1)};`));
+  assert.match(css, /mask-image: linear-gradient\(90deg, black 46%, transparent 54%\)/);
+  assert.match(css, /--accent-sylphio\) 22%/);   // 파장 세기 22%(상한 30%)
 });
 
 test('⑥ 재생 판정 — 첫 히어로 재생, SPA 이동은 기록 없을 때만, 값은 고정 "1", 저장소 오류는 조용히', async () => {
@@ -152,4 +188,10 @@ test('⑥ 재생 판정 — 첫 히어로 재생, SPA 이동은 기록 없을 �
   const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   _resetFirstHero(); assert.equal(decideArrive('sy', bad), 'play');
   assert.equal(decideArrive('sy', bad), 'still');
+  // reduced-motion — 첫 히어로여도 끝 상태, 기록은 남긴다
+  _resetFirstHero(); const r = mem();
+  assert.equal(decideArrive('bl', r, true), 'still');
+  assert.equal(r.m.get('hero-arrived:bl'), '1');
+  _resetFirstHero(); assert.equal(decideArrive('sy', bad, true), 'still');
+  assert.equal(decideArrive('zz', mem()), 'still');   // 꼴 없음 — 대상 아님
 });
