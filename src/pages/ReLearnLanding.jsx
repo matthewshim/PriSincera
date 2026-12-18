@@ -36,18 +36,18 @@ const todayKST = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().s
 const APP_PATH = DIARY_TODAY;
 const kstYear = () => todayKST().slice(0, 4);
 
-/* 장 — 탭 이름은 언어팩 relearn.landing.book.tabs.<key>, 장 제목 id 로 옮겨 간다(제목에 초점, tabindex -1) */
+/* 장 — 탭 이름은 언어팩 relearn.landing.book.tabs.<key>, 장 제목 id 로 옮겨 간다(제목에 초점, tabindex -1).
+ * 탭 3개(머리말·견본·시작) — 4개(메일·시작 따로)를 대신함(디자이너 QC-1218-04 판정 12/18 14:28): 메일(iii)과 시작(iv)은 한 펼침면의
+ * 두 쪽이라 두 탭이 같은 화면을 가리켰다. "시작" 탭은 그 펼침면 머리(메일 쪽 제목)로 가고, 거기서 책 끝까지가 시작 장이다. 쪽 번호·순서는 그대로 */
 const CHAPTERS = [
   { key: 'preface', id: 'dyChPreface', tone: 'learn' },
   { key: 'sample', id: 'dyChSample', tone: 'read' },
-  { key: 'mail', id: 'dyChMail', tone: 'try' },
-  { key: 'start', id: 'dyChStart', tone: 'speak' },
+  { key: 'start', id: 'dyChMail', tone: 'speak' },
 ];
 const reduceMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 /** 지금 장(scrollspy) — 장 제목 위끝이 화면 40% 위로 올라온 마지막 장. 맨 아래에 닿으면 마지막 장.
- *  탭으로 옮겨 간 장은 사용자가 직접 스크롤할 때까지 그대로 둔다 — 메일·시작은 한 펼침면의 두 쪽이라 제목 높이가 같아
- *  위치만으로는 둘을 가를 수 없다(메일 탭을 눌렀는데 시작이 켜지던 것). 반환: [지금 장, 고정(pin)] */
+ *  탭으로 옮겨 간 장은 사용자가 직접 스크롤할 때까지 그대로 둔다(부드러운 스크롤 도중 앞 장이 잠깐 켜지지 않게). 반환: [지금 장, 고정(pin)] */
 function useCurrentChapter(ids) {
   const [cur, setCur] = useState(ids[0]);
   const pin = useRef(null);
@@ -179,7 +179,7 @@ export default function ReLearnLanding() {
     const el = document.getElementById(id);
     if (!el) return;
     pinChapter(id);
-    el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    el.scrollIntoView({ behavior: reduceMotion() ? 'instant' : 'smooth', block: 'start' });   // 'auto' 는 html 의 scroll-behavior: smooth 를 따라 줄임 설정에서도 미끄러진다
     el.focus({ preventScroll: true });
   };
   const tabs = (
