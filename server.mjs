@@ -27,7 +27,7 @@ import { buildMetaTags, injectBeforeHead } from './src/data/ssrMeta.mjs';
 import { staticCacheControl } from './src/data/staticCache.mjs';
 import { sendUnsubPage } from './src/data/unsubPage.mjs';
 import { DIARY_NAME } from './src/data/diaryBrand.mjs';
-import { DIARY_BASE, diaryDaily, legacyDiaryTarget } from './pipeline/src/lib/diaryPath.mjs';
+import { DIARY_BASE, diaryDaily, keepQuery, legacyDiaryTarget } from './pipeline/src/lib/diaryPath.mjs';
 import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 import { finalErrorHandler } from './src/data/errorResponse.mjs';
@@ -578,9 +578,10 @@ function readPrerender(rel) {
 }
 
 // ── 다이어리 옛 주소 301 (SEO 자산·과거 발송 메일 링크 보전) — 모두 새 주소로 한 번에 간다(WL:hBOB7D93kV4rYUY1Unv1) ──
-app.get(/^\/daily\/(\d{4}-\d{2}-\d{2})$/, (req, res) => res.redirect(301, diaryDaily(req.params[0])));
-app.get(/^\/daily(\/.*)?$/, (req, res) => res.redirect(301, DIARY_BASE));
-app.get(/^\/pacenote(\/.*)?$/, (req, res) => res.redirect(301, DIARY_BASE));
+// 쿼리(?utm_… 등)는 원문 그대로 이어 준다(keepQuery — QC 12/17 지적, D1 브랜치에서 고침)
+app.get(/^\/daily\/(\d{4}-\d{2}-\d{2})$/, (req, res) => res.redirect(301, keepQuery(diaryDaily(req.params[0]), req.originalUrl)));
+app.get(/^\/daily(\/.*)?$/, (req, res) => res.redirect(301, keepQuery(DIARY_BASE, req.originalUrl)));
+app.get(/^\/pacenote(\/.*)?$/, (req, res) => res.redirect(301, keepQuery(DIARY_BASE, req.originalUrl)));
 /* /relearn 과 그 아래 → /thinkers-diary 같은 자리. 고정 접두어만 바꾸고 쿼리는 원문 그대로(legacyDiaryTarget).
    /relearnx·/relearn-foo 는 이 규칙에 걸리지 않는다. */
 app.get(/^\/relearn(\/.*)?$/, (req, res) => res.redirect(301, legacyDiaryTarget(req.originalUrl)));

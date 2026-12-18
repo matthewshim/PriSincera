@@ -49,6 +49,12 @@ const TABLE = [
   ['/daily/anything', '/thinkers-diary'],
   ['/pacenote', '/thinkers-diary'],
   ['/pacenote/2026-12-05', '/thinkers-diary'],
+  // /daily·/pacenote 도 쿼리를 원문 그대로 잇는다(QC 12/17)
+  ['/daily?utm_source=x&a=%2F', '/thinkers-diary?utm_source=x&a=%2F'],
+  ['/daily/2026-12-05?lang=en', '/thinkers-diary/daily/2026-12-05?lang=en'],
+  ['/daily/foo?next=//evil.example', '/thinkers-diary?next=//evil.example'],
+  ['/pacenote?utm_campaign=old', '/thinkers-diary?utm_campaign=old'],
+  ['/pacenote/x/y?z=1', '/thinkers-diary?z=1'],
   // 열린 넘김 시도 — 결과는 늘 /thinkers-diary 로 시작한다
   ['/relearn//evil.example', '/thinkers-diary/evil.example'],
   ['/relearn/%2F%2Fevil.example', '/thinkers-diary/%2F%2Fevil.example'],

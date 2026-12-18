@@ -17,6 +17,12 @@ export const LEGACY_DIARY_BASE = '/relearn';
 export const isUnder = (path, base) => path === base || path.startsWith(`${base}/`);
 export const isDiaryPath = (path) => isUnder(path || '', DIARY_BASE);
 
+/** 원래 요청의 쿼리('?' 뒤 원문)를 고정 목적지에 그대로 붙인다. 다시 해석하지 않는다. */
+export const keepQuery = (target, originalUrl) => {
+  const url = String(originalUrl || ''); const q = url.indexOf('?');
+  return q >= 0 ? `${target}${url.slice(q)}` : target;
+};
+
 /**
  * 옛 주소(/relearn, /relearn/…)를 새 주소로. 옛 주소가 아니면 null.
  * 하위 경로는 앞의 빗금을 하나로 줄여 그대로 잇고(/relearn//x → /thinkers-diary/x), 쿼리는 원문 그대로 붙인다.
@@ -28,5 +34,5 @@ export function legacyDiaryTarget(originalUrl) {
   const path = q >= 0 ? url.slice(0, q) : url;
   if (!isUnder(path, LEGACY_DIARY_BASE)) return null;
   const rest = path.slice(LEGACY_DIARY_BASE.length).replace(/^\/+/, '/');
-  return `${DIARY_BASE}${rest}${q >= 0 ? url.slice(q) : ''}`;
+  return keepQuery(`${DIARY_BASE}${rest}`, url);
 }

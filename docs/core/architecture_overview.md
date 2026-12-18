@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-05
-version: v1.6
+last_updated: 2026-12-17
+version: v1.7
 target_files:
   - server.mjs
   - pacenote-api.mjs
@@ -23,6 +23,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.7** | 2026-12-17 | **다이어리 주소 이전** — SPA 라우트 `/thinkers-diary`·`/thinkers-diary/today`·`/thinkers-diary/daily/:date`, 옛 `/relearn`·`/daily`·`/pacenote`는 서버 301(쿼리 유지). 주소 상수 정본은 `pipeline/src/lib/diaryPath.mjs`(웹·파이프라인 이미지 공용) | §1 |
 | **v1.6** | 2026-12-05 | **ReLearn UX 개편 2~6단계 반영** — SPA에 `/relearn/today`(앱, noindex) 추가, Firestore `daily_signal_candidates` 추가, §3-1 신설: 큐레이션 v2 플래그(`CURATION_V2`, 현재 off)와 메일 v2 발송 경로(`prepareDailyEmail` 렌더 가드, `MAIL_V2_ENABLED=true`) | §1, §2, §3-1 |
 | **v1.5** | 2026-11-30 | **monitor 잡 제거** — 계층도와 잡 일람에서 `monitor(주간)` 삭제. Cloud Run Job·Cloud Scheduler·Secret 전부 삭제됨 | monitor 은퇴 |
 | v1.0 | 2026-06-24 | 전체 스택·데이터 흐름·파이프라인 맵 최초 정의 | Architecture |
@@ -37,9 +38,9 @@ target_files:
 
 ```
 ┌─────────────────────────── 사용자(브라우저) ───────────────────────────┐
-│  React + Vite SPA  /relearn(랜딩) /relearn/today(앱)  /planners-view          │
+│  React + Vite SPA  /thinkers-diary(랜딩) /thinkers-diary/today(앱)  /planners-view          │
 │                    /builders-log  /sylphio  /waymark  /admin                     │
-│  (구 /daily·/pacenote → /relearn 서버 301 — 2026-07-20 리런 승계)                │
+│  (구 /daily·/pacenote → /thinkers-diary 서버 301 — 2026-07-20 리런 승계)                │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                  │ Firebase Hosting (rewrite "**") · 자동 SSL
                                  │ (2026-09 LB 대체 — infrastructure_2026-09.md)
