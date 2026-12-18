@@ -34,7 +34,9 @@ function maskMediaBlocks(css) {
   const out = css.split('');
   let depth = 0, start = -1, startDepth = 0;
   for (let i = 0; i < css.length; i++) {
-    if (start === -1 && css.startsWith('@media', i) && depth === 0) { start = i; startDepth = depth; }
+    /* @starting-style 도 @media 처럼 같은 셀렉터의 '시작 상태'를 따로 적는 자리라 중복이 아니다
+       (히어로 도착 동작 — transition + @starting-style, 인터랙션 설계 v3, WL:pYYeOewMjDdCeg1dSr73) */
+    if (start === -1 && depth === 0 && (css.startsWith('@media', i) || css.startsWith('@starting-style', i))) { start = i; startDepth = depth; }
     const c = css[i];
     if (c === '{') depth++;
     else if (c === '}') {

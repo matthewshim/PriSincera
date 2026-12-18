@@ -103,6 +103,7 @@
     "disclaimer": "This piece reflects the author's personal views and does not represent the official position of any organization the author belongs to.",
     "empty": "No notes have been published yet.",
     "crossCta": "Explore Builder's Log",
+    "heroLabel": "Weekly",
     "heroParagraph": "Notes on what gets harder as building gets easier.\nProduct planning, from the inside.",
     "part": "Part {n}",
     "newBadge": "NEW",
@@ -1016,7 +1017,7 @@
   "sylphio": {
     "landing": {
       "heroTitle": "Sylphio",
-      "heroTagline": "The on-device translation spirit that turns every sound into subtitles.\nHear it once, read it instantly.",
+      "heroTagline": "The live interpreting spirit that turns speech into subtitles as you hear it.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
       "heroSysReq": "Requires macOS 15 (Sequoia) or later and a Mac with Apple silicon (M1 or later)",
       "featuresTitle": "Built for Mac: no silent freezes, no capture failures",
@@ -1087,7 +1088,7 @@
     },
     "guide": {
       "heroTitle": "Sylphio",
-      "heroTagline": "The on-device translation spirit that turns every sound into subtitles.\nHear it once, read it instantly.",
+      "heroTagline": "The live interpreting spirit that turns speech into subtitles as you hear it.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
       "heroSysReq": "Requires macOS 15 (Sequoia) or later and a Mac with Apple silicon (M1 or later)",
       "byokTitle": "Advantages of BYOK (Bring Your Own Key) Architecture",
@@ -1134,7 +1135,7 @@
     },
     "privacy": {
       "heroTitle": "Sylphio",
-      "heroTagline": "The on-device translation spirit that turns every sound into subtitles.\nHear it once, read it instantly.",
+      "heroTagline": "The live interpreting spirit that turns speech into subtitles as you hear it.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
       "heroSysReq": "Requires macOS 15 (Sequoia) or later and a Mac with Apple silicon (M1 or later)",
       "intro": "PriSincera (\"we\") provides the macOS app Sylphio (the \"App\"). We do not operate any servers, and we do not collect or access your audio, recordings, captions, meeting notes, or API keys. This policy explains what data the App processes and where, and what data is sent to outside services depending on the features you turn on.\nLast updated: December 14, 2026",

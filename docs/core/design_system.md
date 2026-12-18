@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-16
-version: v7.31
+last_updated: 2026-12-18
+version: v7.33
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -24,6 +24,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.33** | 2026-12-18 | **§9-1 히어로 3단계 — 도착 동작(인터랙션 설계 v3)과 구조 빌드에서 빠진 것 복원** (WL:pYYeOewMjDdCeg1dSr73, 오너 12/17 "좋아, 내일 그대로 진행해", ISO SEC-1217-15) — **도착 1회·스크롤 연동 0**: 그림 층만 `transition` + `@starting-style`(@keyframes 0)로 움직인다 — PV 표지 scale .97→1·그림자(0.6s), BL 선 기준선→범위선→표제란(0/0.2/0.4/0.6s, 합 1.2s), Sylphio 파장 mask 한 번(1.0s) 뒤 1행 자막 띠 걷힘(0.6s, 끝 상태 띠 없음). 글자는 정지(v7.28 그대로, PV 는 표지에 인쇄된 글자라 표지와 함께). 재생 판정 = 문서 첫 히어로 또는 세션 기록 `hero-arrived:pv|bl|sylphio` 없음(고정값 "1", ISO SEC-1217-14), reduced-motion 은 언제나 끝 상태(지연 0). **복원**: 히어로 뒤 장면(PV 서가 뒷판·기둥·책 실루엣 17·선반, BL 바깥 치수선·A—A′), PV·BL 히어로 칸 높이 620(≤768 560), PV 표지 라벨 "주간/Weekly/週刊"(언어팩 `plannersView.heroLabel`, 글자 층, 오너 12/17 "응"), BL 서브카피 2행을 표제란 아래 칸으로 + SHEET(챕터 수)·REV 칸, BL 판 왼쪽 정렬, Sylphio 2행 사파이어 틴트. **대신하는 앞선 결정**: 시안의 PV 제목 54·두 줄 배치를 대신함 — 48(`--fs-display`) 한 줄(디자이너 12/18, 토큰 그대로·3개 언어 같은 마크업). 한 줄로 생긴 표지 빈자리는 판을 세로 묶음으로 두어 라벨은 위, 제목·본문은 아래 여백에 붙인다(≥769, 디자이너 12/18 재대조 — 호수·발행 표기를 새로 넣는 방안을 대신함: 새 문구·데이터가 늘고 PV 목록 "연재 · N편"과 겹친다). 시안의 PV 표지 초록 #2E4A3A 를 대신함 — #4B2F1D = `coverColor(무연재, 1편)`(§1-3-1 예외 안, 연재 색과 겹치지 않음, 디자이너 12/18). v7.32 의 PV·BL 판 "가운데 상자"를 대신함 — 무드보드 장면 복원(PD 12/17 "복원이 기본"). BL 도면 표기(TITLE·A—A′·SHEET·REV) `--dw-ink`(60%)를 금색 70%로 대신함 — 종이 위 대비 4.18→5.32. 측정기 `duplicate-selector`는 `@starting-style` 블록을 `@media`처럼 뺀다 | §9-1, SectionHero, heroMarkup, heroArrive, pattern-metrics |
+| **v7.32** | 2026-12-17 | **§9-1 히어로 3단계 — 제목을 그림 속 글자로(PV·BL·Sylphio)** (WL:pYYeOewMjDdCeg1dSr73, 오너 "히어로 개선은 지금 바로 가능한가? 나머지는 권장대로") — `SectionHero`에 꼴 값 `look`(pv 표지·bl 표제란·sy 파장)을 두고 값은 `SectionHero.css` 하나가 정한다(지면 CSS 0, `.section-hero-*` 재선언 0). 제목 색은 서비스 색(PV·BL `--color-gold`, Sylphio `--accent-sylphio`), Sylphio 파장 세기 22%(상한 30%), 움직임 없음. 히어로는 판(plate) 안에 그림 층(`.section-hero-art`, aria-hidden, `data-arrive="play|still"`)과 글자 층(h1·p, 정지)으로 나눈다 — BL 선은 선마다 따로(`--d`), Sylphio는 파장 상자(mask 자리)·자막 띠 span. **대신하는 앞선 결정**: 12/15 공통 시각 값(그라디언트 제목·가운데 정렬)을 이 세 지면에서 대신하고, 11/01 "그라디언트 하나"도 이 세 제목에서는 대신한다(Waymark·다이어리 소개는 그대로). Sylphio 서브카피 1행 CM A안(ISO SEC-1217-09) | §9-1, SectionHero, heroMarkup |
 | **v7.31** | 2026-12-16 | **§9-18 다이어리 4판 개정 · §1-4 예외 · §1-3-1 예외 '다이어리 그림' 신설** (WL:XnnsfVhm5demZxzhlzXM, 오너 승인 4판 시안 "다이어리 4판 권장대로", 개정 문안은 디자이너 초안 mock_v4_notes 2장 조건 4) — 다이어리 책 안의 완료 체크는 칸을 채우지 않고 **cyan 획**으로 긋는다(사용자가 그은 표시 = '나의 것'). 이 지면에서 green은 쓰지 않는다(§1-4 예외). 표지·제본·여백선·리본·종이와 인덱스 탭 테두리 4색은 화면 요소의 색이 아니라 그림으로 보고 `--dy-*` 토큰을 등재했다(값은 ReLearnDiary.css 대조). Today's Run 패널·DM Pick 금색 표지·채널 아이콘 구분 서술은 4판에서 없어진 것으로 고쳤다 | §9-18, §1-4, §1-3-1, ReLearnDiary.css |
 | **v7.30** | 2026-12-15 | **§10-5 (7) 읽는 화면 목차 `.adm-toc` 등재** (WL:FJ3oejE9jOGjYmNpkgsc, 오너 승인 12/15 "읽는 화면 목차 권장대로") — 운영 체계·보고서·서비스 문서가 목차 하나를 같이 쓴다. 창 폭 1,864 이상은 1,096 칸 오른쪽 여백에 옆 목차(`.adm-toc-rail`, 폭 200~240), 그보다 좁으면 높이 40의 목차 막대(`.adm-toc-bar`). 서비스 문서는 1,864 이상에서 문서 목록을 왼쪽 여백으로 옮기고, 글 문단 최대 760·넓은 표와 코드는 1,030까지. 어드민 경계 1,864 추가로 `breakpoint-unique` 4 → 5 | §10-5, ReadToc, SandboxDoc, ServiceDocs, ci/pattern-budget |
 | **v7.29** | 2026-12-15 | **§10-5 어드민 가로 폭 통일** (WL:zEnd0XlxCHWL7n8QTNvb, 오너 승인 12/15) — 머리줄·왼쪽 메뉴·본문 틀을 모든 메뉴에서 1,920(`--admin-container`)으로 맞췄다(예전엔 대시보드만 1,920, 나머지 1,400이라 메뉴를 옮기면 자리가 뛰었다). 읽는 화면(운영 체계·보고서 목록과 보기·서비스 문서)은 본문 최대 1,096(`--admin-read`, 예전 1,400 틀의 본문 폭)을 가운데에 둔다. `--admin-container-wide` 폐지 | §10-5, AdminDashboard |
@@ -771,6 +773,7 @@ PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식�
   - **쓰는 법**: `<SectionHero title={…} copy={…}>{아래 칸}</SectionHero>`. 제목·서브카피는 **텍스트로만** 받습니다(HTML 문자열·`dangerouslySetInnerHTML` 금지 — 문자열이 아닌 값은 빈 값으로 그립니다). 지면마다 달라도 되는 것은 **서브카피 아래 칸**(CTA·안내 문구 등)뿐이고, 요소로 넘깁니다.
   - **지면 CSS는 h1·서브카피를 다시 선언하지 않습니다.** `.section-hero-title`·`.section-hero-copy`를 대상으로 하는 규칙은 `SectionHero.css` 밖에 0건입니다(`ci/pattern-metrics.mjs` `hero-redeclare`, 기준선 **0 고정**). 아래 칸과의 간격은 아래 칸 요소의 여백으로 줍니다.
   - **진입 애니메이션 없음** — 히어로는 처음부터 제자리에 그려집니다(BL 목록의 스크롤 리빌 등 지면별 등장 효과 폐지).
+  - **[꼴(look) — v7.32·v7.33, 히어로 3단계]** PV(`pv` 서가 앞 표지)·BL(`bl` 도면 표제란)·Sylphio(`sy` 파장)는 `look` 값으로 꼴을 고릅니다. 값은 `SectionHero.css` 하나가 정하고 지면 CSS는 0입니다. 그림(장면·표지·선·파장)은 aria-hidden 그림 층, 제목·서브카피는 그 위의 실제 글자(정지)입니다. 위 "진입 애니메이션 없음"은 **글자에 그대로** 적용되고, 그림 층만 도착할 때 한 번 움직입니다(인터랙션 설계 v3 — 이력 v7.33). **BL 히어로의 도면 표기(TITLE·A—A′·SHEET·REV)는 `--dw-ink`(금색 60%)를 대신해 금색 70%를 씁니다** — `--dw-ink`는 도면 종이 위 대비가 4.18로 글자 대비 4.5에 못 미칩니다(70% = 5.32, 디자이너 12/18 승인). `--dw-ink`는 글자가 아닌 선·표식에는 그대로 씁니다.
   - **집행**: `ci/heroMarkup.test.mjs` — 예외 표(`H1_EXCEPTIONS`) 밖의 파일이 `h1`을 직접 그리면 시험이 실패합니다. 서비스 지면 5곳이 공통 컴포넌트를 쓰는지, 히어로 아래 칸의 버튼 동작이 그대로인지도 함께 봅니다.
   - **예외 표**(이유와 함께 시험 파일에 둡니다): 홈(브랜드 첫 화면, 별도 히어로) · 글 상세(h1=글 제목, 아래 '상세 히어로') · 문서형 화면 머리(`ApiKeyGuide`·`LegalCenter`) · 앱 화면(ReLearn `DailyView`·`WaymarkApp`) · 오류 화면 · 내부 어드민. 새 화면이 예외에 들어가려면 서비스 지면이 아니라는 이유가 있어야 합니다.
 - 구성 순서: **h1 타이틀 → 서브카피** (eyebrow·별도 영문 서브라인 등 추가 형식 금지)
