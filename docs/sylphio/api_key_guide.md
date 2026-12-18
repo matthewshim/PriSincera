@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-12-14
-version: v1.8
+last_updated: 2026-12-18
+version: v1.9
 target_files:
   - src/pages/SylphioApiKeyGuide.jsx
   - src/pages/SylphioApiKeyGuide.css
@@ -24,6 +24,7 @@ target_files:
 | v1.6 | 2026-11-15 | **앱 1.0 한국어 화면 전용 대응(앱 인수인계 K·3-1항)** — en·ja 앱 설정 단계(appStep2~5·7)·FAQ1의 화면 이름을 앱의 한국어 표기 그대로 적고 뜻을 괄호로 병기('Pro 라이선스'·'유효성 검사'·'대상 AI 모델 선택' 등), 정밀 회의록·정밀 재생성도 동일. en·ja 본문 상단에 화면 언어 안내(uiLangNotice). ko appStep5를 실제 화면('대상 AI 모델 선택', 모델 3종)으로 정정. 랜딩 가격 각주 아래 en·ja 화면 언어·무료 번역 범위 안내 추가(히어로 불변) | src/locales/*.json, src/pages/SylphioApiKeyGuide.jsx, src/pages/SylphioLanding.jsx |
 | v1.7 | 2026-12-12 | **정밀 회의록 전송 설명 정정** — 녹음과 함께 자막도 전송되고, Google Gemini를 선택하고 녹음을 켜면 자동으로 전송·생성된다는 점을 개요와 Gemini 동작 특징에 반영. 다른 내용은 그대로 | docs/sylphio/, src/locales/*.json |
 | v1.8 | 2026-12-14 | **버튼 이름 정정** — 앱에 없는 '정밀 재생성'을 실제 이름인 '정밀 재분석'으로 고치고, 누르는 자리('대화 기록')를 가이드 화면 문구(ko·en·ja)에도 적음 | docs/sylphio/, src/locales/*.json |
+| v1.9 | 2026-12-18 | **앱 탭 이름 정정** — Part 3 3단계의 탭 이름을 앱에 없는 `AI 엔진 (BYOK)`에서 무료화 1단계 뒤 이름 `AI 연결`로 고쳤다(웹 appStep3과 같은 날 게시) | docs/sylphio/ |
 
 ---
 
@@ -98,7 +99,7 @@ OpenAI의 GPT-4o-mini 엔진은 뛰어난 대화 요약 능력과 고속 응답�
 
 1. macOS에 단독 설치된 **`Sylphio.app`**을 기동합니다.
 2. 대기 화면 우측 상단의 **설정 기어 버튼**을 클릭하여 환경설정 창을 엽니다.
-3. 좌측 탭 메뉴에서 **`AI 엔진 (BYOK)`**을 선택합니다.
+3. 좌측 탭 메뉴에서 **`AI 연결`**을 선택합니다.
 4. **`AI PRO 실시간 통역 엔진 활성화`** 스위치를 **ON(켬)** 상태로 전환합니다.
 5. 유저가 선호하는 AI 엔진 플랫폼(Google Gemini 또는 OpenAI)을 선택합니다.
 6. 복사해 두었던 API Key 문자열을 마우스 우클릭하여 붙여넣기(`CMD + V`) 합니다.
