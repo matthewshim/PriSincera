@@ -39,7 +39,7 @@ test('다이어리 그림 색 — 시안은 내가 쓴 것(--dy-c*)에만, 금�
   assert.doesNotMatch(css, /font-family/);
 });
 
-test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것은 탭과 제목 링크(앱의 그 채널로)뿐, 안내 한 줄은 오늘로', () => {
+test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것은 제목 링크(앱의 그 채널로)뿐, 안내 한 줄은 오늘로', () => {
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
   const a = src.indexOf('className="dy-lsample rl-lp-sample"'), b = src.indexOf('className="dy-lspread is-last"');   // 책 안 v2 견본 장
   assert.ok(a > 0 && b > a, '견본 구역');
@@ -48,9 +48,10 @@ test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것�
   assert.equal((sample.match(/<Link /g) || []).length, 1);
   assert.match(sample, /<Link to=\{APP_PATH\} aria-label=\{t\('relearn\.landing\.loop\.sampleOpen'\)\}>/);
   const ds = fs.readFileSync(new URL('../src/components/relearn/DiarySample.jsx', import.meta.url), 'utf8');
-  // 단추는 탭뿐, 바깥 링크(href) 없음, 링크는 앱으로 가는 제목 하나의 꼴
-  assert.equal((ds.match(/<button\b/g) || []).length, 1);
-  assert.match(ds, /<button[\s\S]{0,80}role="tab"/);
+  // 단추 0(인덱스 탭 없음 — 장 탭은 소개 장 탭 열 한 줄, 디자이너 12/18), 바깥 링크(href) 없음, 링크는 앱으로 가는 제목 하나의 꼴
+  assert.equal((ds.match(/<button\b/g) || []).length, 0);
+  assert.doesNotMatch(ds, /role="tab(list|panel)?"/);
+  assert.match(ds, /const curCh = tabs\[0\];/);
   assert.doesNotMatch(ds, /href=|<a\s/);
   assert.equal((ds.match(/<Link /g) || []).length, 1);
   assert.match(ds, /<Link to=\{appPath\} onClick=\{\(\) => onOpen\(ch\)\}/);

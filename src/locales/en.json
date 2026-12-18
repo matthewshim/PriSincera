@@ -356,7 +356,7 @@
       "cta": "Continue with Google"
     },
     "landing": {
-      "book": { "tabsLabel": "Chapters", "tabs": { "cover": "Title", "sample": "Sample", "mail": "Mail", "start": "Start" } },
+      "book": { "tabsLabel": "Chapters", "tabs": { "cover": "Preface", "sample": "Sample", "mail": "Mail", "start": "Start" } },
       "empathy": {
         "title": "You read every day. So why does so little stick?",
         "p1": "Newsletters and feeds pile up daily, but unless you put what you read into practice once, you won't recall even the headline next week.",
@@ -385,7 +385,7 @@
         "empty": "Today's picks are being prepared. Please check back shortly."
       },
       "demo": {
-        "sample": "Example",
+        "sample": "Sample",
         "reflect": "It went faster than I expected. Next time I'll set the order first.",
         "ariaPanel": "Sample writing page of the diary"
       },

@@ -100,11 +100,11 @@
 .rl-lp-close .rl-lp-btn { margin-top: var(--space-lg); }
 
 /* ── 견본 장 — 설명 3개 띠(표지 판 위) + DiarySample 펼친 면을 겉표지 없이 이 책의 다음 쪽으로(디자이너 ③ —
-      시안의 "오른쪽 쪽 작은 카드"를 대신함). 견본 쪽의 인덱스 탭이 설 자리로 왼쪽 --dy-tabw 만큼 들인다 ── */
+      시안의 "오른쪽 쪽 작은 카드"를 대신함). 견본에는 인덱스 탭이 없다(책의 장 탭은 소개 장 탭 열 한 줄, 디자이너 12/18) ── */
 .dy-lsample { padding: var(--space-lg) 0; }
 .dy-lsample-head { padding: 0 var(--space-md); }
 .dy-lsample .rl-lp-cover {
-  width: auto; padding: 0 0 0 var(--dy-tabw); border-radius: 0;
+  width: auto; padding: 0; border-radius: 0;
   background: none; box-shadow: none;
 }
 .rl-lp-sample .rl-lp-eyebrow { font-size: var(--fs-xs); font-weight: 500; letter-spacing: var(--tracking-widest); color: var(--dy-print-3); }
@@ -219,5 +219,4 @@
   .dy-turn { margin-right: 0; }
   .dy-lsample { padding: var(--space-md) 0; }
   .dy-lsample-head { padding: 0 var(--space-xs); }
-  .dy-lsample .rl-lp-cover { padding: 0; }
 }
