@@ -1169,14 +1169,13 @@
           "title": "3. Data processed by Apple",
           "bullets": [
             "Speech recognition: The App uses Apple's Speech framework. If an on-device model is unavailable for the language, speech may be processed on Apple's servers, subject to Apple's Privacy Policy.",
-            "Translation: Runs on-device via Apple's Translation framework. Apple may collect usage and performance information, such as the app's bundle ID and the source and target languages; this does not include the original or translated text of your captions.",
-            "Purchases: Pro purchases and restores are handled by Apple's In-App Purchase. We never receive payment information."
+            "Translation: Runs on-device via Apple's Translation framework. Apple may collect usage and performance information, such as the app's bundle ID and the source and target languages; this does not include the original or translated text of your captions."
           ]
         },
         {
-          "title": "4. Optional: Pro BYOK (your own API key)",
+          "title": "4. Optional: BYOK (your own API key)",
           "bullets": [
-            "In Pro, when you enter your own API key and turn on BYOK, meeting content is sent to the AI provider to create AI summaries and enhanced notes.",
+            "When you enter your own API key and turn on BYOK, meeting content is sent to the AI provider to create AI summaries and enhanced notes.",
             "When a meeting ends, caption text is sent to the provider you selected (Google or OpenAI) to create a summary. If you selected Google Gemini and turned on recording, the recording and captions are sent to Google automatically to create enhanced notes. The same applies when you recreate meeting notes or enhanced notes from saved records. Data goes directly from this Mac to that provider and does not pass through PriSincera servers.",
             "Meeting summaries: caption text is sent to the AI provider you selected (Google Gemini or OpenAI) after a session. It is also sent when you recreate a summary from saved captions. Live caption translation never uses your API key.",
             "Enhanced notes: the meeting recording (.m4a) and caption text are sent to the Google Gemini API. The same applies when you create them from a saved recording. Large recording files are temporarily stored by the Gemini Files API and deleted automatically per Google's policy (currently 48 hours).",
