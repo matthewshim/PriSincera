@@ -37,7 +37,8 @@
 .section-hero-dim, .section-hero-blur, .section-hero-scrim, .section-hero-gnbshade { position: absolute; inset: 0; }
 .section-hero-scene { --i: 0; }   /* 단계 번호 기본값 — 장면 SVG 의 묶음마다 style="--i:N" 이 덮어쓴다(BL 도착 순서) */
 .section-hero-scene > svg { display: block; width: 100%; height: 100%; }
-.section-hero-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }   /* SVG 의 xMidYMax slice 와 같은 자르기 */
+.section-hero-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0% 100%; }   /* PV S·M·L — 왼쪽 아래 고정(xMinYMax slice, WL:BPWtl3Mv2tFh9fBl5lGV) */
+@media (min-width: 1280px) { .section-hero-pic img { object-position: 50% 100%; } }   /* 1440·1920 — SVG 의 xMidYMax slice 와 같은 자르기. 경계는 있는 1280 을 쓴다(max-width 1279 는 새 경계값이라 pattern-budget 초과) */
 .section-hero-scrim { background: linear-gradient(90deg, var(--hero-scrim) 0, var(--hero-scrim) var(--hero-x), transparent calc(var(--hero-x) + var(--hero-focus))); }
 .section-hero-gnbshade { bottom: auto; height: 120px; background: linear-gradient(180deg, color-mix(in srgb, var(--bg-void) 60%, transparent), transparent); }
 .section-hero-floor {   /* wm — 장면은 다음 WL, 바닥판만 */

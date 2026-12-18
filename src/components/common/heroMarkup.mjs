@@ -17,21 +17,20 @@
  * 층 나누기: 그림(장면·가림막)은 aria-hidden 그림 층, 제목·서브카피는 그 위의 실제 글자(정지). 그림에 글자를 굽지 않는다.
  * 도착 동작은 R5(인터랙션 v3 규칙 그대로, 값은 SectionHero.css), 재생 판정은 heroArrive.mjs.
  */
+import { BANDS } from './heroBands.mjs';
 const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 export const HERO_LOOKS = ['pv', 'bl', 'sy', 'dy', 'wm'];
 /** SVG 장면을 늦게 불러 넣는 꼴(나머지: pv 는 래스터, wm 은 장면 없음) */
 export const SVG_SCENES = ['bl', 'sy', 'dy'];
 export const HERO_ARRIVE = ['play', 'still'];
 
-/* PV 서재 래스터 — 폭 세 벌(tools/hero-scenes/raster-pv.mjs 출력). 768 이하 390, 1900 이상 1920, 그 사이 1440(HeroScene 과 같은 구간) */
+/* PV 서재 래스터 — 폭 다섯 벌(tools/hero-scenes/raster-pv.mjs 출력). 구간은 SVG 장면과 같은 v4 표(heroBands.mjs, WL:BPWtl3Mv2tFh9fBl5lGV)
+   ≤599 S · 600–768 M · 769–1279 L(왼쪽 아래 고정 — SectionHero.css) · 1900 이상 1920 · 그 밖 1440 */
 const PV_SRC = '/hero/pv_';
 function pvPicture(h) {
   const set = (w, fmt) => `${PV_SRC}${w}.${fmt}`;
   return h('picture', { key: 'pic', className: 'section-hero-pic' },
-    h('source', { key: 'm-a', media: '(max-width: 768px)', srcSet: set(390, 'avif'), type: 'image/avif' }),
-    h('source', { key: 'm-w', media: '(max-width: 768px)', srcSet: set(390, 'webp'), type: 'image/webp' }),
-    h('source', { key: 'x-a', media: '(min-width: 1900px)', srcSet: set(1920, 'avif'), type: 'image/avif' }),
-    h('source', { key: 'x-w', media: '(min-width: 1900px)', srcSet: set(1920, 'webp'), type: 'image/webp' }),
+    ...BANDS.v4.rows.flatMap(([media, w]) => ['avif', 'webp'].map((fmt) => h('source', { key: `${w}-${fmt}`, media, srcSet: set(w, fmt), type: `image/${fmt}` }))),
     h('source', { key: 'd-a', srcSet: set(1440, 'avif'), type: 'image/avif' }),
     h('img', { key: 'img', src: set(1440, 'webp'), alt: '', width: 1440, height: 600, decoding: 'async', fetchPriority: 'high' }));
 }

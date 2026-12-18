@@ -148,5 +148,5 @@ def pv(W, mob):
 
 if __name__ == '__main__':
     for name, fn in [('pv', pv)]:
-        for W, mob in [(1440, False), (1920, False), (390, True)]:
+        for W, mob in [(1440, False), (1920, False)]:   # 390 은 v4 S·M·L 이 대신함(scene_pv4.py, WL:BPWtl3Mv2tFh9fBl5lGV)
             s = fn(W, mob); p = os.path.join(OUT, f'{name}_{W}.svg'); open(p, 'w').write(s); print(p, len(s))
