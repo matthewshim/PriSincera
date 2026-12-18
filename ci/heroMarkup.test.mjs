@@ -21,8 +21,8 @@ import { sectionHero, HERO_LOOKS, SVG_SCENES } from '../src/components/common/he
 export const H1_EXCEPTIONS = {
   'src/components/common/heroMarkup.mjs': '공통 히어로 자체',
   'src/components/hero/HeroContent.jsx': '홈 — 별도 히어로(브랜드 첫 화면)',
-  'src/pages/PlannersViewDetail.jsx': '글 상세 — h1 은 글 제목',
-  'src/pages/BuildersLogDetail.jsx': '글 상세 — h1 은 글 제목',
+  'src/pages/PlannersViewDetail.jsx': '글 상세 — h1 은 글 제목. 글자 블록·장면은 R2·R3 를 따름',
+  'src/pages/BuildersLogDetail.jsx': '글 상세 — h1 은 글 제목. 글자 블록·장면은 R2·R3 를 따름',
   'src/pages/ApiKeyGuide.jsx': '문서형 화면 머리',
   'src/pages/LegalCenter.jsx': '문서형 화면 머리(약관·개인정보)',
   'src/pages/waymark/WaymarkApp.jsx': '앱 화면(Waymark 입장·신청)',
@@ -156,9 +156,11 @@ const LOOK_SEL = '.section-hero--pv, .section-hero--bl, .section-hero--sy, .sect
 const ruleOf = (css, sel) => { const i = css.indexOf(`${sel} {`); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)); };
 
 test('⑧ R1~R4 — 높이 600/520 · 제목 140/120 · 글자 x 컨테이너 왼쪽(390 은 24) · 폭 560 · 가림막 85% · 바닥판 72/48 · 왼쪽 정렬 단색 제목', () => {
-  const d = ruleOf(HERO_CSS, LOOK_SEL);
+  const vars = ruleOf(HERO_CSS, `${LOOK_SEL}, .article-hero`);   // 값은 목록·글 상세 히어로가 같이 쓴다(WL:RUCJUC5VpJjjdFsh9Z7h)
   for (const v of ['--hero-h: 600px;', '--hero-floor: 72px;', '--hero-top: 140px;', '--hero-x: max(var(--space-lg), calc(50vw - var(--container) / 2));', '--hero-w: 560px;',
-    '--hero-scrim: color-mix(in srgb, var(--bg-void) 85%, transparent);', 'height: var(--hero-h);', 'margin: 0 0 var(--space-2xl);', 'text-align: left;']) assert.ok(d.includes(v), v);
+    '--hero-scrim: color-mix(in srgb, var(--bg-void) 85%, transparent);']) assert.ok(vars.includes(v), v);
+  const d = ruleOf(HERO_CSS, LOOK_SEL);
+  for (const v of ['height: var(--hero-h);', 'margin: 0 0 var(--space-2xl);', 'text-align: left;']) assert.ok(d.includes(v), v);
   const m = HERO_CSS.slice(HERO_CSS.indexOf('@media (max-width: 768px)'));
   assert.ok(m.includes('--hero-h: 520px; --hero-floor: 48px; --hero-top: 120px; --hero-x: var(--space-lg);'));
   assert.ok(m.includes('linear-gradient(180deg, var(--hero-scrim) 0, var(--hero-scrim) 280px, transparent 380px)'));
@@ -293,4 +295,33 @@ test('⑪ 폭 구간 표 — 다이어리 v4(경계값 전부), PV·BL·Sylphio 
   const pv = readFileSync('src/components/common/heroMarkup.mjs', 'utf8');   // PV 래스터 <picture> 도 R1 그대로
   assert.equal((pv.match(/media: '\(max-width: 768px\)'/g) || []).length, 2);
   assert.equal((pv.match(/media: '\(min-width: 1900px\)'/g) || []).length, 2);
+});
+
+test('⑫ 글 상세 히어로(ArticleHero) — 목록 장면 흐리게 · 최소 600/520 · 장면 아래 붙음 · 경로 96/76 · 글자 끝 + 32(휴대폰 24 + 띠 92) + 바닥판 · 지면·조각 같은 마크업(WL:RUCJUC5VpJjjdFsh9Z7h)', async () => {
+  const { heroStage } = await import('../src/components/common/heroMarkup.mjs');
+  const st = renderToStaticMarkup(heroStage(h, 'bl', 'play', { blur: true }));
+  assert.match(st, /^<div class="section-hero-stage" aria-hidden="true" data-arrive="play"><div class="section-hero-scene" data-scene="bl"><\/div><span class="section-hero-blur"><\/span><span class="section-hero-scrim"><\/span>/);
+  assert.doesNotMatch(renderToStaticMarkup(heroStage(h, 'bl', 'play')), /section-hero-blur/);   // 목록은 흐림 없음
+  assert.match(renderToStaticMarkup(heroStage(h, 'pv', 'x', { blur: true })), /data-arrive="still"/);
+  const a = ruleOf(HERO_CSS, '\n.article-hero');   // 줄 머리의 규칙(위 값 규칙의 ", .article-hero {" 가 아니라)
+  for (const v of ['--hero-crumb: 96px;', '--hero-band: 0px;', '--hero-tail: var(--space-xl);', 'min-height: var(--hero-h);', 'margin: 0 0 var(--space-2xl);',
+    'padding: var(--hero-crumb) 0 calc(var(--hero-tail) + var(--hero-band) + var(--hero-floor));']) assert.ok(a.includes(v), v);
+  assert.doesNotMatch(a, /(?:^|[;{\s])height:/);   // 높이는 고정하지 않는다(최소값만)
+  assert.match(HERO_CSS, /\.article-hero > \.section-hero-stage \{ top: auto; bottom: 0; height: var\(--hero-h\); \}/);
+  assert.match(HERO_CSS, /\.section-hero-blur \{ background: color-mix\(in srgb, var\(--bg-void\) 45%, transparent\); \}/);
+  assert.match(HERO_CSS, /\.article-hero-text \{ position: relative; width: min\(var\(--hero-w\), 100%\); \}/);
+  const m = HERO_CSS.slice(HERO_CSS.indexOf('@media (max-width: 768px)'));
+  assert.match(m, /\.article-hero \{ --hero-crumb: 76px; --hero-band: 92px; --hero-tail: var\(--space-lg\); margin-bottom: var\(--space-xl\); \}/);
+  assert.match(m, /\.section-hero--pv, \.section-hero--bl, \.section-hero--sy, \.section-hero--dy, \.section-hero--wm, \.article-hero \{\s*--hero-h: 520px;/);
+  // 지면 — 두 글 화면이 ArticleHero 로 경로 줄·header 를 감싼다, 조각도 같은 마크업
+  for (const [f, lk, crumb, hero] of [['src/pages/PlannersViewDetail.jsx', 'pv', 'pv-crumb', 'pv-hero'], ['src/pages/BuildersLogDetail.jsx', 'bl', 'detail-crumb', 'detail-hero']]) {
+    const src = stripComments(readFileSync(f, 'utf8'));
+    assert.match(src, new RegExp(`<ArticleHero look="${lk}">\\s*<nav className="${crumb}"[\\s\\S]*?<header className="${hero}">[\\s\\S]*?<\\/header>\\s*<\\/ArticleHero>`), f);
+  }
+  const pre = readFileSync('ci/prerender-articles.mjs', 'utf8');
+  for (const lk of ['pv', 'bl']) assert.ok(pre.includes(`h('div', { className: 'article-hero article-hero--${lk}' }, heroStage(h, '${lk}', 'still', { blur: true }), h('div', { className: 'article-hero-text' },`), lk);
+  const comp = readFileSync('src/components/common/ArticleHero.jsx', 'utf8');
+  assert.match(comp, /heroStage\(createElement, look, arrive, \{ blur: true \}\)/);
+  assert.match(comp, /const arrive = useHeroArrive\(look\);/);   // 목록과 같은 꼴 열쇠 — 목록에서 넘어오면 끝 상태
+  assert.match(readFileSync('src/components/common/HeroScene.jsx', 'utf8'), /:is\(\.section-hero--\$\{look\}, \.article-hero--\$\{look\}\) \.section-hero-scene/);
 });

@@ -31,7 +31,7 @@ import { seriesNavOf, chapterNavOf } from '../src/lib/articleNav.js';
 import { BL_FIELDS, BL_FIELD_FALLBACK } from '../src/data/blDrawing.mjs';
 import { indexTable, featuredSheet, sheetCard, revBox, chapterNav, chapterBoard } from '../src/lib/blSheetView.mjs';
 import { hueTable, coverColor, bookHeight } from '../src/data/pvCover.mjs';
-import { sectionHero } from '../src/components/common/heroMarkup.mjs'; // 서비스 지면 공통 히어로 — 지면과 같은 함수(§9-1)
+import { sectionHero, heroStage } from '../src/components/common/heroMarkup.mjs'; // 서비스 지면 공통 히어로 — 지면과 같은 함수(§9-1)
 
 const DIST = 'dist';
 const OUT = join(DIST, 'prerender');
@@ -156,13 +156,15 @@ for (const l of LOCALES) {
     const title = pick(a.title, l);
     const nav = seriesNavOf(a, pv);
     const inner = html(h('div', { className: 'pv-wrapper' }, h('div', { className: 'pv-container' },
-      h('nav', { className: 'pv-crumb' },
-        h('a', { href: '/planners-view', className: 'pv-crumb-link' }, "Planner's View"),
-        a.series ? h(Fragment, null, h('span', { className: 'pv-crumb-sep', 'aria-hidden': 'true' }, '›'),
-          h('a', { href: shelfOf(a), className: 'pv-crumb-series' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l))) : null),
-      h('header', { className: 'pv-hero' }, h('div', { className: 'pv-hero-inner' },
-        h('h1', { className: 'pv-title' }, title),
-        h('p', { className: 'pv-subtitle' }, pick(a.subtitle, l)))),
+      // 글 상세 히어로 — 지면 ArticleHero 와 같은 마크업(무대는 같은 heroStage, 첫 화면은 끝 상태 still · WL:RUCJUC5VpJjjdFsh9Z7h)
+      h('div', { className: 'article-hero article-hero--pv' }, heroStage(h, 'pv', 'still', { blur: true }), h('div', { className: 'article-hero-text' },
+        h('nav', { className: 'pv-crumb' },
+          h('a', { href: '/planners-view', className: 'pv-crumb-link' }, "Planner's View"),
+          a.series ? h(Fragment, null, h('span', { className: 'pv-crumb-sep', 'aria-hidden': 'true' }, '›'),
+            h('a', { href: shelfOf(a), className: 'pv-crumb-series' }, h('span', { className: 'pv-crumb-name' }, pick((pvSeries.find((s) => s.id === a.series.id) || {}).title, l)))) : null),
+        h('header', { className: 'pv-hero' }, h('div', { className: 'pv-hero-inner' },
+          h('h1', { className: 'pv-title' }, title),
+          h('p', { className: 'pv-subtitle' }, pick(a.subtitle, l)))))),
       h('div', { className: 'pv-layout' },
         h('div', { className: 'pv-main' },
           h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(md, pvComponents) } }),
@@ -176,13 +178,14 @@ for (const l of LOCALES) {
   for (const a of bl) {
     const { md, lang } = readMd('logs', a.slug, l);
     const inner = html(h('div', { className: 'builders-log-detail-wrapper' }, h('div', { className: 'detail-container' },
-      h('nav', { className: 'detail-crumb' },
-        h('a', { href: '/builders-log', className: 'detail-crumb-link' }, "Builder's Log"),
-        h('span', { className: 'detail-crumb-sep', 'aria-hidden': 'true' }, '›'),
-        h('span', { className: 'detail-crumb-cur', 'aria-current': 'page' }, `Chapter ${a.chapterNo}`)),
-      h('header', { className: 'detail-hero' }, h('div', { className: 'detail-hero-inner' },
-        h('h1', { className: 'detail-title' }, pick(a.title, l)),
-        h('p', { className: 'detail-subtitle' }, pick(a.subtitle, l)))),
+      h('div', { className: 'article-hero article-hero--bl' }, heroStage(h, 'bl', 'still', { blur: true }), h('div', { className: 'article-hero-text' },
+        h('nav', { className: 'detail-crumb' },
+          h('a', { href: '/builders-log', className: 'detail-crumb-link' }, "Builder's Log"),
+          h('span', { className: 'detail-crumb-sep', 'aria-hidden': 'true' }, '›'),
+          h('span', { className: 'detail-crumb-cur', 'aria-current': 'page' }, `Chapter ${a.chapterNo}`)),
+        h('header', { className: 'detail-hero' }, h('div', { className: 'detail-hero-inner' },
+          h('h1', { className: 'detail-title' }, pick(a.title, l)),
+          h('p', { className: 'detail-subtitle' }, pick(a.subtitle, l)))))),
       h('div', { className: 'detail-layout' }, h('div', { className: 'detail-main' },
         h('article', { className: 'markdown-body', lang: lang !== l ? lang : undefined, dangerouslySetInnerHTML: { __html: renderMd(stripLeadingTitle(md), headingIds) } }), // 첫 h1 생략 — 지면과 같은 함수(QC-1207-04)
         revBox(blCtx(l), a),
