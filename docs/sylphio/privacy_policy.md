@@ -2,7 +2,7 @@
 status: active
 domain: Sylphio
 last_updated: 2026-12-18
-version: v1.7
+version: v1.8
 target_files:
   - src/pages/SylphioPrivacy.jsx
   - src/locales/ko.json
@@ -25,6 +25,7 @@ target_files:
 | v1.5 | 2026-12-12 | **AI 전송 고지·진단 로그 문구 개정** (오너 승인 2026-12-12, ko·en·ja) — 5항에 전송 조건과 자동 전송(Google Gemini 선택 + 녹음 켬), 자막 동반 전송, 보관 기록으로 다시 만들 때의 전송을 명시하고 중복된 전송 경로 문장을 삭제. 2항 로컬 정밀 회의록 조건을 'Google Gemini로 만들지 않을 때'로, 진단 로그를 '대화 내용·기기 이름 미기록, 이번·직전 실행분만 보관'으로 변경. 소개 페이지·API 키 가이드의 전송 설명도 함께 맞춤. 최종 수정일·시행일은 게시일에 맞춰 별도 커밋 | src/locales/*.json, src/data/legalDates.mjs |
 | v1.6 | 2026-12-18 | **정본 7-3·커밋 1 반영(1번, 시행일은 무료화 병합일에 2번과 함께)** — 4항(Google 웹 번역) 삭제·뒤 항 번호 당김(10→9개 섹션), 3항 번역 문장의 macOS 조건 삭제, Apple 번역 사용·성능 정보 문장 추가(ISO SEC-1218-12, 오너 "권장대로" 12/18). 가이드 geminiFreeDesc의 Google 웹 번역 괄호와 seoMeta /legal/sylphio 설명의 "Google 웹 번역"도 삭제. 유료(Pro) 표현은 무료화 병합일에 2번으로 고친다(ISO: 처리방침이 코드보다 앞서지 않게) | src/locales/*.json, src/data/legalDates.mjs, src/data/seoMeta.mjs |
 | v1.7 | 2026-12-18 | **정본 커밋 2 반영(2번, 1.0 완전 무료)** — 3항 결제(Pro 구매·복원) 항목 삭제, 4항 제목 "Pro BYOK"→"BYOK", 4항 첫 문장의 "Pro에서" 삭제(ko·en·ja). 정본 laneA/privacy-cc5h 54e38065 대조. 게시·시행일은 처리방침에 영향을 주는 마지막 앱 병합 뒤 한 번 | src/locales/*.json |
+| v1.8 | 2026-12-18 | **정본 db10582 반영(BYOK 동의·Gemini 무료 등급 사람 검토)** — 4항 첫 문장에 전송 동의와 "동의는 업체마다 따로", 참고 문장에 "사람이 검토할 수도" 추가(ko·en은 정본 글자 그대로, ja는 웹 번역). 정본 sha256 e20bab16…b1384 | src/locales/*.json |
 
 ---
 

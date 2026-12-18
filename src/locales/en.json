@@ -1175,12 +1175,12 @@
         {
           "title": "4. Optional: BYOK (your own API key)",
           "bullets": [
-            "When you enter your own API key and turn on BYOK, meeting content is sent to the AI provider to create AI summaries and enhanced notes.",
+            "When you enter your own API key, turn on BYOK, and consent to sending, meeting content is sent to the AI provider to create AI summaries and enhanced notes. Consent is requested separately for each provider.",
             "When a meeting ends, caption text is sent to the provider you selected (Google or OpenAI) to create a summary. If you selected Google Gemini and turned on recording, the recording and captions are sent to Google automatically to create enhanced notes. The same applies when you recreate meeting notes or enhanced notes from saved records. Data goes directly from this Mac to that provider and does not pass through PriSincera servers.",
             "Meeting summaries: caption text is sent to the AI provider you selected (Google Gemini or OpenAI) after a session. It is also sent when you recreate a summary from saved captions. Live caption translation never uses your API key.",
             "Enhanced notes: the meeting recording (.m4a) and caption text are sent to the Google Gemini API. The same applies when you create them from a saved recording. Large recording files are temporarily stored by the Gemini Files API and deleted automatically per Google's policy (currently 48 hours).",
             "This data is governed by your API account terms and the provider's policies. (Google: https://policies.google.com/privacy, https://ai.google.dev/gemini-api/terms · OpenAI: https://openai.com/policies/privacy-policy)",
-            "Note: On the Gemini API free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key."
+            "Note: On the Gemini API free tier, Google may use submitted content to improve its products, and human reviewers may read it. For sensitive meetings, use a paid-tier key."
           ]
         },
         {
