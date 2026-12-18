@@ -19,7 +19,7 @@ export default function HeroScene({ look }) {
   const { locale } = useTranslation();
   useEffect(() => {
     // 지면에 히어로는 하나 — 같은 꼴의 장면 자리를 찾는다(감싸는 요소를 두지 않아 지면 CSS·첫 HTML 조각과 마크업이 같다)
-    const host = document.querySelector(`.section-hero--${look} .section-hero-scene`);
+    const host = document.querySelector(`:is(.section-hero--${look}, .article-hero--${look}) .section-hero-scene`);   // 목록·글 상세(ArticleHero)
     if (!host || typeof window === 'undefined') return undefined;
     let alive = true;
     let shown = '';

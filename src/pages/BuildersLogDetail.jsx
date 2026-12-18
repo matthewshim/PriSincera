@@ -22,6 +22,7 @@ import '../styles/markdown-body.css';
 import './BuildersLogDetail.css';
 import { shouldRecordView } from '../lib/internalTraffic';
 import { tourLinkProps } from '../data/tourPath.mjs';
+import ArticleHero from '../components/common/ArticleHero';
 
 /* 히어로 마크 폐지(2026-11-01, design_system §9-1 v5.24) — 타이틀이 이미 섹션을 말하므로
    마크는 정보를 더하지 않는다. 제목 선두 이모지의 '아이콘 승격'(구 v5.21)도 함께 폐지했다.
@@ -146,7 +147,9 @@ export default function BuildersLogDetail() {
   return (
     <div className="builders-log-detail-wrapper">
       <div className="detail-container" style={{ '--accent-color': articleMeta.accent }}>
-        {/* 위치 경로 브레드크럼 — 전폭(1200) 배치 (design_system §9-9) */}
+        {/* 글 상세 히어로 — 목록과 같은 과정 벽 장면을 흐리게 깔고, 경로 줄·제목·부제·메타는 목록 R2 자리(WL:RUCJUC5VpJjjdFsh9Z7h, 디자이너 report_detail_hero_v2 가안).
+            위치 경로 브레드크럼(design_system §9-9) — 한 줄(D1) */}
+        <ArticleHero look="bl">
         <nav className="detail-crumb" aria-label={t('buildersLog.detail.ariaPath')}>
           <Link to="/builders-log" className="detail-crumb-link">Builder's Log</Link>
           <span className="detail-crumb-sep" aria-hidden="true">›</span>
@@ -156,8 +159,7 @@ export default function BuildersLogDetail() {
           <span className="detail-crumb-cur" aria-current="page">Chapter {articleMeta.chapterNo}</span>
         </nav>
 
-        {/* 상세 히어로 — §9-1 표준(아이콘 → h1 → 서브카피). 리런 아카이브 상세와 동일 규격.
-            셸 전폭에 두고 내부 텍스트만 가독 단으로 제한한다(§9-11 상단 요소는 전폭). */}
+        {/* 글자 — h1 글 제목 → 부제 → 메타·태그(D2–D5, 왼쪽 정렬) */}
         <header className="detail-hero">
           <div className="detail-hero-inner">
             <h1 className="detail-title">{heroTitleText}</h1>
@@ -173,6 +175,7 @@ export default function BuildersLogDetail() {
             </div>
           </div>
         </header>
+        </ArticleHero>
 
         {/* 본문(860 프로스 단) + 사이드바(목차·챕터 번호판) 2단 레이아웃 */}
         <div className="detail-layout">

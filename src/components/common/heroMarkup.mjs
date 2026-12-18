@@ -36,11 +36,13 @@ function pvPicture(h) {
     h('img', { key: 'img', src: set(1440, 'webp'), alt: '', width: 1440, height: 600, decoding: 'async', fetchPriority: 'high' }));
 }
 
-/* 무대(그림 층) — 장면 · (PV) 다운라이트 켜짐 층 · 글자 쪽 가림막 · GNB 뒤 가림막 · (wm) 바닥판 */
-function stage(h, lk, arrive) {
-  return h('div', { key: 'stage', className: 'section-hero-stage', 'aria-hidden': 'true', 'data-arrive': arrive },
+/* 무대(그림 층) — 장면 · (PV) 다운라이트 켜짐 층 · (글 화면) 흐림 · 글자 쪽 가림막 · GNB 뒤 가림막 · (wm) 바닥판
+   글 상세 히어로(ArticleHero, WL:RUCJUC5VpJjjdFsh9Z7h)도 같은 무대를 쓴다 — blur 면 장면 위에 바탕색 한 겹(디자이너 report_detail_hero_v2 가안) */
+export function heroStage(h, lk, arrive, { blur = false } = {}) {
+  return h('div', { key: 'stage', className: 'section-hero-stage', 'aria-hidden': 'true', 'data-arrive': HERO_ARRIVE.includes(arrive) ? arrive : 'still' },
     lk === 'pv' ? pvPicture(h) : h('div', { key: 'scene', className: 'section-hero-scene', 'data-scene': lk }),
     lk === 'pv' ? h('span', { key: 'dim', className: 'section-hero-dim' }) : null,
+    blur ? h('span', { key: 'blur', className: 'section-hero-blur' }) : null,
     h('span', { key: 'scrim', className: 'section-hero-scrim' }),
     h('span', { key: 'gnb', className: 'section-hero-gnbshade' }),
     lk === 'wm' ? h('span', { key: 'floor', className: 'section-hero-floor' }) : null);
@@ -71,7 +73,7 @@ export function sectionHero(h, { title, copy, children, look, arrive, sr } = {})
   const play = HERO_ARRIVE.includes(arrive) ? arrive : 'still';
   const srText = text(sr);
   return h('header', { className: `section-hero section-hero--${lk}` },
-    stage(h, lk, play),
+    heroStage(h, lk, play),
     h('div', { key: 'text', className: 'section-hero-text' },
       h('h1', { key: 't', className: 'section-hero-title' }, text(title)),
       srText ? h('p', { key: 'sr', className: 'u-sr-only' }, srText) : null,

@@ -14,7 +14,7 @@
 
 /* ── R1 높이 · R2 글자 블록 · R3 장면 층 · R4 바닥판 — 꼴이 있는 히어로 전부 같은 값 ──
       12/15 의 가운데 정렬·그라디언트 제목, 3단계의 "제목을 그림 속 글자로"(표지·표제란)·높이 620/413 을 대신한다 */
-.section-hero--pv, .section-hero--bl, .section-hero--sy, .section-hero--dy, .section-hero--wm {
+.section-hero--pv, .section-hero--bl, .section-hero--sy, .section-hero--dy, .section-hero--wm, .article-hero {   /* 값 — 목록 히어로와 글 상세 히어로(ArticleHero)가 같이 쓴다 */
   --hero-h: 600px;                  /* R1 — 페이지 위끝부터(GNB 뒤 포함) */
   --hero-floor: 72px;               /* R4 — 바닥판(장면 그림 안, wm 만 CSS) */
   --hero-top: 140px;                /* R2 — 제목 위끝 */
@@ -23,6 +23,8 @@
   --hero-focus: 640px;              /* R3 — 장면 주인공은 컨테이너 왼쪽 + 640 이후, 가림막은 여기서 0 */
   --hero-scrim: color-mix(in srgb, var(--bg-void) 85%, transparent);   /* R3 — 가림막 85%(구조안 75% 를 대신함, 보고서 5장 대비) */
   --hero-c: var(--color-gold);
+}
+.section-hero--pv, .section-hero--bl, .section-hero--sy, .section-hero--dy, .section-hero--wm {
   position: relative; height: var(--hero-h); min-height: 0; margin: 0 0 var(--space-2xl); padding: 0; text-align: left;   /* 콘텐츠 = 끝 + 64 */
 }
 .section-hero--sy { --hero-c: var(--accent-sylphio); }
@@ -32,7 +34,7 @@
 /* 장면 층 — 화면 전체 폭(히어로 상자는 가운데라 50% − 50vw 가 화면 왼끝) */
 .section-hero-stage { position: absolute; top: 0; left: calc(50% - 50vw); width: 100vw; height: 100%; overflow: hidden; pointer-events: none; }
 .section-hero-scene, .section-hero-pic, .section-hero-pic img,
-.section-hero-dim, .section-hero-scrim, .section-hero-gnbshade { position: absolute; inset: 0; }
+.section-hero-dim, .section-hero-blur, .section-hero-scrim, .section-hero-gnbshade { position: absolute; inset: 0; }
 .section-hero-scene { --i: 0; }   /* 단계 번호 기본값 — 장면 SVG 의 묶음마다 style="--i:N" 이 덮어쓴다(BL 도착 순서) */
 .section-hero-scene > svg { display: block; width: 100%; height: 100%; }
 .section-hero-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }   /* SVG 의 xMidYMax slice 와 같은 자르기 */
@@ -43,6 +45,23 @@
   background: color-mix(in srgb, var(--accent-waymark) 8%, var(--bg-void));
   border-top: 2px solid color-mix(in srgb, var(--hero-c) 25%, transparent);
 }
+
+/* ── 글 상세 히어로(ArticleHero, PV·BL 글 화면) — 목록과 같은 장면을 흐리게, 글자 자리는 R2 와 같다
+      (WL:RUCJUC5VpJjjdFsh9Z7h, 디자이너 report_detail_hero_v2 가안 D1–D9 · 오너 12/18 "권장대로 진행").
+      R1 "높이 600/520 고정"을 글 화면에서 "최소 600/520"으로 대신함 — 글 제목은 가변이라 글자가 길면 늘어나고, 장면은 아래에 붙는다(배율 1).
+      글자는 흐름 배치: 경로 줄 위끝 96/76(D1, 제목 위끝 − 24 − 경로 20) → 제목 140/120 → … → 글자 끝 + 32(휴대폰 24 + 주인공 띠 92) → 바닥판 72/48(D6).
+      x 는 지면 감싸개 옆 여백(24)과 컨테이너(1200)가 맞춘다 — 컨테이너 왼쪽 = --hero-x ── */
+.article-hero {
+  --hero-crumb: 96px; --hero-band: 0px; --hero-tail: var(--space-xl);
+  position: relative; min-height: var(--hero-h); margin: 0 0 var(--space-2xl); text-align: left;   /* D7 본문 = 히어로 끝 + 64 */
+  padding: var(--hero-crumb) 0 calc(var(--hero-tail) + var(--hero-band) + var(--hero-floor));
+}
+.article-hero > .section-hero-stage { top: auto; bottom: 0; height: var(--hero-h); }   /* 장면은 아래에 붙는다 — 늘어난 위쪽은 빈 바탕 */
+.section-hero-blur { background: color-mix(in srgb, var(--bg-void) 45%, transparent); }   /* 흐림 — 장면 위 바탕색 45% 한 겹 */
+.article-hero > .section-hero-stage::after {   /* ⑤ 장면 위끝 흐림 띠 — 늘어났을 때 장면 위끝이 맨 선으로 보이지 않게 */
+  content: ''; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(180deg, var(--bg-void), transparent);
+}
+.article-hero-text { position: relative; width: min(var(--hero-w), 100%); }
 
 /* 글자 블록 — 실제 글자(정지). 제목 1줄 · 부제 1행 본문색 · 2행 서비스 색 85% · 아래 칸은 부제 아래 32 */
 .section-hero-text { position: absolute; top: var(--hero-top); left: calc(var(--hero-x) - (50vw - 50%)); width: min(var(--hero-w), calc(100vw - 2 * var(--space-lg))); }
@@ -102,13 +121,15 @@
 @media (max-width: 768px) {
   .section-hero { padding-top: 120px; }
   .section-hero-title { font-size: var(--fs-4xl); }
-  .section-hero--pv, .section-hero--bl, .section-hero--sy, .section-hero--dy, .section-hero--wm {
+  .section-hero--pv, .section-hero--bl, .section-hero--sy, .section-hero--dy, .section-hero--wm, .article-hero {
     --hero-h: 520px; --hero-floor: 48px; --hero-top: 120px; --hero-x: var(--space-lg);
-    padding-top: 0;
   }
+  .section-hero--pv, .section-hero--bl, .section-hero--sy, .section-hero--dy, .section-hero--wm { padding-top: 0; }
   .section-hero-text { width: calc(100vw - 2 * var(--space-lg)); }
   .section-hero-text > .section-hero-title { font-size: var(--fs-4xl); }
   .section-hero-scrim { background: linear-gradient(180deg, var(--hero-scrim) 0, var(--hero-scrim) 280px, transparent 380px); }
+  /* 글 상세 — 경로 줄 76, 글자 끝 + 24 아래에 주인공 띠 92(목록 380–472 와 같은 자리) → 바닥판 48, 본문은 히어로 끝 + 32(D7) */
+  .article-hero { --hero-crumb: 76px; --hero-band: 92px; --hero-tail: var(--space-lg); margin-bottom: var(--space-xl); }
   /* 부가 요소는 히어로 끝(520) 아래 16, 글자 블록과 같은 x 24 — 히어로 아래 여백 2xl 을 md 로 당긴다(디자이너 판정 12/18 수정 1·2) */
   .section-hero-text > .section-hero-below.is-in { display: none; }
   .section-hero-below.is-out {

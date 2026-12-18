@@ -18,7 +18,8 @@ import { decideArrive } from './heroArrive.mjs';
  *                        390 에서 장면 그림·바닥판과 겹치거나 히어로 밖으로 넘쳐서(디자이너 판정 12/18 13:41 수정 1·2, R1·R4).
  *                        같은 요소를 두 자리에 그리고 CSS 로 한 곳만 보인다(display none — 화면 읽기도 한 번).
  */
-export default function SectionHero({ title, copy, children, look, sr, below }) {
+/** 도착 동작 재생 판정(R5) — 목록·글 상세 히어로가 같은 꼴 열쇠를 쓴다(목록에서 글로 넘어오면 끝 상태) */
+export function useHeroArrive(look) {
   const [arrive] = useState(() => {
     let store = null;
     let reduce = false;
@@ -26,6 +27,11 @@ export default function SectionHero({ title, copy, children, look, sr, below }) 
     try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* 못 씀 — 재생 판정만 */ }
     return decideArrive(look, store || { getItem() { throw new Error('no storage'); }, setItem() {} }, reduce);
   });
+  return arrive;
+}
+
+export default function SectionHero({ title, copy, children, look, sr, below }) {
+  const arrive = useHeroArrive(look);
   // GNB 노출 — 히어로가 있는 지면은 모두 같은 신호를 쓴다(Header.jsx 가 body.hero-ready 를 본다)
   useEffect(() => {
     document.body.classList.add('hero-ready');

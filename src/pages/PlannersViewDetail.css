@@ -8,7 +8,7 @@
 
 .pv-wrapper {
   min-height: 100vh;
-  padding: 140px var(--space-lg) var(--space-2xl); /* §9-1 히어로 상단 보정(데스크톱) */
+  padding: 0 var(--space-lg) var(--space-2xl); /* 맨 위는 글 상세 히어로(GNB 뒤 포함, WL:RUCJUC5VpJjjdFsh9Z7h) — 140 상단 보정을 대신함 */
   background: var(--bg-void);
   color: var(--text-primary);
   display: flex;
@@ -37,37 +37,19 @@
 }
 
 /* --- 뷰 히어로 (§9-1 표준: 아이콘 → h1 → 서브카피, 루트·퍼머링크 공통) --- */
-.pv-hero {
-  text-align: center;
-  margin-bottom: var(--space-2xl);
+.pv-hero {   /* 글자 묶음 — 자리·높이·장면은 ArticleHero(SectionHero.css .article-hero). 가운데 정렬(v5.21)을 왼쪽 정렬로 대신함(R2) */
+  text-align: left;
   position: relative;
 }
 
 /* 셸은 전폭이되 텍스트는 가독 단으로 — 긴 제목이 1200을 가로지르지 않게 한다 */
-.pv-hero-inner {
-  max-width: var(--measure);
-  margin: 0 auto;
+.pv-hero-inner {   /* 폭은 글자 블록 560(.article-hero-text) — 가독 단 860 을 대신함(D3) */
   position: relative;
-  z-index: 1;
 }
 
 
 
-/* 섹션 액센트 글로우 — 히어로 뒤 은은한 후광 */
-.pv-hero::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 320px;
-  height: 320px;
-  background: var(--accent-color, var(--color-gold));
-  opacity: 0.15;
-  filter: blur(100px);
-  z-index: 0;
-  pointer-events: none;
-}
+/* 히어로 뒤 후광(.pv-hero::before)은 지웠다 — 글 상세 히어로가 목록 장면을 깐다(디자이너 report_detail_hero_v2 ③) */
 
 .pv-empty .hero-heading {
   display: inline-block; /* 그라디언트가 글자 폭에 맞춰 클립되도록 (§9-1) */
@@ -82,13 +64,16 @@
 }
 
 /* --- 브레드크럼 (퍼머링크 진입, §9-9) --- */
-.pv-crumb {
+.pv-crumb {   /* D1 — 위끝 96/76(히어로 위 안쪽 여백) · 높이 20 · 아래 24 · 한 줄, 넘치면 연재 이름 말줄임 */
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  height: 20px;
   font-size: var(--fs-sm);
-  margin-bottom: var(--space-xl);
+  white-space: nowrap;
+  margin-bottom: var(--space-lg);
 }
+.pv-crumb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pv-crumb-link {
   color: var(--text-muted);
   text-decoration: none;
@@ -100,6 +85,7 @@
 
 /* 연재 이름 = 책장의 그 연재 칸으로 가는 링크, 앞에 지금 편의 작은 표지(책장 2판) */
 .pv-crumb-series {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
@@ -184,14 +170,12 @@
   scrollbar-width: thin;
 }
 
-.pv-meta {
+.pv-meta {   /* D5 — 부제 아래 32, 왼쪽 정렬 */
   display: flex;
   align-items: center;
-  justify-content: center; /* 히어로 중앙 정렬 */
   flex-wrap: wrap;
   gap: var(--space-sm);
-  margin-top: var(--space-lg);
-  margin-bottom: var(--space-md);
+  margin-top: var(--space-xl);
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
@@ -210,18 +194,14 @@
 .pv-meta-sep { opacity: 0.5; }
 
 
-.pv-title {
-  display: inline-block; /* §9-1 — 그라디언트가 글자 폭에 맞춰 클립되도록 */
+.pv-title {   /* D2 — 금색 단색 · 500 · tight(그라디언트 단일화 2026-11-01 을 글 화면에서 대신함, 목록 제목과 같은 색) */
   /* 가변 콘텐츠 타이틀 예외(§9-1 v5.13): 토큰 endpoint clamp. 모바일 오버라이드 없음 */
   font-size: clamp(var(--fs-2xl), 3vw, var(--fs-4xl));
-  font-weight: 600;
-  line-height: var(--leading-snug);
+  font-weight: 500;
+  line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
-  margin: 0 0 var(--space-md);
-  background: var(--gradient-brand);  /* 히어로 타이틀 그라디언트 단일화(2026-11-01) — 지면마다 달랐다 */
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  margin: 0;
+  color: var(--hero-c);
 }
 
 .pv-subtitle {
@@ -229,18 +209,17 @@
   font-weight: 400;
   line-height: var(--leading-normal);
   letter-spacing: var(--tracking-tight);
-  color: var(--text-muted);
-  margin: 0 0 var(--space-lg);
+  color: var(--crystal-light);   /* D4 — 목록 부제 1행 색 */
+  margin: var(--space-md) 0 0;
 }
 
 /* --- 바이라인 --- */
 .pv-byline {
   display: flex;
   align-items: center;
-  justify-content: center; /* 히어로 중앙 정렬 */
   flex-wrap: wrap;
   gap: var(--space-sm);
-  margin-bottom: var(--space-md);
+  margin-top: var(--space-md);
 }
 
 .pv-byline-name {
@@ -263,8 +242,8 @@
 .pv-tags {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center; /* 히어로 중앙 정렬 */
   gap: var(--space-sm);
+  margin-top: var(--space-md);
 }
 
 .pv-tag {
@@ -279,8 +258,7 @@
 /* --- 핵심 문장(리드 인용) — 세로 강조선 없이 상하 헤어라인으로 구분(§9-5) --- */
 .pv-pullquote {
   margin: 0 0 var(--space-2xl);
-  padding: var(--space-lg) 0;
-  border-top: 1px solid color-mix(in srgb, var(--accent-color) 25%, transparent);
+  padding: 0 0 var(--space-lg);   /* 윗줄은 지웠다 — 바닥판 바로 아래 또 줄이 생겨서(디자이너 ⑦) */
   border-bottom: 1px solid color-mix(in srgb, var(--accent-color) 25%, transparent);
   font-family: var(--font-display);
   font-size: var(--fs-xl);
@@ -500,10 +478,12 @@ a.pv-seriesnav-card:focus-visible .pv-thumb { transform: translateY(var(--lift-h
 }
 
 @media (max-width: 768px) {
-  .pv-wrapper {
-    padding-left: var(--space-md);
-    padding-right: var(--space-md);
+  .pv-wrapper {   /* 옆 여백 16 → 24(본문 단 포함, D8 오너 결정 2) — 목록 글자 x 24 와 같은 축 */
+    padding-left: var(--space-lg);
+    padding-right: var(--space-lg);
   }
-  .pv-wrapper { padding-top: 120px; }
+  /* D9 — 저자 줄은 두 줄(이름 / 직함), "·" 없음 — 줄이 갈릴 때 "·"가 줄 머리에 혼자 남던 것 */
+  .pv-byline { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .pv-byline-role::before { content: none; }
   .pv-thumb { width: 52px; height: 72px; }
   .pv-thumb svg { top: 20px; width: 38px; }  .pv-empty .hero-heading { font-size: var(--fs-4xl); } }

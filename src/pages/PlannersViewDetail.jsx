@@ -28,6 +28,7 @@ import useMarkReveal from '../hooks/useMarkReveal';
 import useScrollSpy from '../hooks/useScrollSpy';
 import '../styles/markdown-body.css';
 import './PlannersViewDetail.css';
+import ArticleHero from '../components/common/ArticleHero';
 import { shouldRecordView } from '../lib/internalTraffic';
 
 const CONTENT_DIR = '/content/planners-view';
@@ -194,22 +195,24 @@ export default function PlannersViewDetail() {
   return (
     <div className="pv-wrapper">
       <div className="pv-container" style={{ '--accent-color': article.accent }}>
-        {/* 상단 내비 — 상위는 목록, 연재물이면 시리즈명(§9-9). 2뎁스를 유지한다.
+        {/* 글 상세 히어로 — 목록과 같은 서재 장면을 흐리게 깔고, 경로 줄·제목·부제·메타는 목록 R2 자리(WL:RUCJUC5VpJjjdFsh9Z7h, 디자이너 report_detail_hero_v2 가안).
+            상단 내비 — 상위는 목록, 연재물이면 시리즈명(§9-9). 2뎁스를 유지한다. 한 줄, 넘치면 연재 이름을 말줄임(D1).
             시리즈명은 책장의 그 연재 칸으로 가는 링크이고, 앞에 지금 편의 작은 표지를 둔다(책장 2판). */}
+        <ArticleHero look="pv">
         <nav className="pv-crumb" aria-label={t('plannersView.ariaPath')}>
           <Link to="/planners-view" className="pv-crumb-link">Planner&apos;s View</Link>
           <span className="pv-crumb-sep" aria-hidden="true">›</span>
           {seriesInfo && seriesInfo.def ? (
             <Link to={shelfHref} className="pv-crumb-series">
               <PvMiniCover className="pv-crumb-cover" seriesId={sid} part={article.series.order} />
-              {localize(seriesInfo.def.title)}
+              <span className="pv-crumb-name">{localize(seriesInfo.def.title)}</span>
             </Link>
           ) : (
             <span className="pv-crumb-cur" aria-current="page">{t('plannersView.crumbCurrent')}</span>
           )}
         </nav>
 
-        {/* 뷰 히어로 — §9-1 표준(아이콘 → h1 → 서브카피) */}
+        {/* 글자 — h1 글 제목 → 부제 → 메타·저자·태그(D2–D5, 왼쪽 정렬) */}
         <header className="pv-hero">
           <div className="pv-hero-inner">
             <h1 className="pv-title">{heroTitleText}</h1>
@@ -242,6 +245,7 @@ export default function PlannersViewDetail() {
             )}
           </div>
         </header>
+        </ArticleHero>
 
         <div className="pv-layout">
           <div className="pv-main">
