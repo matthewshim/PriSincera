@@ -6,10 +6,10 @@
 | 꼴 | 만드는 법 | 출력 |
 |---|---|---|
 | PV 서재 | `pv/pv_{1440,1920,390}.svg` → `node tools/hero-scenes/raster-pv.mjs`(sharp, AVIF·WebP, 용량 한도 넘으면 실패) | `public/hero/pv_*.{avif,webp}` |
-| BL 과정 벽 | `python3 tools/hero-scenes/scene_bl.py` | `bl_*.svg` |
-| Sylphio D안 | `python3 tools/hero-scenes/scene_sy.py` | `sy_d_*.svg` |
+| BL 과정 벽 | `python3 tools/hero-scenes/scene_bl.py`(1440·1920) → `scene_bl4.py`(S·M·L, 디자이너 전달본 `deliver_scenes_bl_sy_20261218` gen, sha fbcef6f7) | `bl_{S,M,L,1440,1920}.svg` |
+| Sylphio D안 | `python3 tools/hero-scenes/scene_sy.py` → `scene_sy4.py`(S·M·L, 1440·1920 은 자막 크기 바꾼 판으로 덮어씀, sha 76be6ad0) — **이 순서로** | `sy_d_{S,M,L,1440,1920}.svg` |
 | 다이어리 | 디자이너 전달본 `deliver_dy4_v2_20261218`(dy4 2판, 생성 scene_dy4.py sha 7e284172)을 그대로 복사, 파일 이름 `dy4_` → `dy_`, `class="dy-today"` → `hs-dy-today` 만 바꿈. dy3 `deliver_dy3_20261218` 을 대신함(WL:RYbvqpz8UrUCXFWkn3Dy) | `dy_{ko,en,ja}_{S,M,L,1440,1920}.svg` + `dy_ja_Sn.svg` |
 
 다이어리 손글씨는 글꼴 윤곽이라 생성에 글꼴 파일이 필요하다. 글꼴은 저장소에 넣지 않으므로(ISO SEC-1218-05 C6) 생성 스크립트(scene_dy3.py)도 여기 두지 않는다 — 다시 만들 때는 디자이너에게 요청한다.
 
-폭 구간은 꼴마다 `src/components/common/heroBands.mjs` 가 정한다. 다이어리는 v4(≤599 S · 600–768 M · 769–1279 L · 1280–1899 1440 · ≥1900 1920, ja 389 미만 Sn), PV·BL·Sylphio 는 새 장면이 오기 전까지 R1(768 이하 390 · 1900 이상 1920 · 그 사이 1440).
+폭 구간은 꼴마다 `src/components/common/heroBands.mjs` 가 정한다. 다이어리·BL·Sylphio 는 v4(≤599 S · 600–768 M · 769–1279 L · 1280–1899 1440 · ≥1900 1920, 다이어리 ja 389 미만 Sn), PV 래스터는 새 장면이 오기 전까지 R1(768 이하 390 · 1900 이상 1920 · 그 사이 1440). BL·Sylphio 다섯 벌은 위 순서로 다시 만들면 저장소 파일과 바이트 단위로 같다(12/18 확인). 옛 390 출력은 뺐다.

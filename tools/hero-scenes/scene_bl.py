@@ -134,5 +134,5 @@ def bl(W, mob):
     return ''.join(o)
 
 if __name__ == '__main__':
-    for W, mob in [(1440, False), (1920, False), (390, True)]:
+    for W, mob in [(1440, False), (1920, False)]:   # 390 은 v4 S·M 이 대신함(scene_*4.py, WL:BPWtl3Mv2tFh9fBl5lGV)
         s = bl(W, mob); p = os.path.join(OUT, f'bl_{W}.svg'); open(p, 'w').write(s); print(p, len(s))
