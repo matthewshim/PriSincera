@@ -192,7 +192,9 @@ test('⑦ R5 도착 동작 — @keyframes 0(transition+@starting-style), 재생 
   const maxI = Math.max(...[...bl.matchAll(/--i:(\d+)/g)].map((x) => Number(x[1])));
   assert.ok(maxI * 0.1 + 0.3 <= 1.2, `BL 마지막 단계 ${maxI}`);
   assert.match(css, /\.hs-sy-sub \{ transition: opacity var\(--duration-fast\) var\(--ease-out\) 0\.9s; \}/);
-  assert.match(css, /\.hs-dy-today \{ transition: clip-path var\(--duration-slow\) var\(--ease-smooth\); \}/);
+  assert.match(css, /\.hs-dy-today \{ clip-path: inset\(-20%\); transition: clip-path var\(--duration-slow\) var\(--ease-smooth\); \}/);
+  // clip-path 전이는 끝 값을 같은 규칙에 적어야 돈다 — 끝이 none 이면 inset() 과 보간되지 않아 그냥 끝 상태로 뛴다(12/18 실측에서 Sylphio·다이어리 동작이 없던 원인)
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*\btransition:\s*clip-path[^{}]*)\}/g)) assert.match(m[2], /\bclip-path:\s*inset\(/, m[1].trim());
   assert.doesNotMatch(css, /hs-dy-tip/);   // 펜·빛점은 끝 상태 그대로(디자이너 dy3)
   const idx = readFileSync('src/styles/index.css', 'utf8');
   assert.match(idx, /--duration-fast:\s*0\.3s/); assert.match(idx, /--duration-slow:\s*1(\.0)?s/);

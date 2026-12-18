@@ -13,7 +13,7 @@ import { decideArrive } from './heroArrive.mjs';
  * @param {string} copy   서브카피 — 텍스트만(줄바꿈은 언어팩의 \n: 1행 본문색, 2행 서비스 색)
  * @param children        서브카피 아래 칸(CTA·칩·요구사항) — 요소로만
  * @param look            장면 — 'pv' 서재 · 'bl' 과정 벽 · 'sy' 회의 창 자막 · 'dy' 하루 한 줄 · 'wm' 빈 무대. 값은 SectionHero.css
- * @param sr              h1 뒤 화면 읽기 전용 한 줄(PV "매주 발행") — 텍스트만
+ * @param sr              h1 뒤 화면 읽기 전용 한 줄(PV 언어팩 plannersView.heroLabel "주간·Weekly·週刊") — 텍스트만
  */
 export default function SectionHero({ title, copy, children, look, sr }) {
   const [arrive] = useState(() => {

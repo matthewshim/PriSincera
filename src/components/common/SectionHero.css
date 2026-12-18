@@ -77,18 +77,18 @@
 
 /* Sylphio D — 화자 파장 → 흐름 막대가 오버레이로 흘러든다(위→아래로 드러남, slow) → 자막 두 줄(fast, 0.9s 에 시작해 1.2s 에 끝) */
 .section-hero-stage[data-arrive="play"] .hs-sy-wave { transition: opacity var(--duration-fast) var(--ease-out); }
-.section-hero-stage[data-arrive="play"] .hs-sy-flow { transition: clip-path var(--duration-slow) var(--ease-smooth); }
+.section-hero-stage[data-arrive="play"] .hs-sy-flow { clip-path: inset(-20%); transition: clip-path var(--duration-slow) var(--ease-smooth); }   /* 끝 값을 적어야 전이가 돈다(none 과는 보간 불가). -20% = 빛·흐림이 잘리지 않게 */
 .section-hero-stage[data-arrive="play"] .hs-sy-sub { transition: opacity var(--duration-fast) var(--ease-out) 0.9s; }
 @starting-style {
   .section-hero-stage[data-arrive="play"] :is(.hs-sy-wave, .hs-sy-sub) { opacity: 0; }
-  .section-hero-stage[data-arrive="play"] .hs-sy-flow { clip-path: inset(0 0 100% 0); }
+  .section-hero-stage[data-arrive="play"] .hs-sy-flow { clip-path: inset(-20% -20% 100% -20%); }
 }
 
 /* Diary — 오늘 줄 한 줄이 써진다(왼쪽→오른쪽으로 드러남, slow 1회). 글씨가 글꼴 윤곽(채움)이라 보고서 6장 stroke-dashoffset 을 clip-path 로 대신함(디자이너 dy3 전달).
    펜·빛점·지난 줄은 끝 상태 그대로(빛점이 따라가는 동작을 대신함) */
-.section-hero-stage[data-arrive="play"] .hs-dy-today { transition: clip-path var(--duration-slow) var(--ease-smooth); }
+.section-hero-stage[data-arrive="play"] .hs-dy-today { clip-path: inset(-20%); transition: clip-path var(--duration-slow) var(--ease-smooth); }   /* 끝 값 명시(위와 같음) */
 @starting-style {
-  .section-hero-stage[data-arrive="play"] .hs-dy-today { clip-path: inset(0 100% 0 0); }
+  .section-hero-stage[data-arrive="play"] .hs-dy-today { clip-path: inset(-20% 100% -20% -20%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
