@@ -62,7 +62,11 @@ test('앱 머리 줄 없음 — 워드마크·금색 로그인·app_header 출�
   assert.doesNotMatch(dv, /AppHeader|rl-abar/);
   assert.doesNotMatch(dv, /<h1/);   // 숨은 h1(오늘 title·지난 날 pastTitle)을 대신해 SectionHero 가 h1 을 그린다(디자이너 dy4 2판 6-2장)
   assert.match(dv, /<SectionHero look="dy" title=\{DIARY_NAME\} copy=\{t\('relearn\.hero\.tagline'\)\}>/);
-  assert.match(noComments(read('src/components/relearn/DiaryHead.jsx')), /<h2 className="dy-head">\s*\{label \? <span className="u-sr-only">\{label\}<\/span> : null\}/);
+  const head = noComments(read('src/components/relearn/DiaryHead.jsx'));   // 오늘 화면은 h2, 소개 화면 견본만 level 3(소개 3판 WL:Etx0wYK94Z3biJ7TLNZa)
+  assert.match(head, /export default function DiaryHead\(\{ date, locale, label, level = 2 \}\)/);
+  assert.match(head, /const H = level === 3 \? 'h3' : 'h2';/);
+  assert.match(head, /<H className="dy-head">\s*\{label \? <span className="u-sr-only">\{label\}<\/span> : null\}/);
+  assert.doesNotMatch(dv, /<DiaryHead[^>]*level=/);
   const src = noComments(read('src/components/relearn/DiaryAccount.jsx'));
   assert.doesNotMatch(src, /app_header|is-gold|rl-abar|DIARY_NAME/);
   for (const f of ['src/components/relearn/ReLearnApp.css', 'src/components/relearn/ReLearnDiary.css']) assert.doesNotMatch(noComments(read(f)), /\.rl-abar/, f);

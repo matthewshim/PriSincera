@@ -1,3 +1,4 @@
+import '../pipeline/src/lib/test-net-block.mjs';
 // ReLearn 다이어리 날짜 머리(WL:YYMHjsPSwESEq2VJUdlA) — src/components/relearn/diary.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,15 +40,21 @@ test('다이어리 그림 색 — 시안은 내가 쓴 것(--dy-c*)에만, 금�
   assert.doesNotMatch(css, /font-family/);
 });
 
-test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것은 제목 링크(앱의 그 채널로)뿐, 안내 한 줄은 오늘로', () => {
+test('소개 화면 견본(1-12, 3판) — 앱 부품으로 그린 책, 누르는 것은 픽 제목(앱의 그 채널로)과 주 CTA ①(오늘로)뿐', () => {
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
   const a = src.indexOf('className="dy-lsample rl-lp-sample"'), b = src.indexOf('className="dy-lspread is-last"');   // 책 안 v2 견본 장
   assert.ok(a > 0 && b > a, '견본 구역');
   const sample = src.slice(a, b);
   assert.match(sample, /<DiarySample date=\{preview\.date\} daily=\{preview\.daily\} trackFeed=\{preview\.trackFeed\} appPath=\{previewPath\} onOpen=\{openPick\} \/>/);
   assert.equal((sample.match(/<Link /g) || []).length, 1);
-  assert.match(sample, /<Link to=\{APP_PATH\} aria-label=\{t\('relearn\.landing\.loop\.sampleOpen'\)\}>/);
+  assert.match(sample, /<Link className="rl-lp-tbtn is-cyan" to=\{APP_PATH\} onClick=\{\(\) => trackRelearn\('relearn_landing_cta', \{ cta: 'sample_open' \}\)\}>\s*\{t\('relearn\.landing\.loop\.sampleOpen'\)\} <Icon name="arrowRight" \/>/);
+  assert.match(sample, /<h2 className="dy-lh2 is-label" id="dyChSample" tabIndex=\{-1\}>\{t\('relearn\.landing\.loop\.sampleEyebrow'\)\}<\/h2>/);
+  assert.doesNotMatch(src, /rl-lp-tag|rl-lp-notes|rl-lp-open|dy-turn|relearn\.landing\.demo\.sample'/);   // 견본 꼬리표·종이 밖 머리·안내 한 줄·단면 띠는 뺐다(3판)
   const ds = fs.readFileSync(new URL('../src/components/relearn/DiarySample.jsx', import.meta.url), 'utf8');
+  // 소개 화면 견본만 한 단계 내림(묶음 h2 아래) — 날짜 h3 · 픽 제목 h4, 둘째 리본 없음(3판)
+  assert.match(ds, /<DiaryHead date=\{date\} locale=\{locale\} level=\{3\} \/>/);
+  assert.match(ds, /<h4 className="dy-pt" lang=\{lang\}>/);
+  assert.doesNotMatch(ds, /<h[23]\b|dy-ribbon/);
   // 단추 0(인덱스 탭 없음 — 장 탭은 소개 장 탭 열 한 줄, 디자이너 12/18), 바깥 링크(href) 없음, 링크는 앱으로 가는 제목 하나의 꼴
   assert.equal((ds.match(/<button\b/g) || []).length, 0);
   assert.doesNotMatch(ds, /role="tab(list|panel)?"/);
@@ -80,21 +87,27 @@ test('소개 화면 견본(1-12) — 앱 부품으로 그린 책, 누르는 것�
   // 히어로·닫는 CTA는 그대로
   assert.match(src, /<SectionHero look="dy" title=\{DIARY_NAME\}/);   // 이름 표기만 바꾼다(3판 ⑧) — 히어로 4단계에서 다시 공통 히어로 h1(책 안 v2 속표지를 대신함)
   assert.match(src, /<h2 className="dy-lh2 is-lead" id="dyChPreface" tabIndex=\{-1\}>/);   // 첫 장 = 머리말
-  // 장 탭 3개(머리말·견본·시작) — 메일·시작은 한 펼침면이라 "시작"이 그 펼침면 머리(메일 쪽 제목)로 간다(디자이너 QC-1218-04, 탭 4개를 대신함)
-  assert.match(src, /const CHAPTERS = \[\s*\{ key: 'preface', id: 'dyChPreface', tone: 'learn' \},\s*\{ key: 'sample', id: 'dyChSample', tone: 'read' \},\s*\{ key: 'start', id: 'dyChMail', tone: 'speak' \},\s*\];/);
+  // 장 탭 3개(머리말·견본·시작, QC-1218-04) — "시작"은 마지막 펼침면 머리(왼쪽 "쓰면 남는 것")로 간다(3판)
+  assert.match(src, /const CHAPTERS = \[\s*\{ key: 'preface', id: 'dyChPreface', tone: 'learn' \},\s*\{ key: 'sample', id: 'dyChSample', tone: 'read' \},\s*\{ key: 'start', id: 'dyChKeep', tone: 'speak' \},\s*\];/);
   for (const l of ['ko', 'en', 'ja']) assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8')).relearn.landing.book.tabs), ['preface', 'sample', 'start'], l);
   assert.match(src, /trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)/);
+  // 문구는 CM 확정 표(diary_intro_v3_copy, 3판) — 견본 제목은 언어별 제목만, 주 CTA 두 곳은 이름 하나
   const want = {
-    ko: ['How it works · 다이어리 한 페이지 견본', '오늘의 다이어리 펼치기'],
-    en: ['How it works · A sample diary page', "Open today's diary"],
-    ja: ['How it works · ダイアリー1ページの見本', '今日のダイアリーを開く'],
+    ko: ['다이어리 한 페이지 견본', '오늘의 다이어리 펼치기'],
+    en: ['A sample diary page', "Open today's diary"],
+    ja: ['ダイアリー1ページの見本', '今日のダイアリーを開く'],
   };
   for (const [l, [eb, open]] of Object.entries(want)) {
-    const j = JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8'));
-    assert.equal(j.relearn.landing.loop.sampleEyebrow, eb, l);
-    assert.equal(j.relearn.landing.loop.sampleOpen, open, l);
+    const j = JSON.parse(fs.readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8')).relearn.landing;
+    assert.equal(j.loop.sampleEyebrow, eb, l);
+    assert.equal(j.loop.sampleOpen, open, l);
+    assert.equal(j.closing.cta, open, l);
     assert.doesNotMatch(open, /→/);                      // 화살표는 그림(aria-hidden)
-    assert.equal(j.relearn.landing.loop.steps[1].d.split(/[.。]\s*/).filter(Boolean).length, 3, `${l} 두 번째 설명은 원래 세 문장`);
+    for (const k of ['title', 'lead']) assert.ok(j.how[k], `${l} how.${k}`);
+    for (const k of ['title', 'l1', 'l2']) assert.ok(j.keep[k], `${l} keep.${k}`);
+    assert.ok(j.mail.guestHint && j.mail.desc, l);
+    for (const s of j.loop.steps) assert.ok(!s.d.includes(j.keep.l1) && !s.d.includes(j.keep.l2), `${l} 남는 것 두 줄은 단계 설명에서 옮겨 왔다`);
+    assert.doesNotMatch(JSON.stringify([j.how, j.keep, j.loop, j.mail, j.closing]), /@|https?:/, `${l} 새 문구에 메일 주소·외부 링크 없음(관문 A5)`);
   }
 });
 
@@ -110,14 +123,37 @@ test('펼친 면은 두 열 격자, 패널 4개는 한 칸에 겹친다 — 책 
   assert.doesNotMatch(css, /rl-split/);
 });
 
-test('소개 화면 색 — 문제 제기에 시안 띠 없음, 닫는 단추는 무채(PD 12/15 (나))', () => {
+test('소개 화면 3판 — 펼침면 세 줄·쪽 번호 i–vi, 주 CTA 두 곳은 cyan(책 끝 면 단추·견본 아래 글자 단추), 메일은 그 아래 금색 글자 단추(관문 A1·A2·A3·A4)', () => {
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../src/pages/ReLearnLanding.css', import.meta.url), 'utf8');
-  assert.match(src, /<Link className="rl-lp-btn is-ink is-lg haptic-trigger" to=\{APP_PATH\}/);
-  // 책 안 v2: 문제 공감은 첫 펼침면 오른쪽 쪽(.dy-lh2·.dy-lp) — 시안 띠·시안 글자 없음
+  // 주 CTA ②(책 끝) — cyan 면 단추, 닫는 단추 무채(디자이너 12/15 (나))를 대신함
+  assert.match(src, /<Link className="rl-lp-btn is-cyan is-lg haptic-trigger" to=\{APP_PATH\} onClick=\{\(\) => trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)\}>/);
+  assert.doesNotMatch(css, /is-ink/);
+  // A2: 주 CTA 두 곳은 오늘 화면으로 가는 링크뿐(로그인·구독 호출 없음), A4: 계측 값은 상수
+  assert.equal((src.match(/to=\{APP_PATH\}/g) || []).length, 2);
+  assert.deepEqual([...src.matchAll(/trackRelearn\('relearn_landing_cta', \{ cta: '([a-z_]+)'/g)].map((m) => m[1]).sort(), ['closing', 'mail', 'preview', 'sample_open']);
+  // A1: 새 fetch·저장소 키 없음 — 오늘 데이터 둘·구독 확인·구독 요청 그대로
+  assert.deepEqual([...src.matchAll(/fetch\(([^,)]+)/g)].map((m) => m[1].trim()), ['url', "'/api/subscribe/check'", "'/api/subscribe'"]);
+  assert.doesNotMatch(src, /localStorage|sessionStorage/);
+  // A3: 메일은 기존 흐름(onMail) 그대로, 비로그인 gold · 로그인 cyan, 로그인 안내는 단추에 묶인 작은 글
+  assert.match(src, /className=\{`rl-lp-tbtn \$\{user \? 'is-cyan' : 'is-gold'\} haptic-trigger`\}\s*onClick=\{onMail\}\s*aria-describedby=\{!user \? 'dyLMailHint' : undefined\}/);
+  assert.ok(src.indexOf("cta: 'closing'") < src.indexOf('onClick={onMail}'), '메일은 주 CTA ② 아래');
+  // 펼침면 세 줄(머리말+쓰는 법 · 견본 · 남는 것+시작), 쪽 번호는 묶음을 넘어 이어진다
+  assert.deepEqual([...src.matchAll(/dy-folio is-[lr]" aria-hidden="true">([ivx]+)</g)].map((m) => m[1]), ['i', 'ii', 'iii', 'iv', 'v', 'vi']);
+  assert.equal((src.match(/className="dy-ribbon"/g) || []).length, 1);   // 리본은 책 머리에만
+  for (const [id, h] of [['dyChPreface', 'h2'], ['dyLHowto', 'h2'], ['dyChSample', 'h2'], ['dyChKeep', 'h2'], ['dyChStart', 'h2']]) assert.match(src, new RegExp(`<${h} className="dy-lh2[^"]*" id="${id}"`), id);
+  assert.equal((src.match(/<h3 className="dy-lh3">/g) || []).length, 1);   // 3단계(map 한 줄)
+  // 묶음 사이는 종이 안 가는 선, 펼침면 높이는 내용대로(최소 640 없음)
+  assert.match(css, /\.dy-lsample, \.dy-lspread\.is-last \{ border-top: 1px solid var\(--dy-sep\); \}/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /dy-pageh|dy-l-spread-h/);
+  // 색: 문제 제기·본문에 시안 없음, 글자 단추 cyan·gold
   for (const sel of ['dy-lh2', 'dy-lp']) assert.doesNotMatch(css.match(new RegExp(`\\.${sel} \\{[^}]*\\}`))[0], /border-left|accent-relearn|cyan/, sel);
-  const ink = css.match(/\.rl-lp-btn\.is-ink \{[^}]*\}/)[0];
-  assert.doesNotMatch(ink, /accent-relearn|cyan|gold/);
+  assert.match(css, /\.rl-lp-tbtn\.is-cyan \{ color: var\(--orbit-cyan-light\); text-decoration-color: color-mix\(in srgb, var\(--accent-relearn\) 45%, transparent\); \}/);
+  assert.match(css, /\.rl-lp-tbtn\.is-gold \{ color: var\(--color-gold\);/);
+  // 390: 종이 한 줄 — 쪽 카드 틈(margin-top)·둥근 카드 없음, 견본 두 장 사이 틈 0
+  const m = css.slice(css.lastIndexOf('@media not all and (min-width: 1024px)'));
+  assert.doesNotMatch(m, /\.dy-lpg\.is-r \{ margin-top/);
+  assert.match(css, /\.rl-lp-sample \.dy-spread \{ grid-template-rows: auto auto 0 auto 1fr; \}/);
 });
 
 test('가로줄 배경은 없다 — 기록 칸은 윗선만, 항목 사이는 구분선 14%(디자이너 12/16, 인계 v4b "줄은 기록 칸 안에만"을 대신함)', () => {

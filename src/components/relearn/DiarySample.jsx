@@ -96,7 +96,7 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
     <article className="dy-pick">
       <div>
         <p className="dy-k">{kicker}</p>
-        <h3 className="dy-pt" lang={lang}>{toApp(ch, title, lang)}</h3>
+        <h4 className="dy-pt" lang={lang}>{toApp(ch, title, lang)}</h4>
         {children}
       </div>
       {added && <span className="dy-act"><span className="rl-add is-done"><CheckMark /> {t('relearn.app.btn.added')}</span></span>}
@@ -178,9 +178,8 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
         <span className="dy-paper is-left" aria-hidden="true" />
         <span className="dy-paper is-right" aria-hidden="true" />
         <span className="dy-stitch" aria-hidden="true" />
-        <span className="dy-ribbon" aria-hidden="true" />
 
-        <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} /></div>
+        <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} level={3} /></div>
         <div className="dy-cell dy-c-week"><SampleWeek date={date} /></div>
         <div className="dy-cell dy-c-read">
           <div className="dy-panels">
