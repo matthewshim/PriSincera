@@ -4,12 +4,13 @@
  * 개편 3단계(추진계획서 v1.7.1 §구조·라우팅 · §랜딩): 소개는 랜딩이, 매일의 사용은 앱(/thinkers-diary/today)이 맡는다.
  * 맨 위는 공통 히어로(look dy "하루 한 줄이 쌓인다", 히어로 4단계 WL:BPWtl3Mv2tFh9fBl5lGV, 오너 12/18 "시안 좋다") — 책 이름 h1·문구 두 줄·
  *   로그인 CTA(승인 항목 A3, 동작·문구 그대로)는 히어로가 맡는다. 12/17 "모든 디자인을 책 안에"는 소개 화면 맨 위에서 이것으로 대신함.
- * 그 아래 책 안 v2(WL:LoRs2aBcftha3qfIxDhY, report_diary_inbook_v2 · 디자이너 12/18 배치 ①~⑥) — 오늘 화면과 같은 책(DiaryBook) 한 권.
- *   머리 줄에는 책 이름 없이 메뉴만(히어로 h1 이 이름). 장은 머리말 → 견본 → 메일 → 시작, 왼쪽 탭 열(390 은 머리 줄 아래 가로 줄).
- * · 첫 펼침면 = 머리말 — 왼쪽 연도·문제 제기 한 문장(쪽 i), 오른쪽 풀어 쓴 두 문단(쪽 ii). 속표지(이름·문구·CTA)를 대신함
- * · 견본 장 — 설명 3개 띠 + DiarySample 펼친 면을 겉표지 없이 이 책의 다음 쪽으로(시안의 "오른쪽 쪽 작은 카드"를 대신함 —
- *   견본이 두 쪽짜리 부품이라, 디자이너 12/18). 견본에는 쪽 번호 없음(견본 자체에 날짜)
- * · 메일·시작 펼침면 — 왼쪽 메일(쪽 iii), 오른쪽 닫는 CTA(쪽 iv). 펼침면 사이에만 넘긴 쪽 단면 띠
+ * 그 아래 전부 펼친 한 권(3판, WL:Etx0wYK94Z3biJ7TLNZa, 디자이너 report_diary_one_book_v3 · 오너 "제안대로 진행" 12/18, 착수 12/20 "바로 시작하자") —
+ *   오늘 화면과 같은 책(DiaryBook) 한 권, 머리 줄에는 메뉴만. 펼침면 세 줄이 제본선 하나로 이어지고 사이는 종이 안 가는 선(hairline)뿐이다.
+ * · ① 머리말 + 쓰는 법 — 왼쪽 연도·문제 제기(h2)·두 문단(i) | 오른쪽 "하루는 세 걸음"(h2)·한 줄 답·3단계(h3)(ii)
+ * · ② 견본 — "다이어리 한 페이지 견본"(h2) + 앱과 같은 펼친 면(DiarySample, 날짜 h3·픽 제목 h4) + 오른쪽 발치 주 CTA ①(cyan 글자 단추)(iii·iv)
+ * · ③ 남는 것 + 시작 — 왼쪽 "쓰면 남는 것"(h2)·두 줄(v) | 오른쪽 닫는 말(h2)·"로그인 없이도…"·주 CTA ②(cyan 면 단추)·메일 보조(금색 글자 단추)(vi)
+ *   대신함: 책 안 v2 의 장 사이 단면 띠·종이 밖 글(견본 머리·안내 한 줄)·견본 꼬리표와 둘째 리본·첫 펼침면 최소 높이 640·메일(iii)|시작(iv) 배치·
+ *   닫는 단추 무채(is-ink, 디자이너 12/15 (나))·"오늘의 세션 열기". 주 CTA 두 곳은 로그인 없이 오늘 화면으로 가는 링크뿐(관문 A SEC-1220-02 A2).
  * 로그인 사용자도 이 지면을 그대로 본다(자동 이동 없음). 로그인 사용자의 지름길은 GNB가 맡는다.
  * 색 배정(design_system §9-18): cyan = 나의 것 · gold = 로그인 · green = 완료 · 보라 미사용.
  */
@@ -37,12 +38,11 @@ const APP_PATH = DIARY_TODAY;
 const kstYear = () => todayKST().slice(0, 4);
 
 /* 장 — 탭 이름은 언어팩 relearn.landing.book.tabs.<key>, 장 제목 id 로 옮겨 간다(제목에 초점, tabindex -1).
- * 탭 3개(머리말·견본·시작) — 4개(메일·시작 따로)를 대신함(디자이너 QC-1218-04 판정 12/18 14:28): 메일(iii)과 시작(iv)은 한 펼침면의
- * 두 쪽이라 두 탭이 같은 화면을 가리켰다. "시작" 탭은 그 펼침면 머리(메일 쪽 제목)로 가고, 거기서 책 끝까지가 시작 장이다. 쪽 번호·순서는 그대로 */
+ * 탭 3개(머리말·견본·시작, QC-1218-04) — 펼침면 하나에 탭 하나. "시작" 탭은 마지막 펼침면 머리(왼쪽 "쓰면 남는 것" 제목)로 간다(3판) */
 const CHAPTERS = [
   { key: 'preface', id: 'dyChPreface', tone: 'learn' },
   { key: 'sample', id: 'dyChSample', tone: 'read' },
-  { key: 'start', id: 'dyChMail', tone: 'speak' },
+  { key: 'start', id: 'dyChKeep', tone: 'speak' },
 ];
 const reduceMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
@@ -123,7 +123,7 @@ export default function ReLearnLanding() {
     trackRelearn('relearn_landing_cta', { cta: 'preview', channel: ch }); // 개편 4단계 — 비히어로 CTA 계측
   };
 
-  // ── 섹션 4: 메일 구독 — 비로그인은 로그인 후 구독, 로그인은 즉시 구독 ──
+  // ── 메일 구독(보조 CTA) — 비로그인은 로그인 후 구독, 로그인은 즉시 구독. 흐름·요청은 그대로(관문 A3) ──
   const [subState, setSubState] = useState('unknown');
   useEffect(() => {
     if (!user?.email) { setSubState('unknown'); return; }
@@ -206,84 +206,96 @@ export default function ReLearnLanding() {
         )}
       </SectionHero>
       <DiaryBook current="about" pageKey="about" aside={tabs} name={false} className="dy-lbook">
-        {/* ── 첫 펼침면 = 머리말 — 왼쪽 연도·문제 제기 한 문장(i) | 오른쪽 풀어 쓴 두 문단(ii) ── */}
+        {/* ── ① 머리말 + 쓰는 법 — 왼쪽 무엇·왜(i) | 오른쪽 어떻게(ii). 높이는 내용에 맞춘다(최소 640 을 대신함) ── */}
         <div className="dy-lspread">
           <span className="dy-ribbon" aria-hidden="true" />
-          <section className="dy-lpg is-l dy-lpreface" aria-labelledby="dyChPreface">
+          <section className="dy-lpg is-l" aria-labelledby="dyChPreface">
             <p className="dy-lyear" aria-hidden="true">{kstYear()}</p>
             <h2 className="dy-lh2 is-lead" id="dyChPreface" tabIndex={-1}>{t('relearn.landing.empathy.title')}</h2>
-            <span className="dy-folio is-l" aria-hidden="true">i</span>
-          </section>
-          <section className="dy-lpg is-r" aria-labelledby="dyChPreface">
             <p className="dy-lp">{t('relearn.landing.empathy.p1')}</p>
             <p className="dy-lp">{t('relearn.landing.empathy.p2')}</p>
+            <span className="dy-folio is-l" aria-hidden="true">i</span>
+          </section>
+          <section className="dy-lpg is-r" aria-labelledby="dyLHowto">
+            <h2 className="dy-lh2" id="dyLHowto">{t('relearn.landing.how.title')}</h2>
+            <p className="dy-lp">{t('relearn.landing.how.lead')}</p>
+            {[0, 1, 2].map((i) => (
+              <div className="dy-lstep" key={i}>
+                <h3 className="dy-lh3">{t(`relearn.landing.loop.steps.${i}.t`)}</h3>
+                <p className="dy-lp">{t(`relearn.landing.loop.steps.${i}.d`)}</p>
+              </div>
+            ))}
             <span className="dy-folio is-r" aria-hidden="true">ii</span>
           </section>
         </div>
 
-        <span className="dy-turn" aria-hidden="true" />
-
-        {/* ── 견본 장 — 설명 3개 띠 + 앱과 같은 펼친 면(DiarySample)을 겉표지 없이 다음 쪽으로. 쪽 번호 없음 ──
-              누르는 것은 탭과 제목 링크(앱의 그 채널로)뿐, 아래 안내 한 줄은 오늘로 연다(오너 12/15 "견본 링크 권장대로") */}
-        <section className="dy-lsample rl-lp-sample" aria-labelledby="dyChSample">
-          <div className="dy-lsample-head">
-            <h2 className="rl-lp-eyebrow" id="dyChSample" tabIndex={-1}>{t('relearn.landing.loop.sampleEyebrow')}</h2>
-            <ol className="rl-lp-notes">
-              {[0, 1, 2].map(i => (
-                <li key={i}>
-                  <b>{t(`relearn.landing.loop.steps.${i}.t`)}</b>
-                  {t(`relearn.landing.loop.steps.${i}.d`)}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="rl-lp-desk">
-            <span className="rl-lp-tag">{t('relearn.landing.demo.sample')}</span>
-            {preview.state === 'ready'
-              ? <DiarySample date={preview.date} daily={preview.daily} trackFeed={preview.trackFeed} appPath={previewPath} onOpen={openPick} />
-              : <p className="rl-lp-note rl-lp-wait">{t(preview.state === 'loading' ? 'relearn.landing.preview.loading' : 'relearn.landing.preview.empty')}</p>}
-          </div>
-          {/* 안내 한 줄 — 견본 날짜와 상관없이 오늘로. 화살표는 그림(aria-hidden), 읽히는 이름은 문장 그대로 */}
-          <p className="rl-lp-open">
-            <Link to={APP_PATH} aria-label={t('relearn.landing.loop.sampleOpen')}>
+        {/* ── ② 견본 — 제목(h2)은 왼쪽 면 맨 위, 주 CTA ①은 오른쪽 쓰는 칸 발치, 쪽 번호 iii·iv는 양쪽 면 발치 — 모두 견본 면 안
+              (3판 대조 12/20 A: 따로 붙은 머리 줄·발 줄을 대신함). 누르는 것은 픽 제목(앱의 그 채널로)과 CTA ①뿐 ── */}
+        {(() => {
+          const label = <h2 className="dy-lh2 is-label" id="dyChSample" tabIndex={-1}>{t('relearn.landing.loop.sampleEyebrow')}</h2>;
+          // 주 CTA ① — 견본 날짜와 상관없이 오늘로, 로그인 없음. 화살표는 그림(aria-hidden)
+          const cta = (
+            <Link className="rl-lp-tbtn is-cyan" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'sample_open' })}>
               {t('relearn.landing.loop.sampleOpen')} <Icon name="arrowRight" />
             </Link>
-          </p>
-        </section>
+          );
+          return (
+            <section className="dy-lsample rl-lp-sample" aria-labelledby="dyChSample">
+              {preview.state === 'ready'
+                ? <DiarySample date={preview.date} daily={preview.daily} trackFeed={preview.trackFeed} appPath={previewPath} onOpen={openPick} label={label} foot={cta} folios={['iii', 'iv']} />
+                : (
+                  <div className="dy-lrow">
+                    <div className="dy-lcell is-l">
+                      {label}
+                      <p className="rl-lp-note rl-lp-wait">{t(preview.state === 'loading' ? 'relearn.landing.preview.loading' : 'relearn.landing.preview.empty')}</p>
+                      <span className="dy-folio is-l" aria-hidden="true">iii</span>
+                    </div>
+                    <div className="dy-lcell is-r rl-lp-sfoot">{cta}<span className="dy-folio is-r" aria-hidden="true">iv</span></div>
+                  </div>
+                )}
+            </section>
+          );
+        })()}
 
-        <span className="dy-turn" aria-hidden="true" />
-
-        {/* ── 메일 | 시작 펼침면 — 마지막 펼침면(아래에 단면 띠 없음) ── */}
+        {/* ── ③ 남는 것 + 시작 — 왼쪽 쓰면 남는 것(v) | 오른쪽 닫는 말·주 CTA ②·메일 보조(vi). 무거운 결정(로그인·메일)을 가벼운 결정 뒤에 ── */}
         <div className="dy-lspread is-last">
-          <section className="dy-lpg is-l dy-lmail" aria-labelledby="dyChMail">
-            <h2 className="dy-lh2" id="dyChMail" tabIndex={-1}><Icon name="mail" /> {t('relearn.landing.mail.title')}</h2>
-            <p className="dy-lp">{t('relearn.landing.mail.desc')}</p>
+          <section className="dy-lpg is-l" aria-labelledby="dyChKeep">
+            <h2 className="dy-lh2" id="dyChKeep" tabIndex={-1}>{t('relearn.landing.keep.title')}</h2>
+            <ul className="dy-lkeep">
+              <li>{t('relearn.landing.keep.l1')}</li>
+              <li>{t('relearn.landing.keep.l2')}</li>
+            </ul>
+            <span className="dy-folio is-l" aria-hidden="true">v</span>
+          </section>
+          <section className="dy-lpg is-r rl-lp-close" aria-labelledby="dyChStart">
+            <h2 className="dy-lh2" id="dyChStart">{t('relearn.landing.closing.title')}</h2>
+            <p className="dy-lp">{t('relearn.landing.closing.desc')}</p>
+            <Link className="rl-lp-btn is-cyan is-lg haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'closing' })}>
+              {t('relearn.landing.closing.cta')} <Icon name="arrowRight" />
+            </Link>
             <div className="rl-lp-mail-act" aria-live="polite">
               {subDone ? (
                 <span className="rl-lp-mail-ok"><Icon name="check" /> {subState === 'done' ? t('relearn.landing.mail.done') : t('relearn.landing.mail.subscribed')}</span>
               ) : (
                 <button
                   type="button"
-                  className={`rl-lp-btn ${user ? 'is-cyan' : 'is-gold'} haptic-trigger`}
+                  className={`rl-lp-tbtn ${user ? 'is-cyan' : 'is-gold'} haptic-trigger`}
                   onClick={onMail}
+                  aria-describedby="dyLMailHint"
                   disabled={subState === 'loading' || (user && subState === 'unknown')}
                 >
+                  <Icon name="mail" />
                   {subState === 'loading' ? t('relearn.landing.mail.processing')
                     : user ? (subState === 'unknown' ? t('relearn.landing.mail.checking') : t('relearn.landing.mail.subBtn'))
                     : t('relearn.landing.mail.guestBtn')}
                 </button>
               )}
+              {/* 구독 전 안내 한 줄 — 비로그인 guestHint · 로그인·미구독 userHint(둘 다 해지 안내 포함), 구독 중이면 없음.
+                  mail.desc 두 줄을 대신함(PD 판정 C 12/20: 구독 전에 해지할 수 있음을 알리되 한 줄로) */}
+              {!subDone && <p className="rl-lp-mail-note" id="dyLMailHint">{t(user ? 'relearn.landing.mail.userHint' : 'relearn.landing.mail.guestHint')}</p>}
               {subState === 'error' && <p className="rl-lp-mail-err" role="alert">{t('relearn.landing.mail.error')}</p>}
             </div>
-            <span className="dy-folio is-l" aria-hidden="true">iii</span>
-          </section>
-          <section className="dy-lpg is-r rl-lp-close" aria-labelledby="dyChStart">
-            <h2 className="dy-lh2" id="dyChStart" tabIndex={-1}>{t('relearn.landing.closing.title')}</h2>
-            <p className="dy-lp">{t('relearn.landing.closing.desc')}</p>
-            <Link className="rl-lp-btn is-ink is-lg haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'closing' })}>
-              {t('relearn.landing.closing.cta')} <Icon name="arrowRight" />
-            </Link>
-            <span className="dy-folio is-r" aria-hidden="true">iv</span>
+            <span className="dy-folio is-r" aria-hidden="true">vi</span>
           </section>
         </div>
       </DiaryBook>

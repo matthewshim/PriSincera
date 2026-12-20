@@ -1,18 +1,16 @@
 /* ============================================================
-   ReLearnLanding (/thinkers-diary) — 소개 화면 = 오늘 화면과 같은 책 한 권(책 안 v2, WL:LoRs2aBcftha3qfIxDhY)
-   정본: report_diary_inbook_v2(SEC-1217-13) · 인터랙션 설계 v3 7장 · 디자이너 12/18 배치 ①~⑥ + 보탬 4건.
-   맨 위는 공통 히어로 look dy(히어로 4단계 WL:BPWtl3Mv2tFh9fBl5lGV) — 12/17 "모든 디자인을 책 안에"의 소개 화면 맨 위를 대신함(오너 12/18).
-   책 이름·문구·로그인 CTA 는 히어로가 맡고, 책 머리 줄에는 메뉴만 둔다. 첫 장은 머리말.
-   책 껍데기(책상·표지 판·머리 줄)는 DiaryBook + ReLearnDiary.css, 이 파일은 책 안의 쪽(.dy-l*)과 견본·메일·단추.
-   1440: 히어로 0–600 → 2xl → 표지 판 664부터, 머리 줄 664–728, 첫 펼침면(--dy-pageh 640). 390: 표지 판 584부터. 펼침면 사이 넘긴 쪽 단면 띠 14.
-   토큰: src/styles/index.css 정본 + 다이어리 그림 토큰(--dy-*). 색: cyan = 나의 것 · gold = 로그인 · 보라 미사용.
+   ReLearnLanding (/thinkers-diary) — 소개 화면 = 오늘 화면과 같은 책 한 권, 전부 펼친 3판(WL:Etx0wYK94Z3biJ7TLNZa)
+   정본: 디자이너 report_diary_one_book_v3(a074e4d8) · structure_diary_one_book_v2 + 3판 변경 · 문구 CM diary_intro_v3_copy.
+   맨 위는 공통 히어로 look dy. 책 껍데기(책상·표지 판·머리 줄)는 DiaryBook + ReLearnDiary.css, 이 파일은 책 안의 쪽(.dy-l*)과 단추.
+   펼침면 세 줄(머리말+쓰는 법 · 견본 · 남는 것+시작)이 제본선 하나로 이어지고 사이는 종이 안 가는 선(--dy-sep)뿐 — 단면 띠(14)를 대신함.
+   펼침면 높이는 내용에 맞춘다 — 첫 펼침면 최소 640(--dy-pageh)을 대신함. 견본은 오늘 화면 부품(DiarySample) 그대로.
+   토큰: src/styles/index.css 정본 + 다이어리 그림 토큰(--dy-*). 색: cyan = 나의 것(주 CTA 두 곳 — 내가 쓰는 책을 연다, 3판 3장) · gold = 로그인 · 보라 미사용.
    ============================================================ */
 
 /* 셸(책상)은 ReLearnDiary.css .rl-page.rl-landing — 오늘 화면과 같은 값 */
 .dy-lbook {
   position: relative;
   --dy-l-head-h: 64px;                       /* 머리 줄 높이(1440 664–728) — 탭 열 위끝·장 제목 스크롤 자리 */
-  --dy-l-spread-h: var(--dy-pageh);          /* 첫 펼침면 높이 */
 }
 
 /* ── 장 탭 열(표지 왼쪽 --dy-tabw 칸) — 오늘 화면 인덱스 탭과 같은 꼴, 화면을 따라온다(sticky).
@@ -37,37 +35,41 @@
 .dy-ltab[data-tone='speak'] { --tc: var(--dy-t-speak); }
 
 /* 장 제목 — 탭으로 옮겨 오면 GNB 53 + 책상 위 xl + 머리 줄 64 + md 아래에 선다(1440 제목 위끝 ≥149, 디자이너 보탬 1) */
-.dy-lbook :is(#dyChPreface, #dyChSample, #dyChMail) { scroll-margin-top: calc(var(--dy-gnb) + var(--space-xl) + var(--dy-l-head-h) + var(--space-md)); }
+.dy-lbook :is(#dyChPreface, #dyChSample, #dyChKeep) { scroll-margin-top: calc(var(--dy-gnb) + var(--space-xl) + var(--dy-l-head-h) + var(--space-md)); }
 .dy-lbook [tabindex='-1']:focus { outline: none; }
 
 /* ── 펼침면 — 오늘 화면의 펼친 면과 같은 비율(왼쪽 1.35 : 오른쪽 1)·종이·여백선·제본 그림자·리본 ── */
 .dy-lspread {
   position: relative; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  min-height: var(--dy-l-spread-h); word-break: keep-all; overflow-wrap: break-word;
+  word-break: keep-all; overflow-wrap: break-word;
 }
-.dy-lspread.is-last { min-height: 0; }
-.dy-lspread::after {   /* 제본 그림자 — .dy-spread::after 와 같은 값 */
+/* 묶음 사이 — 종이 안 가는 선 하나(단면 띠를 대신함) */
+.dy-lsample, .dy-lspread.is-last { border-top: 1px solid var(--dy-sep); }
+.dy-lspread::after, .dy-lrow::after {   /* 제본 그림자 — .dy-spread::after 와 같은 값, 견본 머리·발치 줄도 같은 선 */
   content: ''; position: absolute; top: 0; bottom: 0; left: calc(57.45% - 34px); width: 68px; pointer-events: none; z-index: 2;
   background: linear-gradient(90deg, transparent, var(--dy-gutter) 46%, rgba(0, 0, 0, 0.75) 50%, var(--dy-gutter) 54%, transparent);
 }
-.dy-lpg {
+.dy-lpg, .dy-lcell {
   position: relative; min-width: 0; box-sizing: border-box;
   padding: var(--space-xl) var(--space-xl) calc(var(--space-xl) + var(--space-lg)) var(--space-2xl);
   background: var(--dy-paper);
 }
-.dy-lpg.is-l { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
-.dy-lpg.is-r { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--dy-paper-2); box-shadow: 3px 0 0 var(--dy-edge), 6px 0 0 var(--dy-edge-2), 9px 0 0 var(--dy-edge); }
-.dy-lpg::before { content: ''; position: absolute; top: 0; bottom: 0; left: 40px; width: 1px; background: var(--dy-margin); }
-.dy-lpg > * { position: relative; z-index: 3; }
+.dy-lpg.is-r, .dy-lcell.is-r { background: var(--dy-paper-2); box-shadow: 3px 0 0 var(--dy-edge), 6px 0 0 var(--dy-edge-2), 9px 0 0 var(--dy-edge); }
+/* 책 위끝·아래끝만 둥글게 — 묶음 사이는 이어진 종이 */
+.dy-lspread:first-child .dy-lpg.is-l { border-top-left-radius: var(--radius-sm); }
+.dy-lspread:first-child .dy-lpg.is-r { border-top-right-radius: var(--radius-sm); }
+.dy-lspread.is-last .dy-lpg.is-l { border-bottom-left-radius: var(--radius-sm); }
+.dy-lspread.is-last .dy-lpg.is-r { border-bottom-right-radius: var(--radius-sm); }
+.dy-lpg::before, .dy-lcell::before { content: ''; position: absolute; top: 0; bottom: 0; left: 40px; width: 1px; background: var(--dy-margin); }
+.dy-lpg > *, .dy-lcell > * { position: relative; z-index: 3; }
 .dy-lpg p, .dy-lpg li { text-wrap: pretty; }
 
-/* 쪽 번호(첫 펼침면 i·ii, 메일·시작 iii·iv, 견본 없음 — 디자이너 보탬 2) */
+/* 쪽 번호 — i·ii(머리말+쓰는 법) · iii·iv(견본) · v·vi(남는 것+시작), 묶음을 넘어 이어진다(견본 쪽 번호 없음을 대신함) */
 .dy-folio { position: absolute; bottom: var(--space-md); font-size: var(--dy-f3); color: var(--dy-print-3); font-variant-numeric: tabular-nums; }
 .dy-folio.is-l { left: var(--space-2xl); }
 .dy-folio.is-r { right: var(--space-xl); }
 
-/* ── 첫 펼침면 = 머리말 — 왼쪽 연도·문제 제기 한 문장(장 제목), 오른쪽 풀어 쓴 두 문단. 속표지(이름·문구·CTA)를 대신함(히어로가 맡는다) ── */
-.dy-lpreface { display: flex; flex-direction: column; justify-content: center; }
+/* ── ① 머리말 + 쓰는 법 — 왼쪽 연도·문제 제기(h2)·두 문단 | 오른쪽 하루는 세 걸음(h2)·한 줄 답·3단계(h3). 위에서부터 채운다(가운데 맞춤을 대신함) ── */
 .dy-lyear { margin: 0 0 var(--space-md); font-family: var(--font-mono); font-size: var(--dy-f3); letter-spacing: var(--tracking-widest); color: var(--dy-print-3); }
 .dy-lh2.is-lead { max-width: 16em; font-size: var(--fs-3xl); font-weight: 400; line-height: var(--leading-snug); }
 
@@ -80,84 +82,53 @@
   margin: 0 0 var(--space-md); font-size: var(--fs-2xl); font-weight: 500; line-height: var(--leading-snug); color: var(--dy-print); text-wrap: balance;
 }
 .dy-lp { margin: 0 0 var(--space-md); max-width: var(--measure); font-size: var(--dy-f2); line-height: var(--leading-loose); color: var(--dy-print-2); }
-.dy-lp:last-of-type { margin-bottom: 0; }
-.dy-lpg.is-r:not(.rl-lp-close) { display: flex; flex-direction: column; justify-content: center; }
-
-/* ── 넘긴 쪽 단면 띠(14) — 펼침면 사이에만, 마지막 펼침면 뒤에는 없다(디자이너 ⑤) ── */
-.dy-turn {
-  display: block; height: 14px; margin: 0 var(--dy-edge-w) 0 0;
-  background: linear-gradient(180deg, var(--dy-edge) 0 3px, var(--dy-edge-2) 3px 6px, var(--dy-edge) 6px 9px, var(--dy-edge-2) 9px 12px, var(--dy-edge) 12px);   /* 종이 단면 네 겹(반복 그라데이션은 쓰지 않는다 — 줄 배경 금지 시험) */
-  border-radius: 0 0 var(--radius-xs) var(--radius-xs);
-}
+.dy-lh2.is-lead + .dy-lp { margin-top: var(--space-lg); }
+.dy-lh3 { margin: var(--space-lg) 0 var(--space-xs); font-size: var(--fs-base); font-weight: 600; line-height: var(--leading-snug); color: var(--dy-print); }
+.dy-lstep .dy-lp { margin: 0; }
+/* ③ 쓰면 남는 것 — 두 줄 */
+.dy-lkeep { margin: 0; padding-left: var(--space-lg); display: grid; gap: var(--space-sm); font-size: var(--dy-f2); line-height: var(--leading-relaxed); color: var(--dy-print-2); max-width: var(--measure); }
 
 /* ── 메일 | 시작 ── */
 .rl-lp-close .rl-lp-btn { margin-top: var(--space-lg); }
 
-/* ── 견본 장 — 설명 3개 띠(표지 판 위) + DiarySample 펼친 면을 겉표지 없이 이 책의 다음 쪽으로(디자이너 ③ —
-      시안의 "오른쪽 쪽 작은 카드"를 대신함). 견본에는 인덱스 탭이 없다(책의 장 탭은 소개 장 탭 열 한 줄, 디자이너 12/18) ── */
-.dy-lsample { padding: var(--space-lg) 0; }
-.dy-lsample-head { padding: 0 var(--space-md); }
-.dy-lsample .rl-lp-cover {
-  width: auto; padding: 0; border-radius: 0;
-  background: none; box-shadow: none;
-}
-.rl-lp-sample .rl-lp-eyebrow { font-size: var(--fs-xs); font-weight: 500; letter-spacing: var(--tracking-widest); color: var(--dy-print-3); }
-.rl-lp-notes {
-  list-style: none; margin: var(--space-md) 0 var(--space-lg); padding: 0; counter-reset: rl-note;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg);
-}
-.rl-lp-notes li {
-  position: relative; padding-left: var(--space-xl); counter-increment: rl-note;
-  font-size: var(--fs-sm); color: var(--dy-print-2); line-height: var(--leading-relaxed);
-}
-.rl-lp-notes li::before {
-  content: counter(rl-note); position: absolute; left: 0; top: 1px;
-  width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
-  font-size: var(--fs-micro); color: var(--dy-print);
-  border: 1px solid color-mix(in srgb, var(--dy-print) 35%, transparent);
-}
-.rl-lp-notes b { display: block; font-size: var(--fs-base); font-weight: 600; color: var(--dy-print); }
-
-.rl-lp-desk { position: relative; padding-top: var(--space-lg); }
-.rl-lp-tag {
-  position: absolute; top: 0; right: 0; padding: 0 var(--space-sm);
-  font-size: var(--fs-xs); color: var(--dy-print-3);
-  border: 1px solid color-mix(in srgb, var(--dy-print) 18%, transparent); border-radius: var(--radius-xs);
-}
-/* 안내 한 줄 — 오늘로 */
-.rl-lp-open { margin: var(--space-md) 0 0; text-align: right; }
-.rl-lp-open a {
-  display: inline-flex; align-items: center; gap: var(--space-xs); border-radius: var(--radius-xs);
-  font-size: var(--fs-sm); color: var(--dy-print-2); text-decoration: none;
-}
-.rl-lp-open a:hover { color: var(--dy-print); text-decoration: underline; text-underline-offset: 3px; }
-.rl-lp-open a:focus-visible { outline: 2px solid var(--dy-print); outline-offset: 2px; }
-
+/* ── ② 견본 — DiarySample 펼친 면 하나. 견본 제목 h2는 왼쪽 면 맨 위(날짜 줄 앞), 주 CTA ①은 오른쪽 쓰는 칸 발치, 쪽 번호 iii·iv는 양쪽 면 발치
+      (3판 대조 12/20 A — 면 위아래에 따로 붙던 머리 줄·발 줄을 대신함). .dy-lrow 는 견본을 못 받았을 때의 대기 줄만 ── */
+.dy-lrow { position: relative; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.dy-lh2.is-label { margin: 0 0 var(--space-md); font-size: var(--dy-f2); font-weight: 500; color: var(--dy-print-2); }
+.rl-lp-sample .dy-c-week { align-self: end; }   /* 왼쪽 면 머리에 제목이 들어 높아진 만큼 요일 줄을 날짜 줄 높이에 맞춘다(구분선이 같은 높이) */
+.rl-lp-sample .dy-c-read, .rl-lp-sample .dy-c-write { padding-bottom: calc(var(--space-xl) + var(--space-lg)); }   /* 발치 쪽 번호 자리 — 다른 쪽과 같은 아래 여백 */
+.rl-lp-sfoot { display: flex; justify-content: flex-end; margin-top: auto; padding-top: var(--space-lg); }
+.rl-lp-sample .rl-lp-cover { width: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.rl-lp-sample .dy-paper.is-left, .rl-lp-sample .dy-paper.is-right { border-radius: 0; }   /* 위아래 줄과 이어진 종이 */
 .rl-lp-wait { min-height: var(--dy-line); padding: var(--space-lg) 0; color: var(--dy-print-3); }
 /* 견본 펼친 면 1040(1440)은 앱의 1024~1279 폭대와 같다 — 화면이 ≥1280이어도 그 폭대 규칙을 쓴다(addendum 3장) */
 @media (min-width: 1280px) {
   /* 선 아래 md 뒤에 쪽지·할 일이 오게 앱 1024~1279 와 같은 여백(디자이너 실측 1차 필수 3, PD 12/17 — 옛 위아래 0을 대신함:
      요일 줄 선 6px 아래에 쪽지 테이프가 붙어 "14" 체크에 닿았다) */
   .rl-lp-sample .dy-c-date, .rl-lp-sample .dy-c-week { padding: var(--space-lg) var(--space-lg) calc(var(--space-md) + 1px) var(--space-2xl); }
-  .rl-lp-sample .dy-c-read, .rl-lp-sample .dy-c-write { padding: var(--space-md) var(--space-lg) var(--space-lg) var(--space-2xl); }
+  .rl-lp-sample .dy-c-read, .rl-lp-sample .dy-c-write { padding: var(--space-md) var(--space-lg) calc(var(--space-xl) + var(--space-lg)) var(--space-2xl); }
   .rl-lp-sample .dy-c-date::after, .rl-lp-sample .dy-c-week::after { right: var(--space-lg); }
   .rl-lp-sample .dy-head-n { font-size: var(--fs-4xl); }
   .rl-lp-sample .dy-c-read .dy-clamp { -webkit-line-clamp: 2; }
 }
 /* <1024: 읽는 장(날짜·탭·추천)과 쓰는 장(요일 행·할 일·기록) 두 장, 사이 한 칸. 앱의 하단 바·시트는 견본에 없다 */
 @media not all and (min-width: 1024px) {
-  .rl-lp-sample .dy-spread { grid-template-rows: auto auto var(--space-sm) auto 1fr; }
+  .rl-lp-sample .dy-spread { grid-template-rows: auto auto 0 auto 1fr; }   /* 두 장 사이 틈 없이 종이 한 줄(3판 — 쪽 카드 틈을 대신함) */
   .rl-lp-sample .dy-paper.is-left { grid-row: 1 / 3; }
-  .rl-lp-sample .dy-paper.is-right { display: block; grid-column: 1; grid-row: 4 / 6; border-radius: var(--radius-sm); }
-  .rl-lp-sample .dy-c-date { grid-row: 1; }
+  .rl-lp-sample .dy-paper.is-right { display: block; grid-column: 1; grid-row: 4 / 6; border-radius: 0; }
+  .rl-lp-sample .dy-c-date { grid-row: 1; display: block; padding-top: var(--space-lg); }   /* 앱 <1024 의 날짜·계정 가로줄을 대신함 — 견본은 제목 아래 날짜 */
   .rl-lp-sample .dy-c-read { grid-row: 2; padding-bottom: var(--space-lg); }
-  .rl-lp-sample .dy-c-week { grid-row: 4; padding-top: var(--space-sm); }
-  .rl-lp-sample .dy-c-write { position: static; grid-column: 1; grid-row: 5; padding: 0 var(--space-md) var(--space-lg) var(--space-lg); }
+  .rl-lp-sample .dy-c-week { grid-row: 4; padding-top: var(--space-sm); align-self: auto; }
+  .rl-lp-sample .dy-c-write { position: static; grid-column: 1; grid-row: 5; padding: 0 var(--space-md) calc(var(--space-lg) + var(--space-lg)) var(--space-lg); }
+  .rl-lp-sfoot { justify-content: flex-start; margin-top: 0; padding-top: var(--space-md); }   /* B: CTA ①은 한 줄 기록 바로 아래 */
+  .rl-lp-sample .dy-rec { flex: none; min-height: 0; }   /* 견본 기록은 읽기 한 줄 — 앱 쓰는 칸 최소 높이 108을 대신함(3판 대조 12/20 B: 한 줄 아래 빈칸)*/
+  .rl-lp-sample .dy-spread > .dy-folio.is-l { display: none; }   /* 한 줄 종이에서 iii 는 뺀다(iv 만 끝에) */
   .rl-lp-sample .dy-kp, .rl-lp-sample .dy-it { display: none; }   /* 읽는 장은 추천만 — 학습 포인트·목록 없음(addendum 3장 390) */
-  .rl-lp-notes { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
 }
 
-.rl-lp-mail-act { display: grid; justify-items: start; gap: var(--space-sm); margin-top: var(--space-lg); }
+/* 메일 보조 — 주 CTA ② 아래 점선 아래, 금색 글자 단추(비로그인) · 로그인은 cyan. 흐름은 그대로(관문 A3) */
+.rl-lp-mail-act { display: grid; justify-items: start; gap: var(--space-xs); margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px dashed var(--dy-sep); }
+.rl-lp-mail-note { margin: 0; font-size: var(--dy-f3); line-height: var(--leading-relaxed); color: var(--dy-print-3); max-width: var(--measure); }
 .rl-lp-mail-ok { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: var(--fs-sm); color: var(--color-success); }
 .rl-lp-mail-err { margin: 0; font-size: var(--fs-sm); color: var(--color-danger); }
 
@@ -175,12 +146,6 @@
   border-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent);
 }
 .rl-lp-btn.is-cyan:hover { background: color-mix(in srgb, var(--accent-relearn) 24%, transparent); }
-/* 무채 단추 — 닫는 CTA. 시안은 '내가 쓴 것'에만이라 앱으로 가는 단추는 글자·테두리만(디자이너 측정 12/15 (나)) */
-.rl-lp-btn.is-ink {
-  color: var(--dy-print); background: none;
-  border-color: color-mix(in srgb, var(--dy-print) 35%, transparent);
-}
-.rl-lp-btn.is-ink:hover { border-color: color-mix(in srgb, var(--dy-print) 60%, transparent); }
 .rl-lp-btn.is-gold {
   color: var(--color-gold);
   background: color-mix(in srgb, var(--color-gold) 12%, transparent);
@@ -188,6 +153,19 @@
 }
 .rl-lp-btn.is-gold:hover { background: color-mix(in srgb, var(--color-gold) 20%, transparent); }
 .rl-lp-btn:disabled { opacity: 0.7; cursor: default; }
+/* 글자 단추 — 주 CTA ①(cyan)·메일 보조(gold 비로그인 · cyan 로그인). 15·600, 45% 밑줄, 누르는 높이는 sm 단추와 같다.
+   골격(정렬·cursor·font·radius)은 index.css 버튼 공통 그룹이 소유 */
+.rl-lp-tbtn {
+  gap: var(--space-xs); min-height: var(--btn-h-sm); padding: 0;
+  font-size: var(--dy-f2); font-weight: 600; background: none; border: 0;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+}
+.rl-lp-tbtn.is-cyan { color: var(--orbit-cyan-light); text-decoration-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent); }
+.rl-lp-tbtn.is-gold { color: var(--color-gold); text-decoration-color: color-mix(in srgb, var(--color-gold) 45%, transparent); }
+.rl-lp-tbtn:hover { text-decoration-color: currentColor; }
+.rl-lp-tbtn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.rl-lp-tbtn:disabled { opacity: 0.7; cursor: default; }
+.rl-lp-tbtn svg { width: 16px; height: 16px; flex: none; }
 
 
 /* ── <1024: 쪽을 세로로 쌓는다(디자이너 ⑥). 장 탭은 머리 줄 아래 가로 줄(높이 44, 가로 넘침 0 — 보탬 4) ── */
@@ -200,17 +178,18 @@
     box-shadow: inset 0 -2px 0 transparent;
   }
   .dy-ltab[aria-current='true'] { box-shadow: inset 0 -3px 0 var(--tc); }
-  .dy-lbook :is(#dyChPreface, #dyChSample, #dyChMail) { scroll-margin-top: calc(var(--dy-gnb) + var(--space-md)); }
-  .dy-lspread { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .dy-lspread::after, .dy-lspread .dy-ribbon { display: none; }
-  .dy-lpg { padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + var(--space-lg)) var(--space-xl); }
-  .dy-lpg::before { left: 16px; }
-  .dy-lpg.is-l, .dy-lpg.is-r { border-radius: var(--radius-sm); box-shadow: none; }
-  .dy-lpg.is-r { margin-top: var(--space-sm); }
+  .dy-lbook :is(#dyChPreface, #dyChSample, #dyChKeep) { scroll-margin-top: calc(var(--dy-gnb) + var(--space-md)); }
+  /* 종이 한 줄 — 쪽 카드의 틈·둥근 모서리를 대신함(3판). 쪽 사이는 가는 선, 제목 위 여백 lg(카드 위 가장자리에 붙던 것을 고침) */
+  .dy-lspread, .dy-lrow { grid-template-columns: minmax(0, 1fr); }
+  .dy-lspread::after, .dy-lrow::after, .dy-lspread .dy-ribbon { display: none; }
+  .dy-lpg, .dy-lrow .dy-lcell { padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + var(--space-lg)) var(--space-xl); }
+  .dy-lpg::before, .dy-lcell::before { left: 16px; }
+  .dy-lpg.is-l, .dy-lpg.is-r, .dy-lcell.is-r { box-shadow: none; border-radius: 0; }
+  .dy-lpg.is-r { border-top: 1px solid var(--dy-sep); }
+  .dy-lspread:first-child .dy-lpg.is-l { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+  .dy-lspread.is-last .dy-lpg.is-r { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+  .dy-lrow .dy-lcell.is-l .dy-folio { display: none; }
   .dy-folio.is-l { left: var(--space-xl); }
   .dy-folio.is-r { right: var(--space-md); }
   .dy-lh2.is-lead { font-size: var(--fs-2xl); }
-  .dy-turn { margin-right: 0; }
-  .dy-lsample { padding: var(--space-md) 0; }
-  .dy-lsample-head { padding: 0 var(--space-xs); }
 }

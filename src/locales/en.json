@@ -362,21 +362,23 @@
         "p1": "Newsletters and feeds pile up daily, but unless you put what you read into practice once, you won't recall even the headline next week.",
         "p2": "Thinker's Diary has you pick one of the day's lessons, add it to your to-dos, and write one line in today's reflection once it's done. A day of learning, doing, and thinking again, kept in one book."
       },
+      "how": { "title": "Your day in three steps", "lead": "Pick one, add it and finish it, then write one line." },
+      "keep": { "title": "What stays with you", "l1": "Line by line, it becomes your diary.", "l2": "What you add and finish shapes tomorrow's picks." },
       "loop": {
-        "sampleEyebrow": "How it works · A sample diary page",
+        "sampleEyebrow": "A sample diary page",
         "sampleOpen": "Open today's diary",
         "steps": [
           {
             "t": "Pick",
-            "d": "Tech Track, IT Signal, AI Prompt, Business Japanese. Pick one from a day of learning, chosen by the standards of working leaders."
+            "d": "Pick one from the day's learning in Tech Track, IT Signal, AI Prompt, and Business Japanese."
           },
           {
             "t": "Add and finish",
-            "d": "What you add becomes today's to-do. A track pick brings its three practice steps along. What you add and finish shapes tomorrow's picks."
+            "d": "What you add becomes today's to-do, and a track pick brings its three practice steps along."
           },
           {
             "t": "Write one line",
-            "d": "Once done, one line in today's reflection on what you learned. Line by line, it becomes your diary."
+            "d": "Once done, write one line in today's reflection on what you learned."
           }
         ]
       },
@@ -392,7 +394,9 @@
       "mail": {
         "title": "Today's Picks in your inbox every morning",
         "desc": "Get the DM picks and editor comments in your inbox first. You can unsubscribe at any time.",
-        "guestBtn": "Sign in with Google to subscribe",
+        "guestBtn": "Get it by email every morning",
+        "guestHint": "Google sign-in to subscribe. Unsubscribe anytime.",
+        "userHint": "You can unsubscribe anytime.",
         "subBtn": "Subscribe by email",
         "subscribed": "Subscribed",
         "done": "You're subscribed. It arrives from tomorrow morning.",
@@ -403,7 +407,7 @@
       "closing": {
         "title": "Pick one thing to learn today",
         "desc": "All of today's content is open without signing in.",
-        "cta": "Open today's session"
+        "cta": "Open today's diary"
       },
       "sample": {
         "weekHint": "Example: days you finished a task this week: {n}",
