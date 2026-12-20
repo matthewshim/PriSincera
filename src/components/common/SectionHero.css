@@ -108,10 +108,12 @@
 }
 
 /* Diary — 오늘 줄 한 줄이 써진다(왼쪽→오른쪽으로 드러남, slow 1회). 글씨가 글꼴 윤곽(채움)이라 보고서 6장 stroke-dashoffset 을 clip-path 로 대신함(디자이너 dy3 전달).
-   펜·빛점·지난 줄은 끝 상태 그대로(빛점이 따라가는 동작을 대신함) */
-.section-hero-stage[data-arrive="play"] .hs-dy-today { clip-path: inset(-20%); transition: clip-path var(--duration-slow) var(--ease-smooth); }   /* 끝 값 명시(위와 같음) */
+   펜·빛점·지난 줄은 끝 상태 그대로(빛점이 따라가는 동작을 대신함).
+   v6 '펼친 한 권'(WL:81mELE9cVgzvJAT7tefd)은 전달본을 바이트 그대로 넣는다(ISO SEC-1220-05 H1) — 표식은 전달본의 class="dy-today" 를
+   장면 자리 안으로 좁혀 쓴다. 복사 때 hs-dy-today 로 바꾸던 dy4 방식을 대신함 */
+.section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today { clip-path: inset(-20%); transition: clip-path var(--duration-slow) var(--ease-smooth); }   /* 끝 값 명시(위와 같음) */
 @starting-style {
-  .section-hero-stage[data-arrive="play"] .hs-dy-today { clip-path: inset(-20% 100% -20% -20%); }
+  .section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today { clip-path: inset(-20% 100% -20% -20%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

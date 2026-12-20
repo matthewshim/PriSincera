@@ -195,7 +195,7 @@ test('⑦ R5 도착 동작 — @keyframes 0(transition+@starting-style), 재생 
   const maxI = Math.max(...[...bl.matchAll(/--i:(\d+)/g)].map((x) => Number(x[1])));
   assert.ok(maxI * 0.1 + 0.3 <= 1.2, `BL 마지막 단계 ${maxI}`);
   assert.match(css, /\.hs-sy-sub \{ transition: opacity var\(--duration-fast\) var\(--ease-out\) 0\.9s; \}/);
-  assert.match(css, /\.hs-dy-today \{ clip-path: inset\(-20%\); transition: clip-path var\(--duration-slow\) var\(--ease-smooth\); \}/);
+  assert.match(css, /\.section-hero-scene \.dy-today \{ clip-path: inset\(-20%\); transition: clip-path var\(--duration-slow\) var\(--ease-smooth\); \}/);
   // clip-path 전이는 끝 값을 같은 규칙에 적어야 돈다 — 끝이 none 이면 inset() 과 보간되지 않아 그냥 끝 상태로 뛴다(12/18 실측에서 Sylphio·다이어리 동작이 없던 원인)
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*\btransition:\s*clip-path[^{}]*)\}/g)) assert.match(m[2], /\bclip-path:\s*inset\(/, m[1].trim());
   assert.doesNotMatch(css, /hs-dy-tip/);   // 펜·빛점은 끝 상태 그대로(디자이너 dy3)
@@ -232,7 +232,7 @@ test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(v4 S·M·L·1440�
       assert.match(svg, /^<svg[\s\S]*<\/svg>\s*$/, p);
       assert.doesNotMatch(svg, /<script|<foreignObject|<image|@font-face|\bon[a-z]+\s*=|(?:href|src)\s*=\s*["'](?!#)/i, p);
       if (lk === 'dy') assert.doesNotMatch(svg, /<text|font-family/, p);   // 손글씨는 글꼴 윤곽(path) — 글꼴을 싣지 않는다(디자이너 dy3, ISO C6). Sylphio 자막은 <text> 그림
-      const hooks = { bl: [/class="hs-a"/, /class="hs-pick"/, /class="hs-x"/], sy: [/class="hs-sy-wave"/, /class="hs-sy-sub"/], dy: [/class="hs-dy-today"/] }[lk];
+      const hooks = { bl: [/class="hs-a"/, /class="hs-pick"/, /class="hs-x"/], sy: [/class="hs-sy-wave"/, /class="hs-sy-sub"/], dy: [/class="dy-today"/] }[lk];   // 다이어리 v6 는 전달본 바이트 그대로(ISO H1) — 표식 dy-today
       for (const hook of hooks) assert.match(svg, hook, p);
       if (lk === 'sy') assert.equal(/class="hs-sy-flow"/.test(svg), !['S', 'M'].includes(w), p);   // 휴대폰 S·M 은 흐름선 없음(소리 표시는 오버레이 마이크 막대, 디자이너 4절 ③④)
       const vb = { S: '0 0 600 520', M: '0 0 768 520', L: '0 0 1280 600', 1440: '0 0 1440 600', 1920: '0 0 1920 600', Sn: '0 0 600 520' }[w];
