@@ -71,7 +71,8 @@ function useDecisionsOpen() {
   return open;
 }
 
-export default function DiarySample({ date, daily, trackFeed, appPath, onOpen }) {
+/** label·foot·folios 는 소개 화면이 넘긴다 — 견본 제목(h2)은 왼쪽 면 맨 위, CTA ①은 쓰는 칸 발치, 쪽 번호는 양쪽 면 발치(3판 대조 12/20 A) */
+export default function DiarySample({ date, daily, trackFeed, appPath, onOpen, label, foot, folios }) {
   const { t, locale } = useTranslation();
   const decOpen = useDecisionsOpen();
   const study = daily?.study;
@@ -178,8 +179,10 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
         <span className="dy-paper is-left" aria-hidden="true" />
         <span className="dy-paper is-right" aria-hidden="true" />
         <span className="dy-stitch" aria-hidden="true" />
+        {folios && <span className="dy-folio is-l" aria-hidden="true">{folios[0]}</span>}
+        {folios && <span className="dy-folio is-r" aria-hidden="true">{folios[1]}</span>}
 
-        <div className="dy-cell dy-c-date"><DiaryHead date={date} locale={locale} level={3} /></div>
+        <div className="dy-cell dy-c-date">{label}<DiaryHead date={date} locale={locale} level={3} /></div>
         <div className="dy-cell dy-c-week"><SampleWeek date={date} /></div>
         <div className="dy-cell dy-c-read">
           <div className="dy-panels">
@@ -224,6 +227,7 @@ export default function DiarySample({ date, daily, trackFeed, appPath, onOpen })
               </span>
             </div>
           )}
+          {foot && <div className="rl-lp-sfoot">{foot}</div>}
         </div>
       </div>
     </div>

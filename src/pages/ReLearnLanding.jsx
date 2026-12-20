@@ -229,26 +229,33 @@ export default function ReLearnLanding() {
           </section>
         </div>
 
-        {/* ── ② 견본 — 제목은 왼쪽 쪽 머리, 앱과 같은 펼친 면, 오른쪽 쪽 발치에 주 CTA ①. 누르는 것은 픽 제목(앱의 그 채널로)과 CTA ①뿐 ── */}
-        <section className="dy-lsample rl-lp-sample" aria-labelledby="dyChSample">
-          <div className="dy-lrow">
-            <div className="dy-lcell is-l"><h2 className="dy-lh2 is-label" id="dyChSample" tabIndex={-1}>{t('relearn.landing.loop.sampleEyebrow')}</h2></div>
-            <div className="dy-lcell is-r" />
-          </div>
-          {preview.state === 'ready'
-            ? <DiarySample date={preview.date} daily={preview.daily} trackFeed={preview.trackFeed} appPath={previewPath} onOpen={openPick} />
-            : <div className="dy-lrow"><div className="dy-lcell is-l"><p className="rl-lp-note rl-lp-wait">{t(preview.state === 'loading' ? 'relearn.landing.preview.loading' : 'relearn.landing.preview.empty')}</p></div><div className="dy-lcell is-r" /></div>}
-          <div className="dy-lrow is-foot">
-            <div className="dy-lcell is-l"><span className="dy-folio is-l" aria-hidden="true">iii</span></div>
-            <div className="dy-lcell is-r">
-              {/* 주 CTA ① — 견본 날짜와 상관없이 오늘로, 로그인 없음. 화살표는 그림(aria-hidden) */}
-              <Link className="rl-lp-tbtn is-cyan" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'sample_open' })}>
-                {t('relearn.landing.loop.sampleOpen')} <Icon name="arrowRight" />
-              </Link>
-              <span className="dy-folio is-r" aria-hidden="true">iv</span>
-            </div>
-          </div>
-        </section>
+        {/* ── ② 견본 — 제목(h2)은 왼쪽 면 맨 위, 주 CTA ①은 오른쪽 쓰는 칸 발치, 쪽 번호 iii·iv는 양쪽 면 발치 — 모두 견본 면 안
+              (3판 대조 12/20 A: 따로 붙은 머리 줄·발 줄을 대신함). 누르는 것은 픽 제목(앱의 그 채널로)과 CTA ①뿐 ── */}
+        {(() => {
+          const label = <h2 className="dy-lh2 is-label" id="dyChSample" tabIndex={-1}>{t('relearn.landing.loop.sampleEyebrow')}</h2>;
+          // 주 CTA ① — 견본 날짜와 상관없이 오늘로, 로그인 없음. 화살표는 그림(aria-hidden)
+          const cta = (
+            <Link className="rl-lp-tbtn is-cyan" to={APP_PATH} onClick={() => trackRelearn('relearn_landing_cta', { cta: 'sample_open' })}>
+              {t('relearn.landing.loop.sampleOpen')} <Icon name="arrowRight" />
+            </Link>
+          );
+          return (
+            <section className="dy-lsample rl-lp-sample" aria-labelledby="dyChSample">
+              {preview.state === 'ready'
+                ? <DiarySample date={preview.date} daily={preview.daily} trackFeed={preview.trackFeed} appPath={previewPath} onOpen={openPick} label={label} foot={cta} folios={['iii', 'iv']} />
+                : (
+                  <div className="dy-lrow">
+                    <div className="dy-lcell is-l">
+                      {label}
+                      <p className="rl-lp-note rl-lp-wait">{t(preview.state === 'loading' ? 'relearn.landing.preview.loading' : 'relearn.landing.preview.empty')}</p>
+                      <span className="dy-folio is-l" aria-hidden="true">iii</span>
+                    </div>
+                    <div className="dy-lcell is-r rl-lp-sfoot">{cta}<span className="dy-folio is-r" aria-hidden="true">iv</span></div>
+                  </div>
+                )}
+            </section>
+          );
+        })()}
 
         {/* ── ③ 남는 것 + 시작 — 왼쪽 쓰면 남는 것(v) | 오른쪽 닫는 말·주 CTA ②·메일 보조(vi). 무거운 결정(로그인·메일)을 가벼운 결정 뒤에 ── */}
         <div className="dy-lspread is-last">

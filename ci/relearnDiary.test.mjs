@@ -42,10 +42,11 @@ test('다이어리 그림 색 — 시안은 내가 쓴 것(--dy-c*)에만, 금�
 
 test('소개 화면 견본(1-12, 3판) — 앱 부품으로 그린 책, 누르는 것은 픽 제목(앱의 그 채널로)과 주 CTA ①(오늘로)뿐', () => {
   const src = fs.readFileSync(new URL('../src/pages/ReLearnLanding.jsx', import.meta.url), 'utf8');
-  const a = src.indexOf('className="dy-lsample rl-lp-sample"'), b = src.indexOf('className="dy-lspread is-last"');   // 책 안 v2 견본 장
+  const a = src.indexOf('{/* ── ② 견본'), b = src.indexOf('className="dy-lspread is-last"');   // 책 안 v2 견본 장
   assert.ok(a > 0 && b > a, '견본 구역');
   const sample = src.slice(a, b);
-  assert.match(sample, /<DiarySample date=\{preview\.date\} daily=\{preview\.daily\} trackFeed=\{preview\.trackFeed\} appPath=\{previewPath\} onOpen=\{openPick\} \/>/);
+  assert.match(sample, /<DiarySample date=\{preview\.date\} daily=\{preview\.daily\} trackFeed=\{preview\.trackFeed\} appPath=\{previewPath\} onOpen=\{openPick\} label=\{label\} foot=\{cta\} folios=\{\['iii', 'iv'\]\} \/>/);
+  assert.doesNotMatch(src, /is-foot/);   // 견본 위아래에 따로 붙던 머리 줄·발 줄 없음(3판 대조 12/20 A)
   assert.equal((sample.match(/<Link /g) || []).length, 1);
   assert.match(sample, /<Link className="rl-lp-tbtn is-cyan" to=\{APP_PATH\} onClick=\{\(\) => trackRelearn\('relearn_landing_cta', \{ cta: 'sample_open' \}\)\}>\s*\{t\('relearn\.landing\.loop\.sampleOpen'\)\} <Icon name="arrowRight" \/>/);
   assert.match(sample, /<h2 className="dy-lh2 is-label" id="dyChSample" tabIndex=\{-1\}>\{t\('relearn\.landing\.loop\.sampleEyebrow'\)\}<\/h2>/);
@@ -55,6 +56,10 @@ test('소개 화면 견본(1-12, 3판) — 앱 부품으로 그린 책, 누르�
   assert.match(ds, /<DiaryHead date=\{date\} locale=\{locale\} level=\{3\} \/>/);
   assert.match(ds, /<h4 className="dy-pt" lang=\{lang\}>/);
   assert.doesNotMatch(ds, /<h[23]\b|dy-ribbon/);
+  // 견본 제목은 왼쪽 면 맨 위(날짜 줄 앞), CTA ①은 쓰는 칸 맨 끝, 쪽 번호는 양쪽 면 발치 — 모두 견본 면 안(3판 대조 12/20 A)
+  assert.match(ds, /<div className="dy-cell dy-c-date">\{label\}<DiaryHead /);
+  assert.match(ds, /\{foot && <div className="rl-lp-sfoot">\{foot\}<\/div>\}\s*<\/div>\s*<\/div>\s*<\/div>\s*\);\s*\}\s*$/);
+  assert.match(ds, /\{folios && <span className="dy-folio is-l" aria-hidden="true">\{folios\[0\]\}<\/span>\}\s*\{folios && <span className="dy-folio is-r" aria-hidden="true">\{folios\[1\]\}<\/span>\}/);
   // 단추 0(인덱스 탭 없음 — 장 탭은 소개 장 탭 열 한 줄, 디자이너 12/18), 바깥 링크(href) 없음, 링크는 앱으로 가는 제목 하나의 꼴
   assert.equal((ds.match(/<button\b/g) || []).length, 0);
   assert.doesNotMatch(ds, /role="tab(list|panel)?"/);
@@ -154,6 +159,7 @@ test('소개 화면 3판 — 펼침면 세 줄·쪽 번호 i–vi, 주 CTA 두 �
   const m = css.slice(css.lastIndexOf('@media not all and (min-width: 1024px)'));
   assert.doesNotMatch(m, /\.dy-lpg\.is-r \{ margin-top/);
   assert.match(css, /\.rl-lp-sample \.dy-spread \{ grid-template-rows: auto auto 0 auto 1fr; \}/);
+  assert.match(css, /\.rl-lp-sfoot \{ justify-content: flex-start; margin-top: 0; padding-top: var\(--space-md\); \}/);   // 3판 대조 B: CTA ①은 한 줄 기록 바로 아래
 });
 
 test('가로줄 배경은 없다 — 기록 칸은 윗선만, 항목 사이는 구분선 14%(디자이너 12/16, 인계 v4b "줄은 기록 칸 안에만"을 대신함)', () => {
