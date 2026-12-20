@@ -22,6 +22,14 @@ transition: background 0.15s, box-shadow 0.15s;
 :lang(ja) .rl-hero-cta { word-break: keep-all; word-break: auto-phrase; }
 @media (max-width: 640px) { .rl-hero-cta { padding-left: var(--space-md); padding-right: var(--space-md); } }
 .rl-hero-cta:hover { background: color-mix(in srgb, var(--color-gold) 20%, transparent); box-shadow: 0 4px 24px color-mix(in srgb, var(--color-gold) 15%, transparent); }
+/* 로그인 상태 — 같은 자리·같은 크기의 cyan 주 단추 "오늘의 한 줄 적기"(§9-18 "나의 것" cyan: 18% 면 · 45% 테두리 · orbit-cyan-light).
+   WL:81mELE9cVgzvJAT7tefd — 로그인하면 단추가 사라져 글자와 책 사이가 비던 것을 대신함. 링크(소개·지난 날짜)도 단추와 같은 꼴 */
+.rl-hero-cta.is-cyan {
+  color: var(--orbit-cyan-light);
+  background: color-mix(in srgb, var(--accent-relearn) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent-relearn) 45%, transparent);
+}
+.rl-hero-cta.is-cyan:hover { background: color-mix(in srgb, var(--accent-relearn) 24%, transparent); box-shadow: 0 4px 24px color-mix(in srgb, var(--accent-relearn) 15%, transparent); }
 /* ── Deep Dive 채널 패널 공용 (개편 4단계) ──
    채널 탭·트랙·시그널·Today's Run의 새 표면은 ReLearnApp.css가 소유한다.
    여기에는 프롬프트·일본어 섹션(DailyDigest.css 스킨)을 앱 안에 맞추는 스코프 규칙만 남긴다.

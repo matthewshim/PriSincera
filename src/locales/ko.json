@@ -251,7 +251,8 @@
     },
     "hero": {
       "tagline": "오늘의 나를 다시 빌드하는 곳.\nLearn from zero, run again.",
-      "loginCta": "나의 루프 시작하기 — Google로 로그인"
+      "loginCta": "나의 루프 시작하기 — Google로 로그인",
+      "writeCta": "오늘의 한 줄 적기"
     },
     "orbitBtn": {
       "error": "실패 — 다시 시도"

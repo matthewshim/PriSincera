@@ -135,7 +135,7 @@ test('소개 화면 3판 — 펼침면 세 줄·쪽 번호 i–vi, 주 CTA 두 �
   assert.match(src, /<Link className="rl-lp-btn is-cyan is-lg haptic-trigger" to=\{APP_PATH\} onClick=\{\(\) => trackRelearn\('relearn_landing_cta', \{ cta: 'closing' \}\)\}>/);
   assert.doesNotMatch(css, /is-ink/);
   // A2: 주 CTA 두 곳은 오늘 화면으로 가는 링크뿐(로그인·구독 호출 없음), A4: 계측 값은 상수
-  assert.equal((src.match(/to=\{APP_PATH\}/g) || []).length, 2);
+  assert.equal((src.match(/to=\{APP_PATH\}/g) || []).length, 3);   // CTA ①② + 로그인 상태 히어로 단추(WL:81mELE9cVgzvJAT7tefd, 2개에서 늘어남)
   assert.deepEqual([...src.matchAll(/trackRelearn\('relearn_landing_cta', \{ cta: '([a-z_]+)'/g)].map((m) => m[1]).sort(), ['closing', 'mail', 'preview', 'sample_open']);
   // A1: 새 fetch·저장소 키 없음 — 오늘 데이터 둘·구독 확인·구독 요청 그대로
   assert.deepEqual([...src.matchAll(/fetch\(([^,)]+)/g)].map((m) => m[1].trim()), ['url', "'/api/subscribe/check'", "'/api/subscribe'"]);

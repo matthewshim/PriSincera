@@ -251,7 +251,8 @@
     },
     "hero": {
       "tagline": "A place to rebuild today's you.\nLearn from zero, run again.",
-      "loginCta": "Start my loop — Sign in with Google"
+      "loginCta": "Start my loop — Sign in with Google",
+      "writeCta": "Write today's line"
     },
     "orbitBtn": {
       "error": "Failed — try again"

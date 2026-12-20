@@ -251,7 +251,8 @@
     },
     "hero": {
       "tagline": "今日の自分を、もう一度ビルドする場所。\nLearn from zero, run again.",
-      "loginCta": "マイループを始める — Googleでログイン"
+      "loginCta": "マイループを始める — Googleでログイン",
+      "writeCta": "今日の一行を書く"
     },
     "orbitBtn": {
       "error": "失敗 — 再試行"
