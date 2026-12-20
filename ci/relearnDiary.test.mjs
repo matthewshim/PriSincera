@@ -110,7 +110,7 @@ test('소개 화면 견본(1-12, 3판) — 앱 부품으로 그린 책, 누르�
     assert.doesNotMatch(open, /→/);                      // 화살표는 그림(aria-hidden)
     for (const k of ['title', 'lead']) assert.ok(j.how[k], `${l} how.${k}`);
     for (const k of ['title', 'l1', 'l2']) assert.ok(j.keep[k], `${l} keep.${k}`);
-    assert.ok(j.mail.guestHint && j.mail.desc, l);
+    assert.ok(j.mail.guestHint && j.mail.userHint && j.mail.desc, l);
     for (const s of j.loop.steps) assert.ok(!s.d.includes(j.keep.l1) && !s.d.includes(j.keep.l2), `${l} 남는 것 두 줄은 단계 설명에서 옮겨 왔다`);
     assert.doesNotMatch(JSON.stringify([j.how, j.keep, j.loop, j.mail, j.closing]), /@|https?:/, `${l} 새 문구에 메일 주소·외부 링크 없음(관문 A5)`);
   }
@@ -141,7 +141,9 @@ test('소개 화면 3판 — 펼침면 세 줄·쪽 번호 i–vi, 주 CTA 두 �
   assert.deepEqual([...src.matchAll(/fetch\(([^,)]+)/g)].map((m) => m[1].trim()), ['url', "'/api/subscribe/check'", "'/api/subscribe'"]);
   assert.doesNotMatch(src, /localStorage|sessionStorage/);
   // A3: 메일은 기존 흐름(onMail) 그대로, 비로그인 gold · 로그인 cyan, 로그인 안내는 단추에 묶인 작은 글
-  assert.match(src, /className=\{`rl-lp-tbtn \$\{user \? 'is-cyan' : 'is-gold'\} haptic-trigger`\}\s*onClick=\{onMail\}\s*aria-describedby=\{!user \? 'dyLMailHint' : undefined\}/);
+  assert.match(src, /className=\{`rl-lp-tbtn \$\{user \? 'is-cyan' : 'is-gold'\} haptic-trigger`\}\s*onClick=\{onMail\}\s*aria-describedby="dyLMailHint"/);
+  assert.match(src, /\{!subDone && <p className="rl-lp-mail-note" id="dyLMailHint">\{t\(user \? 'relearn\.landing\.mail\.userHint' : 'relearn\.landing\.mail\.guestHint'\)\}<\/p>\}/);
+  assert.doesNotMatch(src, /landing\.mail\.desc/);   // PD 판정 C: 소개 화면은 한 줄만
   assert.ok(src.indexOf("cta: 'closing'") < src.indexOf('onClick={onMail}'), '메일은 주 CTA ② 아래');
   // 펼침면 세 줄(머리말+쓰는 법 · 견본 · 남는 것+시작), 쪽 번호는 묶음을 넘어 이어진다
   assert.deepEqual([...src.matchAll(/dy-folio is-[lr]" aria-hidden="true">([ivx]+)</g)].map((m) => m[1]), ['i', 'ii', 'iii', 'iv', 'v', 'vi']);

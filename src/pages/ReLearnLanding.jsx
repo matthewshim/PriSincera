@@ -281,7 +281,7 @@ export default function ReLearnLanding() {
                   type="button"
                   className={`rl-lp-tbtn ${user ? 'is-cyan' : 'is-gold'} haptic-trigger`}
                   onClick={onMail}
-                  aria-describedby={!user ? 'dyLMailHint' : undefined}
+                  aria-describedby="dyLMailHint"
                   disabled={subState === 'loading' || (user && subState === 'unknown')}
                 >
                   <Icon name="mail" />
@@ -290,8 +290,9 @@ export default function ReLearnLanding() {
                     : t('relearn.landing.mail.guestBtn')}
                 </button>
               )}
-              {!user && !subDone && <p className="rl-lp-mail-note" id="dyLMailHint">{t('relearn.landing.mail.guestHint')}</p>}
-              <p className="rl-lp-mail-note">{t('relearn.landing.mail.desc')}</p>
+              {/* 구독 전 안내 한 줄 — 비로그인 guestHint · 로그인·미구독 userHint(둘 다 해지 안내 포함), 구독 중이면 없음.
+                  mail.desc 두 줄을 대신함(PD 판정 C 12/20: 구독 전에 해지할 수 있음을 알리되 한 줄로) */}
+              {!subDone && <p className="rl-lp-mail-note" id="dyLMailHint">{t(user ? 'relearn.landing.mail.userHint' : 'relearn.landing.mail.guestHint')}</p>}
               {subState === 'error' && <p className="rl-lp-mail-err" role="alert">{t('relearn.landing.mail.error')}</p>}
             </div>
             <span className="dy-folio is-r" aria-hidden="true">vi</span>
