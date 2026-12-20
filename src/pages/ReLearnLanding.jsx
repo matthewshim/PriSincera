@@ -199,10 +199,16 @@ export default function ReLearnLanding() {
   return (
     <div className="rl-page rl-landing">
       <SectionHero look="dy" title={DIARY_NAME} copy={t('relearn.hero.tagline')}>
-        {!user && (
+        {!user ? (
           <button key="cta" className="rl-hero-cta haptic-trigger" onClick={onHeroLogin}>
             {t('relearn.hero.loginCta')}
           </button>
+        ) : (
+          // 로그인 상태 — 같은 자리·같은 크기의 cyan 주 단추, 오늘 화면으로(WL:81mELE9cVgzvJAT7tefd, 디자이너 휴대폰 수정 보고 ② 가안 · 오너 "권장대로").
+          // 로그인하면 단추가 사라지던 빈칸을 대신함
+          <Link key="cta" className="rl-hero-cta is-cyan haptic-trigger" to={APP_PATH} onClick={() => trackRelearn('relearn_hero_write', { from: 'landing' })}>
+            {t('relearn.hero.writeCta')}
+          </Link>
         )}
       </SectionHero>
       <DiaryBook current="about" pageKey="about" aside={tabs} name={false} className="dy-lbook">

@@ -83,7 +83,7 @@ const heroOf = (s) => { const a = s.indexOf('<SectionHero'), b = s.indexOf('</Se
 test('② 히어로 아래 칸의 버튼 동작은 그대로 — 로그인·체험 신청·다운로드(관문 B ①)', () => {
   const rl = stripComments(SRC['src/pages/ReLearnLanding.jsx']);
   // 히어로 4단계: 로그인 CTA 는 다시 히어로 아래 칸(책 안 v2 속표지에서 옮김) — 동작·문구·클래스는 그대로(승인 항목 A3)
-  assert.match(heroOf(rl), /<SectionHero look="dy" title=\{DIARY_NAME\} copy=\{t\('relearn\.hero\.tagline'\)\}>\s*\{!user && \(\s*<button key="cta" className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
+  assert.match(heroOf(rl), /<SectionHero look="dy" title=\{DIARY_NAME\} copy=\{t\('relearn\.hero\.tagline'\)\}>\s*\{!user \? \(\s*<button key="cta" className="rl-hero-cta haptic-trigger" onClick=\{onHeroLogin\}>/);
   assert.match(rl, /const onHeroLogin = \(\) => \{\s*trackRelearn\('relearn_login_cta'\);\s*loginWithGoogle\(\)\.then\(\(\) => navigate\(APP_PATH\)\)/);
   const wm = heroOf(stripComments(SRC['src/pages/WaymarkLanding.jsx']));
   assert.match(wm, /<button type="button" className="wm-btn wm-btn-primary" onClick=\{tryBeta\}>/);
@@ -91,6 +91,37 @@ test('② 히어로 아래 칸의 버튼 동작은 그대로 — 로그인·체�
   const sy = heroOf(stripComments(SRC['src/pages/SylphioLanding.jsx']));
   assert.match(sy, /<a\s+href="#"\s+onClick=\{handleAlert\}\s+className="btn-primary"\s+id="btn-download-mac"\s*>/);
   assert.ok(!/target=|rel=/.test(sy), 'Sylphio 히어로 링크에 target·rel 이 새로 생기지 않았다');
+});
+
+test('②-2 다이어리 히어로 단추 두 상태 — 비로그인 로그인 단추 · 로그인 cyan "오늘의 한 줄 적기"(WL:81mELE9cVgzvJAT7tefd, 관문 A SEC-1220-08 L1~L4)', () => {
+  const rl = heroOf(stripComments(SRC['src/pages/ReLearnLanding.jsx']));
+  const dv = heroOf(stripComments(readFileSync('src/pages/DailyView.jsx', 'utf8')));
+  // 비로그인: 로그인 단추 그대로(문구·클래스·동작)
+  assert.match(dv, /\{!user \? \(\s*<button key="cta" className="rl-hero-cta haptic-trigger" onClick=\{\(\) => onLogin\(isToday \? 'today_hero' : 'past_hero'\)\}>\s*\{t\('relearn\.hero\.loginCta'\)\}/);
+  // 로그인: 같은 자리·같은 클래스에 is-cyan, 문구는 언어팩 고정(L2). 행선지는 사이트 안 경로·같은 화면 초점뿐(L1)
+  assert.match(rl, /\) : \(\s*<Link key="cta" className="rl-hero-cta is-cyan haptic-trigger" to=\{APP_PATH\} onClick=\{\(\) => trackRelearn\('relearn_hero_write', \{ from: 'landing' \}\)\}>\s*\{t\('relearn\.hero\.writeCta'\)\}\s*<\/Link>\s*\)\}/);
+  assert.match(dv, /\) : isToday \? \(\s*<button key="cta" type="button" className="rl-hero-cta is-cyan haptic-trigger" onClick=\{\(\) => \{ trackRelearn\('relearn_hero_write', \{ from: 'today' \}\); setWriteReq\(\(n\) => n \+ 1\); \}\}>\s*\{t\('relearn\.hero\.writeCta'\)\}/);
+  assert.match(dv, /\) : \(\s*<Link key="cta" className="rl-hero-cta is-cyan haptic-trigger" to=\{DIARY_TODAY\} onClick=\{\(\) => trackRelearn\('relearn_hero_write', \{ from: 'past' \}\)\}>\s*\{t\('relearn\.hero\.writeCta'\)\}/);
+  for (const x of [rl, dv]) {
+    assert.equal((x.match(/key="cta"/g) || []).length, x === rl ? 2 : 3);   // 두 상태 중 하나만 그 자리에
+    assert.doesNotMatch(x, /https?:|user\.(email|displayName)|href=/);   // L1·L2
+  }
+  // L3: 쓰는 칸으로는 초점·스크롤만 — 저장·전송·storage 없음
+  const tl = stripComments(readFileSync('src/components/relearn/TodayLoop.jsx', 'utf8'));
+  const a = tl.indexOf('if (!writeReq) return undefined;'), b = tl.indexOf('}, [writeReq]);');
+  assert.ok(a > 0 && b > a, 'writeReq 효과');
+  const eff = tl.slice(a, b);
+  assert.match(eff, /setOpen\(true\);/);
+  assert.match(eff, /area\.focus\(\{ preventScroll: true \}\);/);
+  assert.doesNotMatch(eff, /fetch|onSave|onReflectSave|Storage|trackRelearn/);
+  assert.match(stripComments(readFileSync('src/pages/DailyView.jsx', 'utf8')), /writeReq=\{writeReq\}/);
+  // 문구: 세 언어에 있고 이메일·링크 없음
+  for (const l of ['ko', 'en', 'ja']) {
+    const v = JSON.parse(readFileSync(`src/locales/${l}.json`, 'utf8')).relearn.hero.writeCta;
+    assert.ok(typeof v === 'string' && v.length > 0 && !/@|https?:/.test(v), l);
+  }
+  const css = readFileSync('src/pages/ReLearn.css', 'utf8');
+  assert.match(css, /\.rl-hero-cta\.is-cyan \{\s*color: var\(--orbit-cyan-light\);\s*background: color-mix\(in srgb, var\(--accent-relearn\) 18%, transparent\);\s*border-color: color-mix\(in srgb, var\(--accent-relearn\) 45%, transparent\);\s*\}/);
 });
 
 test('③ 문구는 텍스트로만 — HTML 문자열·요소가 아닌 값은 글자 그대로 또는 빈 값', () => {
@@ -236,7 +267,9 @@ test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(v4 S·M·L·1440�
       for (const hook of hooks) assert.match(svg, hook, p);
       if (lk === 'sy') assert.equal(/class="hs-sy-flow"/.test(svg), !['S', 'M'].includes(w), p);   // 휴대폰 S·M 은 흐름선 없음(소리 표시는 오버레이 마이크 막대, 디자이너 4절 ③④)
       const vb = { S: '0 0 600 520', M: '0 0 768 520', L: '0 0 1280 600', 1440: '0 0 1440 600', 1920: '0 0 1920 600', Sn: '0 0 600 520' }[w];
-      assert.match(svg, new RegExp(`^<svg[^>]*viewBox="${vb}"[^>]*preserveAspectRatio="${['S', 'M', 'L', 'Sn'].includes(w) ? 'xMinYMax' : 'xMidYMax'} slice"`), p);
+      assert.match(svg, new RegExp(`^<svg[^>]*viewBox="${vb}"[^>]*preserveAspectRatio="${['S', 'M', 'L', 'Sn'].includes(w) && !(lk === 'dy' && w !== 'L') ? 'xMinYMax' : 'xMidYMax'} slice"`), p);
+      // 다이어리 S·M·Sn 은 가운데 고정(xMidYMax) — 책 한 권은 폭을 채우지 않는 물체라 왼쪽 고정이면 넓은 휴대폰에서 쏠린다.
+      // 12/18 규칙 "S·M·L 은 xMinYMax"를 다이어리 S·M·Sn 에서만 대신함(디자이너 휴대폰 수정 보고 1장, WL:81mELE9cVgzvJAT7tefd)
     }
   }
   assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.svg')).sort(), [...used].sort());   // 쓰지 않는 장면 파일이 남지 않는다(옛 dy_*_390 등)

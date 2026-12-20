@@ -16,6 +16,8 @@ import { trackRelearn } from './funnel';
 import { useTranslation } from '../../contexts/LanguageContext';
 import { useDecisions, DecisionSlip, DecisionFloor } from './DiaryDecisions';
 
+const reduceMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+
 const tt = (v) => (typeof v === 'object' && v ? (v.ko || v.en || v.ja || '') : v);
 const NUDGE_QUOTE_MAX = 26;   // 넛지 자리표시에 인용하는 할 일 제목 상한(3판 그대로)
 const Tick = () => (
@@ -24,7 +26,7 @@ const Tick = () => (
 
 export default function TodayLoop({
   isToday, date, user, token, onLogin, paceLoading, current, timeline, pulse, decisionsOn = false,
-  onToggle, onAccept, onAddCustom, onExclude, onRestore, onReflectSave,
+  onToggle, onAccept, onAddCustom, onExclude, onRestore, onReflectSave, writeReq = 0,
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);           // <1024 시트
@@ -36,6 +38,22 @@ export default function TodayLoop({
   const [decLive, setDecLive] = useState('');
   useEffect(() => { setDraft(null); }, [date]);
   useEffect(() => { setOpen(false); }, [date]);
+  // 히어로 "오늘의 한 줄 적기"(WL:81mELE9cVgzvJAT7tefd) — 같은 화면의 쓰는 칸으로 초점만 옮긴다(저장·전송 없음).
+  // <1024 는 시트를 연 뒤, 기록 칸이 아직 없으면(불러오는 중 등) 쓰는 면까지 스크롤만
+  useEffect(() => {
+    if (!writeReq) return undefined;
+    setOpen(true);
+    const id = requestAnimationFrame(() => {
+      const area = sheetRef.current?.querySelector('.rl-reflect-area:not(:disabled)');
+      if (area) {
+        area.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'instant' : 'smooth' });
+        area.focus({ preventScroll: true });
+      } else {
+        sheetRef.current?.closest('.dy-c-write')?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'instant' : 'smooth' });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [writeReq]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };

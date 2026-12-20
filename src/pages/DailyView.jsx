@@ -14,7 +14,7 @@
  * 날짜 없음 = 오늘(KST). 오늘 날짜의 daily/:date 는 today 로 수렴. 주소 정본은 pipeline/src/lib/diaryPath.mjs.
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, Navigate } from 'react-router-dom';
+import { useParams, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../contexts/LanguageContext';
 import useSEO from '../hooks/useSEO';
@@ -73,6 +73,7 @@ export default function DailyView() {
   const { date: dateParam } = useParams();
   const todayStr = todayKST();
   const isToday = !dateParam;
+  const [writeReq, setWriteReq] = useState(0);   // 히어로 "오늘의 한 줄 적기" — 누를 때마다 1 올려 쓰는 칸으로 초점(TodayLoop)
   const validParam = isToday || /^\d{4}-\d{2}-\d{2}$/.test(dateParam);
   const redirectToday = !isToday && dateParam === todayStr;
   const date = isToday ? todayStr : dateParam;
@@ -441,10 +442,20 @@ export default function DailyView() {
       {/* 공통 히어로 look dy — 소개·오늘·지난 날짜 세 화면이 같은 히어로(WL:RYbvqpz8UrUCXFWkn3Dy, 디자이너 dy4 2판 6장 · 오너 12/18 "제안대로 진행").
           h1 은 히어로 제목, 날짜는 책 날짜 줄(DiaryHead)이 h2. 로그인 단추는 비로그인일 때만(source today_hero·past_hero) */}
       <SectionHero look="dy" title={DIARY_NAME} copy={t('relearn.hero.tagline')}>
-        {!user && (
+        {!user ? (
           <button key="cta" className="rl-hero-cta haptic-trigger" onClick={() => onLogin(isToday ? 'today_hero' : 'past_hero')}>
             {t('relearn.hero.loginCta')}
           </button>
+        ) : isToday ? (
+          // 로그인 상태 — 같은 자리의 cyan 주 단추(WL:81mELE9cVgzvJAT7tefd). 오늘은 같은 화면의 쓰는 칸으로 초점만 옮긴다(저장·전송 없음)
+          <button key="cta" type="button" className="rl-hero-cta is-cyan haptic-trigger" onClick={() => { trackRelearn('relearn_hero_write', { from: 'today' }); setWriteReq((n) => n + 1); }}>
+            {t('relearn.hero.writeCta')}
+          </button>
+        ) : (
+          // 지난 날짜는 오늘로
+          <Link key="cta" className="rl-hero-cta is-cyan haptic-trigger" to={DIARY_TODAY} onClick={() => trackRelearn('relearn_hero_write', { from: 'past' })}>
+            {t('relearn.hero.writeCta')}
+          </Link>
         )}
       </SectionHero>
 
@@ -481,6 +492,7 @@ export default function DailyView() {
                   decisionsOn={!!profile?.features?.decisions}
                   onToggle={handleToggle} onAccept={handleAccept} onAddCustom={handleAddCustom}
                   onExclude={handleExclude} onRestore={handleRestore} onReflectSave={handleReflectSave}
+                  writeReq={writeReq}
                 />
               </div>
             )}
