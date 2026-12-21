@@ -573,4 +573,7 @@ html[data-pg-kind="day"] .dy-c-write { view-transition-name: dy-page-w; }
 :lang(ja) :is(.dy-compose-h, .dy-slip p, .dy-led-it p, .dy-led-ask p, .dy-crisis p, .dy-f-note) { word-break: normal; line-break: strict; word-break: auto-phrase; }
 @media not all and (min-width: 1024px) {
   .dy-sbtn, .dy-chip, .dy-rv-date, .dy-compose .rl-add, .dy-led-ask .rl-add { height: 44px; }
+  /* 글자를 쓰는 칸은 16 이상 — iOS Safari 는 16 보다 작은 칸에 초점이 가면 화면을 확대하고 그대로 둔다(WL:5f6LgBLBLdUxDArzHSDC).
+     새 입력 칸은 여기에 더한다. 시험: ci/diaryInputZoom.test.mjs */
+  .dy-rec .rl-reflect-area, .dy-addr-in, .dy-osearch-in, .dy-f input[type="text"], .dy-f textarea, .dy-rv-date { font-size: var(--fs-base); }
 }
