@@ -234,6 +234,15 @@ test('⑦ R5 도착 동작 — @keyframes 0(transition+@starting-style), 재생 
   assert.match(idx, /--duration-fast:\s*0\.3s/); assert.match(idx, /--duration-slow:\s*1(\.0)?s/);
 });
 
+test('⑬ 다이어리 휴대폰 — 가림막·단추 어둠은 768 이하의 다이어리에서만, 공통 값은 그대로(WL:vCC7eFgKJkJz8EDrgk0w)', () => {
+  const at = HERO_CSS.indexOf('@media (max-width: 768px)');
+  const m = HERO_CSS.slice(at);
+  assert.match(m, /\.section-hero-scrim \{ background: linear-gradient\(180deg, var\(--hero-scrim\) 0, var\(--hero-scrim\) 280px, transparent 380px\); \}/);   // 다른 지면
+  assert.match(m, /\.section-hero--dy \.section-hero-scrim \{\s*inset: 69px 0 var\(--hero-floor\);\s*background: linear-gradient\(90deg, rgb\(8 5 3 \/ \.92\) 0, rgb\(8 5 3 \/ \.55\) 40px, rgb\(8 5 3 \/ \.12\) 100px, transparent 200px\);\s*\}/);
+  assert.match(m, /\.section-hero--dy \.section-hero-text > \.rl-hero-cta \{ box-shadow: inset 0 0 0 100vmax color-mix\(in srgb, var\(--bg-void\) 58%, transparent\); \}/);
+  assert.doesNotMatch(HERO_CSS.slice(0, at), /\.section-hero--dy \.section-hero-(scrim|text)/);   // 769 이상은 손대지 않는다
+});
+
 test('⑩ 부가 요소(below) — 769 이상은 글자 블록 안, 768 이하는 히어로 아래 520 + 16·x 24(디자이너 판정 12/18 수정 1·2)', () => {
   const sy = stripComments(SRC['src/pages/SylphioLanding.jsx']), wm = stripComments(SRC['src/pages/WaymarkLanding.jsx']);
   assert.match(sy, /<SectionHero look="sy"[^>]*below=\{<p className="u-fineprint">\{d\.heroSysReq\}<\/p>\}>/);
@@ -267,9 +276,9 @@ test('⑨ 장면 파일 — 꼴마다 구간 표의 폭 전부(v4 S·M·L·1440�
       for (const hook of hooks) assert.match(svg, hook, p);
       if (lk === 'sy') assert.equal(/class="hs-sy-flow"/.test(svg), !['S', 'M'].includes(w), p);   // 휴대폰 S·M 은 흐름선 없음(소리 표시는 오버레이 마이크 막대, 디자이너 4절 ③④)
       const vb = { S: '0 0 600 520', M: '0 0 768 520', L: '0 0 1280 600', 1440: '0 0 1440 600', 1920: '0 0 1920 600', Sn: '0 0 600 520' }[w];
-      assert.match(svg, new RegExp(`^<svg[^>]*viewBox="${vb}"[^>]*preserveAspectRatio="${['S', 'M', 'L', 'Sn'].includes(w) && !(lk === 'dy' && w !== 'L') ? 'xMinYMax' : 'xMidYMax'} slice"`), p);
-      // 다이어리 S·M·Sn 은 가운데 고정(xMidYMax) — 책 한 권은 폭을 채우지 않는 물체라 왼쪽 고정이면 넓은 휴대폰에서 쏠린다.
-      // 12/18 규칙 "S·M·L 은 xMinYMax"를 다이어리 S·M·Sn 에서만 대신함(디자이너 휴대폰 수정 보고 1장, WL:81mELE9cVgzvJAT7tefd)
+      assert.match(svg, new RegExp(`^<svg[^>]*viewBox="${vb}"[^>]*preserveAspectRatio="${['S', 'M', 'L', 'Sn'].includes(w) ? (lk === 'dy' && w !== 'L' ? 'xMaxYMax' : 'xMinYMax') : 'xMidYMax'} slice"`), p);
+      // 다이어리 S·M·Sn 은 오른쪽 고정(xMaxYMax) — 책이 글자 뒤를 채우고 넓을수록 왼쪽 면이 더 펼쳐진다(WL:vCC7eFgKJkJz8EDrgk0w).
+      // 12/20 "가운데 고정 xMidYMax"(WL:81mELE9cVgzvJAT7tefd)를 대신함 — 그때 책은 폭을 채우지 않는 물체였다. L 은 그대로 xMinYMax
     }
   }
   assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.svg')).sort(), [...used].sort());   // 쓰지 않는 장면 파일이 남지 않는다(옛 dy_*_390 등)
