@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-22
-version: v7.39
+version: v7.40
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -24,7 +24,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v7.39** | 2026-12-22 | **§(관리자) 휴대폰 세 화면 규정의 예외 한 줄** (WL:zSwvW700vJXZqPfqX2ca, PD 결정 ①) — 대시보드 운영 탭은 세션 비우기의 펼친 줄(급함·비우기 좋음·메모 먼저)이 4개 이상이거나 「나머지 보기」를 편 때 2,532px 를 넘어도 된다. 세션 비우기 표는 자동화 표(`.dj`)를 그대로 쓰고 `.dj.is-session` 폭 규칙과 세로선 색(`.ds-tick`)만 더했다 | AdminDashboard, Dashboard.css |
+| **v7.40** | 2026-12-22 | **§(관리자) 휴대폰 세 화면 규정의 예외 한 줄** (WL:zSwvW700vJXZqPfqX2ca, PD 결정 ①) — 대시보드 운영 탭은 세션 비우기의 펼친 줄(급함·비우기 좋음·메모 먼저)이 4개 이상이거나 「나머지 보기」를 편 때 2,532px 를 넘어도 된다. 세션 비우기 표는 자동화 표(`.dj`)를 그대로 쓰고 `.dj.is-session` 폭 규칙과 세로선 색(`.ds-tick`)만 더했다 | AdminDashboard, Dashboard.css |
+| **v7.39** | 2026-12-21 | **§9-1 다이어리 휴대폰 히어로 — 책이 글자 뒤 배경** (WL:vCC7eFgKJkJz8EDrgk0w, 오너 12/21 「모바일 히어로 영역 사이즈는 늘리면 안되지. 기존 규격을 준수하고 다이어리 이미지가 배경에서 은은하게 보이는쪽으로.」, 디자이너 `2026-12-22_diary_hero_mobile/structure_v2.md`) — 768 이하 다이어리 장면 S·M·Sn 7장을 크게 펼친 책으로 바꿉니다. 높이 520·바닥판 48·글자 자리와 다른 지면은 그대로입니다. **대신하는 앞선 결정**: 장면 고정 위치는 12/20 의 가운데(xMidYMax) 대신 오른쪽(xMaxYMax), R3 가림막은 768 이하 다이어리에서만 위 85% 대신 화면 왼쪽 어둠, 단추 바탕에는 어둠 58% 한 겹. 769 이상(L·1440·1920)은 그대로입니다. | §9-1, SectionHero.css, scenes, heroMarkup.test |
 | **v7.38** | 2026-12-18 | **§9-1 BL·Sylphio·PV 장면 폭 구간 v4 — 네 지면 같은 구간** (WL:BPWtl3Mv2tFh9fBl5lGV, 폭 구간은 오너 「제안대로 진행」, 정본 디자이너 `deliver_scenes_bl_sy_20261218` · `deliver_scenes_pv_20261218`) — BL·Sylphio·PV 도 다이어리와 같은 다섯 구간(≤599 S · 600–768 M · 769–1279 L 은 xMinYMax slice · 1280–1899 1440 · ≥1900 1920, 모두 배율 1). 글 상세 화면도 같은 파일을 같은 규칙으로 고른다. Sylphio S·M 은 자막 띠 가까이 보기(오버레이 400–460, 흐름선 `hs-sy-flow` 없음, 소리 표시는 마이크 막대 `hs-sy-wave`), 1440·1920 은 자막 글자만 en 13→15.5 · ko 16→16.5. PV 래스터 `<picture>` 는 같은 표의 줄을 미디어 쿼리로 쓰고(S·M·L 은 `object-position: 0% 100%`), WEEKLY 표찰은 S x 279–348 · M 363–432 · L 680–749. **대신하는 앞선 결정**: R1 장면 폭(768 이하 390 · 그 사이 1440, BL·Sylphio·PV) → v4 / PV 래스터 3벌(390·1440·1920) → 5벌 / L 표찰 "가장 가까운 칸 가운데" → x 680 고정(769–855 에서 화면 안) / BL 390 장면을 768까지 늘려 씀 → S·M 별도 장면 / 769–1279 의 1440 가운데 자르기 → L 장면(주인공 x 628·624부터) / Sylphio 휴대폰 화자 칸 파장·흐름선 → 마이크 막대 / 자막 en 13·ko 16 → 15.5·16.5 | §9-1, heroBands, heroMarkup, SectionHero, scenes, public/hero |
 | **v7.37** | 2026-12-18 | **§9-1 글 상세 히어로 = 목록 히어로와 같은 자리·같은 장면(가)** (WL:RUCJUC5VpJjjdFsh9Z7h, 시안 WL:zMomWrMlJ5ZhociM0Xq3, 오너 12/18 「권장대로 진행」, 정본 디자이너 `deliver_detail_hero_20261218`) — PV·BL 글 화면이 목록과 같은 장면 마크업(`heroStage`, `ArticleHero`)을 바탕색 45% 흐림 한 겹으로 덮어 씁니다. 높이는 최소 600/520, 글자가 길면 `글자 끝 + 32 + 72`(768 이하 `+ 24 + 92 + 48`)로 늘고, 장면 층은 아래끝에 붙여 위끝에 120px 흐림 띠. 경로 줄 위끝 96/76·한 줄(연재 이름 말줄임), 제목 140/120·x 목록과 같음·왼쪽 정렬·금색 단색 500, 글자 폭 560, 부제 본문색, 메타 왼쪽. 본문은 히어로 끝 + 64/32. 768 이하 두 wrapper 옆 여백 24(본문 단 포함), PV 저자 줄 두 줄. 목록에서 넘어오면 장면 끝 상태(같은 꼴 키). **대신하는 앞선 결정**: v5.21 상세 히어로 가운데 정렬 → 왼쪽 / 2026-11-01 타이틀 그라디언트(글 화면) → 금색 단색 / `.pv-hero::before`·`.detail-hero::before` 후광 → 삭제 / 경로 줄 140·줄바꿈 → 96/76·한 줄 / R1 높이 600/520 고정(글 화면) → 최소값 / 768 이하 옆 여백 16 → 24 / PV 인용구 윗줄 → 삭제 / PV 저자 한 줄 → 768 이하 두 줄 / wrapper padding-top 140·120(§9-1 히어로 상단 보정) → 0 | §9-1, heroMarkup, SectionHero, ArticleHero, HeroScene, PlannersViewDetail, BuildersLogDetail, prerender-articles |
 | **v7.36** | 2026-12-18 | **§9-1 다이어리 세 화면 같은 히어로 · 장면 폭 구간 v4(지면별 표)** (WL:RYbvqpz8UrUCXFWkn3Dy·WL:BPWtl3Mv2tFh9fBl5lGV, 오너 12/18 「제안대로 진행」, 정본 디자이너 dy4 2판 `deliver_dy4_v2_20261218` · SEC-1218-13) — 오늘(`/thinkers-diary/today`)·지난 날짜(`/daily/:date`)도 소개와 같은 SectionHero(look dy, 제목·부제·장면 같음). h1 은 세 화면 모두 "Thinker's Diary", 날짜는 책 날짜 줄(`DiaryHead`)이 h2(보이는 숫자는 aria-hidden, 화면 읽기는 날짜 한 줄). 히어로 로그인 단추는 비로그인이면 세 화면 모두(출처 `today_hero`·`past_hero`), 로그인하면 없음. 책 머리 줄은 세 화면 모두 이름·문구 없음. 오늘 화면 위 여백 53·책상 윗여백 → 0(소개와 같음). 날짜 넘김·소개↔오늘 메뉴는 scrollY 가 "책 위끝 − GNB"보다 크면 그 자리로, 작으면 그대로(`pageFlip.mjs` `alignBook`, 라우터 state `keepScroll` 로 ScrollToTop 을 건너뜀). 다이어리 장면 dy4: 폭 구간 v4 = ≤599 S · 600–768 M · 769–1279 L · 1280–1899 1440 · ≥1900 1920(ja 389 미만 Sn), S·M·L 은 xMinYMax slice, 모든 구간 배율 1. 구간 표는 꼴마다(`heroBands.mjs`) — PV·BL·Sylphio 는 새 장면이 오기 전까지 R1 그대로(라이브 화면 불변). **대신하는 앞선 결정**: v7.35 "오늘 화면은 그대로"(히어로 없음·숨은 h1·머리 줄 책 이름 + 문구 1행) → 세 화면 같은 히어로 / v7.35 다이어리 장면 폭(768 이하 390 · 그 사이 1440) → v4 다섯 구간 / pageFlip 넘김 때 scrollTo(0) → 책 위끝 − GNB / 소개↔오늘 메뉴의 맨 위로 되돌림 → 스크롤 유지 / 개발자 권장(지난 날짜 + 비로그인만 CTA) → 디자이너안(비로그인이면 세 화면 모두) | §9-1, SectionHero, HeroScene, heroBands, DailyView, DiaryHead, DiaryBook, DiarySubnav, pageFlip, App ScrollToTop |
@@ -786,7 +787,7 @@ PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식�
     | :--- | :--- | :--- |
     | R1 높이 | 600(페이지 위끝부터, GNB 뒤 포함) · 콘텐츠 시작 664 | 520 · 584 |
     | R2 글자 블록 | 컨테이너 왼쪽(1440 120 · 1920 360), 폭 560, 왼쪽 정렬, 제목 위끝 140 · 부제 위끝 214, 제목 `--fs-display` 500 한 줄 서비스 색 단색(PV·BL 금색 · Sylphio 사파이어 · 다이어리 cyan · Waymark 인디고), 부제 2행 서비스 색 85%, 아래 칸(단추)은 부제 아래 `--space-xl` | x 24, 폭 화면 − 48, 제목 120 · 부제 182, 제목 `--fs-4xl` |
-    | R3 장면 층 | 화면 전체 폭 뒤 무대(aria-hidden), 주인공은 글자 블록 왼쪽 + 640 이후, 글자 쪽 가림막 `--bg-void` 85% → 0(+640) | 가림막 위 0–280 85% → 380 에서 0 |
+    | R3 장면 층 | 화면 전체 폭 뒤 무대(aria-hidden), 주인공은 글자 블록 왼쪽 + 640 이후, 글자 쪽 가림막 `--bg-void` 85% → 0(+640) | 가림막 위 0–280 85% → 380 에서 0. **다이어리만** 화면 왼쪽 어둠으로 대신함(글자 뒤 어둡기는 그림 안, 단추 바탕 어둠 58%, v7.39) |
     | R4 바닥판 | 528–600(72), 위끝 2px 서비스 색 25%, 그림자 없음, 정지 | 472–520(48) |
     | R5 도착 동작 | 1회, 스크롤 연동 0, 그림 층만(글자 정지), `transition` + `@starting-style`(@keyframes 0), 토큰 시간, 순서 지연만, 합계 1.2s 이내. 같은 세션 재방문·reduced-motion 은 끝 상태 | 같음 |
 
