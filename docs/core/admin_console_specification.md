@@ -1,12 +1,14 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-14
-version: v1.14
+last_updated: 2026-12-22
+version: v1.15
 target_files:
   - src/pages/AdminDashboard.jsx
   - src/components/admin/ServiceDocs.jsx
   - admin-api.mjs
+  - session-reset-api.mjs
+  - src/data/sessionReset.mjs
   - server.mjs
   - pipeline/src/lib/daily-email.mjs
 ---
@@ -17,6 +19,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.15** | 2026-12-22 | **세션 비우기** (WL:zSwvW700vJXZqPfqX2ca, 배치도 v2) — 대시보드에 여덟째 영역 「세션 비우기」와 맨 위 「비울 세션」 칸을 더했다(상태 8칸). 1,199px 이하에서는 운영 탭 맨 위에 두고, 지금 할 일이 없는 줄(일하는 중·여유·오래 쉼)은 「나머지 N개 보기」로 접는다. 본문 폭 1,100px 미만의 PC 에서는 상태 칸에 짧은 이름을 쓴다. 읽기 API `/session-reset` 신설, 값은 Mac 의 측정 프로그램이 10분마다 올린다([§10-5](#5-세션-비우기-v115-2026-12-22), [operations_runbook §2-3](operations_runbook.md)) | AdminDashboard, dashboard/*, session-reset-api, sessionReset |
 | **v1.14** | 2026-12-14 | **대시보드 3차 후속** — 글 목록만 불러오지 못하면 새 글 수를 비우고 알린다. 탭 본문에 키보드로 들어가고, 「다시 불러오기」 뒤에도 초점이 남는다([§10](#10-대시보드-v113-2026-12-14)) | dashboard/* |
 | **v1.13** | 2026-12-14 | **대시보드 개편 3차** — 일곱 영역을 접지 않고 모두 펼치고, 1,199px 이하에서는 탭 4개로 나눈다. 맨 위 상태 7칸의 색 규칙, `?view=` 주소, 불러오지 못한 값의 표시를 [§10](#10-대시보드-v113-2026-12-14)에 정했다. 조회 실패는 `unavailable`로 알리고 자동화 오류 글은 서버에서 40자까지로 줄인다. 새 API와 새 수집은 없다 | AdminDashboard, dashboard/*, admin-api |
 | **v1.12** | 2026-12-13 | **대시보드 개편 2차** — 작업 현황 아래에 「담당별 토큰 사용량」을 넣었다(하루 환산 사용량, 최근 7일 점유율). 읽기 API `/token-usage` 신설. 값은 Service Operator가 하루 한 번 CLI로 올린다([operations_runbook §2-2](operations_runbook.md)) | AdminDashboard, TokenUsage, token-usage-api |
@@ -53,7 +56,7 @@ target_files:
 
 | 그룹 | 탭 id | 라벨 | 기능 요약 | 주요 API (`/admin/api`) |
 | :--- | :--- | :--- | :--- | :--- |
-| Common | `overview` | 대시보드 | 상태 7칸 → 작업 현황 · 담당별 토큰 사용량 · 자동화 실행 · 콘텐츠 조회 · 제품 이용 · ReLearn 활동 · AI 한도. 규칙은 [§10](#10-대시보드-v113-2026-12-14) | `/worklog/summary` `/opmodel/info` `/token-usage` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/quota/usage` `/metrics/series` `/relearn/activity` `/email/logs` `/waymark/access` |
+| Common | `overview` | 대시보드 | 상태 8칸 → 작업 현황 · 세션 비우기 · 담당별 토큰 사용량 · 자동화 실행 · 콘텐츠 조회 · 제품 이용 · ReLearn 활동 · AI 한도. 규칙은 [§10](#10-대시보드-v113-2026-12-14) | `/worklog/summary` `/opmodel/info` `/token-usage` `/session-reset` `/pipeline/status` `/pristudy/stats` `/builderslog/meta` `/builderslog/stats` `/plannersview/stats` `/jobs/runs` `/quota/usage` `/metrics/series` `/relearn/activity` `/email/logs` `/waymark/access` |
 | Common | `docs` | 서비스 문서 | docs 허브 — md 인라인 편집·GitHub 커밋 | `/docs/history` `/docs/save` |
 | Common | `admins` | 관리자 (super_admin 전용) | 관리자 계정 CRUD | `/admins` CRUD |
 | ReLearn | `content` | 배움 콘텐츠 | 서브탭 3종 — 아래 §3-1 | `/daily/*` |
@@ -128,6 +131,7 @@ v1.2에서 **`waymark` 탭이 코드에만 있고 명세에 없던** 누락을 �
 | **`/metrics/series`** | GET | `overview` — Q3 웹 요청수 · Q5 Firestore 읽기 **30일 추세**. 출처는 Cloud Monitoring(우리 수집이 아니다) **(신규 2026-11-30)** |
 | **`/worklog/summary`** | GET | `overview` — 작업 현황. 열람 권한은 `/worklog` 월 조회와 같다. 이력·메모는 읽지 않고, 조회마다 1,000건 상한(닿으면 `truncated`), `no-store` **(신규 2026-12-13)** |
 | **`/opmodel/info`** | GET | `overview` — 운영 체계 한 줄. 열람 권한은 `/opmodel`과 같다. 판 이름(`v숫자`)과 개정 시각만 돌려준다, `no-store` **(신규 2026-12-13)** |
+| **`/session-reset`** | GET | `overview` — 세션 비우기. 열람 권한은 `/opmodel`과 같다. `session_reset/current` 문서 하나를 정한 항목만 검사해 돌려주고(모양이 다르면 `null`), `no-store`. 쓰는 API는 없다 **(신규 2026-12-22)** |
 | **`/token-usage?from=&to=`** | GET | `overview` — 담당별 토큰 사용량. 열람 권한은 `/opmodel`과 같다. 최대 92일, 담당별 환산만 돌려준다, `no-store`. 쓰는 API는 없다 **(신규 2026-12-13)** |
 | `/email/logs` | GET | `overview` · `subscribers` |
 | `/waymark/access` | GET | `waymark` · `overview`(Q2 승인 대기 건수) |
@@ -260,15 +264,16 @@ ReLearn 개편 2·6단계가 `reportDegraded`에 넘기는 이름이다. Q1에 `
 
 | 화면 폭 | 모양 |
 | :--- | :--- |
-| 1,200px 이상 | 탭 없이 일곱 영역을 모두 펼친다. 본문 폭이 1,400px 이상이면 작업 현황 아래의 여섯 영역을 둘씩 나란히 놓는다 |
-| 1,199px 이하 | 상태 7칸 아래를 탭 4개로 나눈다 — 작업(작업 현황, 토큰), 운영(자동화, AI 한도), 콘텐츠(콘텐츠 조회), 이용(제품 이용, ReLearn) |
+| 1,200px 이상 | 탭 없이 여덟 영역을 모두 펼친다. 세션 비우기는 작업 현황 바로 아래에 한 줄로 놓는다. 본문 폭이 1,400px 이상이면 그 아래의 여섯 영역을 둘씩 나란히 놓는다 |
+| 1,199px 이하 | 상태 8칸 아래를 탭 4개로 나눈다 — 작업(작업 현황, 토큰), 운영(세션 비우기, 자동화, AI 한도), 콘텐츠(콘텐츠 조회), 이용(제품 이용, ReLearn) |
 
 열린 탭은 주소의 `?view=`에 적는다. `work`, `ops`, `content`, `use`만 받고, 모르는 값이나 같은 이름이 두 번 온 주소는 작업 탭으로 연다. 받은 글자는 화면이나 조회에 쓰지 않는다. 탭을 바꿔도 방문 기록은 늘지 않는다. 탭에서 Tab 키를 누르면 탭 본문으로 들어간다.
 
-### 2) 맨 위 상태 7칸
+### 2) 맨 위 상태 8칸
 
 | 칸 | 빨강 `×` | 주황 `!` | 회색 | 누르면 |
 | :--- | :--- | :--- | :--- | :--- |
+| 비울 세션 (운영 열람 권한만) | – | 급함이 있음, 30분 넘게 갱신 안 됨(숫자는 `–`) | 비우기 좋음만 있음 | 세션 비우기(1,199px 이하는 운영 탭으로 바뀜) |
 | 날짜 지난 일 | – | 1건 이상 | – | 작업 현황 |
 | 내 확인 대기 | – | – | 1건 이상 | 작업 일지(육안 QA 대기) |
 | 체험신청 승인 (super_admin만) | – | – | 1명 이상 | 체험신청 현황 |
@@ -279,6 +284,7 @@ ReLearn 개편 2·6단계가 `reportDegraded`에 넘기는 이름이다. Q1에 `
 
 - 해당하는 것이 없으면 초록 체크다. 회색은 할 일이거나 아직 때가 아닌 것이라 탭에 표시를 붙이지 않는다.
 - 자동화 칸에 주황 조건이 겹치면 가장 급한 하나를 적고 나머지는 "외 N종"으로 센다. 순서는 표에 적힌 순서다.
+- 본문 폭이 1,100px 미만인 PC 에서는 긴 이름이 잘리므로 칸 이름을 짧은 이름(chip)으로 적는다.
 - 자동화의 예정 시각과 여유 시간은 `jobSchedule.mjs`가 정한다. Cloud Scheduler의 시각을 바꾸면 이 파일도 고친다([operations_runbook §1-1](operations_runbook.md)).
 
 ### 3) 불러오지 못한 값
@@ -291,4 +297,25 @@ ReLearn 개편 2·6단계가 `reportDegraded`에 넘기는 이름이다. Q1에 `
 
 ### 4) 권한
 
-작업 현황은 작업 일지, 토큰 사용량과 운영 체계 판은 운영 체계 화면과 같은 권한을 서버가 검사한다. 체험신청 승인은 super_admin만 본다. 권한이 없는 값은 부르지도 그리지도 않는다.
+작업 현황은 작업 일지, 토큰 사용량·세션 비우기와 운영 체계 판은 운영 체계 화면과 같은 권한을 서버가 검사한다. 체험신청 승인은 super_admin만 본다. 권한이 없는 값은 부르지도 그리지도 않는다.
+
+### 5) 세션 비우기 (v1.15, 2026-12-22)
+
+세션(역할)마다 지금 대화 길이를 보여 주고, 비울 때를 알린다. 판정과 숫자의 정본은 `src/data/sessionReset.mjs`이고, Mac 의 측정 프로그램과 이 화면이 함께 쓴다. 측정·알림·설치는 [operations_runbook §2-3](operations_runbook.md).
+
+| 상태 | 조건(대화 길이 = 마지막 답의 입력 + 캐시 읽기 + 캐시 쓰기) | Mac 알림 |
+| :--- | :--- | :--- |
+| 오래 쉼 | 마지막 활동 뒤 12시간을 넘김. 길이와 관계없이 이것이 먼저다 | 없음 |
+| 급함 | 30만 이상. 인계 메모가 낡았으면 "인계 메모 먼저"를 붙인다 | 처음 한 번, 비울 때까지 마지막 알림 뒤 2시간마다(정확히 2시간 포함). 소리 있음 |
+| 일하는 중 | 20만 이상 30만 미만, 마지막 활동 뒤 10분 이하 | 없음 |
+| 비우기 좋음 | 20만 이상 30만 미만, 10분을 넘게 쉼, 인계 메모가 새것 | 대화마다 한 번 |
+| 메모 먼저 | 20만 이상 30만 미만, 10분을 넘게 쉼, 인계 메모가 낡음 | 없음 |
+| 여유 | 20만 미만 | 없음 |
+
+- 인계 메모(`~/PriSincera-ops/handoff/<역할>.md`)는 고친 시각이 마지막 활동 30분 전과 같거나 그 뒤면 새것이다. 파일이 없으면 낡음이다.
+- 같은 역할의 대화가 여럿이면 **시작 시각이 가장 늦은 것**을 쓴다. `/clear` 하는 그 초에 이름이 든 새 기록 파일이 생기므로, 첫 답 전에도 방금 비운 대화(길이 0)가 잡힌다.
+- 알림은 08:00~23:30(양 끝 포함)에만 띄운다. 그 밖에는 고르지 않고, 08:00 뒤 첫 실행 때 그때 상태로 다시 판정한다.
+- 화면: 맨 위에 "지금 비울 세션 N개"와 급함·비우기 좋음·메모 먼저 개수, 아래에 역할마다 길이 막대(세로선 20만·30만, 끝 약 37만), 상태, 마지막 비우기(대화 시작), 인계 메모 시각. 줄은 상태 순서(급함 → 비우기 좋음 → 메모 먼저 → 일하는 중 → 여유 → 오래 쉼), 같으면 긴 것부터.
+- 30분을 넘게 갱신이 없으면 상태와 개수를 `–`로 비우고 "갱신 안 됨(Mac이 꺼져 있을 수 있음)"을 적는다. 막대는 마지막으로 잰 값이다.
+- 1,199px 이하에서는 운영 탭 맨 위에 둔다. 급함·비우기 좋음·메모 먼저만 펴고 나머지는 「나머지 N개 보기」(펼친 줄이 없으면 「세션 N개 보기」)로 접는다. 화면을 돌려 PC 배치로 바뀔 때 세션 비우기를 보던 중이면 그 영역으로 간다(다른 운영 탭 영역은 예전처럼 자동화 실행으로).
+- 주간 한도 사용률은 넣지 않았다. 터미널 상태 줄에만 넘어오는 값인데 이 Mac 의 세션은 모두 편집기에서 돌고, 세션 기록에도 남지 않는다(2026-12-22 확인).

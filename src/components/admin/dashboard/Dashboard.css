@@ -76,6 +76,7 @@ i.dc-left { border: 1px solid var(--admin-text-muted); background: repeating-lin
 .dash.is-s .dash-strip { grid-auto-flow: row; grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .dash.is-s .dash-strip li { grid-column: span 4; }
 .dash.is-s .dash-strip:has(li:nth-child(7)) li:nth-child(n + 4) { grid-column: span 3; }
+.dash.is-s .dash-strip:has(li:nth-child(8)) li { grid-column: span 3; }
 
 /* ── 탭(1,199 까지) ── */
 .dash-tabs {
@@ -283,3 +284,23 @@ i.dc-left { border: 1px solid var(--admin-text-muted); background: repeating-lin
 .dash-empty b { font-weight: 600; color: var(--admin-text); }
 /* 실패했을 때 누를 것이 글자로만 보이지 않게 */
 .dash-empty button { margin-top: var(--space-xs); border: 1px solid var(--admin-border-hover); border-radius: var(--radius-sm); color: var(--admin-text); }
+
+/* ── 세션 비우기 (WL:zSwvW700vJXZqPfqX2ca, 배치도 v2) — 자동화 표(.dj)를 그대로 쓰고 폭만 정한다 ── */
+.dj.is-session tbody th { width: 172px; }
+.dj.is-session .dj-now { width: 176px; }
+.dj.is-session .dj-why { width: 104px; font-variant-numeric: tabular-nums; }
+.dj.is-session .dj-grid > div { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: var(--space-sm); }
+.dj.is-session .dj-grid svg { display: block; }
+.dj.is-session em { font-style: normal; text-align: right; color: var(--admin-text); font-variant-numeric: tabular-nums; }
+.dj-now .is-good { font-weight: 600; color: var(--admin-text); }
+.ds-tick { stroke: var(--admin-text-muted); }
+.is-s .dj.is-session { margin-top: var(--space-sm); }
+.is-s .dj.is-session thead, .is-s .dj.is-session .is-calm .dj-why { display: none; }
+.is-s .dj.is-session :is(tbody th, .dj-now, .dj-why) { width: auto; }
+.is-s .dj.is-session .dj-now { text-align: right; }
+.is-s .dj.is-session .dj-why { grid-column: auto; }
+.is-s .dj.is-session .dj-why:last-child { text-align: right; }
+.ds-more { align-self: stretch; min-height: 44px; margin-top: var(--space-12); border: 1px solid var(--admin-border-hover); border-radius: var(--radius-sm); color: var(--admin-text); }
+.is-s .dash-area:has(#dash-session) .dash-sh { margin-top: 0; }
+.is-s .dash-area:has(#dash-session) .dash-fig .is-note { display: none; }
+.is-s .dj.is-session, .is-s .dj.is-session tbody { gap: var(--space-sm); }

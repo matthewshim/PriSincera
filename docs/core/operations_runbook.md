@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-17
-version: v1.14
+last_updated: 2026-12-22
+version: v1.15
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -18,6 +18,8 @@ target_files:
   - ci/reportImport.mjs
   - report-store.mjs
   - ci/token-usage.mjs
+  - ci/session-reset.mjs
+  - ci/session-reset-install.mjs
 ---
 
 # 운영 런북 (Operations Runbook)
@@ -28,6 +30,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.15** | 2026-12-22 | **§2-3 세션 비우기 관리 신설** (WL:zSwvW700vJXZqPfqX2ca) — Mac 에서 10분마다 세션 길이를 재고 알리는 프로그램(`ci/session-reset.mjs`)의 설치·끄기·켜기, 시험 모드, 남는 파일, 올리기 실패 이유, 끄는 시간 | ci/session-reset.mjs, ci/session-reset-install.mjs |
 | v1.14 | 2026-12-17 | §3 "데일리 메일에 결정 다시 묻기 상자가 안 보임" 신설 — 공개 열림 상태(`/api/diary/status`)부터 보고, 상자가 없어도 정상인 경우와 원문을 열지 않는 원칙 (WL:XnnsfVhm5demZxzhlzXM) | §3 |
 | **v1.13** | 2026-12-15 | **§2-2 보고서 = 문서와 판** — 같은 질문에 답하는 보고서는 한 문서(묶음)의 1판·2판…으로 올린다. 새 문서는 `put … --new "제목" --category … --kind … --status …`, 새 판은 `put … --group <묶음 id> --note "바뀐 것"`, 승인 기록은 `approve <묶음 id> --ver N`. 보고서는 올린 작업에만 붙고, 새 작업을 등록할 때는 붙일 수 없다. 작업 일지의 보고 문서는 최대 30개 | ci/report.mjs, Admin |
 | **v1.12** | 2026-12-14 | **§1-1 일정 변경 신설** — Cloud Scheduler의 시각을 바꾸면 대시보드의 예정 시각(`jobSchedule.mjs`)도 함께 고친다. §1의 일정을 2026-12-14 확인값으로 정정 | Operations, Admin |
@@ -187,6 +190,50 @@ node ci/token-usage.mjs push      # 합계를 확인한 뒤 올린다
 - `심볼릭 링크가 있어 멈췄습니다`가 나오면 링크를 풀어 읽지 말고 개발에 알린다.
 - 계산 오류로 값을 줄여야 할 때만 `push --replace <날짜> --reason "<이유>"`를 쓴다. **Product Director의 지시가 있어야 한다.** 옛 값은 결과 폴더에 보관된다. 실행한 날짜와 이유를 작업 일지에 남긴다.
 - 36시간 넘게 올리지 않으면 대시보드에 "갱신 안 됨"이 붙는다.
+
+### 2-3. 세션 비우기 관리 (2026-12-22)
+
+세션마다 대화 길이를 재서, 비우기 좋을 때와 급할 때 Mac 알림을 띄우고 대시보드 「세션 비우기」에 올린다(판정 규칙은 [admin_console_specification §10-5](admin_console_specification.md)). 이 Mac 의 사용자 LaunchAgent 두 개가 따로 돈다. sudo 는 쓰지 않는다.
+
+| 일 | 언제 | 하는 것 | 네트워크 |
+| :--- | :--- | :--- | :--- |
+| `com.prisincera.session-reset.measure` | 매시 1·11·21·31·41·51분 | 세션 기록을 읽어 재고, 판정하고, 알림을 띄운다 | 없음 |
+| `com.prisincera.session-reset.upload` | 매시 4·14·24·34·44·54분 | measure 가 남긴 값을 Firestore `session_reset/current` 하나에 덮어쓴다 | oauth2·firestore 두 곳만 |
+
+**설치·끄기·켜기** (레포에서, Service Operator)
+```bash
+git fetch && node ci/session-reset-install.mjs plist <병합 sha 40자리>   # 설치할 plist 두 개를 출력만 한다
+node ci/session-reset-install.mjs install <병합 sha 40자리>              # 고정 사본을 꺼내고 두 일을 켠다
+node ci/session-reset-install.mjs off                                   # 끈다(파일은 그대로)
+node ci/session-reset-install.mjs on                                    # 다시 켠다
+node ci/session-reset-install.mjs status                                # 켜져 있는지, 어느 사본인지
+```
+- sha 는 origin/main 에 병합된 커밋만 받는다. 관문 B 판정을 받은 sha 만 설치한다. 다른 sha 로 바꾸는 것은 관문을 다시 거친다.
+- 고정 사본은 `~/PriSincera-ops/session_reset/bin/<sha>/`(파일 444·폴더 555)이고, 꺼낸 파일의 sha256 은 `bin/<sha>.SHA256SUMS`에 있다. 실행은 이 사본과 `/Users/shimks/.local/node/bin/node`로만 한다. 작업 폴더의 파일은 부르지 않는다.
+- **끄는 시간**: 2026-12-22 19:45~그날 수동 QA 끝, 2026-12-26 13:40~30분 시험 끝. 앞에 `off`, 끝나면 `on`.
+- 설치 조건: 관문 B 통과, 오너 승인 원문(10분마다 도는 프로그램 설치와 숫자 자동 올리기, 오너의 구글 로그인(ADC)을 사람 없이 쓰는 것을 아는 승인). 설치는 수동 QA 뒤에 한다(늦어도 22:30~23:00, 못 하면 12/23 08:30).
+- 설치 뒤 확인(Service Operator): 실제 알림 한 번, 다음 실행에서 되풀이하지 않음, 보낸 앱 이름과 알림을 눌렀을 때 열리는 것을 보고 여기에 적는다. 알림은 `osascript`가 띄운다. macOS 는 보통 「스크립트 편집기」 이름으로 보이고, 누르면 스크립트 편집기가 열릴 수 있다(2026-12-22 개발 시점에는 화면으로 확인하지 못함).
+
+**시험 모드** (QC)
+```bash
+node ci/session-reset.mjs measure --dry-run                                    # 실제 기록으로. 알림·파일 쓰기·올리기 없음, 띄울 글만 출력
+node ci/session-reset.mjs measure --dry-run --home <가짜 홈> --state <빈 폴더> --now 2026-12-22T05:00:00.000Z
+```
+- `--home`·`--state`·`--now`는 `--dry-run`과 함께일 때만 받는다. `--state`를 주면 보냄 기록을 그 폴더에만 쓴다. 같은 명령을 두 번 돌리면 두 번째는 알리지 않는다.
+
+**남는 파일** — `~/PriSincera-ops/session_reset/`(폴더 700, 파일 600, Mac 에만 있고 올리지 않는다)
+- `status.json`: 역할 이름·길이·상태·시각 넷·자동 요약 횟수. 올리는 값과 같다.
+- `sent.json`: 보낸 알림. 키는 `역할|대화 시작 시각`이고 세션 id 는 없다. 7일 지난 것은 지운다. 깨졌으면 `sent.broken-<시각>.json`으로 옮겨 두고(7일 뒤 지움) 그때 대상을 "보냄"으로 적어 다시 시작한다. 그 실행에서는 알리지 않는다.
+- `upload_state.json`: 마지막 올리기 결과. 이유는 다섯 단어 중 하나(`auth`, `network`, `server`, `invalid`, `other`)와 시각뿐이다.
+- `measure.log`, `upload.log`: 건수·시각·이유 한 단어만. 1MB 를 넘으면 비운다.
+
+**대시보드에 "갱신 안 됨"이 뜰 때** — `upload.log`의 마지막 줄을 본다.
+- `올리기 실패: auth`: 구글 로그인이 만료됐다. 오너께 `gcloud auth application-default login` 재로그인을 요청한다. 24시간 넘게 이어지면 Mac 알림 "숫자 올리기 멈춤(재로그인 필요)"이 한 번 뜬다. 측정과 알림은 그대로 돈다.
+- `network`·`server`: 잠시 뒤 저절로 회복된다. 계속되면 개발에 알린다.
+- `invalid`: measure 가 값을 남기지 못했다. `measure.log`를 본다.
+- 로그가 아예 멈췄으면 Mac 이 잠자거나 꺼져 있었던 것이다. `status`로 켜져 있는지 본다.
+
+**보안 확인 기록** — `session_reset` 컬렉션은 브라우저에서 읽고 쓸 수 없다. `firestore.rules`의 기본 거부(`match /{document=**} { allow read, write: if false; }`, 2026-04-29부터)에 걸리고, 전용 거부 줄도 더했다. 규칙 파일은 라이브에 따로 배포되지 않으므로(SEC-1214-23) 2026-12-22 에 라이브에서 익명 읽기를 시험했다: `GET …/documents/session_reset/current` → 403(문서가 없을 때 허용이면 404).
 
 ## 3. 시나리오별 대응
 

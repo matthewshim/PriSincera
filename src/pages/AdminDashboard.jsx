@@ -249,6 +249,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
   /* 「작업 현황」 — err 가 있으면 화면은 0 이 아니라 '–' 를 적는다 */
   const [work, setWork] = useState({ data: null, err: null, loading: false });
   const [usage, setUsage] = useState({ data: null, err: null, loading: false });   // 담당별 토큰 사용량
+  const [session, setSession] = useState({ data: null, err: null, loading: false });   // 세션 비우기
   const [opInfo, setOpInfo] = useState({ data: null, err: null });
   const [worklogTarget, setWorklogTarget] = useState(null);
   const [got, setGot] = useState({});               // 조회 결과: 없음 = 불러오는 중, true = 읽음, false = 실패(0 이 아니라 '–' 와 이유)
@@ -445,6 +446,14 @@ function Dashboard({ token, adminEmail, onLogout }) {
     catch (err) {
       if (err.message === 'AUTH_EXPIRED') return onLogout();
       setUsage({ data: null, err: err.message, loading: false });
+    }
+  }
+  async function loadSession() {
+    setSession((u) => ({ ...u, loading: true }));
+    try { setSession({ data: await fetchApi('/session-reset'), err: null, loading: false }); }
+    catch (err) {
+      if (err.message === 'AUTH_EXPIRED') return onLogout();
+      setSession({ data: null, err: err.message, loading: false });
     }
   }
   async function loadOpInfo() {
@@ -766,7 +775,7 @@ function Dashboard({ token, adminEmail, onLogout }) {
      슈퍼 관리자인데도 승인 대기를 읽지 않고 0 으로 보였다(2026-12-13 발견). */
   useEffect(() => {
     if (activeTab !== 'overview' || loading) return;
-    if (canViewOpmodel(role)) { loadOpInfo(); loadUsage(); }
+    if (canViewOpmodel(role)) { loadOpInfo(); loadUsage(); loadSession(); }
     if (isSuperAdmin) loadWaymarkAccess();   // 맨 위 '체험신청 승인' 칸
   }, [activeTab, role, loading]);
 
@@ -945,10 +954,10 @@ function Dashboard({ token, adminEmail, onLogout }) {
         {activeTab === 'overview' && (
           <Overview at={loadedAt}
             perm={{ isSuper: isSuperAdmin, canOp: canViewOpmodel(role) }}
-            got={{ ...got, work: settled(work), tokens: canViewOpmodel(role) ? settled(usage) : undefined, pipeline: pipeline ? !pipeline.unavailable : undefined }}
-            data={{ work, usage, op: opInfo, jobs: jobRuns, ai: aiUsage, series, relearn, relearnErr, logs: emailLogs, study: priStudyStats, pipeline, waymark: waymarkAccess, meta, stats: viewStats }}
+            got={{ ...got, work: settled(work), tokens: canViewOpmodel(role) ? settled(usage) : undefined, session: canViewOpmodel(role) ? settled(session) : undefined, pipeline: pipeline ? !pipeline.unavailable : undefined }}
+            data={{ work, usage, session, op: opInfo, jobs: jobRuns, ai: aiUsage, series, relearn, relearnErr, logs: emailLogs, study: priStudyStats, pipeline, waymark: waymarkAccess, meta, stats: viewStats }}
             actions={{
-              retryWork: loadWork, retryUsage: loadUsage, retry: loadPriStudyStats, retrying, openWorklog: () => openWorklog(), openItem: (x) => openWorklog({ date: x.date, id: x.id }),
+              retryWork: loadWork, retryUsage: loadUsage, retrySession: loadSession, retry: loadPriStudyStats, retrying, openWorklog: () => openWorklog(), openItem: (x) => openWorklog({ date: x.date, id: x.id }),
               openOpmodel: () => setActiveTab('opmodel'), openMenu: (m) => (m === 'qa' ? openWorklog({ filter: 'qa' }) : setActiveTab(m)),
             }} />
         )}
