@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-12-14
-version: v1.6
+last_updated: 2026-12-22
+version: v1.7
 target_files:
   - src/pages/SylphioLanding.jsx
   - server.mjs
@@ -21,6 +21,7 @@ target_files:
 | v1.4 | 2026-12-12 | 정밀 회의록 전송 설명 정정 — 녹음과 함께 자막도 전송되고, Google Gemini를 선택하고 녹음을 켜면 자동 전송된다는 점을 4·7번 항목에 반영 | docs/sylphio/, src/locales/*.json |
 | v1.5 | 2026-12-12 | 1.0 완전 무료 결정 반영 — §3 모의 결제 창 삭제, §4 가격 영역을 무료 카드 하나로 변경, 영어·일본어에 한국 App Store 한정 안내 추가 | src/pages/SylphioLanding.jsx, src/locales/*.json |
 | v1.6 | 2026-12-14 | 앱에 없는 버튼 이름 '정밀 재생성' 삭제 — 정밀 회의록을 만들지 못했을 때 '대화 기록'에서 다시 만든다는 설명으로 7번 항목과 소개 화면 문구(ko·en·ja)를 정정 | docs/sylphio/, src/locales/*.json |
+| v1.7 | 2026-12-22 | Section 2 1번 항목의 개인 기기 이름 예시를 일반 예시로 바꿈(개인 정보, WL:WWNPaaSMkuXQGJbieUwN) | docs/sylphio/ |
 
 ---
 
@@ -94,7 +95,7 @@ graph TD
 마우스 호버 시 3D 자이로스코프 공간감을 주며 기우는 Tilt 카드를 사용하여 Sylphio의 7대 압도적 무기를 각인시킵니다.
 
 1. **AirPods Max & Bluetooth 동적 락온**
-   - 음성 캡처 실패를 유발하던 에어팟 및 블루투스 마이크를 startup 단계에서 진짜 실명('광식의 AirPods Max')으로 동적 스캔하여 실시간 오디오 스트림에 자동 매핑하며, 연결이 끊기면 내장 마이크로 자연스럽게 폴백합니다.
+   - 음성 캡처 실패를 유발하던 에어팟 및 블루투스 마이크를 startup 단계에서 실제 기기 이름(예: '○○의 AirPods Max')으로 동적 스캔하여 실시간 오디오 스트림에 자동 매핑하며, 연결이 끊기면 내장 마이크로 자연스럽게 폴백합니다.
 2. **하이브리드 로컬 STT 엔진**
    - 기기 내부 오프라인 로컬 신경망을 기반으로 하되, 로컬 언어팩이 없는 경우 Apple 보안 서버 STT로 자동 폴백하여 끊김 없고 정확한 음성 추출을 제공합니다.
 3. **3종 오디오 소스 분리 캡처**
