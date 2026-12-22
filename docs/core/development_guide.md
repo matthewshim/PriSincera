@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-17
-version: v2.9
+last_updated: 2026-12-22
+version: v3.0
 target_files:
   - server.mjs
   - src/data/staticCache.mjs
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v3.0 | 2026-12-22 | §11 파이프라인 서비스 계정 3곳을 자리표시자로 바꿈(공개 저장소 식별자 정리, WL:WWNPaaSMkuXQGJbieUwN) | 문서 |
 | **v2.9** | 2026-12-17 | **다이어리 주소 갱신** — 디렉터리 구조 주석의 지면 주소를 `/thinkers-diary`로(옛 `/relearn`은 301, WL:hBOB7D93kV4rYUY1Unv1) | §디렉터리 |
 | **v2.8** | 2026-12-14 | **§5-4 신설 — 시험 중 바깥 연결 막기.** 시험이 운영에 닿지 않게 하는 방법과 새 모듈·새 시험을 만들 때 할 일 | pipeline/src/lib/test-net-block.mjs, ci/testNetBlock.test.mjs |
 | v2.7 | 2026-12-10 | **§6-3 수동 배포 사용 중지** — merge gate(Cloud Build 첫 스텝) 도입. `gcloud builds submit --tag`·새 이미지 `gcloud run deploy` 는 문을 거치지 않으므로 쓰지 않고, 긴급 시 §8-2 방법 1(트래픽 전환)으로 대응. 명령어 표 2행 갱신 | cloudbuild.yaml, ci/merge-gate.mjs |
@@ -602,12 +603,12 @@ PriSignal의 데일리 수집 및 메일 발송 파이프라인 등 배치성 �
 > **스케줄(KST)은 Cloud Scheduler에서 관리**(리포지토리에 cron 정의 없음). 기준 시각은 [architecture_overview](architecture_overview.md) §4, 잡 수동 재실행·장애 복구는 [operations_runbook](operations_runbook.md) 참조.
 
 #### 2) 서비스 계정 및 최소 권한
-모든 Job은 최소 권한 원칙에 따라 커스텀 파이프라인 서비스 계정(`prisignal-pipeline@prisincera.iam.gserviceaccount.com`)을 할당받아 실행됩니다.
+모든 Job은 최소 권한 원칙에 따라 커스텀 파이프라인 서비스 계정(`<PIPELINE_SA>@<PROJECT_ID>.iam.gserviceaccount.com`)을 할당받아 실행됩니다.
 
 #### 3) CI/CD 배포를 위한 필수 IAM 권한 (중요)
 Cloud Build 파이프라인(`cloudbuild.yaml`)에서 `gcloud run jobs update` 명령어를 통해 배치 Job들을 자동으로 갱신(Update)하려면, **Cloud Build 실행 계정이 대상 Job의 서비스 계정을 대신해 동작할 수 있는 권한**이 사전에 바인딩되어 있어야 합니다.
 - **필수 역할**: Service Account User (`roles/iam.serviceAccountUser`)
-- **대상**: 배치 Job 전용 서비스 계정 (`prisignal-pipeline@prisincera.iam.gserviceaccount.com`)
+- **대상**: 배치 Job 전용 서비스 계정 (`<PIPELINE_SA>@<PROJECT_ID>.iam.gserviceaccount.com`)
 - **구성원**: 기본 Compute Engine 서비스 계정 (예: `[PROJECT_NUMBER]-compute@developer.gserviceaccount.com` 또는 활성 Cloud Build 서비스 계정)
 
 이 권한이 누락되면 Cloud Build 시 아래와 같은 `PERMISSION_DENIED` 오류가 발생하여 파이프라인 전체 배포가 차단됩니다.
@@ -616,7 +617,7 @@ Cloud Build 파이프라인(`cloudbuild.yaml`)에서 `gcloud run jobs update` �
 **해결 및 예방 명령어 (CLI):**
 ```bash
 gcloud iam service-accounts add-iam-policy-binding \
-  prisignal-pipeline@prisincera.iam.gserviceaccount.com \
+  <PIPELINE_SA>@<PROJECT_ID>.iam.gserviceaccount.com \
   --member="serviceAccount:[PROJECT_NUMBER]-compute@developer.gserviceaccount.com" \
   --role="roles/iam.serviceAccountUser"
 ```
