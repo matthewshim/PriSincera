@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-01
-version: v1.5
+last_updated: 2026-12-22
+version: v1.6
 target_files:
   - pipeline/src/lib/gemini.mjs
   - pipeline/src/tech-composer.mjs
@@ -23,6 +23,7 @@ target_files:
 | v1.3 | 2026-06-09 | Cloud Build IAM 권한 복구 및 pristudy-composer Job Secret Manager 이관 반영 | Cloud Build, Cloud Run Jobs |
 | v1.4 | 2026-06-23 | `tech-composer`(수준별 트랙 피드) 신규 Gemini 소비 추가 및 무료 티어 **일일 할당량(per-day 429)** 대응 — 할당량 소진 시 재시도 중단 최적화 반영 | gemini.mjs, tech-composer.mjs |
 | v1.5 | 2026-12-01 | **503 대량 실패 수습** — `gemini-flash-latest` 이동 별칭 폐기(실측 3/3 503), 모델 후보군 단일 정본화 + 복제 금지 게이트, 사고(thinking) 토큰 예산 교정, 503 장기 재시도를 composer 전 경로에 부여 | gemini.mjs, admin-api.mjs, pattern-metrics.mjs, pattern-budget.json |
+| v1.6 | 2026-12-22 | §6 서비스 계정·프로젝트 번호를 자리표시자로 바꿈(공개 저장소 식별자 정리, WL:WWNPaaSMkuXQGJbieUwN) | 문서 |
 
 ---
 
@@ -134,15 +135,15 @@ PriSincera 플랫폼은 기술 블로그인 **Builder's Log** 작성 시 본문 
 
 ### 1) Cloud Build 배포 중단 및 `PERMISSION_DENIED` 이슈
 - **증상**: 무료 API 키 적용 배포 이후, 매일 아침 전송되는 데일리 다이제스트 메일에서 일본어 학습 및 AI 프롬프트 1문장(PriStudy) 영역이 완전히 누락된 상태로 송신 및 웹 아카이브에 박제되었습니다.
-- **진단**: Cloud Build 파이프라인의 `Step #6` (Collector Job 업데이트) 실행 시, 빌드를 실행하는 기본 Compute Engine 서비스 계정(`1094711522476-compute@developer.gserviceaccount.com`)에 배치 Job의 실행 전용 서비스 계정(`prisignal-pipeline@prisincera.iam.gserviceaccount.com`) 권한을 위임할 수 있는 `iam.serviceaccounts.actAs` (Service Account User) 역할이 누락되어 배포가 영구 거부되었습니다.
+- **진단**: Cloud Build 파이프라인의 `Step #6` (Collector Job 업데이트) 실행 시, 빌드를 실행하는 기본 Compute Engine 서비스 계정(`<PROJECT_NUMBER>-compute@developer.gserviceaccount.com`)에 배치 Job의 실행 전용 서비스 계정(`<PIPELINE_SA>@<PROJECT_ID>.iam.gserviceaccount.com`) 권한을 위임할 수 있는 `iam.serviceaccounts.actAs` (Service Account User) 역할이 누락되어 배포가 영구 거부되었습니다.
 - **영향**: 배포 실패로 인해 `pristudy-composer` Job을 업데이트하는 `Step #9`가 완전히 생략되었으며, 이에 따라 해당 Job은 5월 6일 자 만료된 API Key가 하드코딩된 상태로 오랫동안 실패를 반복하고 있었습니다.
 
 ### 2) 서비스 계정 위임 권한 부여 및 핫픽스 적용
 - **IAM 권한 바인딩**: gcloud CLI를 통해 Cloud Build 기본 서비스 계정이 파이프라인 서비스 계정을 정상적으로 위임·호출할 수 있도록 `Service Account User` 역할을 추가 바인딩하였습니다.
   ```bash
   gcloud iam service-accounts add-iam-policy-binding \
-    prisignal-pipeline@prisincera.iam.gserviceaccount.com \
-    --member="serviceAccount:1094711522476-compute@developer.gserviceaccount.com" \
+    <PIPELINE_SA>@<PROJECT_ID>.iam.gserviceaccount.com \
+    --member="serviceAccount:<PROJECT_NUMBER>-compute@developer.gserviceaccount.com" \
     --role="roles/iam.serviceAccountUser"
   ```
 - **Job 구성의 Secret Manager 이관**: `pristudy-composer` Cloud Run Job에 하드코딩되어 있던 기존의 만료된 `GEMINI_API_KEY` 환경변수를 강제 제거하고, 다른 Job들과 동일하게 GCP Secret Manager(`GEMINI_API_KEY=GEMINI_API_KEY:latest`)를 바인딩하도록 직접 설정을 업데이트하였습니다.

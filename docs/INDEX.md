@@ -31,7 +31,7 @@ PriSincera 프로젝트의 모든 기획, 디자인, 엔지니어링 문서는 �
 *   **[잔여 작업 백로그 (Task Backlog)](core/task_backlog.md)** (`task_backlog.md`): 리런 통폐합 완료 시점 기준 잔여 작업의 **단일 정본** — 검증·리팩터·디자인/SEO 백로그·결정 대기 항목. 착수·완료 시 본 문서를 갱신.
 *   **[BI 중심 프리미엄 UX 가이드](core/bi_centered_ux_guide.md)** (`bi_centered_ux_guide.md`): 네온 컬러를 절제하고 명독성과 심미성을 극한으로 끌어올린 하이엔드 다크 테마 디자인 수칙.
 *   **[브랜드 아이덴티티 가이드 (Branding)](core/branding.md)** (`branding.md`): Star Prism Identity의 기하학적 철학과 슬로건, 핵심 심볼 활용 규격서.
-*   **[비즈니스 모델 기획서 (Business Model)](core/business_model.md)** (`business_model.md`): 퍼스널 브랜드·컨설팅 확장 4모델 + 디지털 제품 3종(ReLearn·Builder's Log·Sylphio)의 수익 구조와 무료 티어 비용 철학(§6) 정의서.
+*   **[비즈니스 모델 기획서 (Business Model)](core/business_model.md)** (`business_model.md`): 브랜드 정의 + 디지털 제품 3종(ReLearn·Builder's Log·Sylphio)의 수익 구조와 무료 티어 비용 철학(§6) 정의서.
 *   **[API 사용량·과금 분석 (API Usage & Cost)](core/api_usage_analysis.md)** (`api_usage_analysis.md`): AI 커밋 매칭 API 호출에 따른 토큰 한도 분석 및 과금 안정성 분석 리포트.
 *   **[인증·권한 아키텍처 (Authentication)](core/authentication_architecture.md)** (`authentication_architecture.md`): Google OAuth 단일 인증 + Firebase ID 토큰 Bearer 검증 + Firestore `admin_config` 화이트리스트/역할(super_admin·admin) 인가, admin 전용 `adminApp` 세션 격리 아키텍처.
 *   **[Admin 콘솔 메뉴·기능 명세서 (Admin Console Spec)](core/admin_console_specification.md)** (`admin_console_specification.md`): 리런 통합 반영 Admin 사이드바 재편(그룹 4→3·탭 10→8) 정본 — Common·Builder's Log·ReLearn 그룹 구조, 탭별 기능·API 매핑, 파이프라인 탭 흡수·학습자 현황 통합 및 부채 정리 내역. 2026-12-05 §9 테스트 발송(항상 v2·`[TEST]`·수신 1명) 신설. **active(구현 완료).**
