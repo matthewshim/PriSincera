@@ -1,11 +1,13 @@
 ---
 status: active
 domain: BuildersLog
-last_updated: 2026-12-16
-version: v1.10
+last_updated: 2026-12-22
+version: v1.11
 target_files:
   - public/content/logs/
   - src/data/buildersLogMeta.json
+  - src/data/blDrawing.mjs
+  - src/lib/blSheetView.mjs
   - src/pages/BuildersLog.jsx
   - src/pages/BuildersLogDetail.jsx
   - ci/design-check.mjs
@@ -17,6 +19,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v1.11 | 2026-12-22 | **문서 점검 후속 — §2 Step 2·Step 3·§9-3을 지금 코드와 운영 체계에 맞춤(WL:Qm7DdJBoZUwKtyEad0PA)** — ① Step 2의 「가장 앞쪽 또는 순서에 맞게」를 「맨 앞에 넣는다」로 고정했다. 목록 지면은 `logMeta[0]`을 Featured로 그리므로(`BuildersLog.jsx` 46행) 다른 자리에 넣으면 새 장이 Featured에 오르지 않는다. ② 메타 예시를 지금 구조(title·subtitle·description과 commits의 msg가 ko·en·ja 객체, `field` 필수)로 바꾸고 `field` 6종과 값을 받는 경로를 적었다. 값이 없으면 흐름도로 그려지고 시험은 경고만 남긴다(`blDrawing.mjs` 5·15행, `ci/blDrawing.test.mjs` 90행). ③ Step 3의 「main에 푸시 → Vercel 배포」를 지금 경로로 바꿨다. 브랜치 커밋 → PD 확인 → 작업 일지 메모 → Full-stack Developer의 `--no-ff` 머지 → Cloud Build 자동 배포이고, main 직접 커밋은 머지 게이트가 막는다(운영 체계 6-3장). ④ §9-3의 푸시·배포 담당을 콘텐츠 마케터에서 Full-stack Developer로, 배포 확인을 Full-stack Developer로, 머지 커밋의 WL·메모 대조를 Service Operator로 적고(운영 체계 v1.7.8 문 2·4), 배포 금지 시간대에 23:30–00:30을 더했다([operations_runbook](../core/operations_runbook.md) 「배포 금지 시간대」) | publishing_guide §2·§9-3 |
 | v1.10 | 2026-12-16 | **§9-3 SNS 문구 작성 시점 재조정(운영 체계 v1.7.8)** — v1.9가 오너 지시를 "초안과 함께 내지 않는다"로 옮겼으나, 오너가 2026-12-15 그 해석을 바로잡았다(원문: "아아, 오해가 있었다. 2번으로 조정하자."). 국문 문구 2벌(링크 첫 댓글판·본문판)을 초안·오너 보고서와 함께 내고, 초안이 고쳐지면 같은 판에서 문구도 맞추며, en·ja 문구만 번역 때 쓰도록 §9-3 규범 문장·표 목요일 06:20 행·승인 후 행을 고쳤다. Planner's View publishing_guide v2.9와 같은 개정이다. v1.9 이력 행은 기록으로 남긴다 | publishing_guide §9-3 |
 | v1.9 | 2026-12-14 | **§9-3 SNS 문구 작성 단계 추가** — 이 가이드에는 SNS 문구를 언제 누가 쓰는지가 없었다. 오너 지시(2026-12-14, 원문: "아니지, 초안은 디벨롭 될 여지가 있으니 번역을 요청하면서 받아라.")에 따라 초안이 승인된 뒤 번역과 함께 쓰고, 배포가 확인되면 PD가 오너에게 전달하도록 적었다. Planner's View와 같은 순서이고, 양식도 그쪽 §5를 따른다 | publishing_guide §9-3 |
 | v1.8 | 2026-12-08 | **§9 발행 주기·조건 · §10 글 골격 · §11 GEO · §12 셀프 점검표 신설 · §4 SEO 서술 교체** — ① 주기 규범이 없어 17편이 소재가 생길 때마다 나갔다. **2주에 1편·목요일**(첫 회차 12/17)과 발행 조건 5가지(완결·하나의 흐름·독자가 얻을 방법·공개 가능·중복 아님)를 올리고, 건너뛸 때 수요일 사유 보고·4주 연속 시 원인 보고를 함께 두었다, ② 글 골격을 ch.15·16·17 실측으로 적었다 — 질문형 소제목은 셋 다 0이라 이미 지켜지던 것을 규범화했고, **마지막 `요약` 섹션은 ch.17 한 편뿐**이라 지배 패턴이 아니라 새로 올리는 의무임을 명시했다(리드도 2문단이 1편·3문단이 2편이라 상한을 3문단으로 두었다), ③ GEO 는 [content_guide §2-9](../planners-view/content_guide.md)를 옮기면서 근거를 커밋·측정값으로 바꾸고 해시는 `commits[]` 가 전담함을 적었다. PV §2-9 의 "지면 쪽 공백" 문단은 B1 사전 렌더링으로 해소돼 옮기지 않았다(PV 쪽도 같은 묶음에서 현행화), ④ §4 의 "동적으로 주입"은 클라이언트 렌더로 읽히는 낡은 서술이었다. 라이브 실측(2026-12-08, ch.17)으로 **여섯 겹**(서버 메타·사전 렌더 본문·JSON-LD·hreflang·`.md` 원문·`llms.txt`)을 수치와 함께 적고, `llms.txt` 가 `max-age=86400` 이라 반영 확인에 쓰면 하루 전 상태를 본다는 것을 경고로 넣었다. **적용은 18장부터, 기존 17편 소급 없음** | publishing_guide §4·§9~§12, content_guide §2-9 |
@@ -67,32 +70,44 @@ target_files:
    - **주의사항:** 마크다운 내부에 Firebase Admin Key, API Secret 등 보안에 민감한 정보가 포함되지 않도록 반드시 검열하십시오.
 
 ### Step 2. 메타데이터(JSON) 등록
-`src/data/buildersLogMeta.json` 파일을 열고, 배열의 **가장 앞쪽(최신순)** 또는 순서에 맞게 새로운 객체를 추가합니다.
+`src/data/buildersLogMeta.json` 파일을 열고, 새 객체를 배열의 **맨 앞**에 추가합니다.
+
+- **맨 앞 항목이 목록 위 Featured다.** 목록 지면은 `logMeta[0]`을 Featured로 그리고, 나머지를 배열 순서대로 카드로 놓는다(`src/pages/BuildersLog.jsx` 46·49행). 다른 자리에 넣으면 새 장이 Featured에 오르지 않는다.
+- 글 상세의 장 목록은 `chapterNo` 순서로 따로 정렬하므로 배열 순서와 관계없다(`src/lib/blSheetView.mjs` `chapterBoard`).
+- 순서는 렌더 결과로 확인한다. JSON-LD 목록 순서는 화면 순서의 근거가 아니다.
 
 ```json
 {
-  "id": "ep3",
-  "slug": "sylphio-audio-optimization",
-  "chapterNo": "03",
-  "title": "Sylphio 오디오 최적화: WebRTC와 마이크 입력 제어기",
-  "subtitle": "Audio Pipeline & Performance",
-  "description": "Sylphio의 음성 인식 엔진을 구축하면서 직면했던 오디오 레이턴시 문제와 노이즈 캔슬링 하드웨어 가속 적용 과정.",
-  "date": "2026-06-01",
-  "tags": ["WebRTC", "Audio", "Sylphio"],
-  "accent": "var(--prism-rose)",
+  "id": "ep19",
+  "slug": "example-chapter-slug",
+  "chapterNo": "19",
+  "field": "data",
+  "title": { "ko": "국문 제목", "en": "English title", "ja": "日本語のタイトル" },
+  "subtitle": { "ko": "…", "en": "…", "ja": "…" },
+  "description": { "ko": "…", "en": "…", "ja": "…" },
+  "tags": ["Tag A", "Tag B", "Tag C"],
+  "accent": "var(--color-gold)",
+  "date": "2026-12-24",
   "commits": [
-    { "type": "feat", "hash": "a1b2c3d", "msg": "AudioContext 기반 오디오 파이프라인 통합" }
+    { "hash": "a1b2c3d", "type": "feat", "msg": { "ko": "…", "en": "…", "ja": "…" } }
   ]
 }
 ```
 * **필드 설명:**
   * `slug`: Step 1에서 만든 마크다운 파일명 (확장자 제외). 라우팅 URL이 됩니다.
-  * `accent`: 카드의 고유 포인트 컬러 (예: `var(--prism-indigo)`, `var(--orbit-cyan)`, `var(--prism-rose)` 등).
-  * `commits`: 해당 챕터와 관련된 핵심 Git 커밋 기록 (type은 `feat`, `fix`, `refactor`, `style` 중 택 1).
+  * `title`·`subtitle`·`description`·`commits[].msg`: ko·en·ja 세 언어를 처음부터 함께 넣는다.
+  * `field` (**필수**): 그림의 종류를 정하는 분야. `ui`(화면 설계)·`data`(데이터·AI)·`sec`(보안)·`flow`(흐름·발행)·`prod`(제품·성장)·`gfx`(그래픽) 6종 중 하나다(`src/data/blDrawing.mjs` `BL_FIELDS`). 값은 **BX & UX Designer에게 그 장의 WL id를 적어 요청해 받는다.** 빠지거나 모르는 값이면 흐름도(`flow`)로 그려지고, 시험은 경고 한 줄만 남기며 막지 않는다(`ci/blDrawing.test.mjs` 「분야(field)」). 빠뜨려도 빌드가 실패하지 않으므로 커밋 전에 직접 확인한다.
+  * `accent`: 기존 `var(--color-*)` 값만 쓴다. 지금은 18장 모두 `var(--color-gold)`다. 새 값은 보안 관문 대상이다(운영 체계 6-3장 「콘텐츠 머지 허용 범위」).
+  * `commits`: 해당 챕터와 관련된 핵심 Git 커밋 기록 (type은 `feat`, `fix`, `refactor`, `style` 중 택 1). `msg`에 파일 이름·경로를 쓰지 않는다. 지면 거름(`safeCommit`)이 그런 줄을 빼고 그린다.
 
 ### Step 3. 커밋 및 자동 배포
-수정된 JSON 파일과 새로 생성된 MD 파일을 Git에 커밋하고 `main` 브랜치에 푸시(`git push`)합니다.
-CI/CD 파이프라인(Vercel)을 통해 빌드가 완료되면 웹사이트에 즉시 자동 배포됩니다.
+main에 직접 커밋하거나 푸시하지 않는다. 머지 게이트가 main 빌드 첫 단계에서 막고, 그 뒤 배포가 전부 멈춘다(운영 체계 6-3장).
+
+1. 콘텐츠 마케터가 회차 브랜치(`content/…`)에 MD와 JSON을 커밋하고, PD에 head SHA와 바뀐 파일 목록을 보고한다.
+2. PD가 diff를 대조한다. 바뀐 파일이 콘텐츠 md·docs md·메타 JSON뿐이고 메타는 항목 추가·텍스트 수정·순서 이동이면 「보안: 해당 없음」이다. 그 밖이면 ISO 관문 B를 받는다.
+3. Service Operator가 작업 일지 항목에 메모를 적는다. 메모를 단 뒤 브랜치에 커밋을 더하면 메모가 무효가 되어 2번부터 다시 한다.
+4. Full-stack Developer가 `--no-ff`로 머지하고 푸시한다. 머지 본문에 WL 전체 id 하나와 메모 줄을 적는다.
+5. Cloud Build가 main 푸시를 받아 자동으로 빌드·배포한다. 배포 금지 시간대(06:00–08:30, 23:30–00:30)에는 머지하지 않는다.
 
 ---
 
@@ -303,17 +318,18 @@ Planner's View 발행분 9편은 예외 없이 합니다체입니다([content_gu
 | 수요일 저녁 | 주제 확정 · 작업 일지 등록(WL id 수령) | PD · Operator |
 | 목요일 06:20 | 국문 초안 + 메타 초안 + 셀프 점검표(§12) + **국문 SNS 문구 2벌** | 콘텐츠 마케터 |
 | 목요일 07:00 | 오너 보고 | PD |
-| 승인 후 | en·ja 번역과 **en·ja SNS 문구**를 함께 작성 → 메타 등록 → 빌드 게이트 → 커밋 | 콘텐츠 마케터 |
-| 발행 전 | 번역·SNS 문구 확인 | PD |
-| **08:30 이후** | 푸시 · 배포 · 배포 확인 | 콘텐츠 마케터 |
+| 승인 후 | en·ja 번역과 **en·ja SNS 문구**를 함께 작성 → 메타 등록 → 빌드 게이트 → 브랜치 커밋 | 콘텐츠 마케터 |
+| 발행 전 | 번역·SNS 문구 확인, diff 대조 → 작업 일지 메모 | PD · Service Operator |
+| **08:30 이후** | `--no-ff` 머지 · 푸시(Cloud Build 자동 배포) | Full-stack Developer |
+| 배포 뒤 | 배포 확인 · 머지 커밋의 WL·메모 대조 · 콘텐츠 응답(3개 언어 페이지·`.md`·사이트맵) 확인 보조 | Full-stack Developer · Service Operator · 콘텐츠 마케터 |
 | 배포 확인 후 | SNS 문구를 오너에게 전달 | PD |
 
-- **푸시는 08:30 이후다.** 06:00–08:30 은 배포 금지 시간대다 — 데일리 잡 체인이 도는 중에 배포가 잡 이미지를 바꾸면 버전이 섞인다([operations_runbook](../core/operations_runbook.md)).
+- **머지는 08:30 이후다.** 06:00–08:30 은 배포 금지 시간대다 — 데일리 잡 체인이 도는 중에 배포가 잡 이미지를 바꾸면 버전이 섞인다. 23:30–00:30 도 금지다(00:00 잡). 정본은 [operations_runbook](../core/operations_runbook.md) 「배포 금지 시간대」다.
 - **승인 없이 번역을 시작하지 않는다.** 본문이 확정된 뒤의 작업이고, 확정 전에 돌리면 세 벌을 다시 만든다.
 - **SNS 문구는 국문 2벌을 초안과 함께 낸다 (규범, 2026-12-15 오너 지시).** 2벌은 링크를 첫 댓글에 두는 판과 본문에 두는 판이다(PV §5-2). 초안 보고와 오너 보고서에 함께 싣고, 초안이 고쳐지면 **같은 판에서** 문구도 다시 맞춘다. en·ja 문구는 승인 뒤 번역 때 쓴다. 2026-12-14의 "초안과 함께 내지 않고 번역과 함께 쓴다"는 이 지시로 폐기됐다.
 - SNS 문구의 구조와 링크 위치는 Planner's View [publishing_guide §5-1·§5-2](../planners-view/publishing_guide.md)를 따른다. 문구에도 §9-2 4항(공개 가능)을 본문과 똑같이 적용한다.
 - 건너뛰는 회차는 수요일 저녁 단계에서 끝난다 — 사유 보고로 갈음한다.
-- 가이드 개정은 회차 발행과 한 번에 묶어 푸시한다.
+- 가이드 개정은 회차 발행과 같은 날 머지한다. 머지 하나에 브랜치 하나이므로 개정 브랜치와 회차 브랜치는 따로 머지한다.
 
 ---
 
