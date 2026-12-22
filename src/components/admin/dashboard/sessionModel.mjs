@@ -34,7 +34,10 @@ export function sessionTile(v) {
     const memo = v.rows.filter((r) => r.state === 'memo');
     if (!memo.length) return { tone: 'ok', n: 0, text: '비울 세션 없음', short: '없음' };
     const [long, short] = who(memo);
-    return { tone: 'none', n: memo.length, text: `메모 먼저 ${long}`, short: `메모 ${short}` };   // 390 에서 한 줄에 들어가게(「메모 먼저 FD 외 1」은 두 줄로 꺾임)
+    /* 좁은 화면은 「메모 FD +1」 — 360 에서 「메모 AD 2 외 1」「메모 ISO 외 1」이 두 줄로 꺾였다(PD 12/22).
+       「메모 AD 2 +1」도 360 에서 꺾여 이 글에서만 이름의 띄어쓰기를 뺀다(AD2) */
+    const tag = NAME[memo[0].role][1].replace(' ', '');
+    return { tone: 'none', n: memo.length, text: `메모 먼저 ${long}`, short: `메모 ${tag}${memo.length > 1 ? ` +${memo.length - 1}` : ''}` };
   }
   const [long, short] = who(hit);
   return { tone: hit.some((r) => r.state === 'urgent') ? 'warn' : 'none', n: hit.length, text: long, short };

@@ -446,8 +446,12 @@ test('상태 칸 — 운영 열람 권한일 때만 맨 앞에 8번째 칸, 급�
     'Service Operator': { ...goodStatus().sessions['Full-stack Developer'], state: 'memo', tokens: 210000 },
     'Product Director': { ...goodStatus().sessions['Full-stack Developer'], state: 'roomy', tokens: 10 } } };
   const m = strip({ ...base, canOp: true, session: memoOnly })[0];
-  assert.deepEqual([m.tone, m.n, m.text, m.short], ['none', 2, '메모 먼저 Full-stack Dev 외 1', '메모 FD 외 1']);   // 초록 '없음'이 아니라 회색 할 일
+  assert.deepEqual([m.tone, m.n, m.text, m.short], ['none', 2, '메모 먼저 Full-stack Dev 외 1', '메모 FD +1']);   // 초록 '없음'이 아니라 회색 할 일
   assert.equal(tabBadge('ops', [m], base.got), null);   // 회색은 탭 표시를 붙이지 않는다
+  const ad2 = structuredClone(memoOnly); ad2.sessions['Application Developer 2'] = { ...ad2.sessions['Full-stack Developer'], tokens: 290000 };
+  assert.equal(strip({ ...base, canOp: true, session: ad2 })[0].short, '메모 AD2 +2');   // 360 에서 한 줄
+  delete ad2.sessions['Full-stack Developer']; delete ad2.sessions['Service Operator'];
+  assert.equal(strip({ ...base, canOp: true, session: ad2 })[0].short, '메모 AD2');
   // 순서: 갱신 없음 → 급함 → 비우기 좋음 → 메모 먼저 → 없음
   const old = strip({ ...base, canOp: true, session: memoOnly, now: NOW.getTime() + 31 * MIN })[0];
   assert.deepEqual([old.tone, old.n, old.text], ['warn', null, '갱신 안 됨']);   // 낡은 자료로 메모 먼저를 보이지 않는다
