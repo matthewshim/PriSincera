@@ -441,6 +441,19 @@ test('상태 칸 — 운영 열람 권한일 때만 맨 앞에 8번째 칸, 급�
   assert.equal(strip({ ...base, canOp: true, got: { ...base.got, session: false } })[0].text, '불러오지 못함');
   assert.match(tabBadge('ops', strip({ ...base, canOp: true, got: { ...base.got, session: false } }), { ...base.got, session: false }).say, /불러오지 못함: 세션 비우기/);
   assert.deepEqual(sessionTile(null), { tone: 'none', n: null, text: '잰 값 없음', short: '잰 값 없음' });
+  const memoOnly = { updatedAt: NOW.toISOString(), sessions: {
+    'Full-stack Developer': { ...goodStatus().sessions['Full-stack Developer'], state: 'memo' },
+    'Service Operator': { ...goodStatus().sessions['Full-stack Developer'], state: 'memo', tokens: 210000 },
+    'Product Director': { ...goodStatus().sessions['Full-stack Developer'], state: 'roomy', tokens: 10 } } };
+  const m = strip({ ...base, canOp: true, session: memoOnly })[0];
+  assert.deepEqual([m.tone, m.n, m.text, m.short], ['none', 2, '메모 먼저 Full-stack Dev 외 1', '메모 FD 외 1']);   // 초록 '없음'이 아니라 회색 할 일
+  assert.equal(tabBadge('ops', [m], base.got), null);   // 회색은 탭 표시를 붙이지 않는다
+  // 순서: 갱신 없음 → 급함 → 비우기 좋음 → 메모 먼저 → 없음
+  const old = strip({ ...base, canOp: true, session: memoOnly, now: NOW.getTime() + 31 * MIN })[0];
+  assert.deepEqual([old.tone, old.n, old.text], ['warn', null, '갱신 안 됨']);   // 낡은 자료로 메모 먼저를 보이지 않는다
+  const both = structuredClone(memoOnly); both.sessions['Product Director'].state = 'good'; both.sessions['Product Director'].tokens = 250000;
+  const g = strip({ ...base, canOp: true, session: both })[0];
+  assert.deepEqual([g.tone, g.n, g.text], ['none', 1, 'Product Director']);   // 비우기 좋음이 있으면 그쪽 글자
   doc.sessions = {};
   assert.equal(sessionTile(sessionView(doc, NOW)).text, '비울 세션 없음');
 });
@@ -452,13 +465,14 @@ test('when: 오늘이면 시각만, 아니면 날짜와 시각(한국)', () => {
 });
 
 // ─── 설치 ───
-import { plist, checkSha, FILES, JOBS, NODE } from './session-reset-install.mjs';
+import { plist, checkSha, FILES, JOBS, nodePath } from './session-reset-install.mjs';
 
 test('설치: plist 에는 node 절대 경로·고정 사본·명령만 있고, 비밀 값·환경 변수·자료 위치 인자가 없다', () => {
   const sha = 'a'.repeat(40);
   for (const j of JOBS) {
     const x = plist('/Users/u', sha, j);
-    assert.match(x, new RegExp(`<string>${NODE}</string>\\s*<string>/Users/u/PriSincera-ops/session_reset/bin/${sha}/ci/session-reset.mjs</string>\\s*<string>${j.cmd}</string>\\s*</array>`));
+    assert.equal(nodePath('/Users/u'), '/Users/u/.local/node/bin/node');
+    assert.match(x, new RegExp(`<string>${nodePath('/Users/u')}</string>\\s*<string>/Users/u/PriSincera-ops/session_reset/bin/${sha}/ci/session-reset.mjs</string>\\s*<string>${j.cmd}</string>\\s*</array>`));
     assert.doesNotMatch(x, /EnvironmentVariables|--dry-run|--home|--state|--now|token|secret|KeepAlive|RunAtLoad/i);
     assert.match(x, new RegExp(`<key>StandardErrorPath</key><string>/Users/u/PriSincera-ops/session_reset/${j.cmd}.log</string>`));
   }
@@ -479,4 +493,14 @@ test('설치: 고정 사본의 파일끼리만 import 한다(작업 폴더를 �
       assert.ok(FILES.includes(target), `${f} → ${target}`);
     }
   }
+});
+
+test('대시보드: 세션 칸은 sessionNow 로 판정 — 켜 둔 채 30분이 지나면 다시 불러오지 않아도 갱신 안 됨', () => {
+  const base = { got: { work: true, jobs: true, mail: true, ai: true, trial: true, session: true }, counts: { overdue: 0, qa: 0 }, jobs: [], logs: [], providers: [], trial: {}, canOp: true, now: NOW.getTime() };
+  const doc = goodStatus(); doc.updatedAt = NOW.toISOString();
+  assert.equal(strip({ ...base, session: doc, sessionNow: NOW.getTime() + 29 * MIN })[0].tone, 'none');
+  assert.deepEqual([strip({ ...base, session: doc, sessionNow: NOW.getTime() + 31 * MIN })[0].text], ['갱신 안 됨']);
+  const src = fs.readFileSync(new URL('../src/components/admin/dashboard/Dashboard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /setInterval\(\(\) => setClock\(Date\.now\(\)\), 60e3\)/);
+  assert.match(src, /<SessionArea session=\{session\} now=\{sessionNow\}/);
 });

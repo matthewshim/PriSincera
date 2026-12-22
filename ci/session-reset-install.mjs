@@ -20,7 +20,8 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const NODE = '/Users/shimks/.local/node/bin/node';
+/** node 절대 경로 — 이 Mac 의 사용자 설치본(홈 기준). 사용자 경로를 레포에 적지 않는다 */
+export const nodePath = (home) => path.join(home, '.local', 'node', 'bin', 'node');
 export const FILES = ['ci/session-reset.mjs', 'ci/token-usage.mjs', 'token-usage-store.mjs', 'src/data/sessionReset.mjs', 'src/data/worklogModel.mjs'];
 export const JOBS = [
   { label: 'com.prisincera.session-reset.measure', cmd: 'measure', minutes: [1, 11, 21, 31, 41, 51] },
@@ -44,7 +45,7 @@ export function plist(home, sha, job) {
   <key>Label</key><string>${job.label}</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${esc(NODE)}</string>
+    <string>${esc(nodePath(home))}</string>
     <string>${esc(path.join(copy, 'ci', 'session-reset.mjs'))}</string>
     <string>${job.cmd}</string>
   </array>
@@ -104,6 +105,7 @@ export function runCli(argv, { home = os.homedir(), out = console.log } = {}) {
   if (cmd === 'plist') { checkSha(sha); for (const j of JOBS) out(`--- ${plistPath(home, j)}\n${plist(home, sha, j)}`); return; }
   if (cmd === 'install') {
     checkSha(sha);
+    if (!fs.existsSync(nodePath(home))) throw new Error('node 가 정해진 자리에 없습니다');
     off();
     const { dest, sums } = extract(home, sha);
     const { base, agents } = dirs(home);

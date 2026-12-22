@@ -114,12 +114,16 @@ export default function Dashboard({ data, got, perm, at, actions }) {
   const seenArea = useRef(null);   // 좁은 화면에서 지금 보고 있는 영역 — 세션 비우기만 PC 로 넘어갈 때 그 자리로 간다
   const placed = useRef(-1);   // 우리가 옮겨 놓은 자리 — 사용자가 움직이기 전에는 seen 을 다시 고르지 않는다
   const now = at || Date.now(), today = kstDay(now);
+  /* 세션 비우기만 1분마다 다시 본다 — 화면을 켜 둔 채 30분이 지나면 '갱신 안 됨'으로 바뀌어야 한다(QC 관찰 3). 값은 다시 부르지 않는다 */
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setClock(Date.now()), 60e3); return () => clearInterval(id); }, []);
+  const sessionNow = Math.max(now, clock);
 
   const tiles = useMemo(() => {
     try {
-      return strip({ got, counts: work.data?.counts, waymarkPending: waymark.pending, isSuper: perm.isSuper, canOp: perm.canOp, session: session?.data?.status, jobs: jobs?.jobs, logs, providers: ai?.providers, trial: ai?.trial, now });
+      return strip({ got, counts: work.data?.counts, waymarkPending: waymark.pending, isSuper: perm.isSuper, canOp: perm.canOp, session: session?.data?.status, sessionNow, jobs: jobs?.jobs, logs, providers: ai?.providers, trial: ai?.trial, now });
     } catch (err) { console.error('[dashboard] 상태 계산 실패:', err); return null; }
-  }, [got, work.data, waymark.pending, perm.isSuper, perm.canOp, session, jobs, logs, ai, now]);
+  }, [got, work.data, waymark.pending, perm.isSuper, perm.canOp, session, sessionNow, jobs, logs, ai, now]);
 
   const setRoot = useCallback((el) => { root.current = el; boxRef(el); }, [boxRef]);
 
@@ -205,7 +209,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
   const again = (...keys) => ({ onRetry: keepFocus(() => actions.retry(keys)), busy: keys.some((k) => actions.retrying[k]) });
   const area = {
     work: <AreaGuard name="작업 현황"><WorkArea work={work} onRetry={keepFocus(actions.retryWork)} onOpenWorklog={actions.openWorklog} onOpenItem={actions.openItem} /></AreaGuard>,
-    session: perm.canOp && <AreaGuard name="세션 비우기"><SessionArea session={session} now={now} fold={narrow} onRetry={keepFocus(actions.retrySession)} /></AreaGuard>,
+    session: perm.canOp && <AreaGuard name="세션 비우기"><SessionArea session={session} now={sessionNow} fold={narrow} onRetry={keepFocus(actions.retrySession)} /></AreaGuard>,
     token: perm.canOp && <AreaGuard name="담당별 토큰 사용량"><TokenArea usage={usage} onRetry={keepFocus(actions.retryUsage)} /></AreaGuard>,
     jobs: <AreaGuard name="자동화 실행"><JobsArea runs={jobs} ok={got.jobs} at={now} again={again('jobs', 'ai')} /></AreaGuard>,
     content: <AreaGuard name="콘텐츠 조회"><ContentArea meta={meta} stats={stats} ok={ok} today={today} again={again(...['bl', 'pv', 'blMeta'].filter((k) => got[k] === false))} /></AreaGuard>,

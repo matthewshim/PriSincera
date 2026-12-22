@@ -75,11 +75,11 @@ const when = (ok, make) => (ok === undefined ? LOADING : ok ? make() : FAILED);
  * 맨 위 8칸(세션 비우기는 운영 열람 권한이 있을 때만). 권한이 없는 칸은 만들지 않는다.
  * go: 누르면 가는 곳 — { view, id } 는 대시보드 안의 영역, { menu } 는 다른 메뉴
  */
-export function strip({ got, counts, waymarkPending, isSuper, canOp, session, jobs, logs, providers, trial, now }) {
+export function strip({ got, counts, waymarkPending, isSuper, canOp, session, sessionNow, jobs, logs, providers, trial, now }) {
   const today = kstDay(now);
   return [
     ...(canOp ? [{ k: 'session', label: '비울 세션', chip: '비울 세션', go: { view: SESSION_VIEW, id: SESSION_ID },
-      ...when(got.session, () => sessionTile(sessionView(session, now))) }] : []),
+      ...when(got.session, () => sessionTile(sessionView(session, sessionNow ?? now))) }] : []),
     { k: 'overdue', label: '날짜 지난 일', chip: '날짜 지남', go: { view: 'work', id: 'dash-work' },
       ...when(got.work, () => (counts.overdue
         ? { tone: 'warn', n: counts.overdue, text: counts.overdueSince ? `가장 오래된 날 ${md(counts.overdueSince)}` : '날짜를 알 수 없음', short: counts.overdueSince ? `${md(counts.overdueSince)}부터` : '' }

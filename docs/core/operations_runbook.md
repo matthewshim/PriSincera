@@ -209,7 +209,7 @@ node ci/session-reset-install.mjs on                                    # 다시
 node ci/session-reset-install.mjs status                                # 켜져 있는지, 어느 사본인지
 ```
 - sha 는 origin/main 에 병합된 커밋만 받는다. 관문 B 판정을 받은 sha 만 설치한다. 다른 sha 로 바꾸는 것은 관문을 다시 거친다.
-- 고정 사본은 `~/PriSincera-ops/session_reset/bin/<sha>/`(파일 444·폴더 555)이고, 꺼낸 파일의 sha256 은 `bin/<sha>.SHA256SUMS`에 있다. 실행은 이 사본과 `/Users/shimks/.local/node/bin/node`로만 한다. 작업 폴더의 파일은 부르지 않는다.
+- 고정 사본은 `~/PriSincera-ops/session_reset/bin/<sha>/`(파일 444·폴더 555)이고, 꺼낸 파일의 sha256 은 `bin/<sha>.SHA256SUMS`에 있다. 실행은 이 사본과 `~/.local/node/bin/node`(plist 에는 홈을 펼친 절대 경로)로만 한다. 작업 폴더의 파일은 부르지 않는다.
 - **끄는 시간**: 2026-12-22 19:45~그날 수동 QA 끝, 2026-12-26 13:40~30분 시험 끝. 앞에 `off`, 끝나면 `on`.
 - 설치 조건: 관문 B 통과, 오너 승인 원문(10분마다 도는 프로그램 설치와 숫자 자동 올리기, 오너의 구글 로그인(ADC)을 사람 없이 쓰는 것을 아는 승인). 설치는 수동 QA 뒤에 한다(늦어도 22:30~23:00, 못 하면 12/23 08:30).
 - 설치 뒤 확인(Service Operator): 실제 알림 한 번, 다음 실행에서 되풀이하지 않음, 보낸 앱 이름과 알림을 눌렀을 때 열리는 것을 보고 여기에 적는다. 알림은 `osascript`가 띄운다. macOS 는 보통 「스크립트 편집기」 이름으로 보이고, 누르면 스크립트 편집기가 열릴 수 있다(2026-12-22 개발 시점에는 화면으로 확인하지 못함).

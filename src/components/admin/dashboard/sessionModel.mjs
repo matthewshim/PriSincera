@@ -28,7 +28,14 @@ export function sessionTile(v) {
   if (!v) return { tone: 'none', n: null, text: '잰 값 없음', short: '잰 값 없음' };
   if (v.stale) return { tone: 'warn', n: null, text: '갱신 안 됨', short: '갱신 안 됨' };
   const hit = v.rows.filter((r) => r.state === 'urgent' || r.state === 'good');
-  if (!hit.length) return { tone: 'ok', n: 0, text: '비울 세션 없음', short: '없음' };
-  const more = hit.length > 1 ? ` 외 ${hit.length - 1}` : '';
-  return { tone: hit.some((r) => r.state === 'urgent') ? 'warn' : 'none', n: hit.length, text: `${NAME[hit[0].role][0]}${more}`, short: `${NAME[hit[0].role][1]}${more}` };
+  const who = (list) => { const more = list.length > 1 ? ` 외 ${list.length - 1}` : ''; return [`${NAME[list[0].role][0]}${more}`, `${NAME[list[0].role][1]}${more}`]; };
+  if (!hit.length) {
+    /* 메모 먼저만 있으면 초록 '없음'이 아니라 회색 할 일 — 인계 메모만 쓰면 바로 비울 수 있다(PD 12/22, QC 관찰 2) */
+    const memo = v.rows.filter((r) => r.state === 'memo');
+    if (!memo.length) return { tone: 'ok', n: 0, text: '비울 세션 없음', short: '없음' };
+    const [long, short] = who(memo);
+    return { tone: 'none', n: memo.length, text: `메모 먼저 ${long}`, short: `메모 ${short}` };   // 390 에서 한 줄에 들어가게(「메모 먼저 FD 외 1」은 두 줄로 꺾임)
+  }
+  const [long, short] = who(hit);
+  return { tone: hit.some((r) => r.state === 'urgent') ? 'warn' : 'none', n: hit.length, text: long, short };
 }
