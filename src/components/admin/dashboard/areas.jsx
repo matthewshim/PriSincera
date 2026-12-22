@@ -5,7 +5,7 @@ import { GROUPS, usageView, niceScale, lastLabel, million, missingNote, pctLabel
 import { STAGES, sliceActivity, funnelNote, subscriberChange, lastSendView } from '../relearnModel.mjs';
 import { cellMark, latestProblem, todayLabel } from './jobSchedule.mjs';
 import { aiView, contentView } from './areasModel.mjs';
-import { BAR_MARKS, CALM, SESSION_ID, STATE_LABEL, barRatio, manLabel, sessionView, when } from './sessionModel.mjs';
+import { BAR_MARKS, CALM, SESSION_ID, STATE_LABEL, barRatio, manLabel, sessionHeading, sessionView, when } from './sessionModel.mjs';
 import { Blocked, DayBars, Figures, Head, Mark, Retry, ShareRows, Trend30 } from './parts';
 
 /* 대시보드의 여덟 영역 (WL:5IUR7TskuBK03nnFDefT). 제목 id 는 상태 칸에서 이동할 때 초점을 받는다 */
@@ -31,12 +31,11 @@ export function SessionArea({ session, now, fold, onRetry }) {
   const of = (st) => v.rows.filter((r) => r.state === st);
   const calm = (r) => CALM.includes(r.state), rest = v.rows.filter(calm).length;
   const shown = fold && !open ? v.rows.filter((r) => !calm(r)) : v.rows;
-  const hit = of('urgent').length + of('good').length;
   const fig = (st, warn) => ({ k: STATE_LABEL[st], v: v.stale ? '–' : of(st).length, d: v.stale ? '알 수 없음' : of(st).map((r) => r.role).join(', ') || '없음', warn: warn && !v.stale && of(st).length > 0 });
   const aside = <Aside>마지막 갱신 {when(v.updatedAt, now)}{v.stale && <> · <span className="dash-warn"><Mark tone="warn" />갱신 안 됨</span></>}</Aside>;
   return (
     <Area id={SESSION_ID} title="세션 비우기" aside={aside}>
-      <Head title={v.stale ? '지금 비울 세션을 알 수 없습니다' : hit ? `지금 비울 세션 ${hit}개` : '지금 비울 세션이 없습니다'} />
+      <Head title={sessionHeading(v)} />
       {v.stale && <p className="adm-note dash-warn" role="status">30분 넘게 갱신되지 않았습니다. Mac이 꺼져 있을 수 있습니다. 아래 길이는 {when(v.updatedAt, now)}에 잰 값입니다.</p>}
       <Figures items={[fig('urgent', true), fig('good'), fig('memo')]} />
       <table className="dj is-session">

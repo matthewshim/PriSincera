@@ -395,7 +395,7 @@ import { once } from 'node:events';
 import { createAdminAuth, emailToKey } from '../admin-authz.mjs';
 import { createSessionResetRouter } from '../session-reset-api.mjs';
 import { strip, tabBadge } from '../src/components/admin/dashboard/dashboardModel.mjs';
-import { sessionTile, when } from '../src/components/admin/dashboard/sessionModel.mjs';
+import { sessionTile, sessionHeading, when } from '../src/components/admin/dashboard/sessionModel.mjs';
 
 test('API — 로그인 없음 401, 관리자 아님 403, 관리자 200(no-store), 정한 항목만, 모양이 다르면 null', async () => {
   const toks = { ADMIN: 'ops@ex.com', PLAIN: 'p@ex.com' };
@@ -446,8 +446,10 @@ test('상태 칸 — 운영 열람 권한일 때만 맨 앞에 8번째 칸, 급�
     'Service Operator': { ...goodStatus().sessions['Full-stack Developer'], state: 'memo', tokens: 210000 },
     'Product Director': { ...goodStatus().sessions['Full-stack Developer'], state: 'roomy', tokens: 10 } } };
   const m = strip({ ...base, canOp: true, session: memoOnly })[0];
-  assert.deepEqual([m.tone, m.n, m.text, m.short], ['none', 2, '메모 먼저 Full-stack Dev 외 1', '메모 FD +1']);   // 초록 '없음'이 아니라 회색 할 일
+  assert.deepEqual([m.tone, m.n, m.text, m.short], ['none', 2, '메모 FD 외 1', '메모 FD +1']);   // 초록 '없음'이 아니라 회색 할 일
   assert.equal(tabBadge('ops', [m], base.got), null);   // 회색은 탭 표시를 붙이지 않는다
+  assert.equal(sessionHeading(sessionView(memoOnly, NOW)), '인계 메모부터 쓸 세션 2개');   // 칸과 제목이 어긋나지 않는다
+  assert.equal(sessionHeading(sessionView(memoOnly, NOW.getTime() + 31 * MIN)), '지금 비울 세션을 알 수 없습니다');
   const ad2 = structuredClone(memoOnly); ad2.sessions['Application Developer 2'] = { ...ad2.sessions['Full-stack Developer'], tokens: 290000 };
   assert.equal(strip({ ...base, canOp: true, session: ad2 })[0].short, '메모 AD2 +2');   // 360 에서 한 줄
   delete ad2.sessions['Full-stack Developer']; delete ad2.sessions['Service Operator'];
@@ -458,8 +460,10 @@ test('상태 칸 — 운영 열람 권한일 때만 맨 앞에 8번째 칸, 급�
   const both = structuredClone(memoOnly); both.sessions['Product Director'].state = 'good'; both.sessions['Product Director'].tokens = 250000;
   const g = strip({ ...base, canOp: true, session: both })[0];
   assert.deepEqual([g.tone, g.n, g.text], ['none', 1, 'Product Director']);   // 비우기 좋음이 있으면 그쪽 글자
+  assert.equal(sessionHeading(sessionView(doc, NOW)), '지금 비울 세션 2개');
   doc.sessions = {};
   assert.equal(sessionTile(sessionView(doc, NOW)).text, '비울 세션 없음');
+  assert.equal(sessionHeading(sessionView(doc, NOW)), '지금 비울 세션이 없습니다');
 });
 
 test('when: 오늘이면 시각만, 아니면 날짜와 시각(한국)', () => {
