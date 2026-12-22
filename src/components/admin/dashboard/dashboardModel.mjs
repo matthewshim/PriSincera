@@ -1,7 +1,8 @@
-/* 대시보드 맨 위 7칸·탭·주소의 ?view= — 순수 함수만 (WL:5IUR7TskuBK03nnFDefT). 시험: ci/dashboardModel.test.mjs
+/* 대시보드 맨 위 8칸·탭·주소의 ?view= — 순수 함수만 (WL:5IUR7TskuBK03nnFDefT). 시험: ci/dashboardModel.test.mjs
  * 규칙의 정본: 어드민 명세의 「대시보드」. 불러오지 못한 값은 0 이 아니라 '–' 로 적는다. */
 import { jobsTile } from './jobSchedule.mjs';
 import { quotaFailState } from '../quotaFail.mjs';
+import { SESSION_VIEW, SESSION_ID, sessionTile, sessionView } from './sessionModel.mjs';
 
 export const TABS = [
   { k: 'work', label: '작업' },
@@ -71,12 +72,14 @@ const FAILED = { tone: 'none', n: null, text: '불러오지 못함', short: '불
 const when = (ok, make) => (ok === undefined ? LOADING : ok ? make() : FAILED);
 
 /**
- * 맨 위 7칸. 권한이 없는 칸은 만들지 않는다.
+ * 맨 위 8칸(세션 비우기는 운영 열람 권한이 있을 때만). 권한이 없는 칸은 만들지 않는다.
  * go: 누르면 가는 곳 — { view, id } 는 대시보드 안의 영역, { menu } 는 다른 메뉴
  */
-export function strip({ got, counts, waymarkPending, isSuper, jobs, logs, providers, trial, now }) {
+export function strip({ got, counts, waymarkPending, isSuper, canOp, session, sessionNow, jobs, logs, providers, trial, now }) {
   const today = kstDay(now);
   return [
+    ...(canOp ? [{ k: 'session', label: '비울 세션', chip: '비울 세션', go: { view: SESSION_VIEW, id: SESSION_ID },
+      ...when(got.session, () => sessionTile(sessionView(session, sessionNow ?? now))) }] : []),
     { k: 'overdue', label: '날짜 지난 일', chip: '날짜 지남', go: { view: 'work', id: 'dash-work' },
       ...when(got.work, () => (counts.overdue
         ? { tone: 'warn', n: counts.overdue, text: counts.overdueSince ? `가장 오래된 날 ${md(counts.overdueSince)}` : '날짜를 알 수 없음', short: counts.overdueSince ? `${md(counts.overdueSince)}부터` : '' }
@@ -93,10 +96,10 @@ export function strip({ got, counts, waymarkPending, isSuper, jobs, logs, provid
 }
 
 /* 탭이 보는 칸과, 그 탭의 영역이 쓰는 조회 */
-const WATCH = { work: ['overdue'], ops: ['jobs', 'ai', 'trial'], content: [], use: [] };
+const WATCH = { work: ['overdue'], ops: ['session', 'jobs', 'ai', 'trial'], content: [], use: [] };
 const SOURCES = {
   work: [['work', '작업 현황'], ['tokens', '담당별 토큰 사용량']],
-  ops: [['jobs', '자동화 실행'], ['ai', 'AI 한도'], ['firestore', 'Firestore 사용량'], ['series', 'Firestore 읽기']],
+  ops: [['session', '세션 비우기'], ['jobs', '자동화 실행'], ['ai', 'AI 한도'], ['firestore', 'Firestore 사용량'], ['series', 'Firestore 읽기']],
   content: [['bl', '콘텐츠 조회'], ['pv', '콘텐츠 조회'], ['blMeta', '글 목록']],
   use: [['series', '웹 요청'], ['study', '제품별 현황'], ['pipeline', '제품별 현황'], ['blMeta', '제품별 현황'], ['relearn', 'ReLearn 활동']],
 };

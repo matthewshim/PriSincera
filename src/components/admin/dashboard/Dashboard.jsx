@@ -2,20 +2,22 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import useBoxWidth from '../useBoxWidth.mjs';
 import { dateLabel, revisedLabel } from '../workOverviewModel.mjs';
 import { TABS, kstDay, layoutOf, readView, strip, tabBadge, withView } from './dashboardModel.mjs';
-import { AiArea, ContentArea, JobsArea, RelearnArea, TokenArea, UseArea, WorkArea } from './areas';
+import { AiArea, ContentArea, JobsArea, RelearnArea, SessionArea, TokenArea, UseArea, WorkArea } from './areas';
+import { SESSION_ID, SESSION_VIEW } from './sessionModel.mjs';
 import { productRows } from './areasModel.mjs';
 import { AreaGuard, Mark } from './parts';
 import './Dashboard.css';
 
 /* 어드민 통합 대시보드 — 모든 정보를 펼쳐 보인다 (WL:5IUR7TskuBK03nnFDefT, 2026-12-14 오너 승인 시안)
  *
- * 맨 위 7칸은 어느 폭에서나 먼저 보인다. 1,199 까지는 그 아래를 탭 4개로 나누고, 1,200 부터는 탭 없이 모두 편다.
+ * 맨 위 8칸은 어느 폭에서나 먼저 보인다. 1,199 까지는 그 아래를 탭 4개로 나누고, 1,200 부터는 탭 없이 모두 편다.
  * 값은 부모(AdminDashboard)가 한 번에 불러온다 — 탭을 바꿔도 다시 부르지 않는다. 권한 없는 값은 부르지도 그리지도 않는다.
  */
 
-const AREA_VIEW = { 'dash-work': 'work', 'dash-token': 'work', 'dash-jobs': 'ops', 'dash-ai': 'ops', 'dash-content': 'content', 'dash-use': 'use', 'dash-relearn': 'use' };
+const AREA_VIEW = { 'dash-work': 'work', 'dash-token': 'work', [SESSION_ID]: SESSION_VIEW, 'dash-jobs': 'ops', 'dash-ai': 'ops', 'dash-content': 'content', 'dash-use': 'use', 'dash-relearn': 'use' };
 const FIRST_AREA = { work: 'dash-work', ops: 'dash-jobs', content: 'dash-content', use: 'dash-use' };
 const NARROW = '(max-width: 1199px)';
+const TIGHT = 1100;   // 본문 폭이 이보다 좁은 PC 에서는 상태 칸에 짧은 이름을 쓴다(8칸이 되며 긴 이름이 잘림)
 
 /* 휴대폰에서는 시각을 빼 제목과 한 줄에 놓는다 */
 const revised = (at, layout) => (layout === 'is-s' ? revisedLabel(at).split(' · ')[0] : revisedLabel(at));
@@ -26,13 +28,15 @@ const afterPaint = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)
 
 /* 지금 보는 영역 — 머리 바로 아래까지 올라온 마지막 제목(맨 끝까지 내렸으면 마지막 줄). 나란히 놓인 영역은 보던 탭의 것, 없으면 왼쪽을 고른다 */
 const REACHED = 160;
-function areaAt(root, keep) {
+function headAt(root, keep) {
   const end = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
   const line = end ? Infinity : (document.querySelector('.admin-header')?.offsetHeight || 0) + REACHED;
-  const up = [...(root?.querySelectorAll('.dash-area h3') || [])].map((h) => ({ view: AREA_VIEW[h.id], top: Math.round(h.getBoundingClientRect().top) })).filter((h) => h.top < line);
+  const up = [...(root?.querySelectorAll('.dash-area h3') || [])].filter((h) => h.getClientRects().length)
+    .map((h) => ({ id: h.id, view: AREA_VIEW[h.id], top: Math.round(h.getBoundingClientRect().top) })).filter((h) => h.top < line);
   const top = Math.max(...up.map((h) => h.top)), row = up.filter((h) => h.top === top);
-  return (row.find((h) => h.view === keep) || row[0])?.view || null;
+  return row.find((h) => h.view === keep) || row[0] || null;
 }
+const areaAt = (root, keep) => headAt(root, keep)?.view || null;
 
 /* 다시 부른 뒤 버튼이 사라졌으면 초점을 그 영역의 제목으로 옮긴다 */
 const keepFocus = (run) => () => {
@@ -52,13 +56,13 @@ function useNarrow() {
   return narrow;
 }
 
-function Strip({ tiles, small, onGo }) {
+function Strip({ tiles, small, tight, onGo }) {
   return (
     <ul className={`dash-strip${small ? ' is-small' : ''}`} aria-label="지금 상태">
       {tiles.map((t) => (
         <li key={t.k}>
           <button type="button" className={`is-${t.tone}`} onClick={() => onGo(t.go)}>
-            <span>{!small && <Mark tone={t.tone} />}{small ? t.chip : t.label}{small && t.go.menu && <em aria-hidden="true"> ›</em>}</span>
+            <span>{!small && <Mark tone={t.tone} />}{small || tight ? t.chip : t.label}{small && t.go.menu && <em aria-hidden="true"> ›</em>}</span>
             <strong>{small && <Mark tone={t.tone} />}{t.n ?? '–'}</strong>
             <small>{small ? t.short : t.text}</small>
           </button>
@@ -100,21 +104,26 @@ function Tabs({ view, badges, onPick }) {
  * @param at    자동화·AI 응답을 받은 시각(ms). 예정 시각이 지났는지는 이 시각으로 본다
  */
 export default function Dashboard({ data, got, perm, at, actions }) {
-  const { work, usage, op, jobs, ai, series, relearn, relearnErr, logs, study, pipeline, waymark, meta, stats } = data;
+  const { work, usage, session, op, jobs, ai, series, relearn, relearnErr, logs, study, pipeline, waymark, meta, stats } = data;
   const [view, setView] = useState(() => readView(window.location.search));
   const [jumps, setJumps] = useState(0);   // 같은 탭 안에서 다시 이동할 때도 초점을 옮긴다
   const [width, boxRef] = useBoxWidth();
   const narrow = useNarrow();
   const root = useRef(null), jump = useRef(null);
   const seen = useRef(view);   // 넓은 화면에서 지금 보고 있는 영역의 탭
+  const seenArea = useRef(null);   // 좁은 화면에서 지금 보고 있는 영역 — 세션 비우기만 PC 로 넘어갈 때 그 자리로 간다
   const placed = useRef(-1);   // 우리가 옮겨 놓은 자리 — 사용자가 움직이기 전에는 seen 을 다시 고르지 않는다
   const now = at || Date.now(), today = kstDay(now);
+  /* 세션 비우기만 1분마다 다시 본다 — 화면을 켜 둔 채 30분이 지나면 '갱신 안 됨'으로 바뀌어야 한다(QC 관찰 3). 값은 다시 부르지 않는다 */
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setClock(Date.now()), 60e3); return () => clearInterval(id); }, []);
+  const sessionNow = Math.max(now, clock);
 
   const tiles = useMemo(() => {
     try {
-      return strip({ got, counts: work.data?.counts, waymarkPending: waymark.pending, isSuper: perm.isSuper, jobs: jobs?.jobs, logs, providers: ai?.providers, trial: ai?.trial, now });
+      return strip({ got, counts: work.data?.counts, waymarkPending: waymark.pending, isSuper: perm.isSuper, canOp: perm.canOp, session: session?.data?.status, sessionNow, jobs: jobs?.jobs, logs, providers: ai?.providers, trial: ai?.trial, now });
     } catch (err) { console.error('[dashboard] 상태 계산 실패:', err); return null; }
-  }, [got, work.data, waymark.pending, perm.isSuper, jobs, logs, ai, now]);
+  }, [got, work.data, waymark.pending, perm.isSuper, perm.canOp, session, sessionNow, jobs, logs, ai, now]);
 
   const setRoot = useCallback((el) => { root.current = el; boxRef(el); }, [boxRef]);
 
@@ -162,7 +171,13 @@ export default function Dashboard({ data, got, perm, at, actions }) {
 
   /* 화면을 돌려 탭과 펼친 화면이 바뀌어도 보던 영역을 지킨다 */
   useEffect(() => {
-    if (narrow) { seen.current = view; return undefined; }
+    if (narrow) {
+      seen.current = view;
+      const onNarrow = () => { seenArea.current = window.scrollY > 0 ? headAt(root.current, view)?.id || null : null; };
+      onNarrow();
+      window.addEventListener('scroll', onNarrow, { passive: true });
+      return () => window.removeEventListener('scroll', onNarrow);
+    }
     const on = () => {
       if (Math.abs(window.scrollY - placed.current) < 4) return;
       placed.current = -1;
@@ -180,7 +195,9 @@ export default function Dashboard({ data, got, perm, at, actions }) {
     if (narrow) { setView(to); window.history.replaceState(window.history.state, '', withView(window.location.href, to)); }
     if (window.scrollY > 0) {
       afterPaint(() => {
-        scrollTo(document.getElementById(narrow ? `dash-panel-${to}` : FIRST_AREA[to]));
+        /* 운영 탭 맨 위의 세션 비우기를 보던 중이면 PC 에서도 그 영역으로(FIRST_AREA.ops 는 자동화 실행) */
+        const area = !narrow && seenArea.current === SESSION_ID && AREA_VIEW[SESSION_ID] === to ? SESSION_ID : FIRST_AREA[to];
+        scrollTo(document.getElementById(narrow ? `dash-panel-${to}` : area));
         placed.current = window.scrollY;
         seen.current = to;
       });
@@ -192,6 +209,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
   const again = (...keys) => ({ onRetry: keepFocus(() => actions.retry(keys)), busy: keys.some((k) => actions.retrying[k]) });
   const area = {
     work: <AreaGuard name="작업 현황"><WorkArea work={work} onRetry={keepFocus(actions.retryWork)} onOpenWorklog={actions.openWorklog} onOpenItem={actions.openItem} /></AreaGuard>,
+    session: perm.canOp && <AreaGuard name="세션 비우기"><SessionArea session={session} now={sessionNow} fold={narrow} onRetry={keepFocus(actions.retrySession)} /></AreaGuard>,
     token: perm.canOp && <AreaGuard name="담당별 토큰 사용량"><TokenArea usage={usage} onRetry={keepFocus(actions.retryUsage)} /></AreaGuard>,
     jobs: <AreaGuard name="자동화 실행"><JobsArea runs={jobs} ok={got.jobs} at={now} again={again('jobs', 'ai')} /></AreaGuard>,
     content: <AreaGuard name="콘텐츠 조회"><ContentArea meta={meta} stats={stats} ok={ok} today={today} again={again(...['bl', 'pv', 'blMeta'].filter((k) => got[k] === false))} /></AreaGuard>,
@@ -199,7 +217,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
     relearn: <AreaGuard name="ReLearn 활동"><RelearnArea data={relearn} err={relearnErr} log={logs[0]} mailOk={got.mail} today={today} wide={wide} again={again('relearn')} /></AreaGuard>,
     ai: <AreaGuard name="AI 한도"><AiArea usage={ai} ok={got.ai} at={now} series={series} seriesOk={got.series} today={today} again={again('jobs', 'ai')} againReads={again('series')} /></AreaGuard>,
   };
-  const panels = { work: [area.work, area.token], ops: [area.jobs, area.ai], content: [area.content], use: [area.use, area.relearn] };
+  const panels = { work: [area.work, area.token], ops: [area.session, area.jobs, area.ai], content: [area.content], use: [area.use, area.relearn] };
 
   return (
     <div className={`dash ${layout}`} ref={setRoot}>
@@ -212,7 +230,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
           </button>
         )}
       </div>
-      {tiles ? <Strip tiles={tiles} small={layout === 'is-m' || layout === 'is-s'} onGo={go} />
+      {tiles ? <Strip tiles={tiles} small={layout === 'is-m' || layout === 'is-s'} tight={width > 0 && width < TIGHT} onGo={go} />
         : <p className="adm-note dash-warn" role="status"><Mark tone="warn" />상태를 계산하지 못했습니다. 이상이 없다는 뜻이 아닙니다. 아래 영역에서 확인하세요.</p>}
 
       {narrow ? (
@@ -227,6 +245,7 @@ export default function Dashboard({ data, got, perm, at, actions }) {
       ) : (
         <>
           {area.work}
+          {area.session}
           <div className="dash-row is-token">{area.token}{area.jobs}</div>
           <div className="dash-row is-content">{area.content}{area.use}</div>
           <div className="dash-row">{area.relearn}{area.ai}</div>

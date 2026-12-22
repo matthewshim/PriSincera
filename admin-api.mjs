@@ -29,6 +29,7 @@ import { createWorklogRouter } from './worklog-api.mjs';
 import { createReportsRouter } from './reports-api.mjs';
 import { createOpmodelRouter } from './opmodel-api.mjs';
 import { createTokenUsageRouter } from './token-usage-api.mjs';
+import { createSessionResetRouter } from './session-reset-api.mjs';
 import { createAdminAuth, requireSuperAdmin, emailToKey, parseListLimit } from './admin-authz.mjs';
 import { errorSummary, logText, maskText } from './pipeline/src/lib/redact.mjs';   // 오류 글 — 화면은 줄인 것, 서버 기록은 가린 것
 import { redactSecrets } from './src/data/errorResponse.mjs';   // 응답엔 고정 문구, 원인은 로그에만(R-7)
@@ -47,6 +48,8 @@ router.use('/worklog', createWorklogRouter({ getDb: async () => (await import('.
 router.use('/opmodel', createOpmodelRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 // ─── 담당별 토큰 사용량 (token-usage-api.mjs — token_usage_daily, GET 만·열람은 OPMODEL_VIEW_ROLES, 올리기는 CLI ci/token-usage.mjs) ───
 router.use('/token-usage', createTokenUsageRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
+// ─── 세션 비우기 (session-reset-api.mjs — session_reset/current, GET 만·열람은 OPMODEL_VIEW_ROLES, 쓰기는 Mac 의 ci/session-reset.mjs upload) ───
+router.use('/session-reset', createSessionResetRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 // ─── 내부 보고서 (reports-api.mjs — admin_reports·admin_report_groups, 목록·단건 GET 만·열람은 OPMODEL_VIEW_ROLES, 올리기와 승인 기록은 CLI ci/report.mjs) ───
 router.use('/reports', createReportsRouter({ getDb: async () => (await import('./pipeline/src/lib/firestore.mjs')).db }));
 

@@ -24,7 +24,7 @@ COPY waymark-api.mjs ./
 COPY waymark-nudge.mjs ./
 COPY worklog-api.mjs ./
 COPY opmodel-api.mjs opmodel-store.mjs ./
-COPY token-usage-api.mjs token-usage-store.mjs ./
+COPY token-usage-api.mjs token-usage-store.mjs session-reset-api.mjs ./
 COPY reports-api.mjs report-store.mjs ./
 COPY pipeline/ ./pipeline/
 COPY src/data/ ./src/data/

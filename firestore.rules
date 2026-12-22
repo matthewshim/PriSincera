@@ -75,5 +75,8 @@ service cloud.firestore {
 
     // 담당별 토큰 사용량 — admin-api(Admin SDK)로만 읽고, CLI(ci/token-usage.mjs)로만 쓴다.
     match /token_usage_daily/{date} { allow read, write: if false; }
+
+    // 세션 비우기 — admin-api(Admin SDK)로만 읽고, Mac 의 ci/session-reset.mjs upload(사용자 ADC, REST)로만 쓴다.
+    match /session_reset/{doc} { allow read, write: if false; }
   }
 }

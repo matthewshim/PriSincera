@@ -136,7 +136,7 @@ test('화면 — 대시보드 부품은 스스로 조회하지 않고, 권한 �
   const src = Object.fromEntries(readdirSync(dir).map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]));
   for (const [f, s] of Object.entries(src)) assert.doesNotMatch(s, /fetch\(|fetchApi|dangerouslySetInnerHTML|pushState/, f);
   const d = src['Dashboard.jsx'];
-  assert.match(d, /token: perm\.canOp && /); assert.match(d, /\{perm\.canOp && \(\s*<button/); assert.match(d, /isSuper: perm\.isSuper/);
+  assert.match(d, /token: perm\.canOp && /); assert.match(d, /session: perm\.canOp && /); assert.match(d, /canOp: perm\.canOp/); assert.match(d, /\{perm\.canOp && \(\s*<button/); assert.match(d, /isSuper: perm\.isSuper/);
   assert.equal((d.match(/location\.search/g) || []).length, 1);   // 주소는 readView 로만 읽는다
   assert.match(d, /readView\(window\.location\.search\)/);
   assert.match(d, /NARROW = '\(max-width: 1199px\)'/);   // 1,199 까지 탭
@@ -145,7 +145,7 @@ test('화면 — 대시보드 부품은 스스로 조회하지 않고, 권한 �
   assert.match(d, /\['bl', 'pv', 'blMeta'\]\.filter\(\(k\) => got\[k\] === false\)/);
   const page = readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8');
   assert.match(page, /if \(res\.jobs && res\.ai\) setLoadedAt/);
-  assert.match(page, /if \(canViewOpmodel\(role\)\) \{ loadOpInfo\(\); loadUsage\(\); \}/);
+  assert.match(page, /if \(canViewOpmodel\(role\)\) \{ loadOpInfo\(\); loadUsage\(\); loadSession\(\); \}/);   // 세션 비우기도 운영 열람 권한일 때만
   assert.match(page, /if \(isSuperAdmin\) loadWaymarkAccess\(\);/);
   assert.doesNotMatch(page, /[?&]view=/);
 });

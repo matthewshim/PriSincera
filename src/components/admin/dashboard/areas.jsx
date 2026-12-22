@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { KIND, PRODUCT, STATUS } from '../worklogLabels.mjs';
 import { md, nextDay, percent } from '../workOverviewModel.mjs';
 import { GROUPS, usageView, niceScale, lastLabel, million, missingNote, pctLabel } from '../tokenUsageModel.mjs';
 import { STAGES, sliceActivity, funnelNote, subscriberChange, lastSendView } from '../relearnModel.mjs';
 import { cellMark, latestProblem, todayLabel } from './jobSchedule.mjs';
 import { aiView, contentView } from './areasModel.mjs';
+import { BAR_MARKS, CALM, SESSION_ID, STATE_LABEL, barRatio, manLabel, sessionHeading, sessionView, when } from './sessionModel.mjs';
 import { Blocked, DayBars, Figures, Head, Mark, Retry, ShareRows, Trend30 } from './parts';
 
-/* 대시보드의 일곱 영역 (WL:5IUR7TskuBK03nnFDefT). 제목 id 는 상태 칸에서 이동할 때 초점을 받는다 */
+/* 대시보드의 여덟 영역 (WL:5IUR7TskuBK03nnFDefT). 제목 id 는 상태 칸에서 이동할 때 초점을 받는다 */
 
 const num = (v) => v.toLocaleString('ko-KR');
 
@@ -20,6 +21,46 @@ function Area({ id, title, aside, children }) {
   );
 }
 const Aside = ({ children }) => <span className="adm-panel-aside">{children}</span>;
+
+// ── 세션 비우기 (WL:zSwvW700vJXZqPfqX2ca) — 자동화 실행의 표(.dj)를 그대로 쓴다 ──
+export function SessionArea({ session, now, fold, onRetry }) {
+  const [open, setOpen] = useState(false);
+  const v = useMemo(() => sessionView(session.data?.status, now), [session.data, now]);
+  if (!session.data) return <Area id={SESSION_ID} title="세션 비우기"><Blocked what="세션 상태를" loading={!session.err} onRetry={onRetry} busy={session.loading} /></Area>;
+  if (!v) return <Area id={SESSION_ID} title="세션 비우기"><div className="dash-empty" role="status"><b>아직 잰 값이 없습니다</b><span>Mac의 측정 프로그램이 처음 숫자를 올리면 보입니다.</span></div></Area>;
+  const of = (st) => v.rows.filter((r) => r.state === st);
+  const calm = (r) => CALM.includes(r.state), rest = v.rows.filter(calm).length;
+  const shown = fold && !open ? v.rows.filter((r) => !calm(r)) : v.rows;
+  const fig = (st, warn) => ({ k: STATE_LABEL[st], v: v.stale ? '–' : of(st).length, d: v.stale ? '알 수 없음' : of(st).map((r) => r.role).join(', ') || '없음', warn: warn && !v.stale && of(st).length > 0 });
+  const aside = <Aside>마지막 갱신 {when(v.updatedAt, now)}{v.stale && <> · <span className="dash-warn"><Mark tone="warn" />갱신 안 됨</span></>}</Aside>;
+  return (
+    <Area id={SESSION_ID} title="세션 비우기" aside={aside}>
+      <Head title={sessionHeading(v)} />
+      {v.stale && <p className="adm-note dash-warn" role="status">30분 넘게 갱신되지 않았습니다. Mac이 꺼져 있을 수 있습니다. 아래 길이는 {when(v.updatedAt, now)}에 잰 값입니다.</p>}
+      <Figures items={[fig('urgent', true), fig('good'), fig('memo')]} />
+      <table className="dj is-session">
+        <caption className="dash-hide">세션별 대화 길이와 상태</caption>
+        <thead><tr><td /><th scope="col">대화 길이</th><th scope="col" className="dj-now">상태</th><th scope="col" className="dj-why">마지막 비우기</th><th scope="col" className="dj-why">인계 메모</th></tr></thead>
+        <tbody>
+          {shown.map((r) => (
+            <tr key={r.role} className={calm(r) ? 'is-calm' : undefined}>
+              <th scope="row">{r.role}</th>
+              <td className="dj-grid"><div><svg width="100%" height="12" aria-hidden="true" focusable="false">
+                <rect className="dash-track" width="100%" height="100%" rx="3" /><rect className="dc-data" width={`${barRatio(r.tokens) * 100}%`} height="100%" rx="3" />
+                {BAR_MARKS.map((x) => <line key={x} className="ds-tick" x1={`${x * 100}%`} x2={`${x * 100}%`} y1="0" y2="12" />)}
+              </svg><em>{manLabel(r.tokens)}</em></div></td>
+              <td className="dj-now">{v.stale ? '–' : <span className={r.state === 'urgent' ? 'is-warn' : r.state === 'good' ? 'is-good' : undefined}>{r.state === 'urgent' ? '! ' : ''}{STATE_LABEL[r.state]}{r.state === 'urgent' && r.memoFirst && ' · 인계 메모 먼저'}</span>}</td>
+              <td className="dj-why"><span className="dash-only-narrow">비우기 </span>{when(r.startedAt, now)}</td>
+              <td className="dj-why"><span className="dash-only-narrow">메모 </span>{r.handoffAt ? when(r.handoffAt, now) : '없음'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {fold && rest > 0 && <button type="button" className="admin-btn-secondary ds-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : `${rest === v.rows.length ? '세션' : '나머지'} ${rest}개 보기`}</button>}
+      <p className="adm-note">세로선은 20만·30만, 막대 끝은 자동 요약되는 약 37만입니다.</p>
+    </Area>
+  );
+}
 
 // ── 작업 현황 ──
 const SHARE = [['product', '제품별', PRODUCT], ['kind', '종류별', KIND], ['owner', '담당별', null]];
