@@ -108,11 +108,16 @@ test('②-2 다이어리 히어로 단추 두 상태 — 비로그인 로그인 
   }
   // L3: 쓰는 칸으로는 초점·스크롤만 — 저장·전송·storage 없음
   const tl = stripComments(readFileSync('src/components/relearn/TodayLoop.jsx', 'utf8'));
-  const a = tl.indexOf('if (!writeReq) return undefined;'), b = tl.indexOf('}, [writeReq]);');
+  // 요청 효과(시트 열기) → 초점 효과(열린 상태가 커밋된 뒤, WL:PWJ2nIaWVSs6BY7s46zZ) 두 덩어리
+  const a = tl.indexOf('if (!writeReq) return;'), b = tl.indexOf('}, [focusReq, open]);');
   assert.ok(a > 0 && b > a, 'writeReq 효과');
   const eff = tl.slice(a, b);
-  assert.match(eff, /setOpen\(true\);/);
+  assert.match(eff, /setOpen\(true\);\s*setFocusReq\(writeReq\);\s*\}, \[writeReq\]\);/);
+  assert.match(eff, /if \(!focusReq \|\| !open\) return undefined;/);   // 시트가 열린 뒤에만 초점
+  assert.match(eff, /setFocusReq\(0\);/);   // 한 번만 — 시트를 다시 열 때는 초점을 옮기지 않는다
   assert.match(eff, /area\.focus\(\{ preventScroll: true \}\);/);
+  assert.match(eff, /document\.activeElement === area/);   // 초점이 옮겨 가지 않으면 쓰는 면까지 스크롤
+  assert.match(eff, /closest\('\.dy-c-write'\)\?\.scrollIntoView/);
   assert.doesNotMatch(eff, /fetch|onSave|onReflectSave|Storage|trackRelearn/);
   assert.match(stripComments(readFileSync('src/pages/DailyView.jsx', 'utf8')), /writeReq=\{writeReq\}/);
   // 문구: 세 언어에 있고 이메일·링크 없음
@@ -212,7 +217,14 @@ test('⑧ R1~R4 — 높이 600/520 · 제목 140/120 · 글자 x 컨테이너 �
 test('⑦ R5 도착 동작 — @keyframes 0(transition+@starting-style), 재생 때만 전이, still·reduced-motion 은 끝 상태, 글자는 정지, 합계 1.2s 이내', () => {
   const css = HERO_CSS;
   assert.doesNotMatch(css, /@keyframes|animation\s*:/);
-  assert.equal((css.match(/@starting-style/g) || []).length, 4);   // PV·BL·Sylphio·Diary 한 덩어리씩(Waymark 는 동작 없음)
+  assert.equal((css.match(/@starting-style/g) || []).length, 5);   // PV·BL·Sylphio·Diary 한 덩어리씩(Waymark 는 동작 없음) + 다이어리 오늘 줄 한 줄씩(769 이상, WL:vCC7eFgKJkJz8EDrgk0w)
+  {  // 오늘 줄 2~3줄 — 줄마다 차례로, 합 1.2s 이내(2줄 0.6×2, 3줄 0.4×3). 1줄은 묶음 전체 규칙 그대로
+    const at = css.indexOf('@media (min-width: 769px)'), row = css.slice(at, css.indexOf('@media (prefers-reduced-motion', at));
+    assert.ok(at > 0 && /@starting-style/.test(row), '오늘 줄 덩어리는 769 이상 안');
+    assert.match(row, /\.dy-today:has\(> path \+ path\) > path \{\s*clip-path: inset\(-20%\); transition: clip-path 0\.6s var\(--ease-smooth\) calc\(var\(--dy-k, 0\) \* 0\.6s\);/);
+    assert.match(row, /\.dy-today:has\(> path \+ path \+ path\) > path \{\s*transition-duration: 0\.4s; transition-delay: calc\(var\(--dy-k, 0\) \* 0\.4s\);/);
+    for (const [n, d] of [[2, 0.6], [3, 0.4]]) assert.ok(n * d <= 1.2 + 1e-9, `${n}줄 합`);
+  }
   for (const m of css.matchAll(/([^{}]+)\{[^{}]*\btransition:\s*(?![\s]|none)[^;]+;/g)) {
     assert.match(m[1], /data-arrive="play"/, `재생 때만 전이: ${m[1].trim()}`);
   }

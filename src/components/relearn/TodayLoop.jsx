@@ -26,10 +26,15 @@ const Tick = () => (
 
 export default function TodayLoop({
   isToday, date, user, token, onLogin, paceLoading, current, timeline, pulse, decisionsOn = false,
-  onToggle, onAccept, onAddCustom, onExclude, onRestore, onReflectSave, writeReq = 0,
+  onToggle, onAccept, onAddCustom, onExclude, onRestore, onReflectSave, writeReq = 0, heroCta = false,
 }) {
   const { t } = useTranslation();
+  /* 하단 바 숨김(WL:Jw8P9SqcQdx1RKs3aAy4) — 768 이하에서 히어로 단추가 보이는 동안 바가 첫 화면의 장 탭 줄을 덮었다.
+     단추가 보이면 숨기고(CSS 는 768 이하만), 한 번 담으면(pulse) 그 뒤로는 늘 보인다. 시트를 연 동안도 보인다 */
+  const [added, setAdded] = useState(false);
+  useEffect(() => { if (pulse) setAdded(true); }, [pulse]);
   const [open, setOpen] = useState(false);           // <1024 시트
+  const barHidden = heroCta && !added && !pulse && !open;
   const [pastFetched, setPastFetched] = useState(null);
   const sheetRef = useRef(null);
   // 결정 기록(2단계) — 목록은 플래그와 무관하게 받고, 적기·쪽지는 열렸을 때만
@@ -40,20 +45,29 @@ export default function TodayLoop({
   useEffect(() => { setOpen(false); }, [date]);
   // 히어로 "오늘의 한 줄 적기"(WL:81mELE9cVgzvJAT7tefd) — 같은 화면의 쓰는 칸으로 초점만 옮긴다(저장·전송 없음).
   // <1024 는 시트를 연 뒤, 기록 칸이 아직 없으면(불러오는 중 등) 쓰는 면까지 스크롤만
+  // 초점은 시트가 열린 상태로 커밋된 뒤에 준다(WL:PWJ2nIaWVSs6BY7s46zZ) — 같은 effect 의 rAF 는 setOpen 커밋보다 먼저 돌 수 있어
+  // display:none 인 칸에 초점을 주고 아무 일도 없던 경우가 있었다. 초점이 실제로 옮겨 가지 않으면 쓰는 면까지 스크롤만
+  const [focusReq, setFocusReq] = useState(0);
   useEffect(() => {
-    if (!writeReq) return undefined;
+    if (!writeReq) return;
     setOpen(true);
+    setFocusReq(writeReq);
+  }, [writeReq]);
+  useEffect(() => {
+    if (!focusReq || !open) return undefined;
     const id = requestAnimationFrame(() => {
+      setFocusReq(0);   // 한 번만 — 바로 시트를 다시 열 때는 초점을 옮기지 않는다
+      const behavior = reduceMotion() ? 'instant' : 'smooth';
       const area = sheetRef.current?.querySelector('.rl-reflect-area:not(:disabled)');
-      if (area) {
-        area.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'instant' : 'smooth' });
-        area.focus({ preventScroll: true });
+      if (area) area.focus({ preventScroll: true });
+      if (area && document.activeElement === area) {
+        area.scrollIntoView({ block: 'center', behavior });
       } else {
-        sheetRef.current?.closest('.dy-c-write')?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'instant' : 'smooth' });
+        sheetRef.current?.closest('.dy-c-write')?.scrollIntoView({ block: 'start', behavior });
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [writeReq]);
+  }, [focusReq, open]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
@@ -187,7 +201,7 @@ export default function TodayLoop({
   return (
     <div className={`dy-write${open ? ' open' : ''}`}>
       {/* <1024 하단 바 — 누르면 시트. ≥1024에서는 숨김 */}
-      <button type="button" className={`dy-bar haptic-trigger${pulse ? ' is-pulse' : ''}`} onClick={() => setOpen((o) => !o)}
+      <button type="button" className={`dy-bar haptic-trigger${pulse ? ' is-pulse' : ''}${barHidden ? ' is-hero' : ''}`} onClick={() => setOpen((o) => !o)}
         aria-expanded={open} aria-controls="dy-sheet">
         <b>{t('relearn.dy.barTitle')}</b>
         <small>{barSub}</small>
