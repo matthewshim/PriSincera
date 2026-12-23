@@ -120,7 +120,8 @@
     "plateGo": "1편부터 읽기",
     "plateGoLabel": "{title} 1편부터 읽기",
     "plateCadence1": "매주 {weekday}",
-    "plateCadence2": "격주 {weekday}"
+    "plateCadence2": "격주 {weekday}",
+    "plateWeekdayStyle": "long"
   },
   "home": {
     "heroLabel": "Matthew Shim · PriSincera",

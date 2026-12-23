@@ -45,7 +45,8 @@ test('명판: 연재 중이면 주기 줄, 완결이면 없음, 링크는 1편·
   assert.equal(ko.cadenceText, '매주 월요일');
   assert.equal(ko.go.href, '/planners-view/p1');
   assert.equal(ko.go.label, '시험 연재 1편부터 읽기');
-  assert.equal(plateOf({ def, items }, tOf('en'), 'en').cadenceText, 'Every Monday');
+  assert.equal(plateOf({ def, items }, tOf('en'), 'en').cadenceText, 'Every Mon', 'en 은 요일 short(CM 문구 v2)');
+  assert.equal(plateOf({ def: { ...def, cadence: { ...def.cadence, every: 2, weekday: 3 } }, items }, tOf('en'), 'en').cadenceText, 'Alternate Wed');
   assert.equal(plateOf({ def, items }, tOf('ja'), 'ja').cadenceText, '毎週月曜日');
   assert.equal(plateOf({ def: { ...def, cadence: { ...def.cadence, every: 2 } }, items }, tOf('ko'), 'ko').cadenceText, '격주 월요일');
   assert.equal(plateOf({ def: { ...def, cadence: { ...def.cadence, every: 3 } }, items }, tOf('ko'), 'ko').cadenceText, '', 'every 3 은 틀이 없어 줄을 내지 않는다');
@@ -66,7 +67,7 @@ test('명판: 단독 묶음은 기간만, 링크 없음', () => {
 
 test('언어팩: 명판 키가 세 언어에 다 있다', () => {
   for (const l of ['ko', 'en', 'ja']) {
-    for (const k of ['plateOngoing', 'plateComplete', 'plateGo', 'plateGoLabel', 'plateCadence1', 'plateCadence2']) {
+    for (const k of ['plateOngoing', 'plateComplete', 'plateGo', 'plateGoLabel', 'plateCadence1', 'plateCadence2', 'plateWeekdayStyle']) {
       assert.ok(loc[l].plannersView?.[k], `${l} plannersView.${k}`);
     }
     assert.ok(loc[l].plannersView.plateGoLabel.includes('{title}'), `${l} plateGoLabel 에 {title}`);

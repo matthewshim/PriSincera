@@ -45,7 +45,9 @@ export function plateOf({ def, items }, t, locale) {
   const c = def.cadence;
   let cadenceText = '';
   if (status === 'ongoing' && c && c.unit === 'week' && CADENCE_KEYS[c.every]) {
-    const weekday = weekdayName(locale, c.weekday);
+    // 요일 이름 길이는 언어팩이 정한다(CM 문구 v2: ko·ja long, en short — "Every Wednesday"는 좁은 명판에서 두 줄)
+    const style = t('plannersView.plateWeekdayStyle') === 'short' ? 'short' : 'long';
+    const weekday = weekdayName(locale, c.weekday, style);
     if (weekday) cadenceText = t(CADENCE_KEYS[c.every], { weekday });
   }
   const first = items[0];

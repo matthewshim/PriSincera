@@ -120,7 +120,8 @@
     "plateGo": "From part 1",
     "plateGoLabel": "{title} Start from part 1",
     "plateCadence1": "Every {weekday}",
-    "plateCadence2": "Every other {weekday}"
+    "plateCadence2": "Alternate {weekday}",
+    "plateWeekdayStyle": "short"
   },
   "home": {
     "heroLabel": "Matthew Shim · PriSincera",
