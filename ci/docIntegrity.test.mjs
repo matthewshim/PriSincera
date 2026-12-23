@@ -2,7 +2,8 @@
 import '../pipeline/src/lib/test-net-block.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkDoc, checkRepo, linkBroken, relativeLinks, summary, targetsNoneReason } from './doc-integrity.mjs';
 
@@ -10,7 +11,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const fm = (extra, body = '') => `---\nstatus: active\nlast_updated: 2026-12-23\n${extra}\n---\n# 제목\n${body}`;
 const has = (set) => (p) => set.includes(p);
 
-test('저장소 전체: 없는 대상 경로 0 · 깨진 링크 0 · 빈 대상 0', () => {
+// .git 없는 사본(ISO 관문 사본 등)에서는 git ls-files 를 못 쓰므로 건너뛴다 — ISO SEC-1223-24 권고
+const NO_GIT = !existsSync(join(ROOT, '.git')) && '.git 없는 사본 — 저장소 전체 검사는 건너뜀';
+test('저장소 전체: 없는 대상 경로 0 · 깨진 링크 0 · 빈 대상 0', { skip: NO_GIT }, () => {
   const issues = checkRepo(ROOT);
   assert.deepEqual(issues, [], summary(issues) + '\n' + issues.map((i) => `${i.kind} ${i.doc} ${i.detail}`).join('\n'));
 });
