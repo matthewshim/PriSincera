@@ -63,3 +63,9 @@ test('robots.txt 가 두 사이트맵을 모두 알린다', () => {
   assert.match(robots, /^Sitemap: https:\/\/www\.prisincera\.com\/sitemap\.xml$/m);
   assert.match(robots, /^Sitemap: https:\/\/www\.prisincera\.com\/sitemap-posts\.xml$/m);
 });
+
+test('1v2t — Sylphio 가이드는 정본 /guide/api-key 로 싣고 넘김 주소 /sylphio/guide 는 싣지 않는다', () => {
+  const all = locs(mainSitemap(data));
+  assert.ok(all.includes(`${SITE}/guide/api-key`));
+  assert.ok(!all.includes(`${SITE}/sylphio/guide`));
+});

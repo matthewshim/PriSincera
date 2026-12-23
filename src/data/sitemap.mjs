@@ -22,7 +22,8 @@ export function staticPages({ plannersView = [], buildersLog = [] } = {}) {
     { url: '/planners-view', changefreq: 'weekly', priority: 0.8, lastmod: latest(plannersView) },
     { url: '/builders-log', changefreq: 'weekly', priority: 0.8, lastmod: latest(buildersLog) },
     { url: '/sylphio', changefreq: 'weekly', priority: 0.9 },
-    { url: '/sylphio/guide', changefreq: 'weekly', priority: 0.8 },
+    // /sylphio/guide 는 화면이 /guide/api-key?for=sylphio 로 넘기는 주소라 정본을 싣는다(WL:1v2tckGoD94vf9kQAzwt)
+    { url: '/guide/api-key', changefreq: 'weekly', priority: 0.8 },
     { url: '/legal/sylphio', changefreq: 'monthly', priority: 0.5 },
     { url: '/privacy', changefreq: 'monthly', priority: 0.5 },
     // /connect 는 2026-12-23 뺐다 — 화면 라우트가 없어 홈으로 넘기던 주소였고, 이제 404 다(WL:N0ekVpXf23gkJTR3G2lc)
