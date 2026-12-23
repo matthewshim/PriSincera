@@ -47,5 +47,9 @@ export function urlsetXml(pages) {
   return xml + '</urlset>';
 }
 
-/** /sitemap.xml — 지면과 글 */
+/** /sitemap.xml — 지면과 글. Search Console 에 이미 제출된 주소라 글도 그대로 둔다 */
 export const mainSitemap = (data) => urlsetXml([...staticPages(data), ...postPages(data)]);
+
+/** /sitemap-posts.xml — 글 상세만(WL:YkKRGrwUTnotxFnuStye). Search Console 에서 글의 색인 수를 따로 보려고 둔다.
+ *  같은 주소가 두 사이트맵에 함께 있어도 된다(Google 은 합쳐서 읽는다) */
+export const postsSitemap = (data) => urlsetXml(postPages(data));

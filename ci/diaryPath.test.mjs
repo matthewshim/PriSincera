@@ -130,7 +130,7 @@ test('사이트맵 — 새 주소만 싣는다(날짜별 페이지는 빼고 소
   const xml = await r.text();
   assert.ok(xml.includes(`<loc>https://www.prisincera.com${DIARY_BASE}</loc>`));
   assert.ok(!xml.includes(`${DIARY_BASE}/daily/`));
-  assert.ok(!xml.includes('/relearn'));
+  assert.ok(!xml.includes('<loc>https://www.prisincera.com/relearn'));   // 옛 주소 접두어만 — 글 슬러그의 relearn 은 정상
 });
 
 test('그대로 둘 것 — API 경로·해지 링크·GA 이름', async () => {

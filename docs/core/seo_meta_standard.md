@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v1.14
+version: v1.15
 target_files:
   - src/data/seoMeta.mjs
   - server.mjs
@@ -28,6 +28,7 @@ target_files:
 | v1.9 | 2026-12-05 | **§11 신설 — 색인 제외(noindex) 지면.** ReLearn 개편 3단계로 `/relearn`(소개 랜딩, canonical 정본)과 `/relearn/today`(앱, noindex)가 분리됐다. `PAGE_META.noindex` → SSR은 hreflang 대신 `robots` 태그, `useSEO`는 `noindex` 옵션(언마운트 시 제거), 사이트맵·prerender 폴백 링크에서 제외. §5 라우트 표에 `/relearn/today` 추가, `/relearn` 타이틀 현행화 | §5, §11, seoMeta.mjs, server.mjs, useSEO.js, prerender-fallback.mjs |
 | v1.10 | 2026-12-06 | **섹션 OG 2종 골드판 `-v2` 교체 + Builder's Log 글 상세 og:image 정정** — '색 = 종류' 개편(design_system §1-3-1)으로 Planner's View·Builder's Log OG 강조색을 골드로 재생성하고 파일명을 `og-plannersview-v2.png`·`og-builderslog-v2.png`로 바꿨다(정적 이미지는 Hosting CDN max-age=86400이라 같은 이름이면 옛 이미지가 남는다 — 새 이름이 새 캐시 키). 옛 파일은 이미 공유된 링크를 위해 남긴다. Builder's Log 글 상세는 og:image가 빠져 사이트 기본 `og-image.png`로 나가고 있었다(JSON-LD image는 섹션 OG) — 서버 override·클라이언트 useSEO 둘 다 섹션 OG로. Waymark 설명의 "곧 찾아갑니다" 삭제 | src/data/seoMeta.mjs, server.mjs, src/pages/BuildersLogDetail.jsx, public/og-*-v2.png, ci/og-recolor-gold.mjs |
 | v1.13 | 2026-12-17 | **다이어리 주소 이전(WL:hBOB7D93kV4rYUY1Unv1)** — 소개 `/thinkers-diary`, 앱 `/thinkers-diary/today`(noindex), 날짜 `/thinkers-diary/daily/:date`. 옛 `/relearn…`·`/daily…`·`/pacenote…`는 서버 301(접두어만 바꾸고 쿼리 원문 유지). `PAGE_META` 키·사이트맵·§11 표 갱신, `matchStaticPath`는 낱말 경계(같거나 `/`로 이어질 때)로 판정 | §5, §11 |
+| v1.15 | 2026-12-23 | **글 전용 사이트맵 `/sitemap-posts.xml`(WL:YkKRGrwUTnotxFnuStye)** — 글 상세(PV·BL)만 싣는다. Search Console 에서 글의 색인 수를 따로 보기 위해서다. `/sitemap.xml`은 이미 제출된 주소라 지면과 글을 그대로 싣고(같은 주소가 두 사이트맵에 있어도 된다), `robots.txt`에 두 사이트맵을 모두 적는다. 새 사이트맵의 Search Console 제출은 오너 몫 | §10, server.mjs, src/data/sitemap.mjs, public/robots.txt |
 | v1.14 | 2026-12-23 | **다이어리 날짜별 페이지 색인 제외(WL:K5KxHnCD1YJOVJORGXTN, 오너 "제안대로 진행")** — 2026-12-22 사이트맵 275개 중 234개가 `/thinkers-diary/daily/:date`였고 글(BL·PV 34개)이 그 속에 묻혔다. 날짜별 페이지를 사이트맵에서 빼고 SSR·CSR 모두 `noindex, follow`. 사이트맵 생성은 `src/data/sitemap.mjs` 순수 함수로 옮겼다(Firestore·GCS 조회 없음). §5 표·§11 갱신 | §5, §11, server.mjs, src/data/sitemap.mjs, DailyView.jsx |
 | v1.12 | 2026-12-08 | **§3 컷 기제 정정 — 기계적 150자 컷이 아니라 문장 경계 컷** — v1.11 이 "서버가 150자에서 자른다"로 적고 있었으나 `a8f43af` 이후 `cutDescription(max=150, min=80)` 이 150자 안의 마지막 문장 경계에서 끊고, 없으면 80자 이상 어절에서 `…` 를 붙인다. 그래서 방출값이 80~150자로 흩어지고 **저장값만 세면 "저장 481자·방출 98자" 같은 건을 놓친다.** 기준을 방출값으로 못박고 실제 함수로 계산하도록 했다 — 2026-12-07 에 단순 컷으로 가정해 센 대상이 41건이었고 실제는 72건이었다. [content_guide v2.3](../planners-view/content_guide.md) §4-2 와 동시 개정 | seoMeta.mjs, content_guide |
 | v1.11 | 2026-12-07 | **§3·§4.2 description·title 길이 현행화** (오너 승인) — ① `description` 120~155자는 **상한이 서버 컷(150자)보다 길어** 발행 섹션에서 지켜질 수 없었다. 실측에서 Planner's View 메타 33건 중 **31건이 잘리고** en 은 318~569자였다. **140~150자 + 150자 안에서 문장 종료**로 바꾸고 정적 라우트도 같은 수를 쓰게 했다, ② §3 의 타이틀 상한이 접미어를 `| PriSincera`(13자)로만 가정해, 접미어가 30자인 글 상세에서 **en 제목 10/11편이 상한 밖**이었다 — 접미어를 합산해서 센다고 명시. 기존 발행분은 §8 순위 변동 위험 때문에 소급 수정하지 않는다. [content_guide §4-2](../planners-view/content_guide.md) v2.2 와 동시 개정 | §3, §4.2 |
@@ -216,7 +217,7 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 ### 10-3. 신규 섹션 체크리스트
 - [ ] `PAGE_META` 에 라우트 등재(ogImage 포함) — `matchStaticPath` 가 최장 접두 일치이므로 상세 경로는 자동 상속
 - [ ] `ci/gen_og_images.py` `VARIANTS` 에 카테고리 OG 추가 후 생성(§9)
-- [ ] 사이트맵에 목록 + 전 퍼머링크 등재
+- [ ] 사이트맵에 목록 + 전 퍼머링크 등재(퍼머링크는 글 전용 `/sitemap-posts.xml`에도 함께 — v1.15)
 - [ ] SSR 프록시 분기에서 글 경로에 og:type·발행일·JSON-LD 방출
 - [ ] CSR(`useSEO`)이 SSR과 동일한 canonical을 쓰는지 확인
 

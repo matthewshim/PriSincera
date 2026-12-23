@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, staticPages, postPages, mainSitemap } from '../src/data/sitemap.mjs';
+import { SITE, staticPages, postPages, mainSitemap, postsSitemap } from '../src/data/sitemap.mjs';
 import { DIARY_BASE, DIARY_TODAY } from '../pipeline/src/lib/diaryPath.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,7 +19,7 @@ test('K5Kx — 날짜별 페이지·앱·옛 주소는 싣지 않는다', () => 
   for (const u of all) {
     assert.ok(!u.startsWith(`${SITE}${DIARY_BASE}/daily/`), u);
     assert.notEqual(u, `${SITE}${DIARY_TODAY}`);
-    assert.ok(!u.includes('/relearn'), u);
+    assert.ok(!u.startsWith(`${SITE}/relearn`), u);   // 옛 주소 접두어만 — 글 슬러그에 relearn 이 든 것은 정상
   }
   assert.ok(all.includes(`${SITE}${DIARY_BASE}`), '다이어리 소개 랜딩은 남는다');
 });
@@ -45,4 +45,21 @@ test('XML 형식 — urlset 하나, 주소는 이스케이프', () => {
   assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
   assert.ok(xml.endsWith('</urlset>'));
   assert.match(locs(mainSitemap({ plannersView: [{ slug: 'a&b' }] })).find((u) => u.includes('a&')), /a&amp;b$/);
+});
+
+test('YkKR — 글 전용 사이트맵은 글 상세만, 전부 본 사이트맵에도 있다', () => {
+  const posts = locs(postsSitemap(data));
+  const main = locs(mainSitemap(data));
+  assert.equal(posts.length, postPages(data).length);
+  assert.ok(posts.length > 0);
+  for (const u of posts) {
+    assert.match(u, /^https:\/\/www\.prisincera\.com\/(planners-view|builders-log)\/[^/]+$/, u);
+    assert.ok(main.includes(u), u);
+  }
+});
+
+test('robots.txt 가 두 사이트맵을 모두 알린다', () => {
+  const robots = readFileSync(path.join(ROOT, 'public', 'robots.txt'), 'utf8');
+  assert.match(robots, /^Sitemap: https:\/\/www\.prisincera\.com\/sitemap\.xml$/m);
+  assert.match(robots, /^Sitemap: https:\/\/www\.prisincera\.com\/sitemap-posts\.xml$/m);
 });

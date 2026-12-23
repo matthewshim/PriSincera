@@ -32,7 +32,7 @@ import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 import { finalErrorHandler } from './src/data/errorResponse.mjs';
 import { TOUR_FILE, TOUR_PATH, tourHandler } from './src/data/tourPage.mjs';
-import { mainSitemap } from './src/data/sitemap.mjs';
+import { mainSitemap, postsSitemap } from './src/data/sitemap.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -481,6 +481,11 @@ app.get('/api/daily/:date/track/:track', async (req, res) => {
 app.get('/sitemap.xml', (req, res) => {
   res.header('Content-Type', 'application/xml');
   res.send(mainSitemap({ plannersView, buildersLog }));
+});
+// 글 전용 사이트맵(WL:YkKRGrwUTnotxFnuStye) — robots.txt 에도 적는다
+app.get('/sitemap-posts.xml', (req, res) => {
+  res.header('Content-Type', 'application/xml');
+  res.send(postsSitemap({ plannersView, buildersLog }));
 });
 
 // --- SPA fallback & Dynamic SEO Proxy ---

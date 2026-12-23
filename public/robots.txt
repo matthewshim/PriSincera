@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.prisincera.com/sitemap.xml
+Sitemap: https://www.prisincera.com/sitemap-posts.xml
 
 # LLM-readable index of articles (Markdown full text, ko/en/ja): https://www.prisincera.com/llms.txt
