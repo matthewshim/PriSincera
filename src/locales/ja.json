@@ -8,10 +8,6 @@
       "title": "PriSincera ポータル",
       "subtitle": "主要サービスと成長エンジンを見る",
       "cards": {
-        "base": {
-          "label": "プラットフォーム基盤",
-          "arrow": "GitHubを見る"
-        },
         "plannersView": {
           "label": "プロダクト企画",
           "arrow": "記事を読む"
@@ -165,7 +161,6 @@
     "servicesTitle": "その姿勢が生んだもの —",
     "servicesTitleAccent": "自ら創った五つの証。",
     "servicesSubtitle": "企画で積んだ経験がAIと出会い、五つの成果になりました。\n作る過程から実務の解決まで。",
-    "serviceBaseCta": "オープンソースとシステムアーキテクチャを見る",
     "serviceBuildersOne": "つくる過程をそのまま残した開発の記録。",
     "serviceBuildersTags": [
       "Architecture",

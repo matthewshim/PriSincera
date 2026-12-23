@@ -8,10 +8,6 @@
       "title": "PriSincera Portal",
       "subtitle": "Explore Flagship Services & Growth Engine",
       "cards": {
-        "base": {
-          "label": "Platform Foundation",
-          "arrow": "Explore GitHub"
-        },
         "plannersView": {
           "label": "Product Planning",
           "arrow": "Read the View"
@@ -165,7 +161,6 @@
     "servicesTitle": "What that attitude built —",
     "servicesTitleAccent": "five things I made myself.",
     "servicesSubtitle": "Experience from planning met AI and became five things.\nFrom the making to solving real work.",
-    "serviceBaseCta": "Explore Open Source & System Architecture",
     "serviceBuildersOne": "The build, recorded as it happened.",
     "serviceBuildersTags": [
       "Architecture",
