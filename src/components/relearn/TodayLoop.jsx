@@ -37,6 +37,8 @@ export default function TodayLoop({
   const barHidden = heroCta && !added && !pulse && !open;
   const [pastFetched, setPastFetched] = useState(null);
   const sheetRef = useRef(null);
+  const barRef = useRef(null);
+  const openerRef = useRef(null);   // 시트를 연 단추 — 닫힐 때 초점을 돌려준다(WL:gBGjZNmo3x3hsr7CQ5fr)
   // 결정 기록(2단계) — 목록은 플래그와 무관하게 받고, 적기·쪽지는 열렸을 때만
   const dec = useDecisions({ user, token });
   const [draft, setDraft] = useState(null);
@@ -50,6 +52,9 @@ export default function TodayLoop({
   const [focusReq, setFocusReq] = useState(0);
   useEffect(() => {
     if (!writeReq) return;
+    // 히어로 단추로 열 때 — 그 단추에 초점이 있으면 기억한다(눌러도 초점을 주지 않는 브라우저는 바로 돌아간다)
+    const ae = document.activeElement;
+    openerRef.current = ae && ae !== document.body && !sheetRef.current?.contains(ae) ? ae : null;
     setOpen(true);
     setFocusReq(writeReq);
   }, [writeReq]);
@@ -74,6 +79,25 @@ export default function TodayLoop({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+  // 닫힐 때 초점 돌려주기(WL:gBGjZNmo3x3hsr7CQ5fr) — esc·덮개로 닫으면 시트 안 초점이 body 로 빠졌다.
+  // 초점이 시트 안·덮개·body 에 있을 때만 옮긴다(날짜 탭을 눌러 닫힌 경우 등은 그대로 둔다).
+  // 연 단추 → 하단 바 순서로, 화면에 없는 것(display:none·히어로 단추가 보이는 동안 숨는 바)은 건너뛴다.
+  const wasOpen = useRef(false);
+  const barWillHide = heroCta && !added && !pulse;
+  useEffect(() => {
+    const closing = wasOpen.current && !open;
+    wasOpen.current = open;
+    if (!closing) return;
+    const opener = openerRef.current;
+    openerRef.current = null;
+    const ae = document.activeElement;
+    const lost = !ae || ae === document.body || sheetRef.current?.contains(ae) || ae.classList?.contains('dy-shade');
+    if (!lost) return;
+    const shown = (el) => !!el && el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const bar = barWillHide ? null : barRef.current;
+    const target = [opener, bar].find(shown);
+    if (target) target.focus({ preventScroll: true });
+  }, [open, barWillHide]);
 
   // ── 지난 날짜: 타임라인(GET / 윈도우)에서 우선 표시, 윈도우 밖은 per-date 엔드포인트로 확정 조회 ──
   const tlDay = !isToday ? (timeline || []).find((e) => e.kind === 'day' && e.date === date) : null;
@@ -201,7 +225,8 @@ export default function TodayLoop({
   return (
     <div className={`dy-write${open ? ' open' : ''}`}>
       {/* <1024 하단 바 — 누르면 시트. ≥1024에서는 숨김 */}
-      <button type="button" className={`dy-bar haptic-trigger${pulse ? ' is-pulse' : ''}${barHidden ? ' is-hero' : ''}`} onClick={() => setOpen((o) => !o)}
+      <button type="button" ref={barRef} className={`dy-bar haptic-trigger${pulse ? ' is-pulse' : ''}${barHidden ? ' is-hero' : ''}`}
+        onClick={() => { if (!open) openerRef.current = barRef.current; setOpen((o) => !o); }}
         aria-expanded={open} aria-controls="dy-sheet">
         <b>{t('relearn.dy.barTitle')}</b>
         <small>{barSub}</small>
