@@ -162,3 +162,73 @@ test('판정과 무관: 차단 결과·report 는 문서 영향과 따로', asyn
   assert.doesNotMatch(src, /from '\.\/(merge-gate|doc-staleness)\.mjs'|process\.exit|\bfetch\(/);
   assert.equal(typeof runGate, 'function'); assert.equal(typeof report, 'function');
 });
+
+// ── 상수·정규식 고정(QC 12/23 변이 시험: 값을 키우거나 정규식을 느슨하게 해도 통과하던 6가지) ──
+test('고정 값: 1024·2초·500·16 KiB·5 — 문서(security_spec §3-10)와 같은 값', () => {
+  assert.equal(DI.NOTE_MAX, 1024);
+  assert.equal(DI.DEFAULT_BUDGET_MS, 2000);
+  assert.equal(DI.DOC_MAX_FILES, 500);
+  assert.equal(DI.DOC_HEAD_BYTES, 16 * 1024);
+  assert.equal(DI.SHOW_MAX, 5);
+  assert.equal(DI.SAFE_PATH.source, '^[A-Za-z0-9._/-]+$');
+});
+
+test('note 길이 경계: 1024자는 읽고, 1025자는 메모가 아니다', () => {
+  const base = '문서 영향: docs/core/a.md';
+  const at = (n) => base + ' '.repeat(n - base.length);
+  assert.equal(at(1024).length, 1024);
+  assert.deepEqual(DI.parseImpactNote(at(1024)), { ok: true });
+  assert.equal(DI.parseImpactNote(at(1025)), null);
+});
+
+test('「문서 영향:」은 note 맨 앞에서만 — 날짜·다른 글 앞붙임은 메모가 아니다', () => {
+  for (const n of ['12/23 문서 영향: docs/core/a.md', ' 문서 영향: docs/core/a.md', '보안: 통과 / 문서 영향: docs/core/a.md']) {
+    assert.equal(DI.parseImpactNote(n), null, n);
+  }
+});
+
+test('문서 경로 꼴: docs/ 아래 안전 문자 1~200자 + .md 만', () => {
+  const ok = (p) => DI.parseImpactNote(`문서 영향: ${p}`)?.ok;
+  assert.equal(ok('docs/' + 'a'.repeat(200) + '.md'), true);
+  assert.equal(ok('docs/' + 'a'.repeat(201) + '.md'), false);
+  for (const bad of ['docs/.md', 'docs/a b.md', 'docs/한글.md', 'docs/a.md.txt', 'src/docs/a.md', 'docs\\a.md', 'docs/a;b.md', 'docs/a(1).md']) {
+    assert.equal(ok(bad), false, bad);
+  }
+});
+
+test('없음(사유) 꼴: 사유 1~200자, 괄호 중첩·빈 사유·201자는 형식 오류', () => {
+  const r = (why) => DI.parseImpactNote(`문서 영향: 없음(${why})`);
+  assert.deepEqual(r('가'.repeat(200)), { ok: true });
+  assert.deepEqual(r('가'.repeat(201)), { ok: false });
+  for (const bad of ['', '   ', 'a(b)', 'a)b', '(']) assert.deepEqual(r(bad), { ok: false }, bad);
+  assert.deepEqual(DI.parseImpactNote('문서 영향: 없음（전각）'), { ok: false });
+});
+
+test('출력 경로 200자·바뀐 파일 300자 상한', async (t) => {
+  assert.equal(DI.shown('a'.repeat(200)), 'a'.repeat(200));
+  assert.equal(DI.shown('a'.repeat(201)), '(이름 생략)');
+  const d = tree(DOCS); t.after(() => rmSync(d, { recursive: true }));
+  const f300 = 'ci/' + 'x'.repeat(297), f301 = 'ci/' + 'x'.repeat(298);
+  assert.equal(f300.length, 300);
+  assert.equal((await run(d, [M([f300])], {})).length, 1);
+  assert.deepEqual(await run(d, [M([f301])], {}), []);
+});
+
+test('문서 머리 16 KiB 경계: 머리 안에서 끝나는 frontmatter 는 읽고, 넘치면 없는 것', async (t) => {
+  const HEAD = 16 * 1024;
+  const pad = (n) => fm('active', ['src/App.jsx']).replace('---\nstatus', '---\npad: ' + 'x'.repeat(n) + '\nstatus');
+  const base = Buffer.byteLength(pad(0));
+  const inside = pad(HEAD - base - 1), outside = pad(HEAD - base + 64);
+  assert.ok(Buffer.byteLength(inside) < HEAD && Buffer.byteLength(outside) > HEAD);
+  const d = tree({ 'docs/core/in.md': inside, 'docs/core/out.md': outside }); t.after(() => rmSync(d, { recursive: true }));
+  assert.deepEqual(await run(d, [M(['src/App.jsx'])], {}), [`[merge-gate] 경고 · 1111111 · WL:${WL1} · 문서 영향 미기재 · 후보 1건: docs/core/in.md`]);
+});
+
+test('기본 시간 예산 2초: budgetMs 를 안 주면 2초 넘는 순간 건너뜀, 2초 안이면 끝까지', async (t) => {
+  const d = tree(DOCS); t.after(() => rmSync(d, { recursive: true }));
+  const SKIP = ['[merge-gate] 문서 영향 검사 건너뜀'];
+  const clockBy = (step) => { let c = 0; return () => (c += step); };
+  // now() 호출 수는 구현에 따라 다르므로, 한 번에 크게 뛰는 시계와 거의 안 가는 시계 둘로 본다
+  assert.deepEqual(await run(d, [M(['src/App.jsx'])], {}, { now: clockBy(2001) }), SKIP);
+  assert.equal((await run(d, [M(['src/App.jsx'])], {}, { now: clockBy(1) })).length, 1);
+});

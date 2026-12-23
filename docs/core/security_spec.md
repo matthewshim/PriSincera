@@ -28,6 +28,7 @@ target_files:
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
 | v2.5 | 2026-12-23 | **§3-10 게이트 clone 인증** — Step -1 이 Secret Manager `merge-gate-github-read`(이 저장소 하나·Contents read-only·90일)를 그 스텝에만 secretEnv 로 받아 `ci/merge-gate-clone.sh` 가 환경 변수 git 설정 헤더로 clone 한다(명령 줄·URL·파일에 토큰 없음, 빈 값 token_missing·실패 git_failed). **§4 한계 1건 추가**(웹 런타임도 게이트 토큰을 읽을 수 있음, 빌드 계정 분리는 1월). WL:sV1JSoMIvnmcIYAlGW96, 관문 A SEC-1223-14 | cloudbuild.yaml, ci/merge-gate-clone.sh |
+| v2.4.1 | 2026-12-23 | **§3-10 「문서 영향」 메모 꼴 명시** — `문서 영향:` 은 note 맨 앞에서만(날짜 앞붙임 불인정), note 1024자·경로 200자·사유 200자 상한을 적고 시험으로 고정(QC 12/23 수정 필요 판정 반영). WL:nUuxPa81wOuxtHcqfDmS | ci/mergeGateDocImpact.test.mjs |
 | v2.4 | 2026-12-23 | **§3-10 「문서 영향」 경고 추가** — 판정 뒤 서버 단계가 since 뒤 머지의 영향 후보 문서와 작업 일지 「문서 영향:」 메모 기재 여부를 경고로만 찍는다. 판정·종료 코드 불변, 실패·시간 초과(2초)는 「건너뜀」, 경로는 저장소 목록에서 온 안전 문자만. 2주 관찰 뒤 차단 여부는 ISO·PD(별도 관문). WL:nUuxPa81wOuxtHcqfDmS, SEC-1223-18 | ci/merge-gate.mjs, ci/merge-gate-doc-impact.mjs, ci/merge-gate-doc-impact.json |
 | v2.3 | 2026-12-10 | **§3-10 merge gate 신설** — main 배포 전 Cloud Build 첫 스텝이 머지마다 작업 일지 보안 판정 메모를 확인하고 직접 커밋을 막는다(fail-closed). 로컬 pre-push 는 git 만으로 형식을 보는 보조. **§4 한계 4건 추가**(메모 위조 가능·게이트 자기 변경·빌드 SA 권한·수동 배포 우회) | cloudbuild.yaml, ci/merge-gate.mjs, .githooks/pre-push |
 | v2.2 | 2026-11-27 | **§3-4 현행 갱신** — `main`에 직접 커밋하는 어드민 경로가 `/docs/save`·`/builderslog/publish` 2개에서 **`/docs/save` 1개로** 축소(아티클 퍼블리싱 제거). 쓰기 권한을 가진 미사용 경로를 없앤 것이 요지. `DOC_SECRET_PATTERNS`·`DOC_PATH_DENYLIST`는 불변 | admin-api.mjs |
@@ -151,6 +152,7 @@ prebuild 게이트는 최후 백스톱이다. 저장소를 통해 이동하고 �
 - **출력**은 통과/차단·WL·SHA·사유 코드뿐이다. 예외 목록·설정·이 파일의 변경은 관문 B 를 거친다.
 - **「문서 영향」 경고(판정과 무관, 2026-12-23~)**: 판정을 찍은 뒤 [`ci/merge-gate-doc-impact.mjs`](../../ci/merge-gate-doc-impact.mjs) 가 `ci/merge-gate-doc-impact.json` 의 `since`(대상의 조상일 때만 켜짐) 뒤 머지마다, 바뀐 파일과 active 문서 `target_files` 를 맞춘 영향 후보 문서를 찍는다. 후보가 있는데 그 WL 의 작업 일지에 메모가 없으면 「문서 영향 미기재」, 형식이 틀리면 「형식 오류」 경고다.
   - 메모 형식(note 하나에 메모 하나, 보안 메모와 따로): `문서 영향: docs/<경로>.md, docs/<경로>.md` 또는 `문서 영향: 없음(<사유>)`
+  - `문서 영향:` 은 note **맨 앞에서** 시작해야 한다. 날짜·다른 글을 앞에 붙이면(`12/23 문서 영향: …`) 메모로 보지 않는다 — 승인 표지의 `MM/DD` 앞붙임 허용과 다르다. 그 밖의 꼴: note 1024자 이하, 문서 경로는 `docs/` 아래 `[A-Za-z0-9._/-]` 1~200자 + `.md`, 사유는 괄호 없이 1~200자(넘거나 비면 「형식 오류」). 시험이 값을 고정한다([ci/mergeGateDocImpact.test.mjs](../../ci/mergeGateDocImpact.test.mjs)).
   - 문서 목록은 clone 이 아니라 빌드 작업 폴더의 docs 머리(문서당 16 KiB)에서 읽는다. 실패·시간 초과(2초)·한도 초과는 「건너뜀」 한 줄이고 판정·종료 코드는 그대로다. 찍는 경로는 저장소 목록에서 온 `[A-Za-z0-9._/-]` 만, 나머지는 「이름 생략」, note 에 적힌 경로·사유는 찍지 않는다. 로컬 pre-push 는 이 검사를 하지 않는다.
 
 ## 4. 알려진 한계
