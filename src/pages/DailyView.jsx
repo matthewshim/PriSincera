@@ -89,12 +89,13 @@ export default function DailyView() {
     keywords: PAGE_META[DIARY_TODAY].keywords,
     ogImage: PAGE_META[DIARY_TODAY].ogImage,
     ogUrl: `https://www.prisincera.com${DIARY_TODAY}`,
-    noindex: true, // 매일 바뀌는 중복 지면 — 색인은 랜딩(DIARY_BASE)과 날짜 아카이브가 맡는다
+    noindex: true, // 매일 바뀌는 중복 지면 — 색인은 랜딩(DIARY_BASE)이 맡는다
   } : {
     title: `${date} Daily Digest — ${DIARY_NAME}`,
     description: `${date} 데일리 다이제스트 아카이브 — IT 시그널·테크 트랙·AI 프롬프트·비즈니스 일본어 전체 기록.`, // i18n-ok — SSR 메타 로케일화는 i18n SSR 계획 Phase A 소관
     keywords: `PriSincera, ${DIARY_NAME}, 데일리 다이제스트, 아카이브`, // i18n-ok — 상동
     ogUrl: `https://www.prisincera.com${diaryDaily(date)}`,
+    noindex: true, // 날짜별 페이지도 색인하지 않는다 — 사이트맵에서도 뺐다(WL:K5KxHnCD1YJOVJORGXTN). 서버 SSR 과 같은 값
   });
 
   // ── 딥링크 파라미터 (첫 렌더에서 한 번) ──

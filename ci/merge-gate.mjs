@@ -19,6 +19,8 @@
  *                   그 밖은 차단.
  *   부모 3개 이상  : 차단.
  *   게이트 자기 변경 : 범위의 커밋이 게이트 파일(cloudbuild.yaml·ci/merge-gate*)을 바꾸면 통과해도 「게이트 변경 포함」 을 출력한다.
+ *   문서 영향(경고만, 서버만) : 판정 뒤 ci/merge-gate-doc-impact.mjs 가 since 뒤 머지의 영향 후보 문서와 「문서 영향:」 기재 여부를
+ *                   찍는다. 판정·종료 코드는 바꾸지 않고, 실패·시간 초과는 「건너뜀」 한 줄이다(WL:nUuxPa81wOuxtHcqfDmS, SEC-1223-18).
  *
  * fail-closed — 조회·토큰·응답 형식·git·설정 오류는 모두 「판정 불가」 로 차단한다.
  * 출력 최소화 — 통과/차단·WL·SHA(7자)·사유 코드만. 메모 본문·토큰은 출력하지 않는다.
@@ -183,10 +185,9 @@ export const changedFiles = (git, c) => (c.parents.length
  * getItem(wl) → decodeItem 결과 | null(없음), 실패는 throw.
  * 반환: { ok, results:[{ sha, ok, code?, wl?, via?, gate? }] } — 어느 하나라도 실패면 ok=false.
  */
-export async function runGate({ git, cfg, exceptions, target, mode, getItem }) {
+export async function runGate({ git, cfg, exceptions, target, mode, getItem, cache = new Map() }) {
   if (mode !== 'server' && mode !== 'local') throw new GateError(CODES.CONFIG);
   const commits = readCommits(git, cfg.cutover, target, cfg.rangeMax);
-  const cache = new Map();
   const results = [];
   for (const c of commits) {
     const files = changedFiles(git, c);
@@ -270,6 +271,21 @@ function loadConfig(git, rev) {
   return { cfg, exceptions };
 }
 
+/**
+ * 문서 영향 경고 — 무엇이 실패해도 한 줄만 찍고 돌아온다(판정·종료 코드와 무관).
+ * 모듈은 이 try 안에서 동적으로 읽는다: 모듈이 없거나 깨져도 판정은 이미 찍혔고 종료 코드는 그대로다.
+ */
+export async function docImpactSafe({ repo, cwd, target, cache, getItem, out, impl }) {
+  let lines;
+  try {
+    if (!impl) impl = (await import('./merge-gate-doc-impact.mjs')).docImpactLines;
+    const cached = async (id) => { if (!cache.has(id)) cache.set(id, await getItem(id)); return cache.get(id); };
+    lines = await impl({ repo, cwd, target, getItem: cached, wlOf: wlIds });
+    if (!Array.isArray(lines)) throw new Error('lines');
+  } catch { lines = ['[merge-gate] 문서 영향 검사 건너뜀']; }
+  for (const l of lines) { try { out(String(l)); } catch { /* 출력 실패도 판정과 무관 */ } }
+}
+
 export async function main(argv, { stdin = '', cwd = process.cwd(), fetchImpl = fetch, out = console.log, err = console.error } = {}) {
   const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   if (argv.includes('--server')) {
@@ -278,8 +294,10 @@ export async function main(argv, { stdin = '', cwd = process.cwd(), fetchImpl = 
     const git = gitRunner(repo);
     const { cfg, exceptions } = loadConfig(git, target);
     const getItem = itemFetcher({ project: cfg.project, getToken: metadataToken(fetchImpl), fetchImpl });
-    const res = await runGate({ git, cfg, exceptions, target, mode: 'server', getItem });
+    const cache = new Map();
+    const res = await runGate({ git, cfg, exceptions, target, mode: 'server', getItem, cache });
     out(report(res, 'server'));
+    await docImpactSafe({ repo, cwd, target, cache, getItem, out });
     return res.ok ? 0 : 1;
   }
   if (argv.includes('--push')) {

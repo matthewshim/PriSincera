@@ -28,6 +28,7 @@ export const PAGE_META = {
   /* 다이어리 — 개편 3단계(추진계획서 v1.7.1): DIARY_BASE(/thinkers-diary)는 소개 랜딩(정본 주소·사이트맵 0.9 유지),
      DIARY_TODAY 는 오늘의 세션 앱(noindex — 매일 바뀌는 중복 지면). 날짜 아카이브
      DIARY_BASE/daily/:date 는 server.mjs 가 날짜 메타를 따로 만든다(키워드만 DIARY_BASE 것을 쓴다).
+     날짜 아카이브도 noindex·사이트맵 제외(WL:K5KxHnCD1YJOVJORGXTN, 2026-12-23).
      옛 주소 /relearn 은 서버 301(WL:hBOB7D93kV4rYUY1Unv1). */
   [DIARY_BASE]: {
     ogImage: `${BASE_URL}/og-diary.png`,
@@ -106,11 +107,6 @@ export const PAGE_META = {
     pageTitle: 'Waymark — 결정의 갈림길에서 곁을 지키는 AI 동반자',
     description: '큰 결정일수록 답을 말해줄 사람보다 곁에 있어 줄 사람이 필요합니다. Waymark은 당신의 결정을 기억하고, 흔들리는 순간 먼저 찾아오는 AI 동반자입니다.',
     keywords: 'Waymark, 웨이마크, 의사결정, 결정 저널, AI 동반자, 리더, 기획자, PriSincera',
-  },
-  '/waymark/guide': {
-    pageTitle: 'Waymark API Key 연동 가이드',
-    description: '내 API Key(Google Gemini·Anthropic Claude)를 Waymark에 연결해 체험 이후에도 동반자 대화를 이어가는 방법을 안내합니다. 키는 브라우저에만 저장됩니다(BYOK).',
-    keywords: 'Waymark API Key, Gemini API, Anthropic API, Claude, BYOK, 웨이마크 가이드',
   },
   '/waymark/terms': {
     ogImage: `${BASE_URL}/og-waymark.png`,

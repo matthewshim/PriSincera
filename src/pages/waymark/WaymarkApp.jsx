@@ -342,7 +342,7 @@ function Detail() {
   const sendFlow = useRef(null);
   if (!sendFlow.current) sendFlow.current = createSendFlow();
   const bottomRef = useRef(null);
-  useEffect(() => { if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [st.messages, aiBusy]);
+  useEffect(() => { if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'end' }); }, [st.messages, aiBusy]);   // 줄임 설정이면 바로(WL:mV9sJltMt4uqzuQTVUX7)
   const taRef = useRef(null);
   useEffect(() => { const el = taRef.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 160) + 'px'; }, [note]);
   useEffect(() => { byokProvider().then((p) => setByok(p)).catch(() => {}); }, []);

@@ -32,6 +32,8 @@ import { createRequireTokenEmail } from './src/data/tokenEmail.mjs';
 import { createViewRecorder, slugSet } from './src/data/contentViews.mjs';
 import { finalErrorHandler } from './src/data/errorResponse.mjs';
 import { TOUR_FILE, TOUR_PATH, tourHandler } from './src/data/tourPage.mjs';
+import { mainSitemap, postsSitemap } from './src/data/sitemap.mjs';
+import { isKnownRoute } from './src/data/knownRoute.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -476,83 +478,15 @@ app.get('/api/daily/:date/track/:track', async (req, res) => {
     return res.status(404).json({ error: 'Track feed not found' });
   }
 });
-// --- Dynamic Sitemap for Google/Naver SEO ---
-app.get('/sitemap.xml', async (req, res) => {
-  try {
-    const { getDailyIndex } = await import('./pipeline/src/repositories/DailyRepository.mjs');
-    const fsIndex = await getDailyIndex();
-    
-    let gcsDates = [];
-    if (storage) {
-      try {
-        const [content] = await storage.bucket(GCS_BUCKET).file('daily/index.json').download();
-        const gcsIndex = JSON.parse(content.toString('utf-8'));
-        gcsDates = gcsIndex.dates || [];
-      } catch (err) {}
-    }
-    
-    const allDates = Array.from(new Set([...fsIndex.dates, ...gcsDates])).sort((a, b) => b.localeCompare(a));
-    
-    const baseUrl = 'https://www.prisincera.com';
-    const staticPages = [
-      { url: '/', changefreq: 'weekly', priority: 1.0 },
-      // 다이어리 소개 랜딩 — 오늘의 미리보기로 매일 갱신. 앱(DIARY_TODAY)은 noindex 라 싣지 않는다(개편 3단계)
-      { url: DIARY_BASE, changefreq: 'daily', priority: 0.9 },
-      { url: '/planners-view', changefreq: 'weekly', priority: 0.8,
-        lastmod: plannersView.reduce((a, n) => { const d = n.updated || n.date; return d > a ? d : a; }, '') || undefined },
-      { url: '/builders-log', changefreq: 'weekly', priority: 0.8,
-        lastmod: buildersLog.reduce((a, c) => { const d = c.updated || c.date; return d > a ? d : a; }, '') || undefined },
-      { url: '/sylphio', changefreq: 'weekly', priority: 0.9 },
-      { url: '/sylphio/guide', changefreq: 'weekly', priority: 0.8 },
-      { url: '/legal/sylphio', changefreq: 'monthly', priority: 0.5 },
-      { url: '/privacy', changefreq: 'monthly', priority: 0.5 },
-      { url: '/connect', changefreq: 'monthly', priority: 0.5 }
-    ];
-
-    let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-    xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
-    
-    // Add static pages
-    for (const page of staticPages) {
-      xml += `  <url>\n    <loc>${baseUrl}${page.url}</loc>\n${page.lastmod ? `    <lastmod>${page.lastmod}</lastmod>\n` : ''}    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>\n  </url>\n`;
-    }
-
-    // Add daily digest issues
-    for (const date of allDates) {
-      xml += `  <url>\n    <loc>${baseUrl}${diaryDaily(date)}</loc>\n    <lastmod>${date}</lastmod>\n    <changefreq>never</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
-    }
-
-    // Add Planner's View notes
-    // v2.0 IA: 루트는 목록, 슬러그는 글 — 서로 다른 콘텐츠이므로 양쪽 모두 자기참조 canonical이고
-    // 사이트맵에도 함께 등재한다 (루트는 staticPages 에 있음).
-    /* lastmod 는 Google 이 실제로 참조하는 유일한 필드다(changefreq·priority 는 무시한다고
-       공개적으로 밝혔다). 이전에는 241개 URL 전부에 lastmod 가 없어서, 발행된 글을 고쳐도
-       재크롤링 신호가 나가지 않았다.
-       값은 `updated`(본문을 실제로 고친 날) 우선, 없으면 `date`(발행일)를 쓴다.
-       부정확한 lastmod 는 무시되므로 추측값을 넣지 않는다. */
-    for (const note of plannersView) {
-      if (note.slug) {
-        const lastmod = note.updated || note.date;
-        xml += `  <url>\n    <loc>${baseUrl}/planners-view/${note.slug}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ''}    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
-      }
-    }
-
-    // Add builders log chapters
-    for (const chapter of buildersLog) {
-      if (chapter.slug) {
-        const lastmod = chapter.updated || chapter.date;
-        xml += `  <url>\n    <loc>${baseUrl}/builders-log/${chapter.slug}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ''}    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
-      }
-    }
-    
-    xml += '</urlset>';
-
-    res.header('Content-Type', 'application/xml');
-    res.send(xml);
-  } catch (err) {
-    console.error('[Sitemap] Error generating sitemap:', err);
-    res.status(500).end();
-  }
+// --- 사이트맵 (src/data/sitemap.mjs) — 다이어리 날짜별 페이지는 싣지 않는다(WL:K5KxHnCD1YJOVJORGXTN) ---
+app.get('/sitemap.xml', (req, res) => {
+  res.header('Content-Type', 'application/xml');
+  res.send(mainSitemap({ plannersView, buildersLog }));
+});
+// 글 전용 사이트맵(WL:YkKRGrwUTnotxFnuStye) — robots.txt 에도 적는다
+app.get('/sitemap-posts.xml', (req, res) => {
+  res.header('Content-Type', 'application/xml');
+  res.send(postsSitemap({ plannersView, buildersLog }));
 });
 
 // --- SPA fallback & Dynamic SEO Proxy ---
@@ -651,6 +585,15 @@ app.use(async (req, res) => {
   /* 글 전문 Markdown 대체 링크(B2) — 글 상세에서만 채운다. 로케일 파일이 없으면 한국어 원문을 가리키고
      hreflang 도 실제 언어(ko)로 적는다(지면도 같은 폴백을 한다). */
   let mdAlt = null;
+  /* 다이어리 날짜별 페이지는 색인하지 않는다(WL:K5KxHnCD1YJOVJORGXTN) — 대표글 메타는 그대로 두고 robots 만 붙인다.
+     override 가 있으면 resolveMeta 는 정적 항목의 noindex 를 물려주지 않으므로 여기서 따로 든다. */
+  let dailyNoindex = false;
+  /* 없는 주소는 404 + noindex(WL:N0ekVpXf23gkJTR3G2lc). 본문은 같은 SPA HTML 이라 사람은 화면이 홈으로 넘긴다.
+     슬러그 목록이 비면(메타 읽기 실패) 글 주소를 404 로 만들지 않는다 — knownRoute.mjs */
+  const known = isKnownRoute(req.path, {
+    pvSlugs: new Set(plannersView.map((n) => n.slug).filter(Boolean)),
+    blSlugs: new Set(buildersLog.map((c) => c.slug).filter(Boolean)),
+  });
   const mdAltFor = (dir, slug) => {
     const suffix = req.locale === 'ko' ? '' : `_${req.locale}`;
     const rel = `content/${dir}/${slug}${suffix}.md`;
@@ -693,6 +636,7 @@ app.use(async (req, res) => {
     const dailyMatch = req.originalUrl.startsWith(`${DIARY_BASE}/daily/`) && req.originalUrl.slice(DIARY_BASE.length).match(/^\/daily\/(\d{4}-\d{2}-\d{2})/);
     if (dailyMatch) {
       const dateStr = dailyMatch[1];
+      dailyNoindex = true;
       // 날짜 메타는 데이터 조회 성패와 무관하게 항상 보장 (조회 실패 시 이 폴백이 그대로 나감)
       override = {
         pageTitle: `${dateStr} Daily Digest — ${DIARY_NAME}`,
@@ -922,7 +866,7 @@ app.use(async (req, res) => {
      중복으로 간주해 영문·일문이 색인되지 않았다. 기본 로케일은 쿼리 없는 URL 을
      유지해 x-default 와 일치시킨다. hreflangLinks 에는 쿼리 없는 URL 을 넘긴다. */
   const cleanCanonical = meta.canonical;
-  /* noindex 지면(DIARY_TODAY — 매일 바뀌는 앱 지면, 개편 3단계)은 robots 태그를 내보내고
+  /* noindex 지면(DIARY_TODAY — 매일 바뀌는 앱 지면, 개편 3단계·날짜별 페이지 — WL:K5KxHnCD1YJOVJORGXTN)은 robots 태그를 내보내고
      hreflang 은 생략한다 — 색인하지 않는 문서끼리 언어 대체 관계를 선언할 이유가 없다.
      canonical 은 자기참조 그대로 둔다(noindex 와 다른 URL 을 가리키는 canonical 을 섞으면 신호가 충돌한다). */
   const canonicalUrl = req.locale === 'ko' ? cleanCanonical : `${cleanCanonical}?lang=${req.locale}`;
@@ -930,7 +874,7 @@ app.use(async (req, res) => {
   // 보간값 전부 이스케이프·og:image https 판정은 buildMetaTags 한 곳에서(SEC-1210-15)
   const metaTags = buildMetaTags({
     title, description, keywords, image, canonicalUrl, cleanCanonical,
-    noindex: meta.noindex, locale: req.locale, ogType, articleDate, mdAlt,
+    noindex: meta.noindex || dailyNoindex || !known, locale: req.locale, ogType, articleDate, mdAlt,
   });
 
   // Inject meta tags by replacing the static ones
@@ -1007,7 +951,7 @@ app.use(async (req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.send(html);
+  res.status(known ? 200 : 404).send(html);
 });
 
 // --- 마지막 오류 처리기 (SEC-1211-07) — 모든 라우터 뒤. Express 기본 처리기는 NODE_ENV 가 production 이 아니면
