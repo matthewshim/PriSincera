@@ -73,6 +73,7 @@ export default function DailyView() {
   const { date: dateParam } = useParams();
   const todayStr = todayKST();
   const isToday = !dateParam;
+  const [heroCta, setHeroCta] = useState(false);   // 히어로 단추가 화면에 보이는가 — 768 이하 하단 바 숨김(WL:Jw8P9SqcQdx1RKs3aAy4)
   const [writeReq, setWriteReq] = useState(0);   // 히어로 "오늘의 한 줄 적기" — 누를 때마다 1 올려 쓰는 칸으로 초점(TodayLoop)
   const validParam = isToday || /^\d{4}-\d{2}-\d{2}$/.test(dateParam);
   const redirectToday = !isToday && dateParam === todayStr;
@@ -127,6 +128,14 @@ export default function DailyView() {
   const [pulse, setPulse] = useState(false);       // <1024 하단 바 강조(5장 ③)
   const [weekOff, setWeekOff] = useState(0);       // 요일 줄에서 펼친 주(0 = 보는 날의 주) — 두 자리 "오늘로"가 함께 본다
   useEffect(() => { setWeekOff(0); }, [date]);
+  /* 히어로 단추가 화면 안에 있는지 — 단추는 로그인·날짜에 따라 다른 요소라 그때마다 다시 본다 */
+  useEffect(() => {
+    const el = document.querySelector('.section-hero .rl-hero-cta');
+    if (!el || typeof IntersectionObserver === 'undefined') { setHeroCta(false); return undefined; }
+    const io = new IntersectionObserver(([e]) => setHeroCta(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [user, isToday]);
   const toastTimer = useRef(null);
   const pulseTimer = useRef(null);
   const showToast = useCallback((text, opts = {}) => {
@@ -493,7 +502,7 @@ export default function DailyView() {
                   decisionsOn={!!profile?.features?.decisions}
                   onToggle={handleToggle} onAccept={handleAccept} onAddCustom={handleAddCustom}
                   onExclude={handleExclude} onRestore={handleRestore} onReflectSave={handleReflectSave}
-                  writeReq={writeReq}
+                  writeReq={writeReq} heroCta={heroCta}
                 />
               </div>
             )}

@@ -115,6 +115,24 @@
 @starting-style {
   .section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today { clip-path: inset(-20% 100% -20% -20%); }
 }
+/* 오늘 줄이 2~3줄이면 한 줄씩 차례로(WL:vCC7eFgKJkJz8EDrgk0w, 디자이너 deliver_pc_v10 rowwrite_proposal_v2.css 그대로 — PC·L 769 이상만) */
+@media (min-width: 769px) {
+  /* 제안: 오늘 줄이 2~3줄이면 한 줄씩 차례로 써진다(합 1.2초 이내). 1줄은 지금처럼 묶음 전체 1.0초 그대로.
+     SVG는 고치지 않는다: 전달본 g.dy-today 의 직계 path 하나가 한 줄이다(9장·휴대폰 확정 7장 모두 같은 구조). */
+  .section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today:has(> path + path) { transition: none; }
+  .section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today:has(> path + path) > path {
+    clip-path: inset(-20%); transition: clip-path 0.6s var(--ease-smooth) calc(var(--dy-k, 0) * 0.6s);
+  }
+  .section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today:has(> path + path + path) > path {
+    transition-duration: 0.4s; transition-delay: calc(var(--dy-k, 0) * 0.4s);
+  }
+  .section-hero-scene .dy-today > path:nth-child(2) { --dy-k: 1; }
+  .section-hero-scene .dy-today > path:nth-child(3) { --dy-k: 2; }
+  @starting-style {
+    .section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today:has(> path + path) { clip-path: inset(-20%); }
+    .section-hero-stage[data-arrive="play"] .section-hero-scene .dy-today:has(> path + path) > path { clip-path: inset(-20% 100% -20% -20%); }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .section-hero-stage * { transition-duration: 0s; transition-delay: 0s; }
