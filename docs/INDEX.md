@@ -213,5 +213,6 @@ YAML 블록이 끝난 직후 헤더 아래에 단순 덮어쓰기를 지양하�
 
 ### 6. 인덱스 앵커 및 동기화 (Strict Index Syncing)
 *   **원클릭 동기화**: 신규 문서를 생성하거나 기존 문서를 `archived` 처리하여 위치를 바꿀 때는, **반드시 이 `docs/INDEX.md` 파일을 동시에 편집**하여 새로운 상대 경로로 링크를 현행화하십시오.
-*   **최신성 경고**: `prebuild`의 `ci/doc-staleness.mjs`가 active 문서의 `target_files`가 `last_updated`보다 나중에 커밋되었는지 검사해 경고합니다(비차단). 전체 목록은 `npm run docs:staleness`로 봅니다.
+*   **최신성 경고**: `prebuild`의 `ci/doc-staleness.mjs`가 active 문서의 `target_files`가 `last_updated`보다 나중에 커밋되었는지 검사해 경고합니다(비차단). 커밋 기록이 필요하므로 로컬 빌드에서만 돌고, `.git`이 없는 Cloud Build에서는 건너뜁니다. 전체 목록은 `npm run docs:staleness`로 봅니다.
+*   **기계 신호 0**: `ci/doc-integrity.mjs`가 active 문서의 없는 대상 경로·깨진 상대 링크·빈 대상을 봅니다. pre-commit·pre-push·`npm test`는 막고, Cloud Build `prebuild`는 경고만 합니다(`.git`이 없으면 `docs/`를 직접 걸어 같은 검사를 합니다).
 *   **깨진 링크(Dead Link) 원천 차단**: 문서 내부의 파일 상대 경로(예: `[디자인 시스템 (Design System)](core/design_system.md)`) 및 소스 코드 링크(예: `[Header.jsx](../../src/components/layout/Header.jsx)`)가 브라우저 및 에디터에서 클릭 시 실제로 열리는지 반드시 3중 검증해야 합니다.

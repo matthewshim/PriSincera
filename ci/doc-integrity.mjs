@@ -13,12 +13,17 @@
  *   이유: 오너가 어드민 문서 화면에서 저장한 docs(edit) 커밋은 곧바로 main 에 들어가므로, prebuild 에서 막으면 링크 하나로
  *   전체 배포가 멈춘다. 경고로 두고 다음 개발 커밋(훅·시험이 막는다)이 고친다. (PD 2026-12-23 확정)
  *
+ * .git 이 없을 때(Cloud Build 의 Docker prebuild — .dockerignore 가 .git 을 뺀다):
+ *   git ls-files 대신 docs/ 아래 .md 를 직접 걷는다(심볼릭 링크는 따라가지 않는다). 그래서 Cloud Build 에서도
+ *   「건너뜀」이 아니라 같은 검사의 PASS·WARN 이 찍힌다. Docker 사본에 없는 파일(.dockerignore — 맨 위 *.md·scripts·sound 등)을
+ *   가리키면 거기서만 WARN 이 날 수 있다(2026-12-23 기준 0건).
+ *
  * 사용:
  *   node ci/doc-integrity.mjs          # 위반이 있으면 목록 + exit 1
  *   node ci/doc-integrity.mjs --warn   # 위반이 있어도 exit 0 (prebuild)
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from './doc-staleness.mjs';
@@ -71,8 +76,36 @@ export function checkDoc(doc, text, exists) {
   return issues;
 }
 
-export function checkRepo(root) {
-  const files = execFileSync('git', ['-C', root, 'ls-files', '-z', '--', 'docs'], { encoding: 'utf8' }).split('\0').filter((f) => f.endsWith('.md'));
+const WALK_MAX = 5000;
+/** .git 없는 사본용: docs/ 아래 .md 를 걷는다. 심볼릭 링크는 파일·폴더 모두 건너뛴다. */
+export function walkDocs(root, dir = 'docs', out = []) {
+  let st;
+  try { st = lstatSync(join(root, dir)); } catch { return out; }
+  if (!st.isDirectory()) return out;
+  for (const e of readdirSync(join(root, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (out.length >= WALK_MAX) throw new Error(`docs 파일이 ${WALK_MAX}개를 넘는다`);
+    const rel = `${dir}/${e.name}`;
+    if (e.isSymbolicLink()) continue;
+    if (e.isDirectory()) walkDocs(root, rel, out);
+    else if (e.isFile() && e.name.endsWith('.md')) out.push(rel);
+  }
+  return out;
+}
+
+/** 검사할 문서 목록 — git 이 되면 추적 파일, 안 되면 docs/ 를 걷는다. info.source 에 어느 쪽인지 남긴다. */
+export function listDocs(root, info = {}) {
+  try {
+    const files = execFileSync('git', ['-C', root, 'ls-files', '-z', '--', 'docs'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\0').filter((f) => f.endsWith('.md'));
+    info.source = 'git';
+    return files;
+  } catch {
+    info.source = 'walk';
+    return walkDocs(root);
+  }
+}
+
+export function checkRepo(root, info = {}) {
+  const files = listDocs(root, info);
   const exists = (p) => existsSync(join(root, p));
   return files.flatMap((f) => checkDoc(f, readFileSync(join(root, f), 'utf8'), exists));
 }
@@ -85,13 +118,16 @@ export function summary(issues) {
 
 function main() {
   const warn = process.argv.includes('--warn');
+  const info = {};
   let issues;
-  try { issues = checkRepo(process.cwd()); } catch {
-    console.log('[doc-integrity] SKIP — git 저장소가 아니다');
-    return 0;
+  try { issues = checkRepo(process.cwd(), info); } catch (e) {
+    // 검사 자체가 못 돈 경우 — 조용히 넘어가지 않고 이유를 남긴다. --warn 이면 빌드는 계속.
+    console.log(`[doc-integrity] ${warn ? 'WARN' : 'FAIL'} — 검사를 못 돌림: ${String(e?.message ?? e).slice(0, 200)}`);
+    return warn ? 0 : 1;
   }
-  if (issues.length === 0) { console.log('[doc-integrity] PASS — 없는 대상 경로 0 · 깨진 링크 0 · 빈 대상 0'); return 0; }
-  console.log(`[doc-integrity] ${warn ? 'WARN' : 'FAIL'} — ${summary(issues)}${warn ? ' (prebuild 는 비차단 — 다음 개발 커밋에서 고친다)' : ''}`);
+  const from = info.source === 'walk' ? ' (.git 없음 — docs/ 를 직접 걸어 검사)' : '';
+  if (issues.length === 0) { console.log(`[doc-integrity] PASS — 없는 대상 경로 0 · 깨진 링크 0 · 빈 대상 0${from}`); return 0; }
+  console.log(`[doc-integrity] ${warn ? 'WARN' : 'FAIL'} — ${summary(issues)}${from}${warn ? ' (prebuild 는 비차단 — 다음 개발 커밋에서 고친다)' : ''}`);
   for (const i of issues) console.log(`  - ${LABEL[i.kind]} · ${i.doc} · ${i.detail}`);
   return warn ? 0 : 1;
 }

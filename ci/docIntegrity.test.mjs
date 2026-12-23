@@ -2,18 +2,19 @@
 import '../pipeline/src/lib/test-net-block.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkDoc, checkRepo, linkBroken, relativeLinks, summary, targetsNoneReason } from './doc-integrity.mjs';
+import { checkDoc, checkRepo, linkBroken, listDocs, relativeLinks, summary, targetsNoneReason, walkDocs } from './doc-integrity.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const fm = (extra, body = '') => `---\nstatus: active\nlast_updated: 2026-12-23\n${extra}\n---\n# 제목\n${body}`;
 const has = (set) => (p) => set.includes(p);
 
-// .git 없는 사본(ISO 관문 사본 등)에서는 git ls-files 를 못 쓰므로 건너뛴다 — ISO SEC-1223-24 권고
-const NO_GIT = !existsSync(join(ROOT, '.git')) && '.git 없는 사본 — 저장소 전체 검사는 건너뜀';
-test('저장소 전체: 없는 대상 경로 0 · 깨진 링크 0 · 빈 대상 0', { skip: NO_GIT }, () => {
+// .git 없는 사본(ISO 관문 사본·Cloud Build Docker)에서는 docs/ 를 직접 걸어 같은 검사를 한다
+test('저장소 전체: 없는 대상 경로 0 · 깨진 링크 0 · 빈 대상 0', () => {
   const issues = checkRepo(ROOT);
   assert.deepEqual(issues, [], summary(issues) + '\n' + issues.map((i) => `${i.kind} ${i.doc} ${i.detail}`).join('\n'));
 });
@@ -56,4 +57,37 @@ test('연결: prebuild 는 --warn(비차단), pre-commit·pre-push 는 차단', 
   assert.match(pc, /secret-scan\.mjs" --staged \|\| exit \$\?[\s\S]*exec node .*\/ci\/doc-integrity\.mjs"\n/);
   const pp = readFileSync(new URL('../.githooks/pre-push', import.meta.url), 'utf8');
   assert.match(pp, /merge-gate\.mjs" --push \|\| exit \$\?[\s\S]*node "\$dir\/doc-integrity\.mjs" \|\| exit \$\?\nexit 0/);
+});
+
+test('.git 없는 사본: 건너뛰지 않고 docs/ 를 걸어 검사, 심볼릭 링크는 따라가지 않음, --warn 은 exit 0', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doc-integrity-'));
+  try {
+    mkdirSync(join(dir, 'docs/core'), { recursive: true });
+    mkdirSync(join(dir, 'outside'));
+    writeFileSync(join(dir, 'docs/core/a.md'), fm('target_files_none: 시험', '[깨짐](../../src/gone.js)'));
+    writeFileSync(join(dir, 'docs/b.txt'), 'md 아님');
+    writeFileSync(join(dir, 'outside/x.md'), fm('target_files_none: 시험', '[밖](../nope.js)'));
+    symlinkSync(join(dir, 'outside/x.md'), join(dir, 'docs/link.md'));
+    symlinkSync(join(dir, 'outside'), join(dir, 'docs/linkdir'));
+    assert.deepEqual(walkDocs(dir), ['docs/core/a.md']);
+    const info = {};
+    const issues = checkRepo(dir, info);
+    assert.equal(info.source, 'walk');
+    assert.deepEqual(issues.map((i) => [i.kind, i.doc, i.detail]), [['link', 'docs/core/a.md', '../../src/gone.js']]);
+    const script = fileURLToPath(new URL('./doc-integrity.mjs', import.meta.url));
+    const out = execFileSync(process.execPath, [script, '--warn'], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_CEILING_DIRECTORIES: tmpdir() } });
+    assert.match(out, /^\[doc-integrity\] WARN — 없는 대상 경로 0건, 깨진 링크 1건, 빈 대상 0건 \(\.git 없음[^\n]*\(prebuild 는 비차단/m);
+    assert.doesNotMatch(out, /SKIP/);
+    assert.throws(() => execFileSync(process.execPath, [script], { cwd: dir, stdio: 'pipe', env: { ...process.env, GIT_CEILING_DIRECTORIES: tmpdir() } }), (e) => e.status === 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('문서 목록: 걸어 얻은 목록이 git 추적 목록과 같다(.git 있을 때)', () => {
+  const info = {};
+  const files = listDocs(ROOT, info);
+  if (info.source === 'git') assert.deepEqual(walkDocs(ROOT), [...files].sort((a, b) => (a < b ? -1 : 1)));
+  assert.ok(files.length > 0);
+  assert.ok(files.every((f) => f.startsWith('docs/') && f.endsWith('.md')));
 });

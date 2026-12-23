@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v3.2
+version: v3.3
 target_files:
   - server.mjs
   - src/data/staticCache.mjs
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v3.3 | 2026-12-23 | §6-2 prebuild 검사 수를 5종에서 6종으로 바로잡고, Cloud Build(.git 없음)에서 문서 검사 2종이 어떻게 도는지 적음(WL:RRmsVPSb7M4xNETDOiwy) | §6-2 |
 | v3.2 | 2026-12-23 | §4-4 머지 순서 표에 「문서 영향」 메모(WL:nUuxPa81wOuxtHcqfDmS)와 머지 본문 `WL:` 하나 규칙 추가 — 함께 담기: OjHT84EFKNwbV4dwFO1S | §4-4 |
 | **v3.1** | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §4-4·4-5 를 지금 규칙으로(작업 브랜치·WL id·관문 B·PD `--no-ff` 병합·merge gate, 경로 지정 `git add`, force push 금지), §7-6 Cloud Build 13스텝·`min-instances 0`·웹 시크릿 5개, §8·§13 배포·되돌림을 병합 경로로, §14 Git 표 정리·삭제된 LB 리소스 명령 제거·Firebase `hosting:disable` 경고. 게이트·훅 부분은 ISO 확인 대상 | §4·§7·§8·§13·§14 |
 | v3.0 | 2026-12-22 | §11 파이프라인 서비스 계정 3곳을 자리표시자로 바꿈(공개 저장소 식별자 정리, WL:WWNPaaSMkuXQGJbieUwN) | 문서 |
@@ -422,7 +423,7 @@ git fetch origin && git switch -c fix/<무엇> origin/main
 # ② 코드 수정 & 로컬 시험
 npm run dev            # 화면 확인
 npm test               # ci/*.test.mjs (바깥 연결은 막힌다 — §5-4)
-npm run build          # prebuild 검사 5종 포함
+npm run build          # prebuild 검사 6종 포함(문서 검사 2종은 Cloud Build 에서 doc-staleness 건너뜀·doc-integrity 경고)
 
 # ③ 경로를 지정해 커밋(본문에 WL:<id>)
 git add <바꾼 파일들>
