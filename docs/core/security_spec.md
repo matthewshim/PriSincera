@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v2.4
+version: v2.5
 target_files:
   - .gitignore
   - .gitattributes
@@ -18,6 +18,7 @@ target_files:
   - cloudbuild.yaml
   - ci/merge-gate.mjs
   - ci/merge-gate-doc-impact.mjs
+  - ci/merge-gate-clone.sh
 ---
 
 # 저장소 보안 규범 (Security Spec)
@@ -26,6 +27,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v2.5 | 2026-12-23 | **§3-10 게이트 clone 인증** — Step -1 이 Secret Manager `merge-gate-github-read`(이 저장소 하나·Contents read-only·90일)를 그 스텝에만 secretEnv 로 받아 `ci/merge-gate-clone.sh` 가 환경 변수 git 설정 헤더로 clone 한다(명령 줄·URL·파일에 토큰 없음, 빈 값 token_missing·실패 git_failed). **§4 한계 1건 추가**(웹 런타임도 게이트 토큰을 읽을 수 있음, 빌드 계정 분리는 1월). WL:sV1JSoMIvnmcIYAlGW96, 관문 A SEC-1223-14 | cloudbuild.yaml, ci/merge-gate-clone.sh |
 | v2.4 | 2026-12-23 | **§3-10 「문서 영향」 경고 추가** — 판정 뒤 서버 단계가 since 뒤 머지의 영향 후보 문서와 작업 일지 「문서 영향:」 메모 기재 여부를 경고로만 찍는다. 판정·종료 코드 불변, 실패·시간 초과(2초)는 「건너뜀」, 경로는 저장소 목록에서 온 안전 문자만. 2주 관찰 뒤 차단 여부는 ISO·PD(별도 관문). WL:nUuxPa81wOuxtHcqfDmS, SEC-1223-18 | ci/merge-gate.mjs, ci/merge-gate-doc-impact.mjs, ci/merge-gate-doc-impact.json |
 | v2.3 | 2026-12-10 | **§3-10 merge gate 신설** — main 배포 전 Cloud Build 첫 스텝이 머지마다 작업 일지 보안 판정 메모를 확인하고 직접 커밋을 막는다(fail-closed). 로컬 pre-push 는 git 만으로 형식을 보는 보조. **§4 한계 4건 추가**(메모 위조 가능·게이트 자기 변경·빌드 SA 권한·수동 배포 우회) | cloudbuild.yaml, ci/merge-gate.mjs, .githooks/pre-push |
 | v2.2 | 2026-11-27 | **§3-4 현행 갱신** — `main`에 직접 커밋하는 어드민 경로가 `/docs/save`·`/builderslog/publish` 2개에서 **`/docs/save` 1개로** 축소(아티클 퍼블리싱 제거). 쓰기 권한을 가진 미사용 경로를 없앤 것이 요지. `DOC_SECRET_PATTERNS`·`DOC_PATH_DENYLIST`는 불변 | admin-api.mjs |
@@ -144,6 +146,7 @@ prebuild 게이트는 최후 백스톱이다. 저장소를 통해 이동하고 �
 - **권위 있는 문은 서버다.** `cloudbuild.yaml` 첫 스텝이 [`ci/merge-gate.mjs`](../../ci/merge-gate.mjs) `--server` 로 main 의 first-parent 선(기준 SHA 이후)을 검사한다. 실패하면 이후 스텝이 돌지 않는다.
 - **판정**: 머지마다 메시지의 `WL:<id>` 하나 → 작업 일지 항목의 메모 「보안: 통과 SEC-… @<sha>」 가 머지된 브랜치 head(둘째 부모)와 맞아야 한다. 머지가 아닌 커밋은 예외 목록·롤백(직전 20개 트리)·어드민 문서 저장(`docs(edit):` 1파일, `docs/core/security_*.md` 제외)만 통과한다. main 머지는 `--no-ff` 가 전제다.
 - **읽기만 한다**: Firestore REST GET 한 가지, 토큰은 그 스텝 안에서만 받는다. npm 설치 없이 node 내장 모듈과 git 만 쓴다.
+- **clone 인증(2026-12-23~)**: 저장소가 비공개여도 돌도록 Step -1 은 Secret Manager `merge-gate-github-read`(fine-grained, 이 저장소 하나, Contents read-only, 90일)를 **그 스텝에만** `secretEnv` 로 받는다. [`ci/merge-gate-clone.sh`](../../ci/merge-gate-clone.sh) 가 값을 `GIT_CONFIG_*` 환경 변수의 인증 헤더로만 넘기고(명령 줄·URL·파일·로그에 없음) 셸 변수는 바로 지운다. 지연 blob 읽기도 같은 헤더를 쓰도록 node 단계까지 환경을 유지한다. 비어 있으면 `token_missing`, clone 실패는 `git_failed` 로 막는다. secretAccessor 는 그 비밀 하나에만 준다. 교체는 [operations_runbook §2-4](operations_runbook.md).
 - **로컬 pre-push 는 보조**다 — git 만으로 형식을 보고(네트워크 0) 「형식 통과(서버 확인 전)」 로 알린다. main 으로 가는 push 만 검사한다.
 - **출력**은 통과/차단·WL·SHA·사유 코드뿐이다. 예외 목록·설정·이 파일의 변경은 관문 B 를 거친다.
 - **「문서 영향」 경고(판정과 무관, 2026-12-23~)**: 판정을 찍은 뒤 [`ci/merge-gate-doc-impact.mjs`](../../ci/merge-gate-doc-impact.mjs) 가 `ci/merge-gate-doc-impact.json` 의 `since`(대상의 조상일 때만 켜짐) 뒤 머지마다, 바뀐 파일과 active 문서 `target_files` 를 맞춘 영향 후보 문서를 찍는다. 후보가 있는데 그 WL 의 작업 일지에 메모가 없으면 「문서 영향 미기재」, 형식이 틀리면 「형식 오류」 경고다.
@@ -162,6 +165,7 @@ prebuild 게이트는 최후 백스톱이다. 저장소를 통해 이동하고 �
 | GitHub Secret Scanning은 **알려진 제공자 형식만** 탐지 | `SMTP_PASS` 등 커스텀 키는 못 잡음 | 로컬 훅이 1차 방어선 |
 | merge gate 의 메모는 작업 일지에 쓰기 권한이 있는 누구나 쓸 수 있다 | 메모 위조로 문을 통과할 수 있다 | 배포 뒤 Service Operator 의 사후 대조 유지 |
 | merge gate 는 빌드되는 커밋 안의 게이트 코드·`cloudbuild.yaml` 을 실행한다(자기 변경) | 게이트를 약하게 고친 머지는 고친 판정으로 검사된다 | 「게이트 변경 포함」 출력 + 게이트 파일 변경은 관문 B |
+| 빌드 트리거와 웹 서비스(prisincera-web)가 같은 실행 계정이라 **웹 런타임도 게이트 읽기 토큰 `merge-gate-github-read` 를 읽을 수 있다** | 웹 런타임이 뚫리면 저장소 읽기 토큰이 샌다 — 다만 같은 런타임에 쓰기 권한 `GITHUB_TOKEN` 이 이미 있어 늘어나는 노출은 사실상 없다(ISO 2026-12-23) | 비밀 하나에만 secretAccessor. 빌드 전용 계정 분리는 2027-01(WL:Ng4iEmloSkhZOaL7RvxF) |
 | 현재 빌드 SA 는 Firestore 쓰기 권한을 가진다 | 게이트 코드는 GET 만 하지만 권한 자체는 넓다 | 2026-12-15 읽기 전용 SA 로 분리 예정 |
 | 배포 권한이 있는 주체는 `gcloud builds submit --tag` 또는 `gcloud run deploy` 로 merge gate 를 거치지 않고 배포할 수 있다 | 문을 우회한 이미지가 라이브에 오를 수 있다 | ① [development_guide §6-3](development_guide.md) 에서 사용 중지 ② 2026-12-15 SA 분리 때 배포 권한 보유자 축소 ③ 라이브 리비전 이미지가 트리거 빌드 산출물인지 Service Operator 가 사후 대조 |
 

@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v1.16
+version: v1.17
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -30,6 +30,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v1.17** | 2026-12-23 | **§2-4 머지 게이트 읽기 토큰 교체** (WL:sV1JSoMIvnmcIYAlGW96) — Secret Manager `merge-gate-github-read` 새 버전 추가·옛 버전 disable·음성 시험. 값은 오너가 콘솔에서 직접, 어느 세션도 값을 읽지 않음 | §2-4 |
 | **v1.16** | 2026-12-23 | **§2-2 `report.mjs check` 승인 대기 경고** (WL:hThGPpUxRIAa1MctmLwv) — 표지 「오너 승인 원문:」 메모가 있는데 pending 인 묶음을 한 줄씩(읽기만, 본문 출력 없음). 표지 없는 옛 꼴은 못 잡는 한계 | §2-2 |
 | v1.15 | 2026-12-22 | **§2-3 세션 비우기 관리 신설** (WL:zSwvW700vJXZqPfqX2ca) — Mac 에서 10분마다 세션 길이를 재고 알리는 프로그램(`ci/session-reset.mjs`)의 설치·끄기·켜기, 시험 모드, 남는 파일, 올리기 실패 이유, 끄는 시간 | ci/session-reset.mjs, ci/session-reset-install.mjs |
 | v1.14 | 2026-12-17 | §3 "데일리 메일에 결정 다시 묻기 상자가 안 보임" 신설 — 공개 열림 상태(`/api/diary/status`)부터 보고, 상자가 없어도 정상인 경우와 원문을 열지 않는 원칙 (WL:XnnsfVhm5demZxzhlzXM) | §3 |
@@ -238,6 +239,19 @@ node ci/session-reset.mjs measure --dry-run --home <가짜 홈> --state <빈 폴
 - 로그가 아예 멈췄으면 Mac 이 잠자거나 꺼져 있었던 것이다. `status`로 켜져 있는지 본다.
 
 **보안 확인 기록** — `session_reset` 컬렉션은 브라우저에서 읽고 쓸 수 없다. `firestore.rules`의 기본 거부(`match /{document=**} { allow read, write: if false; }`, 2026-04-29부터)에 걸리고, 전용 거부 줄도 더했다. 규칙 파일은 라이브에 따로 배포되지 않으므로(SEC-1214-23) 2026-12-22 에 라이브에서 익명 읽기를 시험했다: `GET …/documents/session_reset/current` → 403(문서가 없을 때 허용이면 404).
+
+### 2-4. 머지 게이트 읽기 토큰 교체 (2026-12-23)
+
+Cloud Build Step -1(머지 게이트)은 저장소를 clone 할 때 Secret Manager `merge-gate-github-read` 의 최신 버전을 읽기 전용 토큰으로 쓴다([security_spec §3-10](security_spec.md)). 토큰 만료(90일) 2주 전, 또는 노출이 의심되면 바로 교체한다.
+
+1. **오너** — GitHub 에서 fine-grained 토큰을 새로 발급한다: 저장소 PriSincera 하나, Contents Read-only 하나, 만료 90일. 값은 대화창·메모·파일에 적지 않는다.
+2. **오너** — Cloud 콘솔 Secret Manager 에서 `merge-gate-github-read` 에 **새 버전**으로 붙여 넣는다(빌드는 `versions/latest` 를 읽는다).
+3. **Service Operator** — 다음 main 빌드의 Step -1 이 통과하는지 로그 첫 줄(`[merge-gate] 통과 …`)로 확인한다. 값은 읽지 않는다(`versions access` 금지).
+4. **Service Operator** — 확인 뒤 옛 버전을 disable 한다(`gcloud secrets versions disable <번호> --secret=merge-gate-github-read`). 오너는 GitHub 에서 옛 토큰을 지운다.
+5. 권한은 그 비밀 하나에만 둔다 — `gcloud secrets get-iam-policy merge-gate-github-read` 로 확인하고, 프로젝트 단위 secretAccessor 는 주지 않는다.
+
+- 막혔을 때: 비밀이 없거나 권한이 없으면 빌드 전체가 스텝 시작 전에 실패한다. 값이 비면 Step -1 이 `token_missing`, 틀리면 `git_failed` 로 막힌다. 모두 fail-closed 이므로 배포가 멈춘다 — 새 버전을 넣고 빌드를 다시 돌린다.
+- 음성 시험(첫 적용 때 한 번, 비공개 전환 전 필수): 일부러 틀린 값을 새 버전으로 잠깐 넣고 빌드 한 번 → `git_failed` 로 막히는지 본 뒤, 바른 값의 새 버전을 넣고 틀린 버전은 disable.
 
 ## 3. 시나리오별 대응
 

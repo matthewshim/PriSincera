@@ -278,7 +278,9 @@ const code = (s) => s.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).j
 test('cloudbuild: 첫 스텝이 게이트, npm 없음, 어떤 스텝에도 waitFor 없음', () => {
   const y = src('cloudbuild.yaml');
   const steps = y.split(/\n  - name: /).slice(1);
-  assert.match(steps[0], /node ci\/merge-gate\.mjs --server --repo \/tmp\/gate --sha \$COMMIT_SHA/);
+  // clone·게이트 실행은 ci/merge-gate-clone.sh 가 한다(WL:sV1JSoMIvnmcIYAlGW96) — 대상 SHA 만 인자로
+  assert.match(steps[0], /\n    args: \['ci\/merge-gate-clone\.sh', '\$COMMIT_SHA'\]\n/);
+  assert.match(src('ci/merge-gate-clone.sh'), /\nexec node ci\/merge-gate\.mjs --server --repo \/tmp\/gate --sha "\$SHA"\n/);
   assert.doesNotMatch(steps[0], /\bnpm\b|\bnpx\b/);
   assert.doesNotMatch(code(y.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')), /waitFor/);
   assert.ok(steps.length >= 10);
@@ -344,4 +346,18 @@ test('docImpactSafe: 문서 영향 모듈이 없는 사본에서도 「건너뜀
     await m.docImpactSafe({ repo: dir, cwd: dir, target: 'f'.repeat(40), cache: new Map(), getItem: async () => null, out: (l) => outs.push(l) });
     assert.deepEqual(outs, ['[merge-gate] 문서 영향 검사 건너뜀']);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('cloudbuild: 게이트 토큰은 Step -1 에만, 비밀 하나·이름 고정, 명령 줄·셸 문자열에 오지 않는다 (WL:sV1JSoMIvnmcIYAlGW96)', () => {
+  const y = src('cloudbuild.yaml');
+  const body = y.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  const steps = body.slice(0, body.indexOf('\noptions:')).split(/\n  - name: /).slice(1);
+  assert.match(steps[0], /\n    secretEnv: \['MERGE_GATE_TOKEN'\]\n/);
+  steps.slice(1).forEach((st, i) => assert.doesNotMatch(st, /secretEnv|MERGE_GATE_TOKEN/, `step ${i + 1}`));
+  assert.equal((body.match(/secretEnv/g) || []).length, 1);
+  assert.equal((body.match(/MERGE_GATE_TOKEN/g) || []).length, 2);              // secretEnv 와 availableSecrets 의 env
+  const avail = body.slice(body.indexOf('\navailableSecrets:'));
+  assert.deepEqual([...avail.matchAll(/versionName: '([^']+)'/g)].map((m) => m[1]), ['projects/$PROJECT_ID/secrets/merge-gate-github-read/versions/latest']);
+  assert.match(avail, /\n      env: 'MERGE_GATE_TOKEN'\n?$/);
+  assert.doesNotMatch(steps[0], /'-c'|\$\$|\becho\b|printenv|\benv\b|set -x|github\.com/);   // 셸 문자열·출력·주소는 스크립트 안에만
 });
