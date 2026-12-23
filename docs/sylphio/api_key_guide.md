@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-12-18
-version: v1.9
+last_updated: 2026-12-23
+version: v2.0
 target_files:
   - src/pages/SylphioApiKeyGuide.jsx
   - src/pages/SylphioApiKeyGuide.css
@@ -25,6 +25,7 @@ target_files:
 | v1.7 | 2026-12-12 | **정밀 회의록 전송 설명 정정** — 녹음과 함께 자막도 전송되고, Google Gemini를 선택하고 녹음을 켜면 자동으로 전송·생성된다는 점을 개요와 Gemini 동작 특징에 반영. 다른 내용은 그대로 | docs/sylphio/, src/locales/*.json |
 | v1.8 | 2026-12-14 | **버튼 이름 정정** — 앱에 없는 '정밀 재생성'을 실제 이름인 '정밀 재분석'으로 고치고, 누르는 자리('대화 기록')를 가이드 화면 문구(ko·en·ja)에도 적음 | docs/sylphio/, src/locales/*.json |
 | v1.9 | 2026-12-18 | **1.0 완전 무료 정합** — 머리말 "Pro 라이선스 사용자들이"와 Part 3 안내의 "Pro 라이선스를 획득하거나"를 뺐다(12/12 오너 확정, 처리방침 2번과 같은 날 게시). 이력 줄의 Pro 언급은 기록이라 그대로. 같은 판에서 Part 3의 "무료 제공 범위 안내" 상자(기본 무료는 영어·한국어만)도 지웠다 — 무료화 1단계 병합 뒤에는 언어 제한이 없어 사실과 다르다 | docs/sylphio/ |
+| v2.0 | 2026-12-23 | **앱 탭 이름 정합** — 앱 설정의 탭이 'Pro 라이선스'에서 'AI 연결'로 바뀌어 가이드 화면 3단계(ko·en·ja appStep3)를 고침(en·ja는 한국어 화면 이름에 뜻을 괄호로, v1.6 방식, WL:wLWrMA2YkFBE680s1uUk). 같은 판에서 Part 3 본문 3·4단계의 옛 이름('AI 엔진 (BYOK)' 탭·'AI PRO 실시간 통역 엔진 활성화' 스위치 — v1.5에서 없다고 확인한 이름)을 화면 문구와 같게 맞춤 | src/locales/, docs/sylphio/ |
 
 ---
 
@@ -94,8 +95,8 @@ OpenAI의 GPT-4o-mini 엔진은 뛰어난 대화 요약 능력과 고속 응답�
 
 1. macOS에 단독 설치된 **`Sylphio.app`**을 기동합니다.
 2. 대기 화면 우측 상단의 **설정 기어 버튼**을 클릭하여 환경설정 창을 엽니다.
-3. 좌측 탭 메뉴에서 **`AI 엔진 (BYOK)`**을 선택합니다.
-4. **`AI PRO 실시간 통역 엔진 활성화`** 스위치를 **ON(켬)** 상태로 전환합니다.
+3. 좌측 탭 메뉴에서 **`AI 연결`**을 선택합니다.
+4. **`AI 요약 보고서에 외부 전문 AI 엔진 사용 (BYOK)`** 스위치를 **ON(켬)** 상태로 전환합니다. 켜면 나타나는 전송 안내를 API Key 입력 전에 확인합니다.
 5. 유저가 선호하는 AI 엔진 플랫폼(Google Gemini 또는 OpenAI)을 선택합니다.
 6. 복사해 두었던 API Key 문자열을 마우스 우클릭하여 붙여넣기(`CMD + V`) 합니다.
 7. **`API Key 연동 성공 및 활성화`** 표시를 확인한 뒤 설정창을 닫습니다.

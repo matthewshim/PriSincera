@@ -1122,7 +1122,7 @@
       "appSetupTitle": "SylphioアプリでのAPIキー設定",
       "appStep1": "Macで Sylphio.app を起動します。",
       "appStep2": "メイン画面右上の歯車ボタンをクリックして設定を開きます。",
-      "appStep3": "左メニューで「Pro 라이선스」（Proライセンス）タブを選択します。",
+      "appStep3": "左メニューで「AI 연결」（AI接続）タブを選択します。",
       "appStep4": "「AI 요약 보고서에 외부 전문 AI 엔진 사용 (BYOK)」（AI要約レポートに外部AIエンジンを使用）スイッチをオンにします。オンにすると下に表示される送信案内（要約時は字幕テキストが選択したAIプロバイダへ直接送信、Google Geminiを選択し録音をオンにしている場合は、精密議事録のため録音と字幕がGoogleへ自動送信）を、APIキーを入力する前にご確認ください。",
       "appStep5": "「대상 AI 모델 선택」（AIモデル選択）で OpenAI GPT-4o-mini・Gemini 2.5 Flash・Gemini 2.5 Pro のいずれかを選びます。",
       "appStep6": "コピーしたAPIキーを入力欄に貼り付けます（⌘ + V）。",
