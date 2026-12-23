@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-22
-version: v3.0
+last_updated: 2026-12-23
+version: v3.1
 target_files:
   - server.mjs
   - src/data/staticCache.mjs
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v3.1** | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §4-4·4-5 를 지금 규칙으로(작업 브랜치·WL id·관문 B·PD `--no-ff` 병합·merge gate, 경로 지정 `git add`, force push 금지), §7-6 Cloud Build 13스텝·`min-instances 0`·웹 시크릿 5개, §8·§13 배포·되돌림을 병합 경로로, §14 Git 표 정리·삭제된 LB 리소스 명령 제거·Firebase `hosting:disable` 경고. 게이트·훅 부분은 ISO 확인 대상 | §4·§7·§8·§13·§14 |
 | v3.0 | 2026-12-22 | §11 파이프라인 서비스 계정 3곳을 자리표시자로 바꿈(공개 저장소 식별자 정리, WL:WWNPaaSMkuXQGJbieUwN) | 문서 |
 | **v2.9** | 2026-12-17 | **다이어리 주소 갱신** — 디렉터리 구조 주석의 지면 주소를 `/thinkers-diary`로(옛 `/relearn`은 301, WL:hBOB7D93kV4rYUY1Unv1) | §디렉터리 |
 | **v2.8** | 2026-12-14 | **§5-4 신설 — 시험 중 바깥 연결 막기.** 시험이 운영에 닿지 않게 하는 방법과 새 모듈·새 시험을 만들 때 할 일 | pipeline/src/lib/test-net-block.mjs, ci/testNetBlock.test.mjs |
@@ -166,7 +167,7 @@ d:\prisincera\www\
 ├── .githooks/                  # git 훅 (pre-commit·commit-msg·pre-push·post-merge) — core.hooksPath로 활성
 ├── ci/                         # 빌드 게이트·시크릿 스캐너·훅 설치 스크립트
 ├── .gitattributes              # 라인 엔딩 정규화 (훅은 eol=lf 강제)
-├── cloudbuild.yaml             # Cloud Build CI/CD (web + 파이프라인 잡 11스텝)
+├── cloudbuild.yaml             # Cloud Build CI/CD (merge gate + web + 파이프라인 잡, 13스텝)
 └── .dockerignore               # Docker 빌드 컨텍스트 제외 (docs/*.md는 예외 포함)
 ```
 
@@ -228,90 +229,67 @@ Git에서 관리하지 않는(추적 제외) 파일과 그 이유:
         Star Prism CI, zodiac constellation starfield, BGM, Firebase Hosting
 ```
 
-### 4-4. 브랜치 전략
+### 4-4. 브랜치 전략 — 작업 브랜치 → 관문 → PD 병합
 
-현재는 **`main` 단일 브랜치**로 운영 중이며, 프로젝트 규모가 커지면 아래 전략을 적용합니다.
-
-#### 현재 (단일 브랜치)
+main 에 직접 커밋·푸시하지 않는다. main 의 first-parent 는 **머지 커밋만** 있어야 하고, Cloud Build 첫 스텝(merge gate, [security_spec §3-10](security_spec.md))이 직접 커밋과 보안 판정 없는 머지를 막는다(fail-closed — 그 빌드의 배포가 멈춘다).
 
 ```
-main ──●──●──●──●──●──  (개발 + 프로덕션)
+main ──●─────────────●──────────●──   (머지 커밋만, PD 가 --no-ff)
+        \           /  \        /
+  fix/x  ●──●──●───┘    ●──●───┘     (작업 브랜치, 커밋마다 WL id)
 ```
 
-- 소규모 프로젝트에 적합
-- 모든 변경이 곧바로 `main`에 반영
-- 배포는 `main` 브랜치 기준으로 수행
+| 단계 | 누가 | 할 일 |
+| :--- | :--- | :--- |
+| 1 | 지시 | PD 지시 첫 줄에 `WL:<20자 id>`(작업 일지). id 가 없으면 착수하지 않는다 |
+| 2 | 담당 | `origin/main` 에서 브랜치(`feat/*`·`fix/*`·`docs/*`), 커밋 본문에 `WL:<id>`(함께 담은 일은 `함께 담기: WL:<id>`) |
+| 3 | 담당 | 푸시 → ISO 관문 B 요청. 판정 줄 `보안: 통과 SEC-MMDD-NN @<40자 sha>` — 그 뒤 커밋을 더하면 판정은 무효 |
+| 4 | 담당 | 작업 일지 메모에 판정 줄을 남긴다(메모 하나에 줄 하나, `@sha` 뒤 마침표 금지) |
+| 5 | PD | `git merge --no-ff`, 머지 본문에 WL id 하나 + 판정 줄. 푸시하면 Cloud Build 가 돈다 |
 
-#### 향후 확장 시 (Feature Branch)
-
-```
-main ──●────────●────────●──  (프로덕션)
-        \      /  \      /
-  feat/  ●──●─┘    ●──●─┘
-```
-
-| 브랜치 | 용도 | 네이밍 예시 |
-|--------|------|-------------|
-| `main` | 프로덕션 (배포 대상) | — |
-| `feat/*` | 새 기능 개발 | `feat/about-page` |
-| `fix/*` | 버그 수정 | `fix/mobile-menu-overlap` |
-| `hotfix/*` | 긴급 수정 | `hotfix/ssl-redirect` |
+- 판정 메모 형식은 `ci/merge-gate.mjs` 가 정본이다(로컬 pre-push 는 형식만, Cloud Build 는 작업 일지까지 대조).
+- 운영 체계 정본은 어드민 「운영 체계」. 이 절은 개발자가 따라 할 순서만 적는다.
 
 ### 4-5. 일상 Git 운영
 
-#### 개발 시작 전 — 최신 소스 동기화
+#### 시작 — 최신 main 에서 브랜치
 
 ```bash
-git pull origin main
-```
-
-#### 작업 완료 후 — 커밋 & 푸시
-
-```bash
-# 1. 변경 파일 확인
-git status
-
-# 2. 스테이징
-git add .
-# 또는 특정 파일만
-git add src/components/hero/HeroSection.jsx
-
-# 3. 커밋
-git commit -m "feat: add new hero animation"
-
-# 4. 푸시
-git push origin main
-```
-
-#### 실수로 커밋한 경우 — 되돌리기
-
-```bash
-# 마지막 커밋 취소 (변경 내용은 유지)
-git reset --soft HEAD~1
-
-# 마지막 커밋 취소 (변경 내용도 되돌림) 주의
-git reset --hard HEAD~1
-
-# 특정 파일 변경 취소
-git checkout -- src/components/hero/HeroSection.jsx
-```
-
-#### 원격 저장소 충돌 시
-
-```bash
-# 1. 원격 변경 내용 가져오기
 git fetch origin
-
-# 2. 리베이스로 정리 (깔끔한 이력 유지)
-git rebase origin/main
-
-# 3. 충돌 발생 시 → 수동 해결 후
-git add .
-git rebase --continue
-
-# 4. 푸시 (리베이스 후에는 --force 필요할 수 있음)
-git push origin main --force-with-lease
+git switch -c fix/<무엇> origin/main
 ```
+
+#### 커밋 — 경로를 지정해 스테이징
+
+```bash
+git status
+git add src/components/hero/HeroSection.jsx docs/core/design_system.md   # 경로 지정만
+git commit                                                              # 본문에 WL:<id>
+git push -u origin fix/<무엇>
+```
+
+- `git add .`·`git add -A`·`git add -u`·`git commit -a` 는 쓰지 않는다 — `.env.local`·심볼릭 링크·다른 작업이 섞인다.
+- 커밋·푸시 훅(`.githooks` — secret-scan, pre-push 의 merge-gate 형식 검사)을 `--no-verify` 로 건너뛰지 않는다. 훅을 끄는 `core.hooksPath` 변경도 하지 않는다.
+- `--force`·`--force-with-lease` 로 푸시하지 않는다. 고칠 것이 있으면 **새 커밋**을 더한다(관문 판정은 다시 받는다).
+
+#### 실수로 커밋한 경우 — 아직 푸시 전
+
+```bash
+git reset --soft HEAD~1                  # 커밋만 취소, 변경은 유지
+git restore src/components/hero/HeroSection.jsx   # 파일 변경 취소
+```
+
+푸시한 뒤에는 되돌리는 **새 커밋**(`git revert <hash>`)을 같은 브랜치에 더한다.
+
+#### main 이 앞서 나간 경우 — 충돌
+
+```bash
+git fetch origin
+git merge origin/main        # 작업 브랜치에서 합친다(리베이스·force push 대신)
+# 충돌 파일을 고친 뒤 경로를 지정해 add → git commit
+```
+
+PD 는 병합 직전에 `git merge-tree` 로 충돌을 다시 본다. 순서가 정해진 여러 브랜치는 PD 가 정한 순서대로 병합한다.
 
 ### 4-6. 새 환경에서 프로젝트 클론
 
@@ -426,37 +404,33 @@ node --test ci/views.test.mjs         # 파일 하나
 ### 6-1. 전체 흐름도
 
 ```
-┌─────────────┐    ┌──────────────┐    ┌──────────────────────────────────────┐
-│  코드 수정   │ →  │  로컬 테스트  │ →  │  Git 커밋 & 푸시                      │
-│  (VS Code)  │    │  (npm run    │    │  (git push origin main)              │
-│             │    │    dev)      │    │         │                            │
-└─────────────┘    └──────────────┘    │         ▼ (자동)                     │
-                                       │  Cloud Build → Docker → Cloud Run   │
-                                       └──────────────────────────────────────┘
+코드 수정 → 로컬 시험(npm test · npm run build) → 작업 브랜치 커밋·푸시(WL id)
+   → ISO 관문 B(판정 줄) → 작업 일지 메모 → PD 가 main 에 --no-ff 병합·푸시
+   → Cloud Build(Step -1 merge gate → 웹·파이프라인) → Cloud Run
 ```
 
-> **핵심 변경**: `git push origin main` 한 번으로 **자동 빌드 & 배포**가 완료됩니다.  
-> 별도의 `npm run build`나 `firebase deploy`가 필요 없습니다.
+> main 푸시는 PD 만 한다. 담당 세션의 푸시는 작업 브랜치까지다(§4-4).
 
 ### 6-2. 표준 작업 순서
 
 ```bash
-# ① 최신 소스 동기화
-git pull origin main
+# ① 최신 main 에서 브랜치
+git fetch origin && git switch -c fix/<무엇> origin/main
 
-# ② 코드 수정 & 로컬 테스트
-npm run dev
+# ② 코드 수정 & 로컬 시험
+npm run dev            # 화면 확인
+npm test               # ci/*.test.mjs (바깥 연결은 막힌다 — §5-4)
+npm run build          # prebuild 검사 5종 포함
 
-# ③ 변경 사항 커밋
-git add .
-git commit -m "feat: 작업 내용 설명"
+# ③ 경로를 지정해 커밋(본문에 WL:<id>)
+git add <바꾼 파일들>
+git commit
 
-# ④ GitHub에 푸시 → 자동 빌드 & 배포 (Cloud Build 트리거)
-git push origin main
+# ④ 작업 브랜치 푸시 → 관문 B 요청 → PD 병합
+git push -u origin fix/<무엇>
 ```
 
-> 푸시 후 약 **3~4분** 내에 프로덕션에 자동 반영됩니다.  
-> 빌드 상태는 [Cloud Build 콘솔](https://console.cloud.google.com/cloud-build/builds?project=prisincera)에서 확인 가능합니다.
+> PD 병합 뒤 약 **3~4분** 이면 Cloud Build 가 끝나고 배포된다. 빌드가 실제로 돌았는지부터 [Cloud Build 콘솔](https://console.cloud.google.com/cloud-build/builds?project=prisincera)에서 본다(웹훅이 조용히 안 터진 적이 있다).
 
 ### 6-3. 수동 배포 — 사용하지 않는다 (merge gate 도입 후)
 
@@ -565,28 +539,31 @@ CMD ["node", "server.mjs"]      # ← Nginx 아님: Express 서버가 dist 서�
 ### 7-6. Cloud Build 파이프라인 (`cloudbuild.yaml`)
 
 ```
-git push main → Cloud Build 트리거 (cloudbuild.yaml, 총 11스텝)
+main 머지 푸시 → Cloud Build 트리거 (cloudbuild.yaml, 총 13스텝 — 2026-12-23 기준)
+  ├── Step -1: merge gate — first-parent 머지마다 작업 일지 보안 판정 대조, 실패면 이후 전부 중단
   [Part 1] 웹 (prisincera-web)
-  ├── Step 0: npm ci + npm audit (critical 취약점 점검)
+  ├── Step 0: npm audit --audit-level=critical (lockfile 만, 경고만 — 빌드를 막지 않음)
   ├── Step 1: web Docker 이미지 빌드 (VITE_FIREBASE_API_KEY 주입)
   ├── Step 2: Artifact Registry 푸시 (SHA + latest)
-  └── Step 3: Cloud Run 배포 + --set-secrets(GEMINI_API_KEY←GEMINI_ADMIN_API_KEY, GITHUB_TOKEN)
+  ├── Step 3: Cloud Run 배포 + --set-secrets 5개
+  │          (GEMINI_API_KEY←GEMINI_ADMIN_API_KEY, GITHUB_TOKEN, GROQ_API_KEY, SMTP_PASS, UNSUBSCRIBE_SECRET)
+  └── Step 3b: waymark-nudge 잡 이미지 갱신
   [Part 2] 파이프라인 (Cloud Run Jobs)
   ├── Step 4~5: pipeline 이미지 빌드 & 푸시
-  └── Step 6~11: jobs update ×6
+  └── Step 6·7·9·10·11: jobs update ×5
         prisignal-collector · prisignal-composer
         pristudy-composer · pacenote-composer · tech-composer
 ```
 
-> **잡 갱신(Step 6~11)은 빌드 후반** — 코드 변경 후 잡을 수동 실행하려면 **Cloud Build SUCCESS를 먼저 확인**하세요(옛 이미지로 돌 수 있음). 잡 운영은 [operations_runbook](operations_runbook.md).
+> **잡 갱신은 빌드 후반** — 코드 변경 후 잡을 수동 실행하려면 **Cloud Build SUCCESS를 먼저 확인**하세요(옛 이미지로 돌 수 있음). 잡 운영은 [operations_runbook](operations_runbook.md). 스텝 번호는 `cloudbuild.yaml` 주석이 정본이다(Step 8 은 비어 있다).
 
-Cloud Run 배포 설정:
+Cloud Run 배포 설정(`cloudbuild.yaml` Step 3):
 
 | 설정 | 값 | 설명 |
 |------|-----|------|
-| `min-instances` | `1` | 콜드 스타트 방지 |
+| `min-instances` | `0` | 요청이 없으면 0으로 — 콜드 스타트를 감수하고 비용을 줄인다 |
 | `max-instances` | `5` | 최대 스케일 |
-| `memory` | `512Mi` | 인스턴스 메모리 |
+| `memory` · `cpu` | `512Mi` · `1` | 인스턴스 자원 |
 | `concurrency` | `80` | 인스턴스당 동시 요청 수 |
 
 ### 7-7. Cloud Run Jobs 및 IAM 서비스 계정 권한 (2026-06-09 추가)
@@ -643,9 +620,7 @@ gcloud projects add-iam-policy-binding prisincera \
 
 ### 8-1. 일상 배포 (자동)
 
-```bash
-git push origin main    # 이것만으로 자동 빌드 & 배포!
-```
+PD 가 작업 브랜치를 main 에 `--no-ff` 로 병합해 푸시하면 Cloud Build 가 돈다(§4-4). 담당 세션이 main 에 직접 푸시하지 않는다.
 
 Cloud Build가 자동으로:
 1. Docker 이미지 빌드 (~2분)
@@ -670,12 +645,13 @@ gcloud run deploy prisincera-web \
     --region asia-northeast3
 ```
 
-**방법 3 — Git으로 소스 복원 후 자동 재배포**
+**방법 3 — 되돌리는 브랜치를 병합**
 ```bash
-git log --oneline -10              # 커밋 이력 확인
-git revert <commit-hash>           # 해당 커밋 되돌리기
-git push origin main               # 자동 재배포 트리거
+git switch -c fix/revert-<무엇> origin/main
+git revert -m 1 <머지 커밋>          # 머지를 되돌릴 때는 -m 1
+git push -u origin fix/revert-<무엇> # → 관문 B → PD 병합(§4-4)
 ```
+merge gate 의 롤백 예외는 [security_spec §3-10](security_spec.md)이 정한다. 급하면 방법 1(트래픽 전환)을 먼저 쓴다.
 
 ---
 
@@ -847,21 +823,12 @@ gcloud run deploy prisincera-web \
     --image asia-northeast3-docker.pkg.dev/prisincera/prisincera-images/web:<이전_SHA> \
     --region asia-northeast3
 
-# 방법 3: Git으로 복원 후 자동 재배포
-git log --oneline -5
-git revert <commit-hash>
-git push origin main    # 자동 재배포 트리거
+# 방법 3: 되돌리는 브랜치를 만들어 병합 경로로(§8-2 방법 3)
 ```
 
 ### Git 푸시 충돌
 
-```bash
-git pull --rebase origin main
-# 충돌 파일 수동 해결 후
-git add .
-git rebase --continue
-git push origin main
-```
+작업 브랜치에서 `git fetch origin && git merge origin/main` 으로 합치고, 충돌 파일을 고친 뒤 경로를 지정해 커밋한다(§4-5). 리베이스 뒤 force push 는 하지 않는다.
 
 ### 도메인 만료 방지
 
@@ -878,16 +845,16 @@ git push origin main
 | 명령어 | 설명 |
 |--------|------|
 | `git status` | 현재 변경 상태 확인 |
-| `git pull origin main` | 최신 소스 가져오기 |
-| `git add .` | 모든 변경 파일 스테이징 |
-| `git commit -m "메시지"` | 커밋 |
-| `git push origin main` | GitHub에 푸시 |
-| `git log --oneline -10` | 최근 10개 커밋 확인 |
+| `git fetch origin` · `git switch -c fix/x origin/main` | 최신 main 에서 작업 브랜치 |
+| `git add <경로>` | 지정한 파일만 스테이징(`.`·`-A`·`-u` 쓰지 않음) |
+| `git commit` | 커밋 — 본문에 `WL:<id>` |
+| `git push -u origin fix/x` | 작업 브랜치 푸시(main 직접 푸시·force push 하지 않음) |
+| `git log --oneline --first-parent origin/main -10` | main 의 최근 머지 확인 |
 | `git diff` | 수정 내용 비교 |
-| `git stash` | 현재 변경 임시 저장 |
-| `git stash pop` | 임시 저장 복원 |
-| `git reset --soft HEAD~1` | 마지막 커밋 취소 (변경 유지) |
-| `git revert <hash>` | 특정 커밋 되돌리기 (이력 보존) |
+| `git reset --soft HEAD~1` | 푸시 전 마지막 커밋 취소 (변경 유지) |
+| `git revert <hash>` | 되돌리는 새 커밋 (이력 보존) |
+
+- `git stash` 는 다른 worktree·세션과 스택을 같이 쓴다. 꼭 써야 하면 `git stash push -m <고유 이름>` 뒤 `git stash apply <sha>` 로 되살린다(`pop` 쓰지 않음).
 
 ### npm
 
@@ -911,19 +878,18 @@ git push origin main
 | `gcloud run revisions list --service=prisincera-web` | 리비전 이력 |
 | `gcloud builds list --limit=5` | 최근 빌드 이력 |
 | `gcloud builds submit --tag <TAG>` | 사용하지 않음 — merge gate 를 거치지 않는다(§6-3) |
-| `gcloud compute ssl-certificates describe prisincera-cert --global` | SSL 상태 확인 |
-| `gcloud compute addresses describe prisincera-ip --global` | 고정 IP 확인 |
 
-### Firebase (레거시, 참고용)
+### Firebase Hosting (도메인 앞단, §9-2)
 
 | 명령어 | 설명 |
 |--------|------|
-| `firebase hosting:disable` | 호스팅 비활성화 |
-| `firebase deploy` | 호스팅 재활성화 (롤백 시) |
+| `firebase deploy --only hosting --project prisincera` | rewrite 설정 배포(Cloud Shell `~/fbhosting/`) |
+
+> `firebase hosting:disable` 은 쓰지 않는다 — 2026-09 부터 도메인이 Firebase Hosting 을 거쳐 Cloud Run 으로 가므로, 끄면 사이트 전체가 내려간다. SSL 상태는 Firebase Console 에서 본다(§11). 옛 LB 리소스(`prisincera-cert`·`prisincera-ip`)는 삭제됐다.
 
 ---
 
 > **이 문서는 프로젝트의 개발 환경 또는 인프라 변경 시 업데이트해야 합니다.**  
 > Git 브랜치 전략 변경, GCP 설정 변경, 도메인 이전, 빌드 도구 변경 등이 발생하면 이 문서에 반영하세요.
 
-*최종 업데이트: 2026-06-10*
+*최종 업데이트: 2026-12-23*
