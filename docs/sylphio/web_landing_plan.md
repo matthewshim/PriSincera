@@ -1,11 +1,13 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-12-22
-version: v1.7
+last_updated: 2026-12-23
+version: v1.8
 target_files:
   - src/pages/SylphioLanding.jsx
   - server.mjs
+  - src/data/seoMeta.mjs
+  - src/pages/ApiKeyGuide.jsx
 ---
 
 # Sylphio 웹 랜딩 기획 명세서
@@ -21,11 +23,21 @@ target_files:
 | v1.4 | 2026-12-12 | 정밀 회의록 전송 설명 정정 — 녹음과 함께 자막도 전송되고, Google Gemini를 선택하고 녹음을 켜면 자동 전송된다는 점을 4·7번 항목에 반영 | docs/sylphio/, src/locales/*.json |
 | v1.5 | 2026-12-12 | 1.0 완전 무료 결정 반영 — §3 모의 결제 창 삭제, §4 가격 영역을 무료 카드 하나로 변경, 영어·일본어에 한국 App Store 한정 안내 추가 | src/pages/SylphioLanding.jsx, src/locales/*.json |
 | v1.6 | 2026-12-14 | 앱에 없는 버튼 이름 '정밀 재생성' 삭제 — 정밀 회의록을 만들지 못했을 때 '대화 기록'에서 다시 만든다는 설명으로 7번 항목과 소개 화면 문구(ko·en·ja)를 정정 | docs/sylphio/, src/locales/*.json |
+| v1.8 | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §1-3 평생 라이선스 업셀링 → 1.0 무료·키 연결은 선택, §3 키 안내 주소 `/sylphio/guide` → `/guide/api-key?for=sylphio`(옛 주소는 넘김), §5 SEO 메타를 `seoMeta.mjs` 정본 값으로, 「지금 화면과 다른 곳」 표 신설(초기 기획의 연출 중 만들지 않은 것) | docs/sylphio/ |
 | v1.7 | 2026-12-22 | Section 2 1번 항목의 개인 기기 이름 예시를 일반 예시로 바꿈(개인 정보, WL:WWNPaaSMkuXQGJbieUwN) | docs/sylphio/ |
 
 ---
 
 본 문서는 실시간 온디바이스 AI 통역 에이전트 **Sylphio(실피오)**를 글로벌 사용자들에게 소개하고, 기존 도메인 파워를 결합해 빠른 검색엔진 인덱싱과 다운로드 전환율(CTA)을 극대화하기 위한 **통합 랜딩 페이지 기획 및 UI 디자인 명세서**입니다.
+
+> **지금 화면과 다른 곳(2026-12-23 문서 점검)** — 아래 §2·§4 의 연출 일부는 초기 기획이며 만들지 않았거나 바뀌었다. 지금 화면의 기준은 코드(`SylphioLanding.jsx`)와 [design_system](../core/design_system.md)이다.
+>
+> | 기획 | 지금 |
+> | :--- | :--- |
+> | 글꼴 Outfit + Inter | 사이트 공통 글꼴(Inter·Pretendard·JetBrains Mono), Outfit 없음 |
+> | 3D 오로라 에너지 코어·루프 재생 비디오·마우스 안개 | 없음. 사이트 공통 히어로(SectionHero, look sy — 파장 장면) |
+> | `<h1>` 은 Hero 영역 | 공통 히어로가 h1 을 그린다 |
+> | 추적 id `link-apikey-guide` | 없음(`btn-download-mac` 은 있음) |
 
 ---
 
@@ -35,8 +47,8 @@ target_files:
    - 이미 안정적인 트래픽과 도메인 파워를 가진 기존 웹사이트 `prisincera.com`의 하위 경로로 자연스럽게 편입하여 빠른 검색엔진(SEO) 색인 및 사용자 유입을 실현합니다.
 2. **Mac App Store 다운로드 전환율 극대화**:
    - 투명 글래스모피즘 자막 바와 오로라 에너지 코어 등 매력적인 시각 자료(비디오/GIF)를 전면에 배치하여 1초 만에 앱의 독보적 가치를 각인시킵니다.
-3. **평생 라이선스 (BYOK) 업셀링**:
-   - 매월 나가는 AI 구독료 없이 개인 API Key를 등록하여 원가로 고성능 번역을 누리는 **BYOK (Bring Your Own Key)**의 평생 소장 소유 가치를 명확히 전달하여 결제 저항을 붕괴시킵니다.
+3. **1.0 무료 + 본인 키 연결은 선택(BYOK)**:
+   - 1.0 은 모든 기능이 무료다(2026-12-12 결정, 결제·잠금 없음). 본인 API Key 를 연결하면 요약·고품질 회의록을 쓸 수 있고, AI 요금은 AI 업체가 본인 키로 직접 청구한다는 점을 분명히 알린다. 「평생 라이선스」·「평생 무료」 표현은 쓰지 않는다(§4 Section 4).
 
 ---
 
@@ -67,15 +79,15 @@ graph TD
     Main[Home: /sylphio] --> Hero[1. Hero Section - 첫인상 & 스토어 CTA]
     Main --> Features[2. Core Features - 3D 틸트 기술 카드]
     Main --> Simulator[3. Interactive Web Demo - 타이핑 시뮬레이터]
-    Main --> Pricing[4. Pricing Tier - 평생 라이선스 업셀링]
+    Main --> Pricing[4. Pricing - 1.0 무료 카드 하나]
     Main --> Footer[5. Footer - 데이터 무수집 서약서]
     
-    Main -->|Sub Route| Guide[API 가이드: /sylphio/guide]
+    Main -->|Sub Route| Guide[API 키 안내: /guide/api-key?for=sylphio]
     Main -->|Sub Route| Privacy[개인정보 보호서약: /legal/sylphio]
 ```
 
 * **`/sylphio` (Main Landing Page)**: 메인 제품 랜딩 페이지. (소개, 7대 기능, 가상 데모, 가격 모델)
-* **`/sylphio/guide` (API Key Tutorial)**: OpenAI 및 Google Gemini API Key를 발급받고 적용하는 3단계 시각 가이드 페이지. (`docs/sylphio/api_key_guide.md` 연계)
+* **`/guide/api-key?for=sylphio` (API Key 안내)**: OpenAI 및 Google Gemini API Key를 발급받고 적용하는 3단계 안내 페이지(`ApiKeyGuide`, 여러 서비스 공용). 옛 `/sylphio/guide` 는 클라이언트에서 이 주소로 넘긴다(App.jsx). (`docs/sylphio/api_key_guide.md` 연계)
 * **`/legal/sylphio` (Privacy Policy, 구 `/sylphio/privacy`는 301 — 2026-12-08)**: App Store 심사 완벽 통과 및 신뢰 획득을 위한 **"데이터 무수집(Zero-Data)"** 서약 페이지.
 
 ---
@@ -128,13 +140,15 @@ graph TD
 개발 시 웹 표준 검색엔진 로봇이 Sylphio를 맥 최고의 동시통역 앱 키워드로 인식하도록 다음과 같은 메타 태그 및 시맨틱 마크업 가이드라인을 강제합니다.
 
 ### ❖ SEO 메타 태그 명세
-```html
-<title>Sylphio (실피오) — macOS용 실시간 AI 동시통역·회의록 에이전트</title>
-<meta name="description" content="macOS 실시간 AI 동시통역·회의록 에이전트. 온디바이스 STT(오프라인, 언어팩 없으면 Apple 서버 폴백)·에어팟 실명 락온·마이크/에어팟/시스템 사운드 3소스 캡처. 종료 후 녹음을 Gemini 2.5로 재분석하는 정밀 회의록과 마크다운(.md) 자동 요약까지.">
-<meta name="keywords" content="실피오, Sylphio, 맥북 번역, macOS 동시통역, 실시간 자막, 에어팟 마이크 번역, 온디바이스 STT, AI 회의록 요약, Gemini 번역, OpenAI gpt 번역">
-<meta property="og:title" content="Sylphio - macOS Real-time AI Translation Assistant">
-<meta property="og:image" content="https://sylphio.prisincera.com/assets/og_aurora_core.png">
+정본은 `src/data/seoMeta.mjs` 의 `PAGE_META['/sylphio']` 다(server.mjs SSR 이 같은 값을 쓴다). 2026-12-23 기준 값:
+
+```text
+title       : Sylphio — macOS 실시간 AI 통역·회의록   (사이트 공통 꼬리 규칙은 seo_meta_standard)
+description : macOS 실시간 AI 동시통역·회의록 앱. Apple 음성 인식·온디바이스 번역, 에어팟 실명 락온, 마이크/에어팟/시스템 사운드 3소스 캡처. 녹음을 내 Mac에서 다시 분석하는 무료 로컬 정밀 회의록, Gemini 2.5 고품질 회의록(BYOK)과 마크다운(.md) 정리까지.
+og:image    : https://www.prisincera.com/og-sylphio.png
 ```
+
+값을 바꿀 때는 `seoMeta.mjs` 를 고치고 이 절은 따라 고친다(문서를 먼저 고쳐 코드에 옮기지 않는다).
 
 ### ❖ 시맨틱 마크업 및 마케팅 트래킹 규칙
 - 단 하나의 `<h1>` 타이틀을 Hero 영역에 배치하고, 각 섹션의 헤더는 `<section>` 태그 내의 `<h2>` 구조로 격리하여 스크롤 접근성을 극대화합니다.
