@@ -3,8 +3,8 @@ status: active
 domain: Core / Infra
 last_updated: 2026-11-30
 version: v1.1
-target_files:
-  - (인프라 — 코드 아님)
+target_files: []
+target_files_none: 인프라 기록, 대상 코드 없음
 nav_title: 인프라 현황
 ---
 
