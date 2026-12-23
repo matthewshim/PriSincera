@@ -1,14 +1,15 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-22
-version: v1.6
+last_updated: 2026-12-23
+version: v1.7
 target_files:
   - pipeline/src/lib/gemini.mjs
   - pipeline/src/tech-composer.mjs
   - admin-api.mjs
   - ci/pattern-metrics.mjs
   - ci/pattern-budget.json
+  - pipeline/src/lib/ai-usage.mjs
 ---
 
 # API 사용량·과금 분석 (API Usage & Cost)
@@ -23,6 +24,7 @@ target_files:
 | v1.3 | 2026-06-09 | Cloud Build IAM 권한 복구 및 pristudy-composer Job Secret Manager 이관 반영 | Cloud Build, Cloud Run Jobs |
 | v1.4 | 2026-06-23 | `tech-composer`(수준별 트랙 피드) 신규 Gemini 소비 추가 및 무료 티어 **일일 할당량(per-day 429)** 대응 — 할당량 소진 시 재시도 중단 최적화 반영 | gemini.mjs, tech-composer.mjs |
 | v1.5 | 2026-12-01 | **503 대량 실패 수습** — `gemini-flash-latest` 이동 별칭 폐기(실측 3/3 503), 모델 후보군 단일 정본화 + 복제 금지 게이트, 사고(thinking) 토큰 예산 교정, 503 장기 재시도를 composer 전 경로에 부여 | gemini.mjs, admin-api.mjs, pattern-metrics.mjs, pattern-budget.json |
+| v1.7 | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §8 신설: 12-12 모델 교체(3.5-flash-lite + 예비 3.1-flash-lite) → 12-14 병합 → 12-17 되돌림(WL:AjYt6OkTVe2p5Gxhcc6u) 경위와 지금 목록. §2-A 1.5 단가표는 2026-05 기준 기록으로 표시. §7-5 무료 한도 20 대 1,500 은 여전히 미해결 — 확인 담당과 방법을 적음 | 문서 |
 | v1.6 | 2026-12-22 | §6 서비스 계정·프로젝트 번호를 자리표시자로 바꿈(공개 저장소 식별자 정리, WL:WWNPaaSMkuXQGJbieUwN) | 문서 |
 
 ---
@@ -40,6 +42,9 @@ PriSincera 플랫폼은 기술 블로그인 **Builder's Log** 작성 시 본문 
 ## 2. API 의존성 및 가격 구조 정밀 해부
 
 ### A. 모델 체급별 과금 정책 비교 (구글 AI Studio 기준)
+
+> **2026-05 기준 기록이다.** 1.5 세대는 지금 쓰지 않는다. 지금 쓰는 모델은 §8(`GEMINI_MODELS`), 단가는 공식 가격표(https://ai.google.dev/gemini-api/docs/pricing)를 본다. 이 절의 숫자로 지금 요금을 계산하지 않는다.
+
 - **`Gemini 1.5 Flash`**: 극도의 고속 처리가 가능하며, API 무료 단가가 파격적이고 유료 단가 역시 초저가입니다.
   - **입력 단가:** \$0.075 / 1,000,000 토큰
   - **출력 단가:** \$0.30 / 1,000,000 토큰
@@ -240,9 +245,25 @@ S·I·G·N·A·L 전부 2점(총 12점) 고정이므로, 그날 **뉴스레터 �
 (429 없음)이어서 **어느 쪽도 반증되지 않았다.** 둘 중 하나는 틀렸으므로, 429 를 실제로
 받는 날의 응답 본문으로 확정한다.
 
+**2026-12-23 상태: 여전히 미해결.** 어드민 값은 `admin-api.mjs` `AI_PROVIDERS` 의 「참고 한도」(관측 불가, 공표값)이고, 화면은 비율이 아니라 「사용 N회 / 참고 한도 M」으로 읽게 되어 있다. 확정은 Service Operator 가 ① 429 를 받은 날의 응답 본문(`ai_usage.lastFailReason`) 또는 ② AI Studio 콘솔의 프로젝트 한도 화면으로 하고, 맞는 값으로 어드민 상수와 이 절을 함께 고친다.
+
 ### 6) 교훈
 - **모델명에 `-latest` 를 쓰지 않는다.** 움직이는 것을 가리키는 이름은 전제를 조용히 무효화한다.
 - **정적 우선순위 목록은 가용성을 표현할 수 없다.** 런타임에 관측해 비켜 가야 한다.
 - **같은 목록이 두 곳에 있으면 한 곳만 고쳐진다.** 이 세션이 같은 패턴을 8번 고쳤다.
 - **기본값으로 떨어지는 폴백은 조용하다.** 스코어링이 전부 2점으로 떨어져도 메일은 정상 발송됐다.
   Q5 패널이 없었으면 이 장애는 드러나지 않았다.
+
+---
+
+## 8. v1.7 기록: 모델 교체와 되돌림 (2026-12-12 ~ 12-17, WL:AjYt6OkTVe2p5Gxhcc6u)
+
+| 날짜 | 커밋 | 내용 |
+| :--- | :--- | :--- |
+| 12-12 | `5882abe` | 1순위 `gemini-3.5-flash-lite`, 예비 `gemini-3.1-flash-lite`로 교체. 이유: `gemini-2.5-flash` 가 12-01부터 3.5-flash-lite 로 자동 연결돼 이름만 둘이고 예비가 없는 것과 같았다. temperature·topP 를 뺐고, 응답의 `modelVersion` 을 `ai_usage.byServedModel` 에 남기기 시작했다 |
+| 12-14 | `fe9fabe` | main 병합·배포 |
+| 12-17 | `507aec6` · `9bfb173`(주석 정정) · 병합 `0d5e1d4` | **되돌림.** 되돌리기 기준(R 대체 증가)에 걸렸다 — 12/16·12/17 후보에서 R 이 빠진 글이 배치 통째였고(12편·7편) 그 배치들은 평균 합계가 약 3점 높았다. 3.5-flash-lite 503 뒤 예비 3.1-flash-lite 가 응답한 배치로 추정한다. 목록과 생성 설정(temperature 0.7·topP 0.9)을 12-14 이전으로 되돌리고, 응답 모델 기록(`recordAiServed`)만 진단용으로 남겼다 |
+
+- **지금 목록**: `GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite']`(`pipeline/src/lib/gemini.mjs`, 어드민 완역도 같은 상수를 import — §7-4 의 복제 금지 게이트).
+- 남은 문제: 2.5-flash 가 3.5-flash-lite 로 자동 연결된다면 지금 목록도 실제로는 같은 모델 두 번일 수 있다(12-12 교체의 이유). `ai_usage.byServedModel` 로 실제 응답 모델을 보고 판단한다 — 이 판단은 이번 문서 점검 범위 밖이다.
+- 출처: 각 커밋 본문, `gemini.mjs` 머리 주석(2026-12-17 되돌림 기록).

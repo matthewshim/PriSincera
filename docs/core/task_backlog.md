@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-05
-version: v3.5
+last_updated: 2026-12-23
+version: v3.6
 target_files: []  # 작업 백로그 — 특정 코드 미지배
 ---
 
@@ -12,6 +12,7 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v3.6 | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — 끝났는데 열려 있던 항목 닫기: 12-3 조회수(11/29), 17-2 로그 이메일(12/10 SEC-1210-18), 17-4 처리방침·수동 삭제 절차(12/5). 6-11 은 대응 배포(12/12)·이후 성패는 운영 확인, 17-5 는 파기 잡 가동(12/8)·계정 셀프 삭제 API 는 없음. 1-4 는 날짜별 페이지 noindex(WL:K5KxHnCD1YJOVJORGXTN)로 대상이 없어져 폐기. 17-x 는 ISO 확인 대상 | §1·§6·§12·§17 |
 | v3.5 | 2026-12-05 | **6-5~6-8 신설** — 파이프라인 `config/sources.json` 의 카테고리 하한·상한·최소 가중점수 설정이 어디서도 읽히지 않음(ReLearn 개편 2단계에서 발견), 후보 풀 TTL 콘솔 활성화 | task_backlog §6 |
 | v3.4 | 2026-11-27 | **12-1 폐기** — '어드민 발행 UI 미지원'은 확장 대상 자체를 없애 해소했다(어드민 아티클 퍼블리싱 제거). 발행은 손커밋 단일 경로로 확정 | task_backlog §12 |
 | v3.3 | 2026-11-04 | **§16 메인 개선 완결(6/6)** — 계획서 §11 전 항목 종료. 별자리 수치·바이어 데이터화 + 게이트, 즉시 교정 8건, 경험 5단·통계 교체, Starfield 품질·재배치, 홈 사전 렌더링. 남은 메인 관련은 §3-7(GNB 보정 통일)·§12-5(Proof of Work 카피)와 육안 QA뿐 | task_backlog §16 |
@@ -43,7 +44,7 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 | ~~1-1~~ | ~~배포 검증~~ | 2026-07-21 | 301 3종·리런 SSR·사이트맵(80건/구 URL 0) 라이브 검증. **아카이브 상세 SSR 메타 결함 발견**(Phase 3의 PAGE_META 삭제가 server.mjs 참조를 깨뜨림 — src/만 검증한 누락) → 폴백 보장 구조로 수정 |
 | ~~1-2~~ | ~~빌드 로그 `[design-check] PASS` 확인~~ | 2026-07-21 | 게이트 도입 이후 커밋들이 라이브 반영됨(사이트맵 이관 확인) = 게이트 통과 간접 검증 |
 | ~~1-3~~ | ~~ReLearn.jsx 스테이지별 컴포넌트 분리 리팩터~~ | 2026-07-21 | 셸(상태·핸들러) 431줄 + LearnStage(112)·RunStage(30)·ReflectStage(25)·RecordsView(76) 분리. 로컬 node 부재로 정적 검증만 수행 — **빌드 게이트(vite build)가 최종 검증**(실패 시 배포 차단·라이브 무영향) |
-| 1-4 | 서치콘솔 색인 전환 모니터링 (`/daily/:date` → `/relearn/daily/:date`) | 운영(수 주) | 301 효과 추적 |
+| ~~1-4~~ | ~~서치콘솔 색인 전환 모니터링 (`/daily/:date` → `/relearn/daily/:date`)~~ | 폐기 2026-12-23 | 주소는 12/17 `/thinkers-diary/daily/:date` 로 옮겼고, 날짜별 페이지는 noindex·사이트맵 제외(WL:K5KxHnCD1YJOVJORGXTN)라 추적할 색인 전환이 없다 |
 | 1-5 | 소셜 OG 캐시 재스크랩 (카카오·페이스북 디버거) | 사용자 액션 | 새 Star Prism OG 카드 반영 |
 
 ## 2. 리런 품질 (데이터 기반 판단)
@@ -94,7 +95,7 @@ target_files: []  # 작업 백로그 — 특정 코드 미지배
 | 6-8 | 메일 v1 폴백 제거 — `pipeline/src/lib/email-template-v1.mjs` 와 `lib/daily-email.mjs` 의 v1 폴백 경로(`prepareDailyEmail` 2단계, `fallbackSubject`, `DEGRADED_V2_FALLBACK`) 및 관련 테스트 삭제. 그 사이 job_runs 에 `mail_v2_render_fallback` 이 한 번도 없었는지 먼저 확인 | **2027-01-02 이후** (v2 구독자 발송 켬 2026-12-05 + 28일. 2026-12-05 ReLearn 개편 6단계) |
 | 6-9 | 회고 → 추천 반영 — 현재 미구현이고, 화면·메일 문구만 회고가 추천을 바꾼다고 말하고 있었다(2026-12-05 문구 정정). 실제 추천 개인화는 `profile.domainAffinity`(담은·완료한 할 일의 카테고리, `pacenote-composer.mjs`)뿐이고 `profile.reflections` 는 보관·표시만 한다 | 제품 결정 필요 — 만들지, 만들면 회고를 AI에 보낼지(개인정보 처리방침 1조 "회고는 AI 모델에 보내지 않습니다"와 함께 바꿔야 함) |
 | 6-10 | 죽은 RSS 소스 정리 — 매일 실패하는 활성 소스(2026-12-05 직접 요청 기준 9개): Harvard Business Review·Anthropic Blog(tier 1), First Round Review·Gallup Workplace·TLDR AI·Mind the Product(tier 2, 404), Reforge(tier 2, 500), eo planet·Superhuman AI(tier 3, 404). 운영 로그(12/04 21:00Z 실행) 기준 11개 — 위 9개에 Google DeepMind Blog(HTTP는 성공, "Non-whitespace before first tag" 파싱 오류)·요즘IT(405, User-Agent·메서드 차단 추정) 추가 (Service Operator 확인) | 소스 등급(C4) 검토 때 함께 — URL 교체 또는 `active:false` |
-| 6-11 | **[우선순위 높음]** pacenote-composer Gemini 503 내성 — 최근 10회 중 3회(11/25·11/26·11/30) 5회 재시도 끝에 실패해 그날 사용자 추천 풀이 갱신되지 않는다(약 30%). 백오프 확대·Groq 폴백 등 검토. 2026-12-05부터 파기 단계는 풀 갱신 성패와 무관하게 돈다(`composeThenPurge`) | 방식 결정 후 구현 (2026-12-05 Service Operator 발견) |
+| 6-11 | **대응 배포 2026-12-12(1e42a13) — 이후 성패는 운영 확인(Service Operator)**: 추천 풀 호출만 503 장기 재시도(상한 600초, `POOL_OVERLOAD_MAX_MS`) opt-in. 원래 내용: **[우선순위 높음]** pacenote-composer Gemini 503 내성 — 최근 10회 중 3회(11/25·11/26·11/30) 5회 재시도 끝에 실패해 그날 사용자 추천 풀이 갱신되지 않는다(약 30%). 백오프 확대·Groq 폴백 등 검토. 2026-12-05부터 파기 단계는 풀 갱신 성패와 무관하게 돈다(`composeThenPurge`) | 방식 결정 후 구현 (2026-12-05 Service Operator 발견) |
 | 6-12 | 죽은 `src/components/daily/DailyCalendar.jsx/.css` 삭제 → 그라디언트 예산 22→21 환원 — 어디서도 import되지 않는다. 함께 정리할 곳: `ci/design-check.mjs` 예외 목록 1줄, `src/styles/index.css` 의 `.chrono-calendar-*` 규칙. 삭제 뒤 `npm run budget:tighten` | 사전 QA 후 진행 (2026-12-06 ReLearn 헤더 워드마크 작업에서 발견, PD 결정) |
 
 ## 7. Admin 콘솔 리런 정합화 (2026-07-22 신설)
@@ -212,7 +213,7 @@ Candela(자동매매·공개 사례 연구)는 **의사결정 동반 서비스 W
 | :--- | :--- | :--- |
 | ~~12-1~~ | ~~어드민 발행 UI 미지원~~ → **폐기(2026-11-27)**. 확장할 대상 자체를 없앴다 — 어드민 아티클 퍼블리싱을 제거(마지막 사용 2026-05-27, 이후 전량 손커밋). 발행은 손커밋 단일 경로로 확정 | 폐기 |
 | ~~12-2~~ | ~~목록 페이지 신설~~ → **IA 전환으로 해소**. 6편 임계를 기다리지 않고 루트를 목록으로 승격(오너 결정 2026-09-22 — 꾸준한 연재 전제). 시리즈 묶음·연재 내비 동반 | 2026-09-22 — [publishing_guide v2.0](../planners-view/publishing_guide.md) |
-| 12-3 | 조회수 집계 — Builder's Log의 `/api/builderslog/:slug/view` 대응 엔드포인트 없음 | 유입 측정이 필요해질 때 |
+| ~~12-3~~ | ~~조회수 집계 — Builder's Log의 `/api/builderslog/:slug/view` 대응 엔드포인트 없음~~ | 2026-11-29 — `POST /api/plannersview/:slug/view`(197faf4, server.mjs `recordContentView`) |
 | 12-4 | 데일리 다이제스트 메일 연동 — 현재 메일은 Builder's Log 최신 1건만 싣는다(`composer.mjs`) | 구독자 노출을 결정할 때 |
 | 12-5 | **홈 "Proof of Work" 카피 재검토** — 카드가 5장이 되며 `네 가지 증거`→`다섯 가지 결과물`로 최소 수정했다. 글 섹션까지 "만든 것"으로 묶는 표현이 적절한지 오너 판단 필요 | 오너 결정 |
 
@@ -289,9 +290,9 @@ Candela(자동매매·공개 사례 연구)는 **의사결정 동반 서비스 W
 | # | 작업 | 상태 |
 | :--- | :--- | :--- |
 | 17-1 | 구독 등록·조회·해지 API 인증 보강 | **완료(2026-11-04)** — 배포 후 실제 로그인 동작 확인 필요 |
-| 17-2 | 로그의 이메일 원문 제거 | 미착수 — 코드 변경만 필요 |
+| ~~17-2~~ | ~~로그의 이메일 원문 제거~~ | **완료(2026-12-10, SEC-1210-18)** — `maskEmail`(pipeline/src/lib/mask-email.mjs) + 정적 검사 `ci/log-email-check.mjs`. ISO 확인 대상 |
 | 17-3 | 보존 기간과 장기 미사용 계정 처리 결정 | **오너 결정 필요** |
-| 17-4 | 웹 처리방침 공개, 구독·로그인 안내, 수동 삭제 절차 | **오너 결정·법률 검토 필요** |
-| 17-5 | 파기 잡과 계정 삭제 API | 17-3 결정 후 |
+| ~~17-4~~ | ~~웹 처리방침 공개, 구독·로그인 안내, 수동 삭제 절차~~ | **완료(2026-12-05, 16eb2ef)** — `/privacy` 3개 언어(LegalCenter), 이용자 권리 절에 해지·결정 기록 지우기·문의처 요청 삭제(10일 이내 회신) 절차. ISO 확인 대상 |
+| 17-5 | 파기 잡과 계정 삭제 API | **일부 완료** — 파기 잡은 2026-12-08 21:23부터 실제 파기(`pipeline/src/lib/purge.mjs`, 운영 runbook). 이용자 스스로 지우는 계정 삭제 API 는 없다(17-4 의 문의처 요청 절차로 대신). ISO 확인 대상 |
 | 17-6 | `target_files`의 없는 경로 10건 정리, 낡은 active 문서 재검토 | 미착수 — `npm run docs:staleness` |
 | 17-7 | 남은 산출물: ADR, 테스트 전략, 장애 이력, 배치 잡 명세, 화면 목록 | 미착수 |

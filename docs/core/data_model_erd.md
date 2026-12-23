@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-05
-version: v1.1
+last_updated: 2026-12-23
+version: v1.2
 target_files:
   - pipeline/src/lib/firestore.mjs
   - firestore.rules
@@ -29,6 +29,7 @@ target_files:
 | :--- | :--- | :--- | :--- |
 | v1.0 | 2026-11-04 | 저장소에 ERD가 없어 코드·문서에서 최초 복원 | 전체 컬렉션 |
 | v1.1 | 2026-12-05 | **ReLearn 개편 2·6단계 반영** — `daily_signal_candidates/{date}`(채점 후보 풀, `expireAt` 90일) 추가, `daily_signals.articles[]`의 `scores.R`·`rImputed`, `study_content.prompt_title` 필드 추가(§2-4). TTL 정책 미활성은 §4에 부채로 등재 | daily_signal_candidates, daily_signals, study_content |
+| v1.2 | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §2-1 에 빠진 컬렉션 12개를 11줄로 추가(worklog_deploys·alerts 한 줄)(다이어리 결정 기록·작업 일지·보고서·운영 체계·토큰 사용량·세션 비우기·잡 실행·AI 호출 수·PV 조회수 등, firestore.rules 와 코드 상수로 대조). §3 Waymark 를 「설계, 미구현」 → 구현(베타)·종료 정리 예정으로 | 전체 컬렉션 |
 
 ---
 
@@ -172,7 +173,18 @@ erDiagram
 | `email_logs` | `daily-YYYY-MM-DD` | 발송 이력·중복 발송 방지 락 | `MailService.mjs` | 차단 |
 | `failed_emails` | 자동 생성 | 발송 실패 내역 | `MailService.mjs` | 차단(기본 규칙) |
 | `admin_config` | `settings` | 관리자 목록·역할 | `admin-api.mjs` | 차단 |
-| `builderslog_stats` | 글 slug | 조회수 집계 | `server.mjs` | 차단(기본 규칙) |
+| `builderslog_stats` | 글 slug | Builder's Log 조회수 | `server.mjs`(`src/data/contentViews.mjs` — 모르는 slug 는 404, SEC-1210-05) | 차단(기본 규칙) |
+| `plannersview_stats` | 글 slug | Planner's View 조회수 | 〃 | 차단(기본 규칙) |
+| `pacenotes/{uid}/diary_decisions` | 자동 id(20자) | **다이어리 결정 기록(개인 기록)** — 한 사람 300건 상한, 처리방침 시행일(2026-12-17)부터 저장, 지우면 예약된 다시 묻기도 함께 지움 | `diary-decisions-api.mjs`, 메일 다시 묻기 `pipeline/src/lib/diary-revisit.mjs` | 차단(기본 규칙) |
+| `job_runs` | `{잡}__{YYYY-MM-DD}` | 파이프라인 잡 실행 이력(성공·기본값 대체 표시) — 어드민 대시보드 | `pipeline/src/lib/job-run.mjs` | 차단(기본 규칙) |
+| `ai_usage` | `{제공자}__{YYYY-MM-DD}` | AI 호출 수(gemini·groq·anthropic, 그 밖은 other) | `pipeline/src/lib/ai-usage.mjs` | 차단(기본 규칙) |
+| `worklog_items` | 무작위 20자 | 작업 일지 항목·상태 이력(history)·붙은 보고서 | `src/data/worklogStore.mjs`, `ci/worklog.mjs`, 어드민 | 차단 |
+| `worklog_deploys` · `worklog_alerts` | — | 규칙에만 있고 지금 코드는 쓰지 않는다(`worklogModel.mjs` 주석) | 없음 | 차단 |
+| `admin_reports` | 무작위 20자 | 내부 보고서 원문(HTML) — 올린 본문은 고치지 않는다 | `report-store.mjs`, `ci/report.mjs` | 차단 |
+| `admin_report_groups` | 무작위 20자 | 보고서 묶음(판 목록·승인 기록) | 〃 | 차단(기본 규칙) |
+| `admin_pages/operating_model` · `…/history/v{N}` | 고정 · 판 번호 | 운영 체계 본문과 이전 판 | `opmodel-store.mjs` | 차단 |
+| `token_usage_daily` | `YYYY-MM-DD` | 세션 역할별 토큰 사용량 | `token-usage-store.mjs`, `ci/token-usage.mjs` | 차단 |
+| `session_reset` | `current` | 세션 비우기 상태(Mac `status.json` 과 같은 모양) | `src/data/sessionReset.mjs`, `ci/session-reset.mjs` | 차단 |
 
 서버의 Admin SDK는 Security Rules를 우회한다. "차단"은 클라이언트 SDK에 대한 규칙이다. "기본 규칙"은 `firestore.rules`에 전용 규칙이 없어 전체 차단 규칙이 적용된다는 뜻이다.
 
@@ -198,9 +210,9 @@ erDiagram
 
 R·`prompt_title`은 2026-12-05 배포 이후 생성분부터 들어간다. 그 이전 문서에는 없다(읽는 쪽은 R 없음 = 3, `prompt_title` 없음 = `explanation`으로 처리).
 
-## 3. Waymark ERD (설계, 미구현)
+## 3. Waymark ERD (구현 — 베타, 종료 정리 예정)
 
-서버 구현이 없다. `waymark_*` 컬렉션은 [waymarkModel.mjs](../../src/data/waymarkModel.mjs)와 [firestore.rules](../../firestore.rules)에만 정의되어 있고, `WaymarkApp.jsx`에는 API나 DB 호출이 없다. 구현되면 이 절을 갱신한다.
+2026-11 에 서버(`waymark-api.mjs`, `/api/waymark`)가 구현돼 베타로 운영 중이다. 이름은 [waymarkModel.mjs](../../src/data/waymarkModel.mjs), 접근은 [firestore.rules](../../firestore.rules)(모두 클라이언트 차단, 서버 경유). 종료 정리(정리 절차서 WL:zfK92gdUMWacO2ReohRK)에서 지울 범위는 그 절차서가 정본이다. 아래 관계도는 설계 기준이며 구현과 필드 단위로는 다시 대조하지 않았다(2026-12-23).
 
 ```mermaid
 erDiagram

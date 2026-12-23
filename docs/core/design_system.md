@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v7.41
+version: v7.42
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -24,6 +24,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.42** | 2026-12-23 | **문서 감사 상 7번 정정(WL:OjHT84EFKNwbV4dwFO1S)** — §2-1 버튼 예시를 index.css 현행으로(알약·`backdrop-filter`·`transition: all`·`.btn-glow` 삭제, 라운드는 그룹 한 곳 `--radius-sm`), §3-2 라운드 표에서 코드에 없는 `--radius-full`「Pill CTA」 → `--radius-pill`(버튼 금지)·`--radius-xs` 추가, §4-1 영어 스택에서 로드하지 않는 `Geist` 삭제·`--font-mono`(JetBrains Mono) 추가. 코드 변경 없음 | §2-1, §3-2, §4-1 |
 | **v7.41** | 2026-12-23 | **§3-3 규칙 6 — 여백은 `--container` 밖에 둔다** (WL:sErwqga0yK36dEznisn5, 오너 「응, 1200 시작 120으로 맞추는 걸로 진행해」) — 좌우 패딩을 가진 셸이 `max-width: var(--container)` 안에 패딩을 넣어 글자 폭이 1136~1152로 줄고 왼쪽이 GNB 로고(1440에서 120)보다 24~32 안쪽이었다(홈 4섹션·BL 목록·Waymark 152, Sylphio 144). 그런 셸은 `calc(var(--container) + 2 * 패딩)`(테두리가 있으면 더함)으로 쓰고, `design-check`가 맨 `var(--container)` 상자의 좌우 패딩을 ERROR로 막는다. 다이어리 책(`.rl-app`)은 전폭 셸 안의 그림이라 대상이 아니다. 홈 4섹션은 패딩 32 + 테두리 1이 바깥에 붙어 1330 이상에서 맞고, 1264~1329 사이는 글자가 GNB보다 최대 33 안쪽이다(화면 끝에 상자가 닿지 않게 둔 값) | §3-3, ci/design-check.mjs, 홈 4섹션·BuildersLog·WaymarkLanding·SylphioLanding·ReLearn·DailyDigest CSS |
 | **v7.40** | 2026-12-22 | **§(관리자) 휴대폰 세 화면 규정의 예외 한 줄** (WL:zSwvW700vJXZqPfqX2ca, PD 결정 ①) — 대시보드 운영 탭은 세션 비우기의 펼친 줄(급함·비우기 좋음·메모 먼저)이 4개 이상이거나 「나머지 보기」를 편 때 2,532px 를 넘어도 된다. 세션 비우기 표는 자동화 표(`.dj`)를 그대로 쓰고 `.dj.is-session` 폭 규칙과 세로선 색(`.ds-tick`)만 더했다 | AdminDashboard, Dashboard.css |
 | **v7.39** | 2026-12-21 | **§9-1 다이어리 휴대폰 히어로 — 책이 글자 뒤 배경** (WL:vCC7eFgKJkJz8EDrgk0w, 오너 12/21 「모바일 히어로 영역 사이즈는 늘리면 안되지. 기존 규격을 준수하고 다이어리 이미지가 배경에서 은은하게 보이는쪽으로.」, 디자이너 `2026-12-22_diary_hero_mobile/structure_v2.md`) — 768 이하 다이어리 장면 S·M·Sn 7장을 크게 펼친 책으로 바꿉니다. 높이 520·바닥판 48·글자 자리와 다른 지면은 그대로입니다. **대신하는 앞선 결정**: 장면 고정 위치는 12/20 의 가운데(xMidYMax) 대신 오른쪽(xMaxYMax), R3 가림막은 768 이하 다이어리에서만 위 85% 대신 화면 왼쪽 어둠, 단추 바탕에는 어둠 58% 한 겹. 769 이상(L·1440·1920)은 그대로입니다. | §9-1, SectionHero.css, scenes, heroMarkup.test |
@@ -238,65 +239,55 @@ background: rgba(165, 180, 252, 0.2);                                  /* ✗ --
 
 ### 2-1. CTA 버튼 종류별 토큰 및 클래스 명세
 
+> **현행(2026-12-23, `src/styles/index.css` 기준 — WL:OjHT84EFKNwbV4dwFO1S)**. 옛 예시(알약 라운드·`backdrop-filter: blur`·`transition: all`·`.btn-glow`)는 v6.2(§4-4 알약 금지)·P2-4(`.btn-glow` 폐지, JSX 사용 0회)로 모두 바뀌었다. 정본은 CSS이고, 아래는 그 요약이다.
+
 ```css
 /* 1. Primary CTA (.btn-primary) - 메인 실행 버튼 */
 .btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: var(--btn-pad-md);
+  min-height: var(--btn-h-md);            /* 거친 포인터에서는 토큰이 44px 로 오른다 */
+  font-size: var(--fs-base); font-weight: 500;
   background: var(--btn-primary-bg);
   color: #FFFFFF;
   border: 1px solid var(--btn-primary-border);
   box-shadow: 0 4px 20px var(--btn-primary-glow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: var(--radius-pill);
-  transition: all var(--duration-fast) var(--ease-spring);
+  /* transition: all 금지 — 바뀌는 속성만 */
+  transition: background-color var(--duration-fast) var(--ease-spring), border-color var(--duration-fast) var(--ease-spring),
+              box-shadow var(--duration-fast) var(--ease-spring), transform var(--duration-fast) var(--ease-spring);
 }
-
 .btn-primary:hover {
   background: var(--btn-primary-hover-bg);
   border-color: var(--btn-primary-border-hover);
   box-shadow: 0 8px 30px var(--btn-primary-glow-hover);
-  transform: translateY(-2px);
+  transform: translateY(var(--lift-hover));
 }
 
-/* 2. Secondary CTA (.btn-secondary) - 보조/대안 버튼 */
+/* 2. Secondary CTA (.btn-secondary) - 보조/대안 버튼 (골격은 같고 색만 다르다) */
 .btn-secondary {
-  background: rgba(25, 25, 25, 0.65);
+  background: var(--btn-secondary-bg);
   color: var(--crystal-light);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: var(--radius-pill);
-  transition: all var(--duration-fast) var(--ease-spring);
 }
-
 .btn-secondary:hover {
-  background: rgba(35, 35, 35, 0.85);
+  background: var(--btn-secondary-bg-hover);
   border-color: var(--glass-border-hover);
   color: var(--text-primary);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  transform: translateY(-2px);
+  transform: translateY(var(--lift-hover));
 }
 
-/* 3. Interactive Glow CTA (.btn-glow) - 실시간 맥동 피드백 버튼 */
-.btn-glow {
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
-  animation: activePulse 4s infinite ease-in-out;
+/* 3. 라운드 — 버튼 그룹 한 곳에서만 선언(§4-4). 지면 CSS에 다시 적지 않는다 */
+.btn-primary, .btn-secondary, .rl-hero-cta, .wm-btn /* … 그룹 셀렉터 */ {
+  border-radius: var(--radius-sm);        /* 6px 사각 단일, 알약 금지. 아이콘 전용 정사각만 50% */
 }
 
-@keyframes activePulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
-  50% { box-shadow: 0 0 15px 0 rgba(34, 211, 238, 0.15); }
-}
-
-/* 4. 공통 쫀득한 타격감 효과 (Active Pressed State) */
-.btn-primary:active,
-.btn-secondary:active,
-.btn-glow:active {
+/* 4. 눌림(Active Pressed State) */
+button:active, .btn-primary:active /* … */ {
   transform: scale(0.97) translateY(0) !important;
   transition-duration: 70ms !important;
 }
+/* .btn-glow 는 폐지(P2-4) — 새로 만들지 않는다 */
 ```
 
 ---
@@ -332,10 +323,13 @@ background: rgba(165, 180, 252, 0.2);                                  /* ✗ --
 ### 3-2. Border Radius (부드러운 곡선)
 | Token | 값 | 용도 |
 |-------|---|------|
-| `--radius-sm` | `6px` | 체크박스, 작은 태그 |
-| `--radius-md` | `12px` | 일반 카드, 액션 버튼 |
-| `--radius-lg` | `24px` | Bento Grid의 대형 패널, 모달 창 |
-| `--radius-full`| `9999px` | Pill 모양 CTA 버튼 |
+| `--radius-xs` | `4px` | 태그·배지·칩 |
+| `--radius-sm` | `6px` | **CTA·클릭 버튼 단일**(§4-4), 작은 컨트롤 |
+| `--radius-md` | `12px` | 리스트형 카드·입력 |
+| `--radius-lg` | `24px` | 컨테이너형 카드·패널·모달, CTA 컨테이너 |
+| `--radius-pill`| `9999px` | 버튼이 아닌 알약·원형 바(스크롤바 thumb 등). **버튼에는 금지**(§4-4, `design-check`가 막는다) |
+
+> 옛 표의 `--radius-full`(9999px, 「Pill 모양 CTA 버튼」)은 코드에 없다(현행 이름 `--radius-pill`). 알약 CTA는 v6.2에서 금지됐다(2026-12-23 정정, WL:OjHT84EFKNwbV4dwFO1S). 전체 규범은 §4-4 라운드 단락.
 
 ### 3-3. 최신 해상도 점유율 기반 콘텐츠 영역 가로 규격 (3-Tier Width System)
 데스크톱의 주류 해상도인 1920x1080(FHD) 점유율 60% 통계와 모바일 및 QHD/4K 모니터 환경에 동시에 대처하며, 글을 읽는 인간 안구의 피로도 임계점(Line-Length / Measure)을 넘지 않도록 아래와 같이 콘텐츠 영역 가로 상한선(`max-width`)을 3개 카테고리 기하학으로 규격화합니다.
@@ -465,7 +459,8 @@ padding: 20px 24px;                         /* ✗ 20px 단계가 없다 */
 
 ### 4-1. Language-Specific Font Stacks (언어별 맞춤 폰트 스택)
 다국어 환경(English, Korean, Japanese)에서의 완벽한 심미성과 가독성 보장을 위해 각 언어별 맞춤 폰트 스택을 바인딩하여 렌더링 퀄리티를 최적화합니다.
-* **영어 (English)**: `Inter`, `Geist`, `SF Pro Display` 등을 스택 선두에 배치하여 숫자와 알파벳의 모던한 비율 및 기하학적 조형미를 극대화합니다.
+* **영어 (English)**: `Inter`를 스택 선두에 두고 시스템 글꼴(`-apple-system`, `BlinkMacSystemFont`, `system-ui`)로 잇습니다. `Geist`는 로드하지 않는 웹폰트라 스택에서 뺐습니다(index.css 주석, 2026-12-23 문서 정정).
+* **고정폭 (Mono)**: `--font-mono` = `JetBrains Mono` → `Pretendard` → `monospace`. 숫자·코드·이메일 칸처럼 자리 맞춤이 필요한 곳에만 씁니다. 로드 글꼴은 Inter·JetBrains Mono·Pretendard 3종입니다.
 * **한국어 (Korean)**: `Pretendard Variable`, `Pretendard`를 전면 도입하여 자간/행간의 불균형을 극복하고 다크모드 상에서도 명확히 스캔되도록 최적화합니다.
 * **일본어 (Japanese)**: `Hiragino Sans`, `Hiragino Kaku Gothic ProN` (macOS/iOS 최적화) 및 `Yu Gothic`, `Meiryo` (Windows 최적화)를 차례대로 배치하여 렌더링 시 왜곡이나 기본 서체의 투박함을 방지하고 가독성을 확보합니다.
 
