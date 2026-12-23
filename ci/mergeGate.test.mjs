@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import {
   MEMO_RE, parseMemo, messageMemos, wlIds, decodeItem, judgeMerge, judgeMergeFormat, judgeDirect, docsEditPathOk,
   parseConfig, parseExceptions, runGate, report, itemFetcher, metadataToken, mainTargets, main, gitRunner, CODES, GateError,
+  GATE_FILE_RE, docImpactSafe,
 } from './merge-gate.mjs';
 
 const WL = 'G0ge306r4hbIwddpbwYN';
@@ -283,16 +284,64 @@ test('cloudbuild: 첫 스텝이 게이트, npm 없음, 어떤 스텝에도 waitF
   assert.ok(steps.length >= 10);
 });
 
-test('merge-gate.mjs: node 내장만 import, SDK·쓰기 메서드·gcloud 호출 없음', () => {
+test('merge-gate.mjs: node 내장만 정적 import, SDK·쓰기 메서드·gcloud 호출 없음', () => {
   const s = src('ci/merge-gate.mjs');
   const imports = [...s.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
   assert.ok(imports.length > 0 && imports.every((m) => m.startsWith('node:')), imports.join(','));
-  const c = code(s);
-  for (const bad of [/firebase-admin|@google-cloud|googleapis\b(?!\.com)/, /method:\s*'(POST|PATCH|PUT|DELETE)'/, /\bgcloud\b/, /:commit\b|:batchWrite|:runQuery/]) assert.doesNotMatch(c, bad, String(bad));
-  assert.equal((c.match(/method: 'GET'/g) || []).length, 2);
+  // 문서 영향 모듈(WL:nUuxPa81wOuxtHcqfDmS)은 docImpactSafe 의 try 안에서만 동적으로 읽는다 — 없거나 깨져도 판정 불변
+  const dyn = [...s.matchAll(/import\('([^']+)'\)/g)].map((m) => m[1]);
+  assert.deepEqual(dyn, ['./merge-gate-doc-impact.mjs']);
+  const safe = s.slice(s.indexOf('export async function docImpactSafe'));
+  assert.ok(safe.indexOf('try {') < safe.indexOf("import('./merge-gate-doc-impact.mjs')"));
+  const d = src('ci/merge-gate-doc-impact.mjs');
+  const dImports = [...d.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
+  assert.ok(dImports.length > 0 && dImports.every((m) => m.startsWith('node:')), dImports.join(','));
+  assert.ok(GATE_FILE_RE.test('ci/merge-gate-doc-impact.mjs') && GATE_FILE_RE.test('ci/merge-gate-doc-impact.json'));
+  for (const c of [code(s), code(d)]) {
+    for (const bad of [/firebase-admin|@google-cloud|googleapis\b(?!\.com)/, /method:\s*'(POST|PATCH|PUT|DELETE)'/, /\bgcloud\b/, /:commit\b|:batchWrite|:runQuery/]) assert.doesNotMatch(c, bad, String(bad));
+  }
+  assert.equal((code(s).match(/method: 'GET'/g) || []).length, 2);
+  assert.doesNotMatch(code(d), /\bfetch\(|method:/);
 });
 
 test('pre-push: 게이트가 secret-scan 뒤에 차단으로 걸려 있다', () => {
   const h = src('.githooks/pre-push');
   assert.match(h, /secret-scan\.mjs" --push \|\| exit \$\?[\s\S]*merge-gate\.mjs" --push \|\| exit \$\?/);
+});
+
+// ── 문서 영향 경고(WL:nUuxPa81wOuxtHcqfDmS) — 판정·종료 코드와 무관 ──
+test('docImpactSafe: 구현이 던지거나·거부하거나·형식이 틀려도 「건너뜀」 한 줄, 캐시를 같이 쓴다', async () => {
+  const outs = [];
+  const out = (l) => outs.push(l);
+  const base = { repo: '/x', cwd: '/x', target: 'f'.repeat(40), out };
+  await docImpactSafe({ ...base, cache: new Map(), getItem: async () => null, impl: () => { throw new Error('a'); } });
+  await docImpactSafe({ ...base, cache: new Map(), getItem: async () => null, impl: () => Promise.reject(new Error('b')) });
+  await docImpactSafe({ ...base, cache: new Map(), getItem: async () => null, impl: async () => 'x' });
+  assert.deepEqual(outs, Array(3).fill('[merge-gate] 문서 영향 검사 건너뜀'));
+  const cache = new Map([['W', { notes: ['n'] }]]);
+  let fetched = 0;
+  await docImpactSafe({ ...base, cache, getItem: async () => { fetched += 1; return null; }, impl: async (o) => [String((await o.getItem('W')).notes[0]), String(await o.getItem('V'))] });
+  assert.deepEqual(outs.slice(3), ['n', 'null']);
+  assert.equal(fetched, 1);
+  await docImpactSafe({ ...base, cache: new Map(), getItem: async () => null, out: () => { throw new Error('o'); }, impl: async () => ['a'] });
+});
+
+test('main --server: 판정 뒤에 문서 영향을 부르고, 종료 코드는 판정만 따른다', () => {
+  const s = code(src('ci/merge-gate.mjs'));
+  const body = s.slice(s.indexOf("if (argv.includes('--server'))"), s.indexOf("if (argv.includes('--push'))"));
+  assert.match(body, /out\(report\(res, 'server'\)\);\s*await docImpactSafe\(\{[^}]*\}\);\s*return res\.ok \? 0 : 1;/);
+  const push = s.slice(s.indexOf("if (argv.includes('--push'))"));
+  assert.doesNotMatch(push.slice(0, push.indexOf('throw new GateError(CODES.CONFIG)')), /docImpact/);
+});
+
+test('docImpactSafe: 문서 영향 모듈이 없는 사본에서도 「건너뜀」 한 줄, 판정 모듈은 그대로 읽힌다', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-nodi-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'ci'));
+    fs.copyFileSync(new URL('./merge-gate.mjs', import.meta.url), path.join(dir, 'ci/merge-gate.mjs'));
+    const m = await import(path.join(dir, 'ci/merge-gate.mjs'));
+    const outs = [];
+    await m.docImpactSafe({ repo: dir, cwd: dir, target: 'f'.repeat(40), cache: new Map(), getItem: async () => null, out: (l) => outs.push(l) });
+    assert.deepEqual(outs, ['[merge-gate] 문서 영향 검사 건너뜀']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
