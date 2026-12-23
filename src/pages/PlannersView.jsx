@@ -18,6 +18,7 @@ import notesMeta from '../data/plannersViewMeta.json';
 import seriesMeta from '../data/plannersViewSeries.json';
 import { useTranslation } from '../contexts/LanguageContext';
 import { coverColor, bookHeight } from '../data/pvCover.mjs';
+import { plateOf } from '../data/pvPlate.mjs';
 import { PvGlyph, PV_HUES as HUES } from '../components/plannersView/PvCover';
 import SectionHero from '../components/common/SectionHero'; // 서비스 지면 공통 히어로(§9-1)
 import './PlannersView.css';
@@ -25,8 +26,24 @@ import './PlannersView.css';
 /* 표지의 날짜 — 'M/D'. 연도는 목록 순서와 글 화면이 말해 준다 */
 const shortDate = (iso) => { const [, m, d] = String(iso).slice(0, 10).split('-').map(Number); return m && d ? `${m}/${d}` : ''; };
 
+/* 연재 명판 — 북엔드(장식)와 나무판. 단독 묶음은 기간만, 링크 없음 */
+function ShelfPlate({ plate }) {
+  if (!plate.period && !plate.go) return null;
+  return (
+    <div className="pvl-plate" data-kind={plate.kind === 'standalone' ? 'standalone' : undefined}>
+      <span className="pvl-plate-end" aria-hidden="true"></span>
+      <div className="pvl-plate-card">
+        {plate.statusText && <span className="pvl-plate-st" data-st={plate.status}>{plate.statusText}</span>}
+        {plate.period && <span className="pvl-plate-per">{plate.period}</span>}
+        {plate.cadenceText && <span className="pvl-plate-cad">{plate.cadenceText}</span>}
+        {plate.go && <Link className="pvl-plate-go" to={plate.go.href} aria-label={plate.go.label}>{plate.go.text}</Link>}
+      </div>
+    </div>
+  );
+}
+
 export default function PlannersView() {
-  const { t, localize } = useTranslation();
+  const { t, localize, locale } = useTranslation();
 
   useSEO({
     title: localize(PAGE_META['/planners-view'].pageTitle),
@@ -115,8 +132,11 @@ export default function PlannersView() {
 
               {/* 책장 한 칸 = 연재 하나. 책 하나가 그 글로 가는 링크 하나다(검색 노출은 지금과 같다).
                   부제는 화면에서 빼고 링크의 설명(aria-describedby)으로 남긴다 — 글 화면에는 그대로 있다. */}
+              {/* 명판(연재 상태·기간·주기·1편 링크)은 책 목록(ol) 밖에 둔다 — 화면 읽기가 책 수를 n+1로 읽지 않게.
+                  선반 줄(.pvl-row)이 flex 이고 ol 은 display: contents 라, 책과 명판이 한 줄에 흐른다. */}
               <div className="pvl-case">
-                <ol className="pvl-row">
+                <div className="pvl-row">
+                <ol className="pvl-books">
                   {g.items.map((n) => {
                     const part = n.series ? n.series.order : 1;
                     return (
@@ -136,6 +156,8 @@ export default function PlannersView() {
                     );
                   })}
                 </ol>
+                <ShelfPlate plate={plateOf(g, t, locale)} />
+                </div>
               </div>
             </section>
           ))

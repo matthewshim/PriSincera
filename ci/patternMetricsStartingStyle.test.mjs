@@ -30,3 +30,10 @@ test('진짜 중복은 그대로 잡는다 — @starting-style 앞뒤·여러 �
   assert.equal(dupOf('@starting-style {\n  .b { opacity: 0; }\n}\n.a { color: red; }\n@media (x) { .a { color: blue; } }\n.a { margin: 0; }\n.b { opacity: 1; }\n'), 1);   // .a 만 중복
   assert.equal(dupOf('.a { color: red; }\n.a { margin: 0; }\n.c { color: red; }\n@starting-style { .c { opacity: 0; } }\n.c { margin: 0; }\n'), 2);
 });
+
+/* @container 도 @media 와 같은 조건부 덮어쓰기다(PV 연재 명판, WL:086GXoM1HNEcwKzMsXhT) */
+test('@container 안의 같은 셀렉터는 중복으로 세지 않는다 — 최상위 진짜 중복은 그대로', () => {
+  assert.equal(dupOf('.a { color: red; }\n@container (min-width: 540px) {\n  .a { color: blue; }\n}\n'), 0);
+  assert.equal(dupOf('.a { color: red; }\n@container (min-width: 400px) { .a { margin: 0; } }\n@container (min-width: 540px) { .a { padding: 0; } }\n'), 0);
+  assert.equal(dupOf('.a { color: red; }\n@container (min-width: 540px) { .a { color: blue; } }\n.a { margin: 0; }\n'), 1);
+});
