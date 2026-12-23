@@ -144,5 +144,36 @@ export async function checkGroups(db) {
     if (!r) problems.push(`작업 ${a.item}: 없는 보고서가 붙어 있습니다(${a.id})`);
     else if (r.wl !== a.item) problems.push(`작업 ${a.item}: 다른 작업의 보고서가 붙어 있습니다(${a.id})`);
   }
-  return { reports: reports.size, groups: groups.size, problems };
+  return { reports: reports.size, groups: groups.size, problems, warnings: await approvedButPending(db, groups) };
+}
+
+/* 승인 대기로 남은 승인 끝난 묶음(WL:hThGPpUxRIAa1MctmLwv) — 작업 일지 메모가 표지 「오너 승인 원문:」(앞에 MM/DD 가 붙기도)로
+   시작하는데 그 작업의 묶음이 아직 pending 이면 한 줄. 12/18 승인 대기 15개 중 11개가 이미 승인된 것이었다.
+   - approved·ref 묶음, 승인 메모보다 나중에 올라온 판이 있는 묶음(새 판 = 다시 승인 대기)은 건너뛴다.
+   - 표지 없는 옛 꼴(「오너 승인」, 「오너 "…"으로」)은 잡지 않는다 — 문장 속 인용과 가릴 수 없어서. 한계는 operations_runbook §2-2.
+   - 출력은 묶음 id·WL·메모 날짜(KST)뿐, 메모 본문·제목은 내지 않는다. 읽기만 한다. */
+export const APPROVAL_MARK = /^\s*(?:\d{1,2}\/\d{1,2}\s+)?오너 승인 원문\s*:/;
+const kstDate = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 10);
+
+async function approvedButPending(db, groups) {
+  const marked = new Map();   // WL → 가장 늦은 승인 메모 시각
+  for (const d of (await db.collection(COL.ITEMS).select('history', 'deleted').get()).docs) {
+    const x = d.data();
+    if (x.deleted) continue;
+    for (const h of x.history || []) {
+      if (!h || typeof h.note !== 'string' || !APPROVAL_MARK.test(h.note) || !Number.isFinite(Date.parse(h.at))) continue;
+      if (!marked.has(d.id) || Date.parse(h.at) > Date.parse(marked.get(d.id))) marked.set(d.id, h.at);
+    }
+  }
+  const out = [];
+  for (const [gid, g] of groups) {
+    if (g.status !== 'pending') continue;
+    const vers = g.versions || [];
+    const last = Math.max(0, ...vers.map((v) => Date.parse(v.createdAt) || 0));
+    const hit = [...new Set(vers.map((v) => v.wl))].filter((wl) => marked.has(wl))
+      .map((wl) => ({ wl, at: marked.get(wl) })).filter((m) => Date.parse(m.at) >= last)
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+    if (hit) out.push(`묶음 ${gid} · WL:${hit.wl} · 승인 메모 ${kstDate(hit.at)} — 승인 대기로 남아 있습니다(approve 또는 ref 확인)`);
+  }
+  return out.sort();
 }
