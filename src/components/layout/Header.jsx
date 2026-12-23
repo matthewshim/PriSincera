@@ -278,15 +278,6 @@ function Header() {
 
       {/* Mobile Overlay Navigation (Bento Portal) */}
       <div className={`mobile-nav-overlay ${isMobileMenuOpen ? 'open' : ''}`}>
-        <svg className="bento-defs" width="0" height="0" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id="bento-brand-stroke" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21">
-              <stop offset="0%" stopColor="var(--color-indigo)" />
-              <stop offset="50%" stopColor="var(--prism-lavender)" />
-              <stop offset="100%" stopColor="var(--color-gold)" />
-            </linearGradient>
-          </defs>
-        </svg>
         <div className="mobile-bento-menu-container">
           {/* Menu Title Header */}
           <div className="mobile-menu-header">
@@ -294,22 +285,7 @@ function Header() {
             <span className="mobile-menu-subtitle">{t('header.mobileMenu.subtitle')}</span>
           </div>
 
-          {/* 1. PriSincera Base (Platform Foundation) */}
-          <a
-            href="https://github.com/matthewshim/PriSincera"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mobile-bento-nav-item base-gold-theme"
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <div className="bento-card-content">
-              <div className="bento-card-label">{t('header.mobileMenu.cards.base.label')}</div>
-              <p className="bento-card-title">PriSincera Base</p>
-              <div className="bento-card-arrow">{t('header.mobileMenu.cards.base.arrow')} <Icon name="arrowRight" /></div>
-            </div>
-            <div className="bento-glyph"><Icon name="layers" /></div>
-          </a>
-
+          {/* PriSincera Base(GitHub 저장소) 카드는 2026-12-23 뺐다 — 공개 저장소 링크를 사이트에서 걷는다(WL:09gEBYQLGucRPLSTMseZ) */}
           {/* 2. Planner's View (기획자의 시선) — GNB 1순위와 동일 위상 */}
           <Link
             to="/planners-view"

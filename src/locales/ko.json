@@ -8,10 +8,6 @@
       "title": "PriSincera 포털",
       "subtitle": "대표 서비스와 성장 엔진 둘러보기",
       "cards": {
-        "base": {
-          "label": "플랫폼 기반",
-          "arrow": "GitHub 둘러보기"
-        },
         "plannersView": {
           "label": "제품 기획",
           "arrow": "기획 글 읽기"
@@ -165,7 +161,6 @@
     "servicesTitle": "태도가 낳은 것들 —",
     "servicesTitleAccent": "직접 만든 다섯 가지 증거.",
     "servicesSubtitle": "기획으로 쌓은 경험이 AI를 만나, 다섯 가지 결과물이 되었습니다.\n만드는 과정부터 실무의 해결까지.",
-    "serviceBaseCta": "오픈 소스 및 시스템 아키텍처 살펴보기",
     "serviceBuildersOne": "만드는 과정을 그대로 남긴 개발 여정기.",
     "serviceBuildersTags": [
       "Architecture",
