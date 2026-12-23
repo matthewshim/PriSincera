@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-17
-version: v1.13
+last_updated: 2026-12-23
+version: v1.14
 target_files:
   - src/data/seoMeta.mjs
   - server.mjs
@@ -28,6 +28,7 @@ target_files:
 | v1.9 | 2026-12-05 | **§11 신설 — 색인 제외(noindex) 지면.** ReLearn 개편 3단계로 `/relearn`(소개 랜딩, canonical 정본)과 `/relearn/today`(앱, noindex)가 분리됐다. `PAGE_META.noindex` → SSR은 hreflang 대신 `robots` 태그, `useSEO`는 `noindex` 옵션(언마운트 시 제거), 사이트맵·prerender 폴백 링크에서 제외. §5 라우트 표에 `/relearn/today` 추가, `/relearn` 타이틀 현행화 | §5, §11, seoMeta.mjs, server.mjs, useSEO.js, prerender-fallback.mjs |
 | v1.10 | 2026-12-06 | **섹션 OG 2종 골드판 `-v2` 교체 + Builder's Log 글 상세 og:image 정정** — '색 = 종류' 개편(design_system §1-3-1)으로 Planner's View·Builder's Log OG 강조색을 골드로 재생성하고 파일명을 `og-plannersview-v2.png`·`og-builderslog-v2.png`로 바꿨다(정적 이미지는 Hosting CDN max-age=86400이라 같은 이름이면 옛 이미지가 남는다 — 새 이름이 새 캐시 키). 옛 파일은 이미 공유된 링크를 위해 남긴다. Builder's Log 글 상세는 og:image가 빠져 사이트 기본 `og-image.png`로 나가고 있었다(JSON-LD image는 섹션 OG) — 서버 override·클라이언트 useSEO 둘 다 섹션 OG로. Waymark 설명의 "곧 찾아갑니다" 삭제 | src/data/seoMeta.mjs, server.mjs, src/pages/BuildersLogDetail.jsx, public/og-*-v2.png, ci/og-recolor-gold.mjs |
 | v1.13 | 2026-12-17 | **다이어리 주소 이전(WL:hBOB7D93kV4rYUY1Unv1)** — 소개 `/thinkers-diary`, 앱 `/thinkers-diary/today`(noindex), 날짜 `/thinkers-diary/daily/:date`. 옛 `/relearn…`·`/daily…`·`/pacenote…`는 서버 301(접두어만 바꾸고 쿼리 원문 유지). `PAGE_META` 키·사이트맵·§11 표 갱신, `matchStaticPath`는 낱말 경계(같거나 `/`로 이어질 때)로 판정 | §5, §11 |
+| v1.14 | 2026-12-23 | **다이어리 날짜별 페이지 색인 제외(WL:K5KxHnCD1YJOVJORGXTN, 오너 "제안대로 진행")** — 2026-12-22 사이트맵 275개 중 234개가 `/thinkers-diary/daily/:date`였고 글(BL·PV 34개)이 그 속에 묻혔다. 날짜별 페이지를 사이트맵에서 빼고 SSR·CSR 모두 `noindex, follow`. 사이트맵 생성은 `src/data/sitemap.mjs` 순수 함수로 옮겼다(Firestore·GCS 조회 없음). §5 표·§11 갱신 | §5, §11, server.mjs, src/data/sitemap.mjs, DailyView.jsx |
 | v1.12 | 2026-12-08 | **§3 컷 기제 정정 — 기계적 150자 컷이 아니라 문장 경계 컷** — v1.11 이 "서버가 150자에서 자른다"로 적고 있었으나 `a8f43af` 이후 `cutDescription(max=150, min=80)` 이 150자 안의 마지막 문장 경계에서 끊고, 없으면 80자 이상 어절에서 `…` 를 붙인다. 그래서 방출값이 80~150자로 흩어지고 **저장값만 세면 "저장 481자·방출 98자" 같은 건을 놓친다.** 기준을 방출값으로 못박고 실제 함수로 계산하도록 했다 — 2026-12-07 에 단순 컷으로 가정해 센 대상이 41건이었고 실제는 72건이었다. [content_guide v2.3](../planners-view/content_guide.md) §4-2 와 동시 개정 | seoMeta.mjs, content_guide |
 | v1.11 | 2026-12-07 | **§3·§4.2 description·title 길이 현행화** (오너 승인) — ① `description` 120~155자는 **상한이 서버 컷(150자)보다 길어** 발행 섹션에서 지켜질 수 없었다. 실측에서 Planner's View 메타 33건 중 **31건이 잘리고** en 은 318~569자였다. **140~150자 + 150자 안에서 문장 종료**로 바꾸고 정적 라우트도 같은 수를 쓰게 했다, ② §3 의 타이틀 상한이 접미어를 `| PriSincera`(13자)로만 가정해, 접미어가 30자인 글 상세에서 **en 제목 10/11편이 상한 밖**이었다 — 접미어를 합산해서 센다고 명시. 기존 발행분은 §8 순위 변동 위험 때문에 소급 수정하지 않는다. [content_guide §4-2](../planners-view/content_guide.md) v2.2 와 동시 개정 | §3, §4.2 |
 | v1.6 | 2026-07-22 | **리런 통합 라우트 정합** — §1.3·§5 표의 `/daily`·`/pacenote`는 감사·이행 당시 기록임을 명시하고 현행 라우트 매핑(`/relearn`·`/relearn/daily/:date`) 추가. 아카이브된 OG 전략 문서 링크 경로 갱신 | §1, §5 |
@@ -157,7 +158,7 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 > | :--- | :--- |
 > | `/thinkers-diary` | `ReLearn — 매일 다시 배우는 성장 루프 \| PriSincera` (og: `og-relearn.png`) — 소개 랜딩, canonical 정본·사이트맵 0.9 (2026-12-05 타이틀 변경) |
 > | `/thinkers-diary/today` | `ReLearn — 오늘의 세션 \| PriSincera` — 앱, **noindex**(§11) |
-> | `/thinkers-diary/daily/:date` | `{date} Daily Digest — ReLearn \| PriSincera` (아카이브 상세, 대표글 변형 포함) |
+> | `/thinkers-diary/daily/:date` | `{date} Daily Digest — ReLearn \| PriSincera` (아카이브 상세, 대표글 변형 포함) — **noindex**·사이트맵 제외(§11, 2026-12-23) |
 > | `/planners-view` | `Planner's View — 기획자의 시선 \| PriSincera` (목록 — v1.8 IA 전환) |
 > | `/planners-view/:slug` | `{글 제목} — Planner's View \| PriSincera` (og: `og-plannersview-v2.png`) |
 > | `/builders-log`(및 상세)·`/sylphio` 3종·`/` | 위 표와 동일 — Builder's Log 목록·상세 og: `og-builderslog-v2.png`(2026-12-06부터 상세 포함) |
@@ -223,14 +224,14 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 
 ## 11. 색인 제외(noindex) 지면 (v1.9, 2026-12-05) — 규범
 
-매일 내용이 바뀌는 앱 지면은 색인하지 않는다. 현재 대상은 `/thinkers-diary/today` 하나다(색인은 소개 랜딩 `/thinkers-diary`과 날짜 아카이브 `/thinkers-diary/daily/:date`가 맡는다).
+매일 내용이 바뀌는 앱 지면은 색인하지 않는다. 현재 대상은 `/thinkers-diary/today`와 날짜 아카이브 `/thinkers-diary/daily/:date`(2026-12-23부터, WL:K5KxHnCD1YJOVJORGXTN)다. 다이어리 색인은 소개 랜딩 `/thinkers-diary`가 맡는다.
 
 | 층 | 동작 | 위치 |
 | :--- | :--- | :--- |
-| 선언 | `PAGE_META['/thinkers-diary/today'].noindex = true`. `resolveMeta`가 `noindex`를 돌려준다. 동적 override(날짜 아카이브 등)는 정적 항목의 `noindex`를 물려받지 않는다 | `src/data/seoMeta.mjs` |
+| 선언 | `PAGE_META['/thinkers-diary/today'].noindex = true`. `resolveMeta`가 `noindex`를 돌려준다. 동적 override(날짜 아카이브 등)는 정적 항목의 `noindex`를 물려받지 않으므로, 날짜 아카이브는 SSR 분기가 `dailyNoindex`로 따로 든다 | `src/data/seoMeta.mjs`, `server.mjs` |
 | SSR | `noindex`면 hreflang 대체 링크 **대신** `<meta name="robots" content="noindex, follow">`를 낸다. canonical은 자기참조 그대로(다른 URL을 가리키면 noindex와 신호가 충돌) | `server.mjs` 메타 주입 |
-| CSR | `useSEO({ noindex: true })`가 같은 robots 태그를 넣고, 다른 지면으로 SPA 이동하거나 언마운트되면 지운다 | `src/hooks/useSEO.js`, `DailyView.jsx` |
-| 사이트맵 | `/thinkers-diary`만 싣는다(`/thinkers-diary/today` 제외) | `server.mjs` sitemap |
+| CSR | `useSEO({ noindex: true })`가 같은 robots 태그를 넣고, 다른 지면으로 SPA 이동하거나 언마운트되면 지운다. `DailyView`는 오늘·날짜 둘 다 넘긴다 | `src/hooks/useSEO.js`, `DailyView.jsx` |
+| 사이트맵 | `/thinkers-diary`만 싣는다(`/thinkers-diary/today`·`/thinkers-diary/daily/*` 제외) | `src/data/sitemap.mjs` |
 | prerender 폴백 | 크롤러용 폴백 링크 목록에서 `noindex` 항목을 자동 제외 | `ci/prerender-fallback.mjs` |
 
 새 noindex 지면은 `PAGE_META`에 `noindex: true`를 넣으면 SSR robots와 prerender 폴백 제외가 따라온다. 사이트맵은 정적 목록이라 그 지면을 싣지 않으면 된다. 페이지 컴포넌트의 `useSEO`에도 `noindex: true`를 넘겨야 SPA 이동 시에도 일치한다.

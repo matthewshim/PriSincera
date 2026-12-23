@@ -28,6 +28,7 @@ export const PAGE_META = {
   /* 다이어리 — 개편 3단계(추진계획서 v1.7.1): DIARY_BASE(/thinkers-diary)는 소개 랜딩(정본 주소·사이트맵 0.9 유지),
      DIARY_TODAY 는 오늘의 세션 앱(noindex — 매일 바뀌는 중복 지면). 날짜 아카이브
      DIARY_BASE/daily/:date 는 server.mjs 가 날짜 메타를 따로 만든다(키워드만 DIARY_BASE 것을 쓴다).
+     날짜 아카이브도 noindex·사이트맵 제외(WL:K5KxHnCD1YJOVJORGXTN, 2026-12-23).
      옛 주소 /relearn 은 서버 301(WL:hBOB7D93kV4rYUY1Unv1). */
   [DIARY_BASE]: {
     ogImage: `${BASE_URL}/og-diary.png`,

@@ -105,7 +105,7 @@ test('메타 — 새 주소 키, today 는 noindex, 날짜 지면은 색인', ()
 });
 
 const SEC = ['content-security-policy', 'strict-transport-security', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'cross-origin-opener-policy'];
-test('새 주소 — 보안 헤더·CSP 가 다른 지면과 같고, today 는 noindex·날짜 지면은 hreflang', { skip: !HAS_DIST && 'dist 없음(빌드 뒤 실행)' }, async () => {
+test('새 주소 — 보안 헤더·CSP 가 다른 지면과 같고, today·날짜 지면은 noindex·소개 랜딩은 hreflang', { skip: !HAS_DIST && 'dist 없음(빌드 뒤 실행)' }, async () => {
   const home = await get('/');
   for (const p of [DIARY_BASE, DIARY_TODAY, diaryDaily('2026-12-05')]) {
     const r = await get(p);
@@ -113,7 +113,8 @@ test('새 주소 — 보안 헤더·CSP 가 다른 지면과 같고, today 는 n
     for (const h of SEC) assert.equal(r.headers.get(h), home.headers.get(h), `${p} ${h}`);
     const html = await r.text();
     assert.ok(html.includes(`<link rel="canonical" href="https://www.prisincera.com${p}">`), `${p} canonical`);
-    if (p === DIARY_TODAY) assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), p);
+    // 앱(DIARY_TODAY)과 날짜별 페이지는 noindex(날짜별은 WL:K5KxHnCD1YJOVJORGXTN), 소개 랜딩만 색인
+    if (p !== DIARY_BASE) assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), p);
     else {
       assert.ok(!html.includes('name="robots"'), p);
       assert.ok(html.includes(`hreflang="en" href="https://www.prisincera.com${p}?lang=en"`), `${p} hreflang`);
@@ -123,12 +124,13 @@ test('새 주소 — 보안 헤더·CSP 가 다른 지면과 같고, today 는 n
   for (const h of SEC) assert.equal(redirect.headers.get(h), home.headers.get(h), `301 ${h}`);
 });
 
-test('사이트맵 — 새 주소만 싣는다(사이트맵은 Firestore 를 읽어 오프라인 시험에서는 원문으로 본다)', () => {
-  const srvSrc = readFileSync(path.join(ROOT, 'server.mjs'), 'utf8');
-  const sm = srvSrc.slice(srvSrc.indexOf("app.get('/sitemap.xml'"), srvSrc.indexOf('// Add Planner'));
-  assert.match(sm, /\{ url: DIARY_BASE, changefreq: 'daily', priority: 0\.9 \}/);
-  assert.ok(sm.includes('<loc>${baseUrl}${diaryDaily(date)}</loc>'));
-  assert.ok(!sm.includes("'/relearn"));
+test('사이트맵 — 새 주소만 싣는다(날짜별 페이지는 빼고 소개 랜딩만, 상세는 ci/sitemap.test.mjs)', async () => {
+  const r = await get('/sitemap.xml');
+  assert.equal(r.status, 200);
+  const xml = await r.text();
+  assert.ok(xml.includes(`<loc>https://www.prisincera.com${DIARY_BASE}</loc>`));
+  assert.ok(!xml.includes(`${DIARY_BASE}/daily/`));
+  assert.ok(!xml.includes('/relearn'));
 });
 
 test('그대로 둘 것 — API 경로·해지 링크·GA 이름', async () => {
