@@ -1,13 +1,17 @@
 ---
 status: active
 domain: BuildersLog
-last_updated: 2026-08-31
-version: v1.4
+last_updated: 2026-12-23
+version: v1.5
 target_files:
   - src/pages/BuildersLog.jsx
   - src/pages/BuildersLog.css
   - src/pages/BuildersLogDetail.jsx
   - src/pages/BuildersLogDetail.css
+  - src/lib/blSheetView.mjs
+  - src/data/blDrawing.mjs
+  - src/components/common/SectionHero.jsx
+  - src/components/common/ArticleHero.jsx
 ---
 
 # Builder's Log UI 명세서
@@ -25,8 +29,25 @@ target_files:
 | v1.2 | 2026-07-22 | 상세 헤더 뒤로가기 `← Builder's Log` → 위치 경로 브레드크럼 `Builder's Log › 아티클`(로케일 대응, [design_system §9-9](../core/design_system.md)) — 리런 아카이브와 상세 내비 문법 통일 | BuildersLogDetail.jsx, BuildersLogDetail.css |
 | v1.3 | 2026-08-05 | **§6 상세 페이지 2단 레이아웃 신설** — 브레드크럼 전폭(1200)·본문 860 좌측·사이드바 300(TOC 스크롤스파이 主 + 다른 챕터 副, sticky)·1100px 이하 붕괴. §5 호버 물리 v5.14 절제(3D 틸트 제거·CSS 부유) 현행화 (오너 "상세 뷰 좁음" QA 환류) | BuildersLogDetail.jsx, BuildersLogDetail.css, 언어팩 3종 |
 | v1.4 | 2026-08-31 | **§6 상세 히어로 §9-1 정합** — 상세(뷰) 화면이 목록 카드식 헤더(배지→제목→부제, 좌측 정렬·아이콘 없음)를 쓰던 것을 표준 히어로(아이콘 → h1 → 서브카피, 중앙, 셸 전폭)로 교체. 제목 선두 이모지를 히어로 아이콘으로 승격(중복 방지), 메타·태그는 서브카피 아래로 이동. 리런 아카이브 상세와 동일 규격 (오너 "뷰에 히어로가 없다·리스트와 혼용" QA 환류) | BuildersLogDetail.jsx/.css |
+| v1.5 | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §0 「지금 구조」 신설: 목록은 도면철(WL:DzvPB7qZRBXabUD29WUT) — 공통 히어로·챕터 목록표·최신 챕터 한 장·도면 카드 3열(≤1024 2열, ≤768 1열). §2~§4 의 균등 2열·Featured 6:4 는 v1.0 기획으로 표시. §6 사이드바 sticky top 100px → 68px, max-height 100vh−120 → 100vh−88, 붕괴 1100px → 1024px, 상세 히어로는 ArticleHero | BuildersLog |
 
 ---
+
+## 0. 지금 구조 (2026-12-23 코드 기준)
+
+§2~§5 는 v1.0(2026-05) 기획이며 목록 부분은 2026-12-15 도면철(WL:DzvPB7qZRBXabUD29WUT)로 대체됐다. 지금 화면은 이 절과 코드가 기준이다.
+
+| 자리 | 지금 | 코드 |
+| :--- | :--- | :--- |
+| 히어로 | 서비스 공통 히어로 `SectionHero look="bl"`(표제란 장면) | `BuildersLog.jsx`, [design_system §9-1](../core/design_system.md) |
+| 챕터 목록표 | 전 챕터 번호·제목·날짜 목록(`#index`, 글 화면의 '다른 여정 살펴보기'가 여기로 온다) | `blSheetView.mjs` `indexTable` |
+| 최신 챕터 | `logMeta[0]` 한 장을 크게 — 도면 + 표제란(2단, ≤768 1단) | `featuredSheet`, `.bl-feat` |
+| 나머지 챕터 | 도면 카드 **3열**(`.bl-sheets` `repeat(3, …)`), ≤1024 **2열**, ≤768 **1열** | `sheetCard`, `BuildersLog.css` |
+| 도면 그림 | 분야(`meta.field` — ui·data·sec·flow·prod·gfx)가 종류, 공개 개정 수가 요소 수, 챕터 번호가 배치 | `blDrawing.mjs` |
+| 첫 HTML | 목록·카드를 같은 함수로 미리 그려 hydration 때 바뀌지 않는다 | `ci/prerender-articles.mjs` |
+
+- 순서: 새 글은 메타 배열 맨 앞(`logMeta[0]` = 최신 챕터). 정본은 [publishing_guide](publishing_guide.md).
+- 상세는 §6(사이드바 값은 이번 개정 반영).
 
 ## 1. 개요 및 설계 목적
 *   **As-Is 한계**: 과도하게 거대했던 최상단 Featured 카드(`span 12`, 세로 600px+)로 인해 뷰포트 내 하위 포스트의 인지율이 급격히 저하되었습니다. 또한, 비대칭 Bento Grid(`12->7->5->5->7`)가 높이 불일치 현상과 스캔 피로를 가중시켰습니다.
@@ -34,7 +55,7 @@ target_files:
 
 ---
 
-## 2. 레이아웃 구조 명세 (Layout Specifications)
+## 2. 레이아웃 구조 명세 (Layout Specifications) — v1.0 기획, 목록은 §0 이 대체
 
 ### 2.1. 최상단 Featured 포스트 (Horizontal Split)
 *   **구조**: 12컬럼 전체 폭을 유지하되, 내부 콘텐츠를 **좌측 60%(텍스트 및 메타 영역)**와 **우측 40%(비주얼 및 메타 서머리 영역)**로 가로 분할(Flex/Grid)하여 구성합니다.
@@ -82,7 +103,7 @@ target_files:
 
 ---
 
-## 4. 반응형 멀티 디바이스 대응 스펙 (Multi-Device Responsive Spec)
+## 4. 반응형 멀티 디바이스 대응 스펙 (Multi-Device Responsive Spec) — v1.0 기획, 지금 열 수는 §0
 
 모든 크기의 디바이스에서 막힘없는 탐색 경험(F-Shape Scan)을 보장하기 위해 3단계 디바이스 중단점을 엄격하게 준수합니다.
 
@@ -123,9 +144,10 @@ target_files:
     *   **브레드크럼**: 셸 **전폭(1200)** — 프로스가 아니므로 가독 단 제한 없음.
     *   **본문 `.detail-main`(헤더·마크다운·푸터)**: **860(`--measure`) 좌측 정렬** — 장문 프로스 가독 폭 유지.
     *   **사이드바 `.detail-aside`**: 남는 **300px**(셸 1200 − 본문 860 − 갭 40) 우측 배치.
+*   **상세 히어로**: 글 상세 공통 히어로 `ArticleHero look="bl"`(경로 줄·제목·메타, [design_system §9-1](../core/design_system.md)) — v1.4 의 「아이콘 → h1 → 서브카피 중앙」을 대신한다.
 *   **사이드바 구성 (목차 主 · 다른 챕터 副)**:
     *   **목차(TOC)**: 본문 마크다운 H2/H3를 파싱(코드펜스 제외)해 앵커 리스트 생성. 렌더 시 헤딩에 `id` 주입(무의존 slugify — 한글·CJK 보존), `IntersectionObserver` 스크롤스파이로 현재 섹션 액센트 활성화. 클릭 시 `scroll-margin-top: 100px`로 GNB 가림 방지.
     *   **다른 챕터**: `buildersLogMeta.json`에서 현재 글 제외 최근 6개(신규 API 0). 교차 탐색은 본문 하단 "다른 여정 살펴보기"와 역할 분리(사이드바=상시 점프, 하단=완독 후 제안).
-    *   **sticky**: `position: sticky; top: 100px`로 스크롤 내내 고정(짧은 사이드바가 밀려 여백이 비는 것 방지). `max-height: calc(100vh - 120px)` 내부 스크롤.
-*   **반응형 붕괴**: `max-width: 1100px` 이하에서 사이드바 **숨김**, 본문은 860 **중앙 복귀**. (860+40+300이 안 들어가는 폭)
+    *   **sticky**: `position: sticky; top: 68px`(GNB 53 + 15)로 스크롤 내내 고정(짧은 사이드바가 밀려 여백이 비는 것 방지). `max-height: calc(100vh - 88px)` 내부 스크롤.
+*   **반응형 붕괴**: `max-width: 1024px` 이하에서 사이드바 **숨김**, 본문은 860(`--measure`) **중앙 복귀**.
 *   **설계 근거**: 다른 *글* 카드를 상시 노출하면 몰입 독서를 흩뜨리므로, 사이드바 주력은 *이 글*의 목차로 두어 넓이 문제 해소와 읽기 보조를 동시 달성.
