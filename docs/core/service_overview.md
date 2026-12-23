@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v1.7
+version: v1.8
 target_files:
   - src/pages/ReLearnLanding.jsx
   - src/pages/DailyView.jsx
@@ -23,6 +23,7 @@ target_files:
 | :--- | :--- | :--- | :--- |
 | v1.0 | 2026-06-24 | 서비스 전체 개요·제품 포트폴리오·성장 플라이휠 최초 정의 | Service |
 | v1.1 | 2026-07-15 | **ReLearn 출시 반영** — 통합 성장 루프 서비스(`/relearn`) 포트폴리오 등재. Daily Digest·PaceNote는 전환기 병존 후 리런으로 승계 예정([relearn/product_strategy](../relearn/product_strategy.md) §4·§5-1) | Service, ReLearn |
+| v1.8 | 2026-12-23 | **다이어리 하단 바 숨김 반영(WL:PAB1CLbrlCzvwUK2cznC)** — §2.2 할 일 줄에 768 이하 예외(Jw8P) | §2.2 |
 | v1.7 | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — 이름·용어를 지금 화면에 맞춤: ReLearn → Thinker's Diary, Today's Run·Run Log·Add to Run → 할 일·오늘의 한 줄·담기, 탭 익히기·읽기·써보기·말하기. 깨진 링크 `../thinkers-diary/ui_specification.md` → `../relearn/ui_specification.md`, Waymark 「예정」 → 베타·종료 정리, Sylphio 1.0 무료, 메일 제목 | 전반 |
 | v1.6 | 2026-12-17 | **다이어리 주소 이전** — 지면 주소를 `/thinkers-diary`(소개)·`/thinkers-diary/today`(앱)로 옮김(옛 `/relearn` 301, `/daily`·`/pacenote` 넘김도 쿼리를 원문 그대로 이음, WL:hBOB7D93kV4rYUY1Unv1) | Thinker's Diary |
 | v1.5 | 2026-12-05 | **ReLearn UX 개편 2~6단계 반영** — 지면을 소개 랜딩(`/relearn`)과 앱(`/relearn/today`)으로 분리, 채널·루프 용어를 E1(Tech Track · IT Signal · AI Prompt · Business Japanese, Add to Run · Today's Run · Run → ReLearn → Run Log)로, 데일리 메일 v2 켜짐, 큐레이션 v2는 배포됐으나 꺼져 있음(`CURATION_V2`) | Service, ReLearn |
@@ -60,7 +61,7 @@ target_files:
 - 이메일 채널: 매일 08:00(KST) 발송, 제목 **"Thinker's Diary · 날짜"**(v2). 2026-12-05부터 **v2 템플릿**(오늘 콘텐츠 4장 + IT Signal 2~4순위 + 할 일 열기 버튼, 링크는 `/thinkers-diary/today` 딥링크 `?add=` 등)으로 발송하고, v2 렌더가 실패하면 v1 템플릿(옛 제목 "ReLearn Daily")으로 폴백한다([architecture_overview §3-1](architecture_overview.md)). 구독/해지는 앱 설정 단추(탭 열 아래)의 계정 메뉴와 랜딩에서 관리.
 
 ### 2.2. 실행·복기(할 일 · 오늘의 한 줄) — 구 PaceNote
-- **할 일**: 체크리스트(오늘만 고칠 수 있고 지난 날짜는 읽기 전용) → **오늘의 한 줄**(회고) → 기록 `.md` 내보내기. 1024 미만에서는 하단 바를 누르면 시트로 열린다.
+- **할 일**: 체크리스트(오늘만 고칠 수 있고 지난 날짜는 읽기 전용) → **오늘의 한 줄**(회고) → 기록 `.md` 내보내기. 1024 미만에서는 하단 바를 누르면 시트로 열린다(768 이하는 히어로 단추가 보이는 동안 바를 숨긴다. 로그인 상태에서는 히어로 「오늘의 한 줄 적기」로도 연다).
 - **담기**: 콘텐츠 카드의 추가 버튼으로 오늘 할 일에 담는다. Tech Track 카드는 실전 항목을 한꺼번에(저장은 기존 `add-orbit`), 나머지 3채널은 직접 추가 할 일(`/add`). 데이터 저장소는 그대로 PaceNote(`pacenotes/{uid}`)다.
 - AI 추천 풀(할 일의 '추천에서 찾기' 소스, 동적 퇴출 알고리즘) — [pacenote/ai_recommendation_engine](../pacenote/ai_recommendation_engine.md).
 
