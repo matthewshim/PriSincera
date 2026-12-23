@@ -21,7 +21,7 @@
 
 .work-container {
     width: 100%;
-    max-width: var(--container);
+    max-width: calc(var(--container) + 2 * (var(--space-xl) + 1px)); /* §3-3 여백은 --container 밖 — 패딩·테두리 1px 를 더해 글자 폭 1200·왼쪽 = GNB 로고(WL:sErwqga0yK36dEznisn5) */
     margin: 0 auto;
     padding: var(--space-2xl) var(--space-xl);
     background: var(--glass-bg);

@@ -15,7 +15,7 @@
 .log-container {
   position: relative;
   z-index: 1;
-  max-width: var(--container); /* §3-3 v5.5 */
+  max-width: calc(var(--container) + 2 * var(--space-xl)); /* §3-3 여백은 --container 밖 — 글자 폭 1200·왼쪽 = GNB 로고(WL:sErwqga0yK36dEznisn5) */
   margin: 0 auto;
   padding: 0 var(--space-xl); /* 위쪽 위치는 공통 히어로가 정한다(§9-1) */
 }

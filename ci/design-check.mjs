@@ -106,6 +106,25 @@ for (const file of cssFiles(ROOT)) {
       errors.push(`${rel}:${line} max-width: ${w}px (§3-3 — var(--container)/var(--measure)만 허용)`);
     }
   }
+  /* §3-3 규칙 6(2026-12-23, WL:sErwqga0yK36dEznisn5): 여백은 --container 밖에 둔다.
+     max-width 가 맨 var(--container) 인 상자에 좌우 padding 이 있으면 글자 폭이 1200 보다 좁고 왼쪽이 GNB 로고와 어긋난다
+     (홈 4섹션·BL 목록·Waymark 152, Sylphio 144 였다). 그런 상자는 calc(var(--container) + 2 * 패딩) 으로 쓴다. */
+  for (const m of code.matchAll(/\{([^{}]*)\}/g)) {
+    const body = m[1];
+    if (!/(?:^|[;\s])max-width:\s*var\(--container\)\s*(?:;|$)/.test(body)) continue;
+    const zero = (v) => /^(?:0|0px)$/.test(v);
+    let side = false;
+    for (const d of body.matchAll(/(?:^|[;\s])padding(-left|-right|-inline|-inline-start|-inline-end)?:\s*([^;!]+)/g)) {
+      const v = d[2].trim().split(/\s+/);
+      if (d[1]) { if (v.some((x) => !zero(x))) side = true; continue; }
+      const h = v.length === 1 ? [v[0]] : v.length <= 3 ? [v[1]] : [v[1], v[3]];
+      if (h.some((x) => !zero(x))) side = true;
+    }
+    if (side) {
+      const line = css.slice(0, m.index).split('\n').length;
+      errors.push(`${rel}:${line} max-width: var(--container) 상자에 좌우 padding (§3-3 규칙 6 — 여백은 --container 밖: calc(var(--container) + 2 * 패딩))`);
+    }
+  }
   /* ── P4-1 차원 확대 (2026-11-01) ──
      감사 §2-8의 메타 진단: "디자인 12차원 중 집행되는 것은 font-size 1개이고,
      그 1개의 허용값이 35종이다." P1~P3에서 아래 차원들을 전수 토큰화했으므로
