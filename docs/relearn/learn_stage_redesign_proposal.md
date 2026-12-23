@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: ReLearn
-last_updated: 2026-07-15
+last_updated: 2026-12-23
 version: v1.2
 target_files:
   - src/pages/ReLearn.jsx
@@ -11,6 +11,8 @@ target_files:
   - src/components/daily/PromptSection.jsx
   - src/components/daily/JapaneseSection.jsx
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. 문서 스스로 「승계·기록 보존」이라 밝혔고 대상 파일 3개가 없어졌다. 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # 배움 스테이지 콘텐츠 리디자인 제안서 (Learn Stage Redesign)
 

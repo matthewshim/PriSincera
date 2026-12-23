@@ -4,7 +4,7 @@ domain: Sylphio
 last_updated: 2026-12-12
 version: v1.5
 target_files:
-  - src/pages/SylphioPrivacy.jsx
+  - src/pages/LegalCenter.jsx
   - src/locales/ko.json
   - src/locales/en.json
   - src/locales/ja.json

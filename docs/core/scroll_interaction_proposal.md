@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: Core
-last_updated: 2026-06-16
+last_updated: 2026-12-23
 version: v1.3
 target_files:
   - src/styles/index.css
@@ -16,6 +16,8 @@ target_files:
   - src/components/connect/ConnectSection.css
   - src/components/connect/ConnectSection.jsx
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. 제안 일부가 되돌려졌고(timeline 선 11/10 제거, 카드 scale → translateY) 링크가 옛 file:/// 경로다. 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # 스크롤 인터랙션 강화 제안서
 

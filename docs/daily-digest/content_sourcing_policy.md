@@ -1,8 +1,8 @@
 ---
 status: active
 domain: DailyDigest
-last_updated: 2026-12-05
-version: v1.2
+last_updated: 2026-12-23
+version: v1.3
 target_files:
   - pipeline/src/collector.mjs
   - pipeline/src/composer.mjs
@@ -16,7 +16,7 @@ target_files:
   - pipeline/src/lib/rss.mjs
   - pipeline/config/sources.json
   - pipeline/config/tech-sources.json
-  - src/components/daily/TrackSignalFeed.jsx
+  - src/components/relearn/DiaryPanels.jsx
   - admin-api.mjs
 ---
 
@@ -29,6 +29,7 @@ Daily Digest가 노출하는 모든 콘텐츠의 **출처(Provenance), 원문 UR
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
 | v1.0 | 2026-06-23 | 콘텐츠 유형별 출처/URL 정책 최초 정의 — IT Tech Signal(RSS 수집) vs Tech Track·Language Dojo(AI 생성) 구분, 사실성 고지 의무화, 향후 거버넌스 결정 항목 등록 | tech-composer, collector, TrackSignalFeed |
+| v1.3 | 2026-12-23 | **문서 감사 정정(WL:RRmsVPSb7M4xNETDOiwy)** — 저장소를 `daily/${date}.json` → Firestore `daily_signals/{date}` 로, 유저 노출 컴포넌트를 지워진 TrackSignalFeed → DiaryPanels 로, IT Tech Signal 매체 예시에서 비활성(`active:false`)인 HBR·First Round Review 를 빼고 활성 매체로 | §2, §3, §7, target_files |
 | v1.2 | 2026-12-05 | **IT Signal 선정 규칙 v2 명문화(§3.1-1)** — 채점에 7번째 항목 R(독자 적합, 1~5)을 더하고(총점에는 미합산), `CURATION_V2` 플래그로 R 관문(R ≤ 2 탈락)·카테고리 최소 1/상한 3·하루 총 5~10을 적용하는 v2 규칙을 배포했다. **플래그는 꺼져 있어 현재 선정은 v1 규칙**이다. Global 소스 등급 재검토(C4)는 미적용 | composer, ScoringService, scoring-prompt.txt |
 | v1.1 | 2026-06-24 | **거버넌스 §6 결정 = 경로 C(하이브리드) 채택.** Tech Track이 도메인별 RSS(`tech-sources.json`) 근거 위에 **학습 레이어(`learning`) + 실제 원문 `sourceUrl`**을 갖도록 전환 → "출처 없는 AI 생성"에서 "근거 기반 학습+실전+원문"으로 격상 | tech-composer, tech-sources.json, rss.mjs, TrackSignalFeed |
 
@@ -44,7 +45,7 @@ Daily Digest가 노출하는 모든 콘텐츠의 **출처(Provenance), 원문 UR
 
 | 콘텐츠 유형 | 생성 방식 | 실제 출처 | 원문(랜딩) URL | 사실성 책임 |
 | :--- | :--- | :--- | :--- | :--- |
-| **IT Tech Signal** | **실제 RSS 수집** 후 AI 스코어링/큐레이션 | 실제 매체 (HBR, First Round Review 등) | **있음** (`article.url`, "원문 읽기 →") | 원 매체 |
+| **IT Tech Signal** | **실제 RSS 수집** 후 AI 스코어링/큐레이션 | 실제 매체 (McKinsey Insights·Stratechery·Farnam Street 등 활성 27개, `sources.json` `active`) | **있음** (`article.url`, "원문 읽기 →") | 원 매체 |
 | **Tech Track** (주니어/시니어) | **하이브리드** — 도메인별 RSS 근거 위에 AI가 학습+실전 생성 (v1.1~) | 실제 매체 (`tech-sources.json`) | **있음** (`sourceUrl`, "원문 읽기") *근거 없는 도메인은 생략* | 원 매체 + 개발사 |
 | **AI Prompt / Language Dojo(어학)** | **AI 생성(Gemini)** | 없음 | 없음 | 개발사(AI 생성물) |
 | **PaceNote 추천 궤도** | AI 생성 + 익명 UGC(승인 후) | UGC는 익명 사용자 | 없음 | 개발사/검수 |
@@ -55,7 +56,7 @@ Daily Digest가 노출하는 모든 콘텐츠의 **출처(Provenance), 원문 UR
 
 ### 3.1. 수집형(Collected) — IT Tech Signal
 - **`collector.mjs`**: `pipeline/config/sources.json`에 정의된 실제 매체의 RSS 피드를 `lib/rss.mjs`의 `fetchAllFeeds`로 수집하고 중복 제거한다. 각 아티클은 **실제 원문 URL(`url`)** 을 보유한다.
-- **`composer.mjs`**: 수집된 실제 아티클을 Gemini로 **스코어링·큐레이션**(생성이 아님)하고, 상위 픽에 에디터 코멘트를 부착해 `daily/${date}.json`(signal)으로 배포한다.
+- **`composer.mjs`**: 수집된 실제 아티클을 Gemini로 **스코어링·큐레이션**(생성이 아님)하고, 상위 픽에 에디터 코멘트를 부착해 Firestore `daily_signals/{date}` 에 저장한다(`repositories/DailyRepository.mjs` `saveDailySignal`). 옛 `daily/${date}.json` 정적 배포는 쓰지 않는다.
 - **출처/URL**: 실제 매체 + 클릭 가능한 원문 링크 보유. 프론트엔드는 "원문 읽기 →" 링크를 렌더한다.
 
 #### 3.1-1. 채점과 선정 규칙 (2026-12-05)
@@ -130,5 +131,5 @@ Daily Digest가 노출하는 모든 콘텐츠의 **출처(Provenance), 원문 UR
 - 데이터 계약: [data_contract_v2.md](../data_contract_v2.md) (트랙 피드 스키마 §1.2, `sourceUrl` 필드 정의)
 - 트랙 파이프라인: [tech-composer.mjs](../../pipeline/src/tech-composer.mjs), [tech-prompt.txt](../../pipeline/src/templates/tech-prompt.txt)
 - 수집 파이프라인: [collector.mjs](../../pipeline/src/collector.mjs), [composer.mjs](../../pipeline/src/composer.mjs), [sources.json](../../pipeline/config/sources.json)
-- 유저 노출: [TrackSignalFeed.jsx](../../src/components/daily/TrackSignalFeed.jsx)
+- 유저 노출: [DiaryPanels.jsx](../../src/components/relearn/DiaryPanels.jsx) — 다이어리 「읽기」 면의 Tech Track 카드(`sourceUrl` 원문 링크, 오늘 화면만 관심 도메인 순). 옛 TrackSignalFeed 는 다이어리 4판(2026-12-16)에서 지웠다
 - 관리자 모니터링: [admin-api.mjs](../../admin-api.mjs) (`/daily/tracks/*`)

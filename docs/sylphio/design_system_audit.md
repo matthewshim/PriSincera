@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: Sylphio
-last_updated: 2026-12-09
+last_updated: 2026-12-23
 version: v3.1
 target_files:
   - src/pages/SylphioLanding.jsx
@@ -11,6 +11,8 @@ target_files:
   - src/pages/LegalCenter.jsx
   - docs/core/design_system.md
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. v3.0 결함 10건이 모두 끝났다. 대상 파일 이름은 옛 이름이다(현행 ApiKeyGuide·LegalCenter). 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # Sylphio 지면 디자인 시스템 정합 점검
 
