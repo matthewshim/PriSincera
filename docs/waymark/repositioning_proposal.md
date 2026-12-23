@@ -1,5 +1,5 @@
 ---
-status: active
+status: archived
 domain: Waymark
 nav_title: 재포지셔닝 제안서
 last_updated: 2026-10-17

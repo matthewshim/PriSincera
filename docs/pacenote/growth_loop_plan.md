@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: PaceNote
-last_updated: 2026-07-27
+last_updated: 2026-12-23
 version: v1.7
 target_files:
   - pacenote-api.mjs
@@ -12,6 +12,8 @@ target_files:
   - src/components/pacenote/LoopReport.jsx
   - src/components/daily/TrackSignalFeed.jsx
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 「정리 뒤 기록화」 판정. UI 표면(ReLearn.jsx·LoopReport·TrackSignalFeed)은 모두 지워졌고(LoopReport 는 2026-12-05 사용처 0으로 삭제, TrackSignalFeed 는 2026-12-16 다이어리 4판), 데이터 층 설명의 「Daily Digest 는 GCS 정적」도 지금은 Firestore `daily_signals` 다. 현행 다이어리 정본은 [relearn/ui_specification](../relearn/ui_specification.md). 본문은 그 시점 기록으로 남긴다.
 
 # 성장 루프 닫기 실행 계획서
 

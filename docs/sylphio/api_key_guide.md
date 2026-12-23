@@ -4,8 +4,9 @@ domain: Sylphio
 last_updated: 2026-12-14
 version: v1.8
 target_files:
-  - src/pages/SylphioApiKeyGuide.jsx
-  - src/pages/SylphioApiKeyGuide.css
+  - src/pages/ApiKeyGuide.jsx
+  - src/pages/ApiKeyGuide.css
+  - src/components/byok/ByokGuideBody.jsx
   - src/components/layout/SylphioDocShell.jsx
 ---
 

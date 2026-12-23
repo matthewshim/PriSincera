@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: Core
-last_updated: 2026-05-26
+last_updated: 2026-12-23
 version: v1.6
 target_files:
   - src/styles/index.css
@@ -16,6 +16,8 @@ target_files:
   - src/components/work/WorkSection.css
   - src/components/philosophy/PhilosophySection.css
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. 제안이 끝났고 대상 파일 3개가 없어졌다. 가로 스와이프 제안은 현행(WorkSection 「가로 캐러셀 쓰지 않음」)과 다르다. 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # 모바일 최적화 제안서 (Mobile Optimization)
 

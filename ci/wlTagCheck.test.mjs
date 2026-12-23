@@ -44,7 +44,7 @@ test('실제 pre-push 훅 — wl-tag 경고는 stderr, 형식이 맞는 머지�
   try {
     const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).trim();
     mkdirSync(join(dir, 'ci')); mkdirSync(join(dir, '.githooks')); mkdirSync(join(dir, 'src/data'), { recursive: true });
-    for (const f of ['ci/wl-tag-check.mjs', 'ci/merge-gate.mjs', 'ci/secret-scan.mjs', 'src/data/secretPatterns.mjs', '.githooks/pre-push']) {
+    for (const f of ['ci/wl-tag-check.mjs', 'ci/merge-gate.mjs', 'ci/secret-scan.mjs', 'src/data/secretPatterns.mjs', 'ci/doc-integrity.mjs', 'ci/doc-staleness.mjs', '.githooks/pre-push']) {
       copyFileSync(join(root, f), join(dir, f));
     }
     chmodSync(join(dir, '.githooks/pre-push'), 0o755);

@@ -6,7 +6,7 @@
   "scripts": {
     "prepare": "node ci/install-hooks.mjs || exit 0",
     "dev": "vite",
-    "prebuild": "node ci/docker-copy-check.mjs && node ci/error-leak-check.mjs && node ci/design-check.mjs && node ci/pattern-budget.mjs && node ci/doc-staleness.mjs",
+    "prebuild": "node ci/docker-copy-check.mjs && node ci/error-leak-check.mjs && node ci/design-check.mjs && node ci/pattern-budget.mjs && node ci/doc-staleness.mjs && node ci/doc-integrity.mjs --warn",
     "metrics": "node ci/pattern-metrics.mjs",
     "budget": "node ci/pattern-budget.mjs --report",
     "budget:tighten": "node ci/pattern-budget.mjs --update",

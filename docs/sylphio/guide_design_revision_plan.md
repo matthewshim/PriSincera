@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: Sylphio
-last_updated: 2026-11-15
+last_updated: 2026-12-23
 version: v1.0
 target_files:
   - src/pages/SylphioApiKeyGuide.jsx
@@ -11,6 +11,8 @@ target_files:
   - src/components/layout/SylphioDocShell.jsx
   - src/components/layout/SylphioDocShell.css
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. 계획이 끝났다. /sylphio/guide·SylphioApiKeyGuide·SylphioPrivacy 는 /guide/api-key(ApiKeyGuide)·법률 센터(LegalCenter)로 옮겨졌다. 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # Sylphio API Key 가이드 디자인 개정안
 

@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: PaceNote
-last_updated: 2026-07-22
+last_updated: 2026-12-23
 version: v1.1
 target_files:
   - src/pages/ReLearn.jsx
@@ -9,6 +9,8 @@ target_files:
   - pacenote-api.mjs
   - pipeline/src/pacenote-composer.mjs
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. PaceNote 시절 전략. 컬렉션·주기·모델이 현행(Thinker's Diary, 매일·flash)과 다르다. 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # PaceNote 제품 전략서 (Product Strategy)
 

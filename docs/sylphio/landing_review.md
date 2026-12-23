@@ -1,13 +1,15 @@
 ---
-status: active
+status: archived
 domain: Sylphio
-last_updated: 2026-06-29
+last_updated: 2026-12-23
 version: v1.0
 target_files:
   - src/pages/SylphioLanding.jsx
   - src/pages/SylphioApiKeyGuide.jsx
   - src/pages/SylphioPrivacy.jsx
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. 지적 문구가 이미 고쳐졌고 대상 파일이 옮겨졌다(ApiKeyGuide·LegalCenter). 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # Sylphio 랜딩 검토 보고서
 

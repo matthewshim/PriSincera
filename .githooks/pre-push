@@ -20,4 +20,7 @@ printf '%s\n' "$input" | node "$dir/wl-tag-check.mjs" --push || true
 # 3) merge gate 형식 검사(문 4 보조) — main 으로 가는 push 만, git 만 쓴다(네트워크 없음). 걸리면 push 차단.
 #    권위 있는 판정은 Cloud Build Step -1 이 한다. 여기서의 통과는 「형식 통과(서버 확인 전)」 다.
 printf '%s\n' "$input" | node "$dir/merge-gate.mjs" --push || exit $?
+
+# 4) 문서 기계 신호 0 유지 — pre-commit 을 건너뛴 커밋도 여기서 막는다(작업 폴더 기준). WL:RRmsVPSb7M4xNETDOiwy
+node "$dir/doc-integrity.mjs" || exit $?
 exit 0

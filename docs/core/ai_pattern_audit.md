@@ -1,7 +1,7 @@
 ---
-status: active
+status: archived
 domain: Core
-last_updated: 2026-11-01
+last_updated: 2026-12-23
 version: v1.3
 target_files:
   - src/styles/index.css
@@ -13,6 +13,8 @@ target_files:
   - ci/design-check.mjs
   - index.html
 ---
+
+> **기록으로 내림 (2026-12-23, WL:RRmsVPSb7M4xNETDOiwy)** — 문서 감사(2026-12-22) 판정. 2026-11-01 진단 기록이다. 수치·줄 링크는 그 시점 값이고, 개선은 ai_pattern_remediation_plan 에서 끝났다. 본문은 그 시점 기록으로 남기고 고치지 않는다.
 
 # AI 생성 디자인 패턴 감사 (AI Pattern Audit)
 

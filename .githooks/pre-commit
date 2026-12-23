@@ -6,4 +6,8 @@
 # .git/hooks/ 는 clone 되지 않으므로 저장소에 훅을 두는 유일한 방법이다.
 # 활성화: npm install (prepare 스크립트) 또는 git config core.hooksPath .githooks
 
-exec node "$(dirname "$0")/../ci/secret-scan.mjs" --staged
+node "$(dirname "$0")/../ci/secret-scan.mjs" --staged || exit $?
+
+# 문서 기계 신호 0 유지(없는 대상 경로·깨진 링크·빈 대상) — 걸리면 커밋 차단. WL:RRmsVPSb7M4xNETDOiwy
+# Cloud Build prebuild 는 같은 검사를 경고로만 한다(어드민 문서 저장으로 배포가 멈추지 않게). 정본: ci/doc-integrity.mjs
+exec node "$(dirname "$0")/../ci/doc-integrity.mjs"
