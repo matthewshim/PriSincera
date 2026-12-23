@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-22
-version: v1.15
+last_updated: 2026-12-23
+version: v1.16
 target_files:
   - cloudbuild.yaml
   - pipeline/src/collector.mjs
@@ -30,7 +30,8 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
-| **v1.15** | 2026-12-22 | **§2-3 세션 비우기 관리 신설** (WL:zSwvW700vJXZqPfqX2ca) — Mac 에서 10분마다 세션 길이를 재고 알리는 프로그램(`ci/session-reset.mjs`)의 설치·끄기·켜기, 시험 모드, 남는 파일, 올리기 실패 이유, 끄는 시간 | ci/session-reset.mjs, ci/session-reset-install.mjs |
+| **v1.16** | 2026-12-23 | **§2-2 `report.mjs check` 승인 대기 경고** (WL:hThGPpUxRIAa1MctmLwv) — 표지 「오너 승인 원문:」 메모가 있는데 pending 인 묶음을 한 줄씩(읽기만, 본문 출력 없음). 표지 없는 옛 꼴은 못 잡는 한계 | §2-2 |
+| v1.15 | 2026-12-22 | **§2-3 세션 비우기 관리 신설** (WL:zSwvW700vJXZqPfqX2ca) — Mac 에서 10분마다 세션 길이를 재고 알리는 프로그램(`ci/session-reset.mjs`)의 설치·끄기·켜기, 시험 모드, 남는 파일, 올리기 실패 이유, 끄는 시간 | ci/session-reset.mjs, ci/session-reset-install.mjs |
 | v1.14 | 2026-12-17 | §3 "데일리 메일에 결정 다시 묻기 상자가 안 보임" 신설 — 공개 열림 상태(`/api/diary/status`)부터 보고, 상자가 없어도 정상인 경우와 원문을 열지 않는 원칙 (WL:XnnsfVhm5demZxzhlzXM) | §3 |
 | **v1.13** | 2026-12-15 | **§2-2 보고서 = 문서와 판** — 같은 질문에 답하는 보고서는 한 문서(묶음)의 1판·2판…으로 올린다. 새 문서는 `put … --new "제목" --category … --kind … --status …`, 새 판은 `put … --group <묶음 id> --note "바뀐 것"`, 승인 기록은 `approve <묶음 id> --ver N`. 보고서는 올린 작업에만 붙고, 새 작업을 등록할 때는 붙일 수 없다. 작업 일지의 보고 문서는 최대 30개 | ci/report.mjs, Admin |
 | **v1.12** | 2026-12-14 | **§1-1 일정 변경 신설** — Cloud Scheduler의 시각을 바꾸면 대시보드의 예정 시각(`jobSchedule.mjs`)도 함께 고친다. §1의 일정을 2026-12-14 확인값으로 정정 | Operations, Admin |
@@ -149,6 +150,9 @@ node ci/report.mjs approve <묶음 id> --ver N [--at YYYY-MM-DD]       # 오너 
 node ci/report.mjs group <묶음 id> [--title "…"] [--category …] [--status pending|ref] [--due …]   # 종류는 못 바꾼다
 node ci/report.mjs groups                                          # 묶음 목록
 node ci/report.mjs check                                           # 묶음·보고서·작업 일지가 서로 맞는지(읽기만)
+#   + 승인 대기 경고(WL:hThGPpUxRIAa1MctmLwv): 작업 일지 메모가 표지 「오너 승인 원문:」(앞에 MM/DD 가능)으로 시작하는데 그 작업의 묶음이 pending 이면
+#     "묶음 id · WL · 승인 메모 날짜(KST)" 한 줄. approved·ref, 승인 메모보다 뒤에 올라온 판이 있는 묶음, 지운 작업은 건너뛴다. 메모 본문·제목은 내지 않는다
+#     한계: 표지 없는 옛 꼴(「오너 승인」, 「오너 "…"으로」, 문장 중간의 표지)은 잡지 않는다 — 승인 메모는 꼭 표지로 시작해 적는다
 node ci/report.mjs check <file.html>                               # 저장 없이 본문 검사만
 # 판을 화면에서 빼려면 그 판을 올린 작업에서 뺀다(본문은 남고, 열면 "볼 수 없는 판입니다"). 다시 붙이면 같은 번호로 돌아온다
 node ci/worklog.mjs report <id> --remove <보고서 id|라벨>             # 하나로 특정돼야 지운다
