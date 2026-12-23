@@ -114,7 +114,13 @@
     "seriesLabel": "連載",
     "seriesTotal": "全{n}回",
     "shelfMeta": "{min}分 · {date}",
-    "shelfRead": "読む"
+    "shelfRead": "読む",
+    "plateOngoing": "連載中",
+    "plateComplete": "完結",
+    "plateGo": "第1回から",
+    "plateGoLabel": "{title} 第1回から読む",
+    "plateCadence1": "毎週{weekday}",
+    "plateCadence2": "隔週{weekday}"
   },
   "home": {
     "heroLabel": "Matthew Shim · PriSincera",

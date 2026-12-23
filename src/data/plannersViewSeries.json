@@ -10,7 +10,8 @@
       "ko": "AI가 만드는 비용을 무너뜨린 뒤, 무엇이 귀해지는가. 기획(방향) · 실패를 다루는 능력 · 본질을 보는 눈 · 태도 · 그리고 조직이 사람을 읽는 방식 — 같은 전제에서 출발해 다섯 방향으로 뻗어 나간 연작입니다.",
       "en": "When AI collapses the cost of building, what becomes scarce. Planning as direction, the ability to handle failure, an eye for essentials, attitude, and the way an organization reads its people — five directions out of one premise.",
       "ja": "AIがつくるコストを崩したあと、何が貴重になるのか。企画（方向）・失敗を扱う力・本質を見る目・態度・そして組織が人を読む方法 — ひとつの前提から五つの方向へ伸びた連作です。"
-    }
+    },
+    "status": "complete"
   },
   {
     "id": "endless-launch",
@@ -23,7 +24,8 @@
       "ko": "AI가 만드는 비용을 무너뜨린 뒤, 진짜 일은 출시 이후에 시작됩니다. 무엇을 읽고, 무엇을 되돌리고, 무엇을 말할 것인가에 대한 연작입니다.",
       "en": "After AI collapsed the cost of building, the real work begins once you ship. A series on what to read, what to roll back, and what to say.",
       "ja": "AI が作るコストを崩したあと、本当の仕事はリリース後に始まります。何を読み、何を戻し、何を語るのかについての連作です。"
-    }
+    },
+    "status": "complete"
   },
   {
     "id": "learning-again",
@@ -36,6 +38,12 @@
       "ko": "AI는 도구가 아니라 팀원 자리에 들어왔습니다. 도구는 쓰는 법을 배우면 끝나는데, 팀원은 일하는 방식을 바꾸게 만듭니다. 리뷰 · 위임 · 성장 · 평가 · 합의 — 이미 할 줄 알던 일을 다시 배우는 연작입니다.",
       "en": "AI did not arrive as a tool; it took a seat on the team. With a tool you learn how to use it and you are done. A teammate changes how the work itself is done. Review, delegation, growth, evaluation, agreement — relearning the things we already knew how to do.",
       "ja": "AIは道具としてではなく、チームメイトの席に入ってきました。道具は使い方を覚えれば終わりますが、チームメイトは働き方そのものを変えさせます。レビュー・委任・成長・評価・合意 — すでにできていたことを学びなおす連作です。"
+    },
+    "status": "ongoing",
+    "cadence": {
+      "unit": "week",
+      "every": 1,
+      "weekday": 1
     }
   }
 ]

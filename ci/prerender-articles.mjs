@@ -31,6 +31,7 @@ import { seriesNavOf, chapterNavOf } from '../src/lib/articleNav.js';
 import { BL_FIELDS, BL_FIELD_FALLBACK } from '../src/data/blDrawing.mjs';
 import { indexTable, featuredSheet, sheetCard, revBox, chapterNav, chapterBoard } from '../src/lib/blSheetView.mjs';
 import { hueTable, coverColor, bookHeight } from '../src/data/pvCover.mjs';
+import { plateOf } from '../src/data/pvPlate.mjs'; // 연재 명판 — 화면과 같은 함수
 import { sectionHero, heroStage } from '../src/components/common/heroMarkup.mjs'; // 서비스 지면 공통 히어로 — 지면과 같은 함수(§9-1)
 
 const DIST = 'dist';
@@ -196,6 +197,15 @@ for (const l of LOCALES) {
     write('bl', a.slug, l, routeOf('bl', a.slug), l, inner);
   }
 
+  // 연재 명판 — 화면의 ShelfPlate 와 같은 구조(src/data/pvPlate.mjs 같은 함수)
+  const plateEl = (p) => (!p.period && !p.go) ? null : h('div', { className: 'pvl-plate', 'data-kind': p.kind === 'standalone' ? 'standalone' : undefined },
+    h('span', { className: 'pvl-plate-end', 'aria-hidden': 'true' }),
+    h('div', { className: 'pvl-plate-card' },
+      p.statusText ? h('span', { className: 'pvl-plate-st', 'data-st': p.status }, p.statusText) : null,
+      p.period ? h('span', { className: 'pvl-plate-per' }, p.period) : null,
+      p.cadenceText ? h('span', { className: 'pvl-plate-cad' }, p.cadenceText) : null,
+      p.go ? h('a', { className: 'pvl-plate-go', href: p.go.href, 'aria-label': p.go.label }, p.go.text) : null));
+
   // ── Planner's View 목록 — 지면과 같은 묶음 규칙(시리즈별, 최신 글 기준 내림차순, 묶음 안은 연재 정순, 단독 글은 끝)
   const newest = (items) => items.reduce((m, x) => (x.date > m ? x.date : m), '');
   const groups = pvSeries
@@ -211,7 +221,7 @@ for (const l of LOCALES) {
       h('div', { className: 'pvl-series-head' },
         h('h2', { className: 'pvl-series-title' }, g.def ? pick(g.def.title, l) : t(l, 'plannersView.standalone')),
         g.def ? h('p', { className: 'pvl-series-desc' }, pick(g.def.description, l)) : null),
-      h('div', { className: 'pvl-case' }, h('ol', { className: 'pvl-row' }, ...g.items.map((x) => {
+      h('div', { className: 'pvl-case' }, h('div', { className: 'pvl-row' }, h('ol', { className: 'pvl-books' }, ...g.items.map((x) => {
         const part = x.series ? x.series.order : 1;
         return h('li', { className: 'pvl-book', style: { '--pv-cover': coverColor(pvHues[g.def ? g.def.id : ''], part), '--pv-book-h': `${bookHeight(x.readMinutes)}px` } },
           h('a', { href: `/planners-view/${x.slug}`, 'aria-describedby': `pvl-sub-${x.slug}` },
@@ -219,7 +229,7 @@ for (const l of LOCALES) {
             h('span', { className: 'pvl-book-title' }, pick(x.title, l)),
             h('span', { className: 'pvl-book-meta' }, t(l, 'plannersView.shelfMeta', { min: x.readMinutes || 1, date: shortDate(x.date) }))),
           h('p', { className: 'pvl-book-sub', id: `pvl-sub-${x.slug}` }, pick(x.subtitle, l)));
-      }))))),
+      })), plateEl(plateOf(g, (k, v) => t(l, k, v), l)))))),
   ))));
 
   // ── Builder's Log 목록 — 도면철: 챕터 목록표 · 최신 챕터 · 챕터 카드(지면과 같은 함수, 같은 배열 순서)

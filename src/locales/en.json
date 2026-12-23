@@ -114,7 +114,13 @@
     "seriesLabel": "Series",
     "seriesTotal": "{n} parts",
     "shelfMeta": "{min} min · {date}",
-    "shelfRead": "Read"
+    "shelfRead": "Read",
+    "plateOngoing": "Ongoing",
+    "plateComplete": "Complete",
+    "plateGo": "From part 1",
+    "plateGoLabel": "{title} Start from part 1",
+    "plateCadence1": "Every {weekday}",
+    "plateCadence2": "Every other {weekday}"
   },
   "home": {
     "heroLabel": "Matthew Shim · PriSincera",
