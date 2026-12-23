@@ -3,7 +3,8 @@ status: active
 domain: Core
 last_updated: 2026-12-22
 version: v1.4
-target_files: []  # 비즈니스 기획 문서 — 특정 코드 미지배
+target_files: []
+target_files_none: 사업 문서, 대상 코드 없음
 ---
 
 # 비즈니스 모델 기획서 (Business Model)
