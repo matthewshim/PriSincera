@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v1.15
+version: v1.16
 target_files:
   - src/data/seoMeta.mjs
   - server.mjs
@@ -28,6 +28,7 @@ target_files:
 | v1.9 | 2026-12-05 | **§11 신설 — 색인 제외(noindex) 지면.** ReLearn 개편 3단계로 `/relearn`(소개 랜딩, canonical 정본)과 `/relearn/today`(앱, noindex)가 분리됐다. `PAGE_META.noindex` → SSR은 hreflang 대신 `robots` 태그, `useSEO`는 `noindex` 옵션(언마운트 시 제거), 사이트맵·prerender 폴백 링크에서 제외. §5 라우트 표에 `/relearn/today` 추가, `/relearn` 타이틀 현행화 | §5, §11, seoMeta.mjs, server.mjs, useSEO.js, prerender-fallback.mjs |
 | v1.10 | 2026-12-06 | **섹션 OG 2종 골드판 `-v2` 교체 + Builder's Log 글 상세 og:image 정정** — '색 = 종류' 개편(design_system §1-3-1)으로 Planner's View·Builder's Log OG 강조색을 골드로 재생성하고 파일명을 `og-plannersview-v2.png`·`og-builderslog-v2.png`로 바꿨다(정적 이미지는 Hosting CDN max-age=86400이라 같은 이름이면 옛 이미지가 남는다 — 새 이름이 새 캐시 키). 옛 파일은 이미 공유된 링크를 위해 남긴다. Builder's Log 글 상세는 og:image가 빠져 사이트 기본 `og-image.png`로 나가고 있었다(JSON-LD image는 섹션 OG) — 서버 override·클라이언트 useSEO 둘 다 섹션 OG로. Waymark 설명의 "곧 찾아갑니다" 삭제 | src/data/seoMeta.mjs, server.mjs, src/pages/BuildersLogDetail.jsx, public/og-*-v2.png, ci/og-recolor-gold.mjs |
 | v1.13 | 2026-12-17 | **다이어리 주소 이전(WL:hBOB7D93kV4rYUY1Unv1)** — 소개 `/thinkers-diary`, 앱 `/thinkers-diary/today`(noindex), 날짜 `/thinkers-diary/daily/:date`. 옛 `/relearn…`·`/daily…`·`/pacenote…`는 서버 301(접두어만 바꾸고 쿼리 원문 유지). `PAGE_META` 키·사이트맵·§11 표 갱신, `matchStaticPath`는 낱말 경계(같거나 `/`로 이어질 때)로 판정 | §5, §11 |
+| v1.16 | 2026-12-23 | **§12 신설 — 없는 주소는 404(WL:N0ekVpXf23gkJTR3G2lc)** — SPA 폴백이 어떤 주소든 200·홈 메타를 줘서 크롤러가 없는 주소를 별개 문서로 쌓았다. `src/data/knownRoute.mjs`의 목록(App.jsx 라우트와 시험으로 대조)에 없으면 같은 HTML을 404 + `noindex`로 낸다. 화면 라우트가 없던 `/connect`(사이트맵에 있었음)·`/waymark/guide`(PAGE_META만 있음)도 404가 되어 사이트맵에서 `/connect`를 뺐다 | §12, server.mjs, src/data/knownRoute.mjs, ci/knownRoute.test.mjs |
 | v1.15 | 2026-12-23 | **글 전용 사이트맵 `/sitemap-posts.xml`(WL:YkKRGrwUTnotxFnuStye)** — 글 상세(PV·BL)만 싣는다. Search Console 에서 글의 색인 수를 따로 보기 위해서다. `/sitemap.xml`은 이미 제출된 주소라 지면과 글을 그대로 싣고(같은 주소가 두 사이트맵에 있어도 된다), `robots.txt`에 두 사이트맵을 모두 적는다. 새 사이트맵의 Search Console 제출은 오너 몫 | §10, server.mjs, src/data/sitemap.mjs, public/robots.txt |
 | v1.14 | 2026-12-23 | **다이어리 날짜별 페이지 색인 제외(WL:K5KxHnCD1YJOVJORGXTN, 오너 "제안대로 진행")** — 2026-12-22 사이트맵 275개 중 234개가 `/thinkers-diary/daily/:date`였고 글(BL·PV 34개)이 그 속에 묻혔다. 날짜별 페이지를 사이트맵에서 빼고 SSR·CSR 모두 `noindex, follow`. 사이트맵 생성은 `src/data/sitemap.mjs` 순수 함수로 옮겼다(Firestore·GCS 조회 없음). §5 표·§11 갱신 | §5, §11, server.mjs, src/data/sitemap.mjs, DailyView.jsx |
 | v1.12 | 2026-12-08 | **§3 컷 기제 정정 — 기계적 150자 컷이 아니라 문장 경계 컷** — v1.11 이 "서버가 150자에서 자른다"로 적고 있었으나 `a8f43af` 이후 `cutDescription(max=150, min=80)` 이 150자 안의 마지막 문장 경계에서 끊고, 없으면 80자 이상 어절에서 `…` 를 붙인다. 그래서 방출값이 80~150자로 흩어지고 **저장값만 세면 "저장 481자·방출 98자" 같은 건을 놓친다.** 기준을 방출값으로 못박고 실제 함수로 계산하도록 했다 — 2026-12-07 에 단순 컷으로 가정해 센 대상이 41건이었고 실제는 72건이었다. [content_guide v2.3](../planners-view/content_guide.md) §4-2 와 동시 개정 | seoMeta.mjs, content_guide |
@@ -236,6 +237,18 @@ resolveMeta(pathname, { locale, dynamic }) → { title, description, keywords, o
 | prerender 폴백 | 크롤러용 폴백 링크 목록에서 `noindex` 항목을 자동 제외 | `ci/prerender-fallback.mjs` |
 
 새 noindex 지면은 `PAGE_META`에 `noindex: true`를 넣으면 SSR robots와 prerender 폴백 제외가 따라온다. 사이트맵은 정적 목록이라 그 지면을 싣지 않으면 된다. 페이지 컴포넌트의 `useSEO`에도 `noindex: true`를 넘겨야 SPA 이동 시에도 일치한다.
+
+---
+## 12. 없는 주소 — 404 (v1.16, 2026-12-23) — 규범
+
+SPA 폴백(`server.mjs` 마지막 `app.use`)은 `src/data/knownRoute.mjs`의 `isKnownRoute(req.path)`가 거짓이면 같은 SPA HTML을 **404**로 내고 `<meta name="robots" content="noindex, follow">`를 붙인다(hreflang 생략). 사람은 화면의 `path="*"`가 홈으로 넘긴다.
+
+| 규칙 | 내용 |
+| :--- | :--- |
+| 목록 | `EXACT`(그대로 일치)·`SUBTREE`(그 아래 전부) + 글 슬러그(메타에 있는 것만) + 날짜 `YYYY-MM-DD`. 끝 `/`는 무시, 언어는 `?lang=` 쿼리라 경로 판정에 영향 없음 |
+| 동기화 | 화면 라우트를 더하면 `knownRoute.mjs`에도 더한다. `ci/knownRoute.test.mjs`가 `App.jsx`의 `<Route path>`를 읽어 양쪽을 대조하고, 사이트맵의 모든 주소가 목록에 있는지 본다 |
+| 안전 | 글 메타를 못 읽어 슬러그 목록이 비면 글 주소를 404로 만들지 않는다 |
+| 앞선 처리 | 정적 파일·`.md`·`/api`·`/admin/api`·301 넘김(`/relearn`·`/daily`·`/pacenote`·`/sylphio/privacy`)·투어·`/docs-html`은 폴백 전에 끝나 이 판정을 받지 않는다 |
 
 ---
 

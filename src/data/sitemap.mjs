@@ -25,7 +25,7 @@ export function staticPages({ plannersView = [], buildersLog = [] } = {}) {
     { url: '/sylphio/guide', changefreq: 'weekly', priority: 0.8 },
     { url: '/legal/sylphio', changefreq: 'monthly', priority: 0.5 },
     { url: '/privacy', changefreq: 'monthly', priority: 0.5 },
-    { url: '/connect', changefreq: 'monthly', priority: 0.5 },
+    // /connect 는 2026-12-23 뺐다 — 화면 라우트가 없어 홈으로 넘기던 주소였고, 이제 404 다(WL:N0ekVpXf23gkJTR3G2lc)
   ];
 }
 
