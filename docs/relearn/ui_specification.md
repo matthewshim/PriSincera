@@ -1,8 +1,8 @@
 ---
 status: active
 domain: ReLearn
-last_updated: 2026-12-21
-version: v3.7
+last_updated: 2026-12-23
+version: v3.8
 target_files:
   - src/App.jsx
   - src/pages/ReLearnLanding.jsx
@@ -31,6 +31,10 @@ target_files:
   - diary-decisions-api.mjs
   - pipeline/src/lib/diary-revisit.mjs
   - src/components/relearn/funnel.js
+  - src/components/relearn/DiaryBook.jsx
+  - src/components/relearn/DiarySubnav.jsx
+  - src/components/relearn/pageFlip.mjs
+  - pipeline/src/lib/diaryPath.mjs
   - src/components/layout/Header.jsx
 ---
 
@@ -54,6 +58,7 @@ target_files:
 | **v3.1** | 2026-12-16 | **오너 수정 5건 반영** (WL:eNNSkssuZsahc4vG6As9). 표지 폭 `min(1200px, 100vw−64px)`(GNB와 같은 좌우 32)·요약/배울 점 전 폭 2줄, 앱 머리 줄 삭제(화면 읽기용 h1 유지), 설정 단추를 탭 열 아래(<1024는 날짜 줄 끝)로 옮김(`AppHeader`→`DiaryAccount`), 날짜 머리·요일 행 아래 1px 구분선(위아래 16, 첫 탭 윗변 정렬, <1024 없음), 할 일 제목 "{탭 이름}: {내용}"(익히기·읽기·써보기·말하기) · 말하기 "×3"은 탭 안내 줄로. 이미 저장된 할 일은 옮기지 않음 | ReLearn 다이어리 |
 | **v3.2** | 2026-12-16 | **요일 줄 오너 수정 2건** (WL:rySy9NyRIMSN2FaZj4f0, 디자이너 구조안 v1). 요일 칸에 날짜 숫자(두 줄, 표시는 숫자에만 — "칸 전체 굵기"를 대신함), "오늘로"를 리본 자리 점선 꼬리표에서 요일 줄 끝 글자 단추로(<1024 날짜 줄), en 화면 글자 "Today"·낭독 이름 키 신설 | ReLearn 다이어리 |
 | **v3.3** | 2026-12-17 | **다이어리 4판 B-3 반영** (WL:XnnsfVhm5demZxzhlzXM, 계획 v1.4). §2-7 신설: 다시 볼 날 '날짜 고르기'(내일~365일), 계정 메뉴 "메일로 다시 묻지 않기"(구독자만), 데일리 메일 다시 묻기 상자, `.md` 내보내기 '결정 모음'(위기 기록도 원문·표시 없음, PD 12/17), 공개 열림 상태 `/api/diary/status`·소개 견본 쪽지. §2 지난 날짜 비로그인은 C안(≥1024 두 면·제본·요일 칸 유지, 쓰기 칸만 뺌 — "읽는 면만"을 대신함). §4에 상태·내보내기 경로 | ReLearn 다이어리, 메일 |
+| **v3.8** | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §1 라우트를 지금 주소로(`/thinkers-diary`·`/thinkers-diary/today`·`/thinkers-diary/daily/:date`, 정본 `pipeline/src/lib/diaryPath.mjs`), 옛 `/relearn`·`/daily`·`/pacenote` 301, 지난 날짜 noindex·사이트맵 제외(WL:K5KxHnCD1YJOVJORGXTN). target_files 에 DiaryBook·DiarySubnav·pageFlip·diaryPath 추가 | ReLearn 다이어리 |
 | **v3.7** | 2026-12-21 | **휴대폰 히어로 — 책이 글자 뒤 배경**(WL:vCC7eFgKJkJz8EDrgk0w, 오너 12/21). 소개·오늘·지난 날짜 세 화면의 768 이하 장면을 글자 뒤로 크게 펼친 책으로 바꿉니다(오른쪽 고정, 넓을수록 왼쪽 면이 더 보임). 높이 520과 제목·문구·단추 자리는 그대로이고, 단추 바탕에만 어둠 58%를 한 겹 깝니다. 값은 design_system §9-1 v7.39. | ReLearn 다이어리 히어로 |
 | **v3.6** | 2026-12-18 | **히어로 4단계 — 소개 화면 맨 위 공통 히어로(look dy), 첫 장 = 머리말, 소개↔오늘 쪽 넘김 없앰(WL:BPWtl3Mv2tFh9fBl5lGV, 오너 12/18 「시안 좋다」, report_hero_stage4_v2 4·7장)**. 히어로(0–600, 390 은 0–520)에 책 이름 h1·문구 두 줄·로그인 CTA(동작·문구 그대로, 승인 항목 A3) — v3.5 의 속표지(연도·책 이름 h1·문구·CTA, 쪽 i)를 대신함. 장면은 "하루 한 줄이 쌓인다" 손글씨, 사이트 언어(ko·en·ja)별 한 벌, 오늘 줄만 도착 때 왼쪽→오른쪽으로 써진다(clip-path, --duration-slow 1회, 펜·빛점은 끝 상태). 책은 히어로 아래 664(390 584)부터, 소개 화면 머리 줄에는 책 이름 없이 메뉴만(`DiaryBook name={false}`). 첫 펼침면 = 머리말: 왼쪽 연도·문제 제기 한 문장(장 제목 h2 `#dyChPreface`, 쪽 i) \| 오른쪽 풀어 쓴 두 문단(ii). 탭 키 `cover` → `preface`. 화면이 직접 붙이던 `body.hero-ready`와 heroMarkup 시험 H1 예외는 되돌림(공통 히어로가 붙인다). 하위 메뉴 "소개 · 오늘"은 평범한 링크 — v3.5 의 소개↔오늘 쪽 넘김을 대신함(소개 화면만 히어로가 있어 두 화면의 책 위치가 다르다). 쪽 넘김은 주간 줄 날짜 바꿈에만 남는다. v3.5 의 `--dy-l-*` 보류는 이것으로 닫는다. 장 탭은 3개(머리말·견본·시작) — v3.5 의 4개(메일·시작 따로)를 대신함(QC-1218-04, 디자이너 판정 12/18 14:28): 메일(iii)·시작(iv)은 한 펼침면이라 "시작" 탭이 그 펼침면 머리(`#dyChMail`)로 가고 책 끝까지가 시작 장, 쪽 번호·순서는 그대로. 탭 누름은 줄임 설정에서 즉시(`instant`) | ReLearnLanding, DiaryBook, DiarySubnav, pageFlip, SectionHero |
 | **v3.5** | 2026-12-18 | **책 안 v2 — 소개·오늘이 같은 책 한 권(WL:LoRs2aBcftha3qfIxDhY, 오너 12/17 승인, report_diary_inbook_v2 · 인터랙션 설계 v3 7장 · 디자이너 12/18 배치 ①~⑥ + 보탬 4건)**. `DiaryBook` = 책상·표지 판(머리 줄까지)·머리 줄(책 이름·오늘 문구 1행·하위 메뉴)·쪽(`.dy-page[data-pg]`). v3.4 의 메뉴 자리 "히어로 아래 칸"을 대신함 — 머리 줄 오른쪽 끝(1440 메뉴 y 101–145·오른쪽 끝 x 1288, 책 이름 x 216, 펼침면 149부터). 소개 화면은 공통 히어로를 쓰지 않는다. 장 = 속표지(연도·책 이름 h1·문구 두 줄·로그인 CTA, 쪽 i) \| 문제 공감(ii) → 견본(설명 3개 띠 + DiarySample 겉표지 없이, 쪽 번호 없음) → 메일(iii) \| 시작(iv), 펼침면 사이에만 넘긴 쪽 단면 띠 14. 왼쪽 장 탭(sticky, 지금 장 `aria-current`, 탭 누른 장은 사용자가 직접 스크롤할 때까지 고정 — 메일·시작 제목 높이가 같아서), 장 제목 scroll-margin = GNB 53 + xl + 머리 줄 64 + md(1440 제목 위끝 165), 390 은 머리 줄 아래 가로 탭 44·쪽 세로 쌓기. 쪽 넘김: 누름 → 위끝 instant → View Transition 안 교체 → 새 쪽만 0.3s·24px(소개→오늘 오른쪽에서, 오늘→소개 왼쪽에서, 주간 줄 날짜 바꿈은 읽는 칸·쓰는 칸만), reduced-motion·미지원 즉시, 초점은 누른 메뉴·날짜 칸. 맨 위 값은 `--dy-l-*` 변수로 보류(히어로 4단계 WL:BPWtl3Mv2tFh9fBl5lGV). 탭 이름은 머리말·견본·메일·시작 / Preface·Sample·Mail·Start / まえがき·見本·メール·はじめる(CM 권장, PD 12/18 확정 — 초안 "속표지/Title/扉"를 대신함: 4단계에서 이름이 공통 히어로로 올라가면 첫 장에는 "왜 이 다이어리인가" 글만 남는다), 견본 꼬리표 견본/Sample/見本("예시"를 대신함 — 같은 장 이름 하나로). 견본에는 인덱스 탭이 없다(장 탭은 책에 한 줄, 디자이너 12/18) | DiaryBook, ReLearnLanding, DailyView, DiarySubnav, WeekRow, pageFlip |
@@ -65,20 +70,21 @@ target_files:
 
 | 경로 | 컴포넌트 | 역할 | 색인 |
 | :--- | :--- | :--- | :--- |
-| `/relearn` | `ReLearnLanding` | 소개 화면 — 히어로, 공감, 다이어리 한 쪽 견본(`DiarySample`), 메일, 닫는 CTA | canonical 정본 주소, 사이트맵 0.9 |
-| `/relearn/today` | `DailyView` | 오늘의 다이어리(앱) | **noindex**, 사이트맵 제외 |
-| `/relearn/daily/:date` | `DailyView` | 지난 날짜 | 자기참조 canonical, 사이트맵 0.7 |
+| `/thinkers-diary` | `ReLearnLanding` | 소개 화면 — 히어로, 공감, 다이어리 한 쪽 견본(`DiarySample`), 메일, 닫는 CTA | canonical 정본 주소, 사이트맵 0.9 |
+| `/thinkers-diary/today` | `DailyView` | 오늘의 다이어리(앱) | **noindex**, 사이트맵 제외 |
+| `/thinkers-diary/daily/:date` | `DailyView` | 지난 날짜 | **noindex**, 사이트맵 제외(WL:K5KxHnCD1YJOVJORGXTN — 매일 바뀌는 얇은 지면이라 색인에서 뺌) |
 
-- 주소는 바꾸지 않았다(이름만 Thinker's Diary). 오늘 날짜의 `/relearn/daily/:date`와 형식이 틀린 날짜는 클라이언트에서 `/relearn/today`로 보낸다(`<Navigate replace>`). 옛 `/daily/:date`는 서버 301로 `/relearn/daily/:date`, `/signal/*`·`/study/*`는 `/relearn`.
+- 주소 정본은 `pipeline/src/lib/diaryPath.mjs`(`DIARY_BASE`·`DIARY_TODAY`·`diaryDaily()`)이고 코드 이름(컴포넌트·CSS `relearn`)은 그대로다. 2026-12-17 주소 이전(WL:hBOB7D93kV4rYUY1Unv1) 뒤 옛 `/relearn`·`/relearn/…`는 서버 301로 같은 하위 경로의 `/thinkers-diary/…`(쿼리 원문 유지), 옛 `/daily/:date`는 `/thinkers-diary/daily/:date`, `/daily`·`/pacenote`는 `/thinkers-diary`로 간다(server.mjs 다이어리 옛 주소 301 구간). 클라이언트의 `/signal/*`·`/study/*`는 `/thinkers-diary`로 보낸다(App.jsx `<Navigate replace>`).
+- 오늘 날짜의 `/thinkers-diary/daily/:date`와 형식이 틀린 날짜는 클라이언트에서 `/thinkers-diary/today`로 보낸다(`<Navigate replace>`).
 - **표시 이름**은 `src/data/diaryBrand.mjs`의 `DIARY_NAME`(Thinker's Diary) 하나에서 읽는다. 메일 쪽 사본(`pipeline/src/lib/email-template.mjs`)은 시험이 같은 값인지 확인한다.
-- **GNB**(`Header.jsx`): 비로그인은 `/relearn`, 로그인은 `/relearn/today`. 활성 표시와 `relearn-theme`은 `/relearn` 접두 전체.
+- **GNB**(`Header.jsx`): 비로그인은 `/thinkers-diary`, 로그인은 `/thinkers-diary/today`. 활성 표시와 `relearn-theme`은 `isDiaryPath()`(`/thinkers-diary` 아래 전체, 낱말 경계까지).
 - **소개 화면 견본**: 앱 부품(`dy-cover`·`dy-spread`·인덱스 탭·요일 행·할 일·기록)을 그대로 쓰는 1단계 견본이다. 공개 API(`/api/daily/{오늘}`·Junior 트랙 피드)로 그린다. 누를 수 있는 것은 탭, 앱으로 가는 제목 링크, 아래 "오늘의 다이어리를 열기" 한 줄뿐이다. 쓰는 면 할 일 3개는 트랙 추천 카드의 `action_challenge.tasks[].text`, 없으면 `landing.sample.tasks`. 요일 행은 그림(aria-hidden)이고 체크 수(보는 날까지 최대 3)를 숨은 문장 `landing.sample.weekHint`로 읽힌다(0이면 문장을 뺀다).
-- SEO 세부는 [seo_meta_standard](../core/seo_meta_standard.md) §5. og 이미지는 `/relearn`·`/relearn/today` 모두 `og-diary.png`.
+- SEO 세부는 [seo_meta_standard](../core/seo_meta_standard.md) §5. og 이미지는 `/thinkers-diary`·`/thinkers-diary/today` 모두 `og-diary.png`.
 
 ## 2. 앱 화면 구조 (`DailyView`, 펼친 책 한 장)
 
 ```
-DailyView (/relearn/today · /relearn/daily/:date)
+DailyView (/thinkers-diary/today · /thinkers-diary/daily/:date)
 ├─ h1(화면 읽기용) — 오늘 "{이름} — 오늘의 세션" / 지난 날짜 "{날짜}의 배움"
 ├─ dy-desk > dy-cover > dy-spread — 그림(종이·제본·리본, aria-hidden) 위에 격자 칸
 │   ├─ 읽는 면(왼쪽)
@@ -121,7 +127,7 @@ DailyView (/relearn/today · /relearn/daily/:date)
 
 - ‹ 월 화 수 목 금 토 일 › 오늘로 — 3판 앱 헤더의 날짜 칩·주간 팝오버를 대신한다.
 - 칸은 두 줄: 요일(print-3) 위, 날짜 숫자(print-2, tabular-nums, 월 없이) 아래. 숫자는 그림이고 이름은 aria-label "12월 14일 월요일…". 오늘·보는 날 표시(print·600)는 숫자에만, 보는 날 밑줄은 숫자 아래(top 37). 줄 높이 52(<1024도 52).
-- "오늘로"(`ToToday`, 글자 단추): 보는 날이 오늘이 아니거나 다른 주를 펼쳤을 때 보인다. 누르면 `/relearn/today`, 오늘을 보며 다른 주를 펼친 때는 이번 주로(초점은 오늘 칸). ≥1024는 › 오른쪽 끝에 늘 자리를 잡아 두고 오늘 화면에서는 숨긴다(visibility·aria-hidden·tabindex −1, 칸이 흔들리지 않게). <1024는 날짜 줄 오른쪽·설정 단추 왼쪽(높이 44). 화살표 이동 묶음 밖, Tab 한 번. 낭독 이름 `relearn.app.toTodayAria`(en "Go to today"). 펼친 주(offset)는 셸(`DailyView`)이 가진다.
+- "오늘로"(`ToToday`, 글자 단추): 보는 날이 오늘이 아니거나 다른 주를 펼쳤을 때 보인다. 누르면 `/thinkers-diary/today`, 오늘을 보며 다른 주를 펼친 때는 이번 주로(초점은 오늘 칸). ≥1024는 › 오른쪽 끝에 늘 자리를 잡아 두고 오늘 화면에서는 숨긴다(visibility·aria-hidden·tabindex −1, 칸이 흔들리지 않게). <1024는 날짜 줄 오른쪽·설정 단추 왼쪽(높이 44). 화살표 이동 묶음 밖, Tab 한 번. 낭독 이름 `relearn.app.toTodayAria`(en "Go to today"). 펼친 주(offset)는 셸(`DailyView`)이 가진다.
 - 보는 날 = 숫자 밑줄·굵기(`aria-current=date`), 오늘 = 숫자 굵기, 앞으로 올 날과 발행본이 없는 날 = 흐림·누를 수 없음.
 - 할 일을 끝낸 날(로그인만) = cyan 체크. 색만으로 알리지 않게 이름에도 넣는다.
 - Tab 한 번에 들어가고 좌우 화살표로 움직인다(roving tabindex), Home/End. 이동은 GA `relearn_daily_jump{zone:'week_row'}`.
@@ -224,7 +230,7 @@ DailyView (/relearn/today · /relearn/daily/:date)
 - 일본어 화면은 `line-break: strict`, 기록 글은 `word-break: auto-phrase`(지원 안 하는 브라우저는 normal).
 - 모션 축소는 전역 `prefers-reduced-motion` 규칙(`src/styles/index.css`)과 `ReLearnDiary.css` 끝의 축소 규칙(새 줄 바탕·하단 바 강조 끔)을 따른다.
 
-## 8. 지난 날짜 `/relearn/daily/:date`
+## 8. 지난 날짜 `/thinkers-diary/daily/:date`
 
 - 오늘과 같은 책 한 장. 다른 점: 화면 읽기용 제목 "{날짜}의 배움", 담기·직접 추가·리본 없음, 요일 줄 "오늘로", 쓰는 면은 읽기 전용(비로그인은 쓰는 면 없음).
-- 메타는 `server.mjs`가 날짜별로 만들고 `useSEO`도 날짜 메타를 쓴다(noindex 아님). 날짜 이동은 요일 행 ‹ › 와 요일 단추.
+- 메타는 `server.mjs`가 날짜별로 만들고 `useSEO`도 날짜 메타를 쓴다. robots 는 `noindex, follow`이고 사이트맵에 넣지 않는다(WL:K5KxHnCD1YJOVJORGXTN, seoMeta `noindex`). 날짜 이동은 요일 행 ‹ › 와 요일 단추.
