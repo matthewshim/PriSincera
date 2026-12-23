@@ -2,7 +2,7 @@
 status: active
 domain: Core
 last_updated: 2026-12-23
-version: v3.1
+version: v3.2
 target_files:
   - server.mjs
   - src/data/staticCache.mjs
@@ -17,6 +17,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| v3.2 | 2026-12-23 | §4-4 머지 순서 표에 「문서 영향」 메모(WL:nUuxPa81wOuxtHcqfDmS)와 머지 본문 `WL:` 하나 규칙 추가 — 함께 담기: OjHT84EFKNwbV4dwFO1S | §4-4 |
 | **v3.1** | 2026-12-23 | **문서 점검 반영(WL:OjHT84EFKNwbV4dwFO1S 가③)** — §4-4·4-5 를 지금 규칙으로(작업 브랜치·WL id·관문 B·PD `--no-ff` 병합·merge gate, 경로 지정 `git add`, force push 금지), §7-6 Cloud Build 13스텝·`min-instances 0`·웹 시크릿 5개, §8·§13 배포·되돌림을 병합 경로로, §14 Git 표 정리·삭제된 LB 리소스 명령 제거·Firebase `hosting:disable` 경고. 게이트·훅 부분은 ISO 확인 대상 | §4·§7·§8·§13·§14 |
 | v3.0 | 2026-12-22 | §11 파이프라인 서비스 계정 3곳을 자리표시자로 바꿈(공개 저장소 식별자 정리, WL:WWNPaaSMkuXQGJbieUwN) | 문서 |
 | **v2.9** | 2026-12-17 | **다이어리 주소 갱신** — 디렉터리 구조 주석의 지면 주소를 `/thinkers-diary`로(옛 `/relearn`은 301, WL:hBOB7D93kV4rYUY1Unv1) | §디렉터리 |
@@ -244,10 +245,11 @@ main ──●─────────────●────────
 | 1 | 지시 | PD 지시 첫 줄에 `WL:<20자 id>`(작업 일지). id 가 없으면 착수하지 않는다 |
 | 2 | 담당 | `origin/main` 에서 브랜치(`feat/*`·`fix/*`·`docs/*`), 커밋 본문에 `WL:<id>`(함께 담은 일은 `함께 담기: WL:<id>`) |
 | 3 | 담당 | 푸시 → ISO 관문 B 요청. 판정 줄 `보안: 통과 SEC-MMDD-NN @<40자 sha>` — 그 뒤 커밋을 더하면 판정은 무효 |
-| 4 | 담당 | 작업 일지 메모에 판정 줄을 남긴다(메모 하나에 줄 하나, `@sha` 뒤 마침표 금지) |
-| 5 | PD | `git merge --no-ff`, 머지 본문에 WL id 하나 + 판정 줄. 푸시하면 Cloud Build 가 돈다 |
+| 4 | 담당 | 작업 일지 메모에 판정 줄을 남긴다(메모 하나에 줄 하나, `@sha` 뒤 마침표 금지). 문서에 닿는 변경이면 따로 `문서 영향: docs/<경로>.md, …` 또는 `문서 영향: 없음(<사유>)` 메모를 하나 더 남긴다 |
+| 5 | PD | `git merge --no-ff`, 머지 본문에 WL id 하나 + 판정 줄. 함께 담은 id 는 `WL:` 없이 적는다(`WL:` 가 둘이면 `multi_wl` 로 차단). 푸시하면 Cloud Build 가 돈다 |
 
 - 판정 메모 형식은 `ci/merge-gate.mjs` 가 정본이다(로컬 pre-push 는 형식만, Cloud Build 는 작업 일지까지 대조).
+- 「문서 영향」 메모는 판정과 무관한 경고다(2026-12-23~, 2주 관찰). 빌드 로그에 영향 후보 문서와 「미기재」·「형식 오류」·「기재됨」이 찍힌다 — 형식·동작은 [security_spec §3-10](security_spec.md).
 - 운영 체계 정본은 어드민 「운영 체계」. 이 절은 개발자가 따라 할 순서만 적는다.
 
 ### 4-5. 일상 Git 운영

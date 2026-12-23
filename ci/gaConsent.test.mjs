@@ -2,8 +2,9 @@
 import '../pipeline/src/lib/test-net-block.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CONSENT_DENIED_REGIONS, DENIED_CONSENT, SIGNAL_OPTIONS, pushConsentDefault, gtagConfigOptions } from '../src/lib/gaConsent.js';
 
 const EEA = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO'];
@@ -63,6 +64,16 @@ test('GoogleAnalytics.jsx: 동의 기본값이 initialize 보다 먼저, 옵션�
 });
 
 test('src 전체에서 GA 초기화는 GoogleAnalytics.jsx 한 곳', () => {
-  const out = execFileSync('git', ['grep', '-l', 'ReactGA.initialize', '--', 'src'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }).trim().split('\n');
-  assert.deepEqual(out, ['src/components/common/GoogleAnalytics.jsx']);
+  // git 없는 사본(ISO 관문 사본 등)에서도 돌도록 파일을 직접 걷는다 — ISO SEC-1223-19 권고
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const hits = [];
+  const walk = (rel) => {
+    for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
+      const r = `${rel}/${e.name}`;
+      if (e.isDirectory()) walk(r);
+      else if (e.isFile() && /\.(jsx?|mjs|tsx?)$/.test(e.name) && readFileSync(join(root, r), 'utf8').includes('ReactGA.initialize')) hits.push(r);
+    }
+  };
+  walk('src');
+  assert.deepEqual(hits, ['src/components/common/GoogleAnalytics.jsx']);
 });
