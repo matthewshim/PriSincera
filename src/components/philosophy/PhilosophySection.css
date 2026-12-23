@@ -13,7 +13,7 @@
 }
 
 .philosophy-container {
-    max-width: var(--container); /* §3-3 v5.5 */
+    max-width: calc(var(--container) + 2 * (var(--space-xl) + 1px)); /* §3-3 여백은 --container 밖 — 패딩·테두리 1px 를 더해 글자 폭 1200·왼쪽 = GNB 로고(WL:sErwqga0yK36dEznisn5) */
     width: 100%;
     margin: 0 auto;
     /* Glassmorphic panel — readable content over star background */

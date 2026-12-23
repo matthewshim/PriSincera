@@ -13,7 +13,7 @@
  *   node ci/report.mjs approve <묶음 id> --ver N [--at YYYY-MM-DD]   승인 기록. N 이 최신 판일 때만
  *   node ci/report.mjs group <묶음 id> [--title "…"] [--category …] [--status pending|ref] [--due YYYY-MM-DD]   묶음 정보 고치기(종류는 못 바꾼다)
  *   node ci/report.mjs groups                                     묶음 목록(보이는 판만)
- *   node ci/report.mjs check                                      묶음·보고서·작업 일지가 서로 맞는지(읽기만)
+ *   node ci/report.mjs check                                      묶음·보고서·작업 일지가 서로 맞는지 + 승인 메모가 있는데 승인 대기인 묶음 경고(읽기만)
  *   node ci/report.mjs import <표.json> [--apply <미리 보기 해시>]    기존 보고서 옮기기. --apply 가 없으면 미리 보기만
  *   node ci/report.mjs list [--limit 50]                          보고서 메타 목록(최신순, 본문 없음)
  *   node ci/report.mjs get <id> [--out <file.html>]               메타(+ 본문 저장)
@@ -46,8 +46,9 @@ export async function runCli(argv, { db, out = console.log, by = 'cli', readFile
   const cmd = pos[0];
   if (cmd === 'check' && !pos[1]) {
     const r = await checkGroups(db);
-    out(`${r.problems.length ? '어긋남' : '맞음'} · 보고서 ${r.reports}건 · 묶음 ${r.groups}개 · 어긋난 곳 ${r.problems.length}건`);
+    out(`${r.problems.length ? '어긋남' : '맞음'} · 보고서 ${r.reports}건 · 묶음 ${r.groups}개 · 어긋난 곳 ${r.problems.length}건 · 승인 대기 경고 ${r.warnings.length}건`);
     r.problems.forEach((l) => out(`  ${l}`));
+    r.warnings.forEach((l) => out(`  경고: ${l}`));
     return r;
   }
   if (cmd === 'hash-title') { const h = sha256(groupTitle(pos[1])); out(h); return { sha256: h }; }

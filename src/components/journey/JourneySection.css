@@ -13,7 +13,7 @@
 }
 
 .journey-container {
-    max-width: var(--container); /* §3-3 v5.5 */
+    max-width: calc(var(--container) + 2 * (var(--space-xl) + 1px)); /* §3-3 여백은 --container 밖 — 패딩·테두리 1px 를 더해 글자 폭 1200·왼쪽 = GNB 로고(WL:sErwqga0yK36dEznisn5) */
     width: 100%;
     margin: 0 auto;
     background: rgba(10, 10, 10, 0.75);
@@ -717,25 +717,12 @@
     }
 }
 
-/* 공통 형태는 아래 `.exp-more, .maker-note-link` 그룹이 담당한다 — 여기선 위치만 */
-.exp-more {
-    margin-top: var(--space-lg);
-}
-
-/* 섹션 끝의 오픈소스 링크. 설명 문단("…오픈소스로 공개되어 있습니다")은 링크 문구가
-   이미 말하는 것이라 걷었고, 상단 헤어라인도 걷었다 — 전체 폭 선은 연대기 경계 하나로 충분하다.
-   이제 경험 5단 끝의 LinkedIn 링크와 **같은 형태·같은 역할**로 섹션을 닫는다.
-   클래스 이름의 'note'는 그 문단의 흔적이다(2026-11-04). */
-.journey-maker-note {
-    /* 32px — 경험 5단 끝의 `.exp-more`(24px)와 같은 급으로 맞춘다. 둘 다 블록 끝의 외부 링크다. */
-    margin: var(--space-xl) 0 0;
-}
-/* 블록 끝의 외부 링크 — 경험 5단의 "전체 경력은 LinkedIn에서"와 각주의 오픈소스 링크는
-   **같은 역할·같은 형태**다. 구 구조는 각주만 사각 버튼이어서 두 링크가 다른 물건처럼 보였고,
+/* 블록 끝의 외부 링크 — 경험 5단의 "전체 경력은 LinkedIn에서"(각주의 오픈소스 링크는 2026-12-23 뺐다)와
+   예전 각주 링크는 **같은 역할·같은 형태**였다. 구 구조는 각주만 사각 버튼이어서 두 링크가 다른 물건처럼 보였고,
    7개 선언이 그대로 중복돼 있었다. 한 규칙으로 합친다(2026-11-04 오너 지적).
    박스를 걷으면서 §4-4 게이트 사각지대 1건도 함께 사라진다 — 더 이상 버튼이 아니다. */
-.exp-more,
-.maker-note-link {
+.exp-more {
+    margin-top: var(--space-lg);
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
@@ -748,8 +735,6 @@
 }
 
 .exp-more:hover,
-.exp-more:focus-visible,
-.maker-note-link:hover,
-.maker-note-link:focus-visible {
+.exp-more:focus-visible {
     color: var(--color-gold);
 }

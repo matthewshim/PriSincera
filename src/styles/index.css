@@ -326,6 +326,8 @@ button { background: none; border: none; font: inherit; color: inherit; }
 
 
 @media (prefers-reduced-motion: reduce) {
+    /* 전역 부드러운 스크롤도 끈다(WL:mV9sJltMt4uqzuQTVUX7) — html smooth 가 behavior 'auto'·앵커 이동·포커스 이동까지 미끄러지게 했다 */
+    html { scroll-behavior: auto; }
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
@@ -350,6 +352,9 @@ button { background: none; border: none; font: inherit; color: inherit; }
     /* 일본어는 문자 단위 줄바꿈이 정상 — `body`의 keep-all을 로케일에서 되돌린다.
        개별 선언 52곳을 제거했으므로 `*`와 `!important`가 필요 없다(P1-H6). */
     word-break: normal;
+    /* 그 위에 구 단위 줄바꿈(WL:UMZcnklXAQaBlDZfOy7n, QC-1218-05 "場/所" 꺾임) — 조사(は·を·に…)로 시작하는 줄이 생기지 않는다.
+       auto-phrase 를 모르는 브라우저는 이 줄을 버리고 위 normal 로 남는다(지금과 같음). 긴 구는 body 의 overflow-wrap: break-word 가 끊는다 */
+    word-break: auto-phrase;
 }
 
 /* --- Semantic CTA Button System (v4.0) --- */

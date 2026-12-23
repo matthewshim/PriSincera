@@ -39,7 +39,7 @@
   /* §9-16 — 섹션 리듬은 `margin-top`. 구 `padding: var(--space-2xl) 0`은 인접 섹션의
      패딩과 더해져 간격이 선언값의 2배(128px)로 벌어졌다. Waymark(`.wm-section`)와 같은 값. */
   padding: 0 var(--space-lg);
-  max-width: var(--container); /* §3-3 v5.5 */
+  max-width: calc(var(--container) + 2 * var(--space-lg)); /* §3-3 여백은 --container 밖 — 글자 폭 1200·왼쪽 = GNB 로고(WL:sErwqga0yK36dEznisn5) */
   margin: var(--space-2xl) auto 0;
   position: relative;
   z-index: 2;
@@ -140,8 +140,7 @@ color: var(--text-primary);  /* P2-1: 섹션 제목 — 페이지 h1과 경쟁�
 }
 
 /* 「데이터는 어디로 가나」 한 줄 — 콜아웃 단일 레벨(§9-11 플랫 원칙의 허용 범위) */
-.sylphio-privacy-line {
-  max-width: var(--container);
+.sylphio-privacy-line {   /* 폭은 부모 .sylphio-section 내용 폭(1200) 그대로 — 콜아웃 안쪽 패딩이라 --container 를 따로 두지 않는다(§3-3 규칙 6) */
   margin: var(--space-xl) auto 0;
   padding: var(--space-12) var(--space-md);
   font-size: var(--fs-sm);
