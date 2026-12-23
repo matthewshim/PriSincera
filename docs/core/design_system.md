@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Core
-last_updated: 2026-12-22
-version: v7.40
+last_updated: 2026-12-23
+version: v7.41
 target_files:
   - src/styles/index.css
   - ci/design-check.mjs
@@ -24,6 +24,7 @@ target_files:
 
 | Version | Date | Description | Impact Area |
 | :--- | :--- | :--- | :--- |
+| **v7.41** | 2026-12-23 | **§3-3 규칙 6 — 여백은 `--container` 밖에 둔다** (WL:sErwqga0yK36dEznisn5, 오너 「응, 1200 시작 120으로 맞추는 걸로 진행해」) — 좌우 패딩을 가진 셸이 `max-width: var(--container)` 안에 패딩을 넣어 글자 폭이 1136~1152로 줄고 왼쪽이 GNB 로고(1440에서 120)보다 24~32 안쪽이었다(홈 4섹션·BL 목록·Waymark 152, Sylphio 144). 그런 셸은 `calc(var(--container) + 2 * 패딩)`(테두리가 있으면 더함)으로 쓰고, `design-check`가 맨 `var(--container)` 상자의 좌우 패딩을 ERROR로 막는다. 다이어리 책(`.rl-app`)은 전폭 셸 안의 그림이라 대상이 아니다. 홈 4섹션은 패딩 32 + 테두리 1이 바깥에 붙어 1330 이상에서 맞고, 1264~1329 사이는 글자가 GNB보다 최대 33 안쪽이다(화면 끝에 상자가 닿지 않게 둔 값) | §3-3, ci/design-check.mjs, 홈 4섹션·BuildersLog·WaymarkLanding·SylphioLanding·ReLearn·DailyDigest CSS |
 | **v7.40** | 2026-12-22 | **§(관리자) 휴대폰 세 화면 규정의 예외 한 줄** (WL:zSwvW700vJXZqPfqX2ca, PD 결정 ①) — 대시보드 운영 탭은 세션 비우기의 펼친 줄(급함·비우기 좋음·메모 먼저)이 4개 이상이거나 「나머지 보기」를 편 때 2,532px 를 넘어도 된다. 세션 비우기 표는 자동화 표(`.dj`)를 그대로 쓰고 `.dj.is-session` 폭 규칙과 세로선 색(`.ds-tick`)만 더했다 | AdminDashboard, Dashboard.css |
 | **v7.39** | 2026-12-21 | **§9-1 다이어리 휴대폰 히어로 — 책이 글자 뒤 배경** (WL:vCC7eFgKJkJz8EDrgk0w, 오너 12/21 「모바일 히어로 영역 사이즈는 늘리면 안되지. 기존 규격을 준수하고 다이어리 이미지가 배경에서 은은하게 보이는쪽으로.」, 디자이너 `2026-12-22_diary_hero_mobile/structure_v2.md`) — 768 이하 다이어리 장면 S·M·Sn 7장을 크게 펼친 책으로 바꿉니다. 높이 520·바닥판 48·글자 자리와 다른 지면은 그대로입니다. **대신하는 앞선 결정**: 장면 고정 위치는 12/20 의 가운데(xMidYMax) 대신 오른쪽(xMaxYMax), R3 가림막은 768 이하 다이어리에서만 위 85% 대신 화면 왼쪽 어둠, 단추 바탕에는 어둠 58% 한 겹. 769 이상(L·1440·1920)은 그대로입니다. | §9-1, SectionHero.css, scenes, heroMarkup.test |
 | **v7.38** | 2026-12-18 | **§9-1 BL·Sylphio·PV 장면 폭 구간 v4 — 네 지면 같은 구간** (WL:BPWtl3Mv2tFh9fBl5lGV, 폭 구간은 오너 「제안대로 진행」, 정본 디자이너 `deliver_scenes_bl_sy_20261218` · `deliver_scenes_pv_20261218`) — BL·Sylphio·PV 도 다이어리와 같은 다섯 구간(≤599 S · 600–768 M · 769–1279 L 은 xMinYMax slice · 1280–1899 1440 · ≥1900 1920, 모두 배율 1). 글 상세 화면도 같은 파일을 같은 규칙으로 고른다. Sylphio S·M 은 자막 띠 가까이 보기(오버레이 400–460, 흐름선 `hs-sy-flow` 없음, 소리 표시는 마이크 막대 `hs-sy-wave`), 1440·1920 은 자막 글자만 en 13→15.5 · ko 16→16.5. PV 래스터 `<picture>` 는 같은 표의 줄을 미디어 쿼리로 쓰고(S·M·L 은 `object-position: 0% 100%`), WEEKLY 표찰은 S x 279–348 · M 363–432 · L 680–749. **대신하는 앞선 결정**: R1 장면 폭(768 이하 390 · 그 사이 1440, BL·Sylphio·PV) → v4 / PV 래스터 3벌(390·1440·1920) → 5벌 / L 표찰 "가장 가까운 칸 가운데" → x 680 고정(769–855 에서 화면 안) / BL 390 장면을 768까지 늘려 씀 → S·M 별도 장면 / 769–1279 의 1440 가운데 자르기 → L 장면(주인공 x 628·624부터) / Sylphio 휴대폰 화자 칸 파장·흐름선 → 마이크 막대 / 자막 en 13·ko 16 → 15.5·16.5 | §9-1, heroBands, heroMarkup, SectionHero, scenes, public/hero |
@@ -353,6 +354,7 @@ background: rgba(165, 180, 252, 0.2);                                  /* ✗ --
 3. **대역 `[880px, 2000px]`의 px `max-width` 리터럴 금지** — `ci/design-check.mjs`가 prebuild에서 ERROR로 차단합니다. (880px 미만 컴포넌트 폭 — 모달 이하 소형 요소·입력창 등 — 은 자유)
 4. 풀블리드 비주얼(캔버스·히어로 배경·라인)은 컨테이너 밖에서 자유.
 5. 폐지된 900/1000/1100/1440 계층 값을 신규 사용하지 마십시오.
+6. **여백은 `--container` 밖에 둔다**(v7.41) — 좌우 패딩이 있는 셸은 `max-width: calc(var(--container) + 2 * 패딩)`으로 써서 글자 폭을 1200으로, 왼쪽을 GNB 로고와 같은 x로 맞춥니다(1440에서 120·1920에서 360). 맨 `var(--container)` 상자의 좌우 패딩은 `ci/design-check.mjs`가 ERROR로 막습니다. 부모가 이미 1200인 안쪽 상자(콜아웃 등)는 `max-width`를 따로 두지 않습니다.
 
 
 ---
@@ -851,7 +853,7 @@ PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식�
 
 ### 9-6-0. 자동 집행 (Enforcement) — `ci/design-check.mjs`
 - `npm run build` 시 **prebuild 게이트**로 자동 실행됩니다(Cloud Run 배포 파이프라인 포함 — 위반 시 빌드 차단).
-- **ERROR(차단)**: ① 마이크로 밴드 `[0.66rem, 1.0rem)`의 비토큰 font-size 리터럴·동일 밴드 px ② **대역 `[880,2000]px`의 px `max-width` 리터럴**(§3-3 — `--container`/`--measure` 토큰만 허용) ③ **src JSX/JS 소스의 한국어 하드코딩**(i18n 게이트 — UI 문자열은 언어팩 `src/locales/{ko,en,ja}.json` + `t()`만 허용. t()의 조용한 ko 폴백 탓에 누락이 화면에서 안 보이던 문제의 재발 방지. 제외: 어드민·Sylphio 자체 사전 페이지·`categoryStyles` 매칭 키워드·`seoMeta`(SSR 계획 A 소관)·고아 컴포넌트, 주석·`console.*`. 의도적 예외는 해당 라인에 `i18n-ok` 마커 + 사유 필수).
+- **ERROR(차단)**: ① 마이크로 밴드 `[0.66rem, 1.0rem)`의 비토큰 font-size 리터럴·동일 밴드 px ② **대역 `[880,2000]px`의 px `max-width` 리터럴**(§3-3 — `--container`/`--measure` 토큰만 허용)·**맨 `var(--container)` 상자의 좌우 padding**(§3-3 규칙 6, v7.41) ③ **src JSX/JS 소스의 한국어 하드코딩**(i18n 게이트 — UI 문자열은 언어팩 `src/locales/{ko,en,ja}.json` + `t()`만 허용. t()의 조용한 ko 폴백 탓에 누락이 화면에서 안 보이던 문제의 재발 방지. 제외: 어드민·Sylphio 자체 사전 페이지·`categoryStyles` 매칭 키워드·`seoMeta`(SSR 계획 A 소관)·고아 컴포넌트, 주석·`console.*`. 의도적 예외는 해당 라인에 `i18n-ok` 마커 + 사유 필수).
 - **WARN(비차단)**: 그 외 비토큰 리터럴(1.05·1.2·1.6·1.8rem 등 헤딩 계열, 0.55~0.65rem 장식 마이크로 라벨) — 아래 §9-7 백로그.
 - **적용 제외**: 내부 어드민(`AdminDashboard.css`, `ServiceDocs.css`) — px 기반 별도 관례, 공개 서비스 규범 대상 아님.
 - **한계**: 자동 체크는 font-size 리터럴만 검출합니다. **실효 패딩(중첩 합산)·표면 속성·그리드 gap은 정적 검출 불가** → §9-6 수동 Self-QA 필수 항목.
@@ -969,6 +971,7 @@ PaceNote 서비스(`/pacenote`)의 주차별(Weekly) 타임라인 운용 방식�
 | :--- | :--- |
 | `keyframes-duplicate` | 키프레임은 **전역 스코프** — 마지막 선언이 전역을 덮는 조용한 사고 |
 | `maxwidth-band-violation` | §3-3 금지대역[880,2000]px |
+| (design-check) `max-width: var(--container)` + 좌우 padding | §3-3 규칙 6 — 글자 폭이 1200보다 좁고 왼쪽이 GNB 로고와 어긋남(v7.41) |
 | `phantom-font` | `index.html`이 요청하지 않는 웹폰트 참조(로드 후 폐기·조용한 폴백) |
 | `undeclared-token-ref` | 폴백 없이 미선언 토큰 참조 → **선언 전체가 무효화**(Footer 브랜드 폰트 유실·BuildersLog 전이 미동작) |
 | `dead-var-fallback` | 선언 토큰에 폴백 → **모순 문서화**(실측 117건이 토큰 실제값과 불일치) |
