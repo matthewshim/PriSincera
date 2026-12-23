@@ -157,13 +157,15 @@ test('(c) 리다이렉트 3회까지 허용, 4회째는 거절(5번째 요청 �
   assert.equal(four.calls.length, 4);
 });
 
-test('(d) text/html·200·identity 만, 512KB 초과는 끊고 거절, </head> 를 만나면 거기서 멈춘다', async () => {
+test('(d) text/html·200·풀 수 있는 encoding 만(identity·gzip·deflate·br), 512KB 초과는 끊고 거절, </head> 를 만나면 거기서 멈춘다', async () => {
   const lookup = fakeLookup({ 'news.test': [PUB] });
   const run = (r) => { const n = fakeNet({ 'https://news.test/': r }); return fetchOgImage('https://news.test/', { lookup, request: n.request }); };
   for (const t of ['application/json', 'image/png', 'text/plain', 'text/htmlx', 'application/xhtml+xml', '']) {
     assert.equal(await run({ headers: { 'content-type': t }, body: page('https://a.test/x.png') }), null, t);
   }
   assert.equal(await run({ headers: { 'content-type': 'TEXT/HTML' }, body: page('https://a.test/x.png') }), 'https://a.test/x.png');
+  // 압축 본문(WL:t8N1pA4qcgXQ16QnLD8Z): 모르는 encoding 은 거절, gzip 이라 해 놓고 풀리지 않는 본문도 거절. 받는 쪽은 ci/ogFetchEncoding.test.mjs
+  assert.equal(await run({ headers: { 'content-type': 'text/html', 'content-encoding': 'zstd' }, body: page('https://a.test/x.png') }), null);
   assert.equal(await run({ headers: { 'content-type': 'text/html', 'content-encoding': 'gzip' }, body: page('https://a.test/x.png') }), null);
   for (const s of [404, 500, 204, 206]) assert.equal(await run({ status: s, body: page('https://a.test/x.png') }), null, String(s));
   // </head> 없이 상한 초과 → null
