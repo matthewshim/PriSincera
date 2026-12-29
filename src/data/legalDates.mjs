@@ -9,9 +9,10 @@
  *               ②의 "알림 없이 시행" 안내 문장은 지웠다. 시행일 전에는 센터 정보 줄이 "시행 예정"으로 보인다(LegalCenter.jsx).
  *   waymark : Waymark 처리방침·이용약관 — 2026-12-08 오너 확정("시행일은 오늘로 적용")
  *   sylphio : Sylphio 처리방침 — 최종 수정일(웹 게시일)을 시행일로 표기. 2026-12-14 개정: AI 전송 고지·진단 로그(문구 오너 승인 2026-12-12)
+ *             2026-12-30 개정: 앱 정본 sylphio_mac 56bc9e1(정본 커밋 3)에 맞춤 — 시행·최종 수정 2026-12-30, 개정 사유 ko·en 한 줄(WL:lKZzLIhZmp5EQ6GHw2dI)
  */
 export const LEGAL_EFFECTIVE = Object.freeze({
   site: '2026-12-25',
   waymark: '2026-12-08',
-  sylphio: '2026-12-14',
+  sylphio: '2026-12-30',
 });

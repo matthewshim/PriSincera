@@ -1,8 +1,8 @@
 ---
 status: active
 domain: Sylphio
-last_updated: 2026-12-18
-version: v1.9
+last_updated: 2026-12-29
+version: v2.0
 target_files:
   - src/pages/LegalCenter.jsx
   - src/locales/ko.json
@@ -27,6 +27,7 @@ target_files:
 | v1.7 | 2026-12-18 | **정본 커밋 2 반영(2번, 1.0 완전 무료)** — 3항 결제(Pro 구매·복원) 항목 삭제, 4항 제목 "Pro BYOK"→"BYOK", 4항 첫 문장의 "Pro에서" 삭제(ko·en·ja). 정본 laneA/privacy-cc5h 54e38065 대조. 게시·시행일은 처리방침에 영향을 주는 마지막 앱 병합 뒤 한 번 | src/locales/*.json |
 | v1.8 | 2026-12-18 | **정본 db10582 반영(BYOK 동의·Gemini 무료 등급 사람 검토)** — 4항 첫 문장에 전송 동의와 "동의는 업체마다 따로", 참고 문장에 "사람이 검토할 수도" 추가(ko·en은 정본 글자 그대로, ja는 웹 번역). 정본 sha256 e20bab16…b1384 | src/locales/*.json |
 | v1.9 | 2026-12-18 | **정본 4865012 반영(크래시 보고)** — 3항에 크래시 보고 항목 추가(ko·en은 정본 글자 그대로, ja는 웹 번역, 오너 "권장대로" 12/18). 4항 "회의록 요약" 문장도 정본 글자로 맞춤(40d9793). 정본 sha256 6375b37a…0e41c | src/locales/*.json |
+| v2.0 | 2026-12-29 | **정본 56bc9e1(정본 커밋 3) 반영 — 시행·최종 수정 2026-12-30** — intro 최종 수정일을 2026-12-30으로(ko·en·ja), ko·en intro에 개정 사유(2026-12-30) 한 줄을 정본 글자 그대로, `legalDates.mjs` sylphio 시행일 2026-12-30. 개정 사유 문장은 오너 승인 전이라 승인 뒤 병합(PD). 정본 sha256 c819b1c3…8caf4 | src/locales/*.json, src/data/legalDates.mjs |
 
 ---
 

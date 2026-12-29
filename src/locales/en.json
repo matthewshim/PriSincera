@@ -1151,7 +1151,7 @@
       "heroTagline": "The live interpreting spirit that turns speech into subtitles as you hear it.\nHear it once, read it instantly.",
       "heroCtaDownload": "Free Download on Mac App Store",
       "heroSysReq": "Requires macOS 15 (Sequoia) or later and a Mac with Apple silicon (M1 or later)",
-      "intro": "PriSincera (\"we\") provides the macOS app Sylphio (the \"App\"). We do not operate any servers, and we do not collect or access your audio, recordings, captions, meeting notes, or API keys. This policy explains what data the App processes and where, and what data is sent to outside services depending on the features you turn on.\nLast updated: December 14, 2026",
+      "intro": "PriSincera (\"we\") provides the macOS app Sylphio (the \"App\"). We do not operate any servers, and we do not collect or access your audio, recordings, captions, meeting notes, or API keys. This policy explains what data the App processes and where, and what data is sent to outside services depending on the features you turn on.\nLast updated: December 30, 2026\nReason for revision (2026-12-30): Removed paid \"Pro\" wording to match the fully free 1.0; BYOK sending now requires consent per provider, and we describe how to withdraw it. Removed Google web translation and described the information Apple may receive through Apple translation and crash reports. Added that content sent on the Gemini free tier may be reviewed by humans, and an explanation of the App Store privacy label.",
       "sections": [
         {
           "title": "1. Key principles",
