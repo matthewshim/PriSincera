@@ -4,7 +4,7 @@
    따로 나눠 그 크기에 맞는 쪽만 불러온다(동적 import). 어깨 흐림(fade 0.1)은 셰이더에서만.
    시작: 초상 상자가 화면에 35% 들어오면 한 번. 움직임 줄이기·같은 세션 재방문은 완성 정지. 완성 뒤 그리기 멈춤.
    커서가 가까우면(반경 64) 별이 밀렸다가 돌아오고 그동안만 그린다. WebGL이 없으면 대체 그림(PNG).
-   반복(v2.7): 8초 주기, 5회 뒤 정지 — loopCtl.js가 맡는다. */
+   반복(v2.7): 8초 주기, 5회 뒤 정지 — loopCtl.js가 맡는다. 막대는 움직임 시작부터 한 주기 전체(오너 1/2). */
 import { WORDS } from './words';
 import { PVERT, PFRAG } from './portraitShaders';
 import { getLoopCtl, reducedMotion, setPg } from './loopCtl';
@@ -152,7 +152,7 @@ export function initPortrait(fig, { onFlat } = {}) {
       let hov = false, foc = false;
       listen(stage, 'pointerenter', () => { hov = true; }); listen(stage, 'pointerleave', () => { hov = false; });
       listen(fig, 'focusin', () => { foc = true; }); listen(fig, 'focusout', () => { foc = false; });
-      unreg = CTL.register({ name: 'portrait', cyc: 8, moving: () => (!!S.moving || (S.started && !S.done)) && S.visible, endedAt: () => S.motionEnd, dur: () => S.lastMotion || 3.12,
+      unreg = CTL.register({ name: 'portrait', cyc: 8, motionStart: () => S.motionStart || 0, arriving: () => !S.done, moving: () => (!!S.moving || (S.started && !S.done)) && S.visible, endedAt: () => S.motionEnd, dur: () => S.lastMotion || 3.12,
         ratio: () => (S.visible ? S.ratio : 0),
         ok: () => S.visible && S.done && !hov && !foc && !fig.matches(':focus-within'),
         start() { S.looping = true; S.amp = 0.7; S.rep = { e: 0 }; S.moving = true; S.motionStart = performance.now(); S.frozen = false; loop(); },

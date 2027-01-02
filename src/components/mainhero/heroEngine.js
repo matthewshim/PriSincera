@@ -2,7 +2,7 @@
    빌린 것: 오너 번들 「보는 자리」 WORDS·VERT·FRAG와 점 배열 만들기(build·rows). 시안의 추상화 단계(#lv)·주소 토큰은 뺐다(LV='full' 고정과 같음).
    도착 때 한 번: 은하 → SINCERITY(2.0초) → 잠시(0.6초) → 측면으로 돌아 PRIORITY에서 멈춤. 멈춘 뒤 그리기 멈춤.
    같은 세션 재방문·움직임 줄이기는 끝 상태(PRIORITY) 정지 그림. 화면 밖이면 멈춤. WebGL이 없으면 2D 점 그림을 한 번.
-   반복(v2.7): 6초 주기, 5회 뒤 정지 — loopCtl.js가 맡는다. */
+   반복(v2.7): 6초 주기, 5회 뒤 정지 — loopCtl.js가 맡는다. 막대는 움직임 시작부터 한 주기 전체(오너 1/2). */
 import { WORDS } from './words';
 import { VERT, FRAG } from './heroShaders';
 import { getLoopCtl, reducedMotion, setPg } from './loopCtl';
@@ -114,7 +114,7 @@ export function initHero(root) {
       if (Math.abs(gap) < 0.0008) S.u = S.target;
       draw(S.time);
       if (done()) {
-        S.u = S.target; draw(S.time); stop(); S.moving = false; S.motionEnd = performance.now();
+        S.u = S.target; draw(S.time); stop(); S.moving = false; S.arrived = true; S.motionEnd = performance.now();
         if (S.motionStart) S.lastMotion = (S.motionEnd - S.motionStart) / 1000;
         try { sessionStorage.setItem('mh_arrived', '1'); } catch { /* 저장 불가 무시 */ }
         return;
@@ -123,7 +123,7 @@ export function initHero(root) {
     };
     S.raf = requestAnimationFrame(tick);
   }
-  function still(u) { stop(); S.form = 1; S.phase = 'rest'; S.u = S.target = u; draw(0); }
+  function still(u) { stop(); S.form = 1; S.phase = 'rest'; S.u = S.target = u; S.arrived = true; S.moving = false; draw(0); }
 
   build(); setup();
   const ro = new ResizeObserver(measure); ro.observe(root);
@@ -148,7 +148,7 @@ export function initHero(root) {
   if (CTL.on && S.gl) {
     root.addEventListener('pointerenter', on.enter); root.addEventListener('pointerleave', on.leave);
     root.addEventListener('focusin', on.fin); root.addEventListener('focusout', on.fout);
-    unreg = CTL.register({ name: 'hero', cyc: 6, moving: () => !!S.moving && S.visible, /* 화면 밖에선 그리기가 멈추므로 움직임으로 세지 않는다(초상이 영영 기다리지 않게) */ endedAt: () => S.motionEnd, dur: () => S.lastMotion || 2.0,
+    unreg = CTL.register({ name: 'hero', cyc: 6, motionStart: () => S.motionStart || 0, arriving: () => !S.arrived, moving: () => !!S.moving && S.visible, /* 화면 밖에선 그리기가 멈추므로 움직임으로 세지 않는다(초상이 영영 기다리지 않게) */ endedAt: () => S.motionEnd, dur: () => S.lastMotion || 2.0,
       ratio: () => (S.visible ? S.ratio || 0 : 0),
       ok: () => S.visible && !hov.v && !foc.v && !root.matches(':focus-within'),
       start() { S.phase = 'rest'; S.form = 1; S.target = S.target > 0.5 ? 0 : 1; S.amp = 0.7; S.moving = true; S.motionStart = performance.now(); loop(); },
