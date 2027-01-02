@@ -5,7 +5,7 @@ import { useTranslation } from '../../contexts/LanguageContext';
  * Belief intro — narrative title, lead copy, and brand declaration (left column).
  * Personal philosophy opener with concluding brand statement.
  */
-export default function BeliefIntro() {
+export default function BeliefIntro({ withDeclaration = true }) {
   const { t } = useTranslation();
 
   return (
@@ -35,7 +35,7 @@ export default function BeliefIntro() {
       <p className="philosophy-lead reveal-item" style={{ '--reveal-delay': '0.6s' }}>
         {t('home.philosophyLead3')}
       </p>
-      <div className="belief-declaration reveal-item" style={{ '--reveal-delay': '0.8s' }}>
+      {withDeclaration && <div className="belief-declaration reveal-item" style={{ '--reveal-delay': '0.8s' }}>
         <p className="declaration-text">
           {t('home.philosophyDeclaration').split('\n').map((line, idx, arr) => (
             <React.Fragment key={idx}>
@@ -49,7 +49,7 @@ export default function BeliefIntro() {
             </React.Fragment>
           ))}
         </p>
-      </div>
+      </div>}
     </div>
   );
 }

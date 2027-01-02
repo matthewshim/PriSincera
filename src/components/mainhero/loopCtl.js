@@ -1,0 +1,78 @@
+/* 반복 조정기 — 시안 v2.6 seat.js의 window.__loopCtl을 모듈로 옮김(WL:5SIwnbaCn4R57s8EVv0r).
+   v2.7 명세: 히어로 6초·초상 8초 주기, 5회 뒤 정지. 쉬는 시간은 "움직일 수 있는 조건"일 때만 쌓인다(0.2초 간격 확인, 그리기 없음).
+   멈춤 조건 5종: 반복 멈춤 단추·탭 숨김·마우스 올림·포커스·화면 밖. 한 번에 움직이는 것 ≤1.
+   둘 다 보일 때(PD 1/2 21:4x, v2.7 「번갈아 양보 1.5초」를 대신함): 화면에 더 많이 보이는 쪽(intersectionRatio)만 제 주기로 반복하고,
+   다른 쪽은 그 자리에서 막대째 멈춘다. 비율이 뒤집혀도 0.5초 유지될 때만 넘긴다. 5회 횟수는 각자 센다.
+   진행 막대: 쌓인 쉼 / 필요한 쉼. 움직이는 동안 0(바뀌는 순간 비움), 5회 뒤 1(가득 찬 채 정지), 멈춤 조건에선 그 자리 고정. */
+const listeners = new Set();
+let ctl = null;
+
+export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function setPg(el, p, prev) {
+  if (!el) return;
+  el.style.transition = p < prev ? 'none' : '';
+  el.style.setProperty('--pg', p.toFixed(4));
+}
+
+function create() {
+  const C = {
+    on: !reducedMotion(), paused: false, max: 5, items: [],
+    owner: null, flipAt: 0,
+    // 다른 쪽이 움직이는 중이거나 끝난 지 1.5초 안이면 시작하지 않는다(한 번에 움직이는 것 ≤1, 넘기는 순간 겹침 0)
+    busy(except) { return this.items.some((it) => it !== except && (it.moving() || performance.now() - (it.endedAt() || -1e9) < 1500)); },
+  };
+  C.isStopped = () => C.paused || (C.items.length > 0 && C.items.every((i) => i.count >= C.max));
+  C.notify = () => listeners.forEach((fn) => fn(C.isStopped()));
+  C.toggle = () => {
+    if (C.isStopped()) { C.paused = false; C.items.forEach((i) => { i.count = 0; i.rest = 0; }); } else C.paused = true;
+    C.notify();
+  };
+  C.register = (it) => {
+    it.rest = 0; it.count = 0; it.p = 0; it.lastAt = -1e9; C.items.push(it);
+    return () => { C.items = C.items.filter((x) => x !== it); if (!C.items.length) { clearInterval(C.timer); if (ctl === C) ctl = null; } };
+  };
+  let lastStopped = false;
+  const tick = () => {
+    const why = C.paused ? 'button' : document.hidden ? 'hidden' : null;
+    const need = (it) => Math.max(2, it.cyc - it.dur());
+    for (const it of C.items) it.state = why || (it.count >= C.max ? 'max' : !it.ok() ? 'blocked' : it.moving() ? 'moving' : C.busy(it) ? 'other' : 'rest');
+    // 주인 정하기: 보이는 것 가운데 비율이 가장 큰 쪽. 지금 주인이 보이는 한 0.5초 유지될 때만 넘긴다
+    // 반복할 수 있는 항목(멈춤 조건 없음·횟수 남음) 가운데서 고른다 — 한쪽이 5회를 채우면 다른 쪽으로 넘어간다
+    const vis = why ? [] : C.items.filter((it) => it.ratio() > 0 && it.count < C.max && it.ok());
+    if (!vis.length) { C.owner = null; C.flipAt = 0; }
+    else {
+      const best = vis.reduce((a, b) => (b.ratio() > a.ratio() ? b : a));
+      if (!C.owner || !vis.includes(C.owner)) { C.owner = best; C.flipAt = 0; }
+      else if (best !== C.owner && best.ratio() > C.owner.ratio()) {
+        const now = performance.now();
+        if (!C.flipAt) C.flipAt = now; else if (now - C.flipAt >= 500) { C.owner = best; C.flipAt = 0; }
+      } else C.flipAt = 0;
+    }
+    for (const it of C.items) if (it.state === 'rest' && vis.length > 1 && it !== C.owner) it.state = 'queue';
+    for (const it of C.items) {
+      const prev = it.p;
+      if (it.state === 'rest') {
+        it.rest += 0.2;
+        if (it.rest >= need(it)) { it.rest = 0; it.count++; it.lastAt = performance.now(); it.start(); it.p = 0; }
+        else it.p = Math.min(1, it.rest / need(it));
+      } else if (it.moving()) { it.p = 0; it.rest = 0; }
+      else if (it.state === 'max') it.p = 1;
+      if (it.pg) it.pg(it.p, prev);
+    }
+    const st = C.isStopped();
+    if (st !== lastStopped) { lastStopped = st; C.notify(); }
+  };
+  if (C.on) C.timer = setInterval(tick, 200);
+  return C;
+}
+
+export function getLoopCtl() {
+  if (!ctl) ctl = create();
+  return ctl;
+}
+
+export function subscribeLoop(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}

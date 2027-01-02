@@ -1,5 +1,6 @@
 import BeliefIntro from './PhilosophyIntro';
 import BeliefCards from './ConceptCards';
+import StarPortrait from '../mainhero/StarPortrait';
 import useScrollReveal from '../../hooks/useScrollReveal';
 import './PhilosophySection.css';
 
@@ -17,8 +18,12 @@ export default function BeliefSection() {
     <section className={`philosophy reveal-section${revealed ? ' revealed' : ''}`} id="belief" ref={sectionRef}>
       <div className="philosophy-container">
         <div className="section-label">Belief</div>
-        <div className="philosophy-layout">
-          <BeliefIntro />
+        {/* 메인 리뉴얼 v2.7(WL:5SIwnbaCn4R57s8EVv0r): 「글 열 | 별 초상」 두 줄 격자, 선언은 초상 쪽으로 옮김(문구 그대로), 카드는 절 아래 가로 줄 */}
+        <div className="philosophy-layout pf-grid">
+          <BeliefIntro withDeclaration={false} />
+          <StarPortrait />
+        </div>
+        <div className="pf-cards">
           <BeliefCards />
         </div>
       </div>

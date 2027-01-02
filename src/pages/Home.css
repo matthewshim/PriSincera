@@ -7,24 +7,8 @@
     position: relative;
 }
 
-/* --- Sticky Hero Container --- */
-.hero-sticky-container {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    height: 100vh;
-}
-
-/* --- Scroll Spacer ---
-   Creates the scroll distance that powers the transition.
-   The hero stays visible (sticky) while user scrolls through this spacer.
-*/
-.scroll-transition-spacer {
-    position: relative;
-    height: 100vh;
-    z-index: 0;
-    pointer-events: none;
-}
+/* 메인 리뉴얼 v2.7(WL:5SIwnbaCn4R57s8EVv0r): 고정 히어로·스크롤 간격을 뺐다. 새 히어로 다음에 본문이 이어진다 */
+.home-wrapper .philosophy { margin-top: var(--space-2xl); }
 
 /* --- Content Layer ---
    Sits above the sticky hero.

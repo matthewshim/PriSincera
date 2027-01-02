@@ -66,7 +66,7 @@ export default function BeliefCards() {
       color: '#A5B4FC',
       rgb: '165,180,252',
     },
-  ];
+  ].reverse();   // 메인 리뉴얼(WL:5SIwnbaCn4R57s8EVv0r, 시안 구조안 S4): 「진심 · 우선순위 · 태도」 순서. 문구·아이콘은 그대로
 
   useEffect(() => {
     const container = containerRef.current;

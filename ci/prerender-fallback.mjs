@@ -50,7 +50,7 @@ const links = SERVICES.map(([href, name]) => `<a href="${href}">${esc(name)}</a>
 const fallback = `<main>
         <h1>Sincerity, Prioritized.</h1>
         <p>${esc(ko.heroLabel)}</p>
-        <p>${esc(ko.heroRole)}</p>
+        <p>${esc(ko.heroSub)}</p>
         <nav aria-label="서비스">
         ${links}
         </nav>

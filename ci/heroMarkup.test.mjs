@@ -20,7 +20,8 @@ import { sectionHero, HERO_LOOKS, SVG_SCENES } from '../src/components/common/he
 /** h1 을 직접 그려도 되는 파일 — 서비스 지면(목록·랜딩)이 아닌 화면 */
 export const H1_EXCEPTIONS = {
   'src/components/common/heroMarkup.mjs': '공통 히어로 자체',
-  'src/components/hero/HeroContent.jsx': '홈 — 별도 히어로(브랜드 첫 화면)',
+  'src/components/hero/HeroContent.jsx': '홈 — 옛 히어로(메인 리뉴얼 v2.7 뒤 쓰지 않음, 정리는 후속)',
+  'src/components/mainhero/MainHero.jsx': '홈 — 별도 히어로(브랜드 첫 화면, 메인 리뉴얼 v2.7)',
   'src/pages/PlannersViewDetail.jsx': '글 상세 — h1 은 글 제목. 글자 블록·장면은 R2·R3 를 따름',
   'src/pages/BuildersLogDetail.jsx': '글 상세 — h1 은 글 제목. 글자 블록·장면은 R2·R3 를 따름',
   'src/pages/ApiKeyGuide.jsx': '문서형 화면 머리',

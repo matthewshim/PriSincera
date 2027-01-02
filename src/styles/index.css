@@ -24,6 +24,7 @@
     /* Backward Compatibility Mappings for existing UI layouts */
     --prism-violet: var(--color-indigo);
     --prism-lavender: #C7D2FE;   /* High-contrast lavender-slate for text legibility */
+    --mh-cool: #C9D4FF;          /* 메인 히어로 측면 별·진행 막대 찬 흰색(메인 리뉴얼 v2.7, WL:5SIwnbaCn4R57s8EVv0r) */
     --prism-rose: #F1F5F9;       /* Premium Starlight Silver (completely replaces cheap pink) */
     --prism-gold: var(--color-gold);
     --prism-gold-light: var(--color-gold-light);
@@ -574,7 +575,8 @@ button:active,
    아래 그룹에 셀렉터를 **추가**할 것 — 골격을 또 적지 말 것. */
 .btn-primary,
 .btn-secondary,
-.celestial-btn,
+.mh-seat-btn,
+.loop-ico,
 .flagship-cta-btn,
 .cta-button,
 .connect-btn,

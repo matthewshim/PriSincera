@@ -1,0 +1,115 @@
+/* 메인 히어로(메인 리뉴얼 v2.7, WL:5SIwnbaCn4R57s8EVv0r) — 시안 v2.7 mock.css의 히어로·진행 막대·아이콘 단추 규칙을 옮김. */
+.mh {
+  position: relative;
+  height: 100vh;
+  min-height: 640px;
+  overflow: hidden;
+  background: var(--bg-void);
+}
+.mh-stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* 글자 왼쪽 = GNB 로고(1440 120 · 1920 360), 1264 미만은 GNB 패딩 32 */
+.mh-in {
+  position: absolute; inset: 0;
+  width: min(var(--container), 100% - 2 * var(--space-xl));
+  margin: 0 auto;
+  pointer-events: none;
+}
+/* 아래에서 위로 쌓는다: CTA가 바닥에서 72 위에 남고, 그림 상자만 줄어든다 */
+.mh-col {
+  position: absolute; left: 0; right: 0; bottom: 72px;
+  display: flex; flex-direction: column;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+/* 전환 단추 — 그림 바로 아래 오른쪽 끝(그림 상자 오른쪽 변 = 컨테이너 오른쪽) */
+.mh-seat {
+  align-self: flex-end;
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm);
+  width: 272px;
+  margin-bottom: var(--space-lg);
+}
+.mh-seat-btn {
+  min-height: 44px; padding: 0;
+  background: transparent; border: 0; border-top: 2px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+  color: var(--text-muted);
+  font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth);
+}
+.mh-seat-btn:hover { color: var(--text-secondary); }
+.mh-seat-btn.is-s[aria-pressed="true"] { color: var(--color-gold-light); border-top-color: var(--color-gold-light); }
+.mh-seat-btn.is-p[aria-pressed="true"] { color: var(--prism-lavender); border-top-color: var(--prism-lavender); }
+
+.mh-text { max-width: 560px; }
+.mh-label {
+  margin: 0 0 var(--space-md);
+  font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--tracking-ultra);
+  color: var(--color-indigo);
+}
+.mh-title {
+  margin: 0 0 var(--space-sm);
+  font-family: var(--font-display);
+  font-size: clamp(var(--fs-3xl), 5vw, var(--fs-display));
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+}
+.mh-accent {
+  background: linear-gradient(135deg, var(--prism-lavender), var(--color-gold));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+.mh-sub {
+  margin: 0;
+  font-size: var(--fs-md); line-height: var(--leading-relaxed);
+  color: var(--crystal-light);
+}
+.mh-ctas { display: flex; flex-wrap: wrap; gap: var(--space-12); margin-top: var(--space-xl); }
+.mh-cta { text-decoration: none; white-space: nowrap; }
+
+/* GNB 뒤 — 도착 때 퍼지는 은하가 메뉴 글자 뒤를 밝히지 않게 바탕색으로 살짝 덮는다 */
+.mh::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 96px; z-index: 1;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg-void) 80%, transparent), transparent);
+  pointer-events: none;
+}
+/* 그림과 철학 섹션 사이 — 바탕색으로 이어 붙인다 */
+.mh::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--space-3xl);
+  background: linear-gradient(to bottom, transparent, var(--bg-void));
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .mh { height: 100vh; height: 100svh; }
+  .mh-in { width: calc(100% - 2 * var(--space-lg)); }
+  .mh-col { bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); }
+  .mh-seat { align-self: stretch; width: auto; }
+  .mh-ctas { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--space-lg); }
+  .mh-cta { justify-content: center; padding-left: var(--space-sm); padding-right: var(--space-sm); }
+}
+
+/* v2.6 진행 막대 — 반복이 켜졌을 때만(.mh.is-pg · .pf.is-pg). --pg(0~1)는 loopCtl이 0.2초마다 주고 0.2초 linear로 잇는다 */
+@property --pg { syntax: '<number>'; inherits: false; initial-value: 0; }
+.mh.is-pg .mh-seat-btn, .pf-pg { transition: --pg .2s linear, color var(--duration-fast) ease; }
+/* 히어로: 두 줄 표시의 윗줄 자체가 막대(새 요소 없음, 굵기 2px·길이·위치 그대로). 바탕은 지금의 옅은 회색, 채움은 그 낱말 색 */
+.mh.is-pg .mh-seat .mh-seat-btn { --pgc: var(--color-gold-light); border-top-color: transparent; background-origin: border-box; background-clip: border-box; background-repeat: no-repeat;
+  background-image: linear-gradient(var(--pgc), var(--pgc)), linear-gradient(color-mix(in srgb, var(--text-muted) 45%, transparent), color-mix(in srgb, var(--text-muted) 45%, transparent));
+  background-size: calc(var(--pg) * 100%) 2px, 100% 2px; background-position: 0 0, 0 0; }
+
+/* 아이콘 기본 색 60%: 45%는 바탕 위 대비 2.33:1로 WCAG 1.4.11 미달, 60%는 3.4:1(BX 측정, PD 승인 1/2) */
+/* ── v2.7 재생/멈춤 아이콘 단추(글자 단추 .loop-btn 두 개를 대신함): 각 진행 막대의 오른쪽 끝. 보이는 아이콘 16px, 누르는 영역 44×44, 아이콘 가운데가 막대(2px) 가운데에 온다 */
+.loop-ico { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; display: grid; place-items: center;
+  color: color-mix(in srgb, var(--text-muted) 60%, transparent); transition: color var(--duration-fast) ease; }
+.loop-ico svg { display: block; fill: currentColor; }
+.loop-ico[hidden] { visibility: hidden; pointer-events: none; }   /* 움직임 줄이기: 단추 없음, 줄 자리만 남김 */
+.loop-ico:hover, .loop-ico:focus-visible { color: var(--text-secondary); outline: none; }
+.loop-ico:focus-visible { box-shadow: 0 0 0 2px var(--prism-lavender); }
+/* 히어로: 「진심의 자리 | 우선순위의 자리」(272px, 그대로)와 단추를 한 줄로. 줄 전체가 오른쪽 정렬이라 두 칸은 단추 폭(44)+간격(8)만큼 왼쪽으로 옮겨진다 */
+.mh-seatrow { align-self: flex-end; display: flex; align-items: flex-start; gap: var(--space-sm); margin-bottom: var(--space-lg); }
+.mh-seatrow .mh-seat { margin-bottom: 0; }
+.mh-seatrow .loop-ico { transform: translateY(-21px); }   /* 아이콘 가운데 = 막대 2px 가운데(시안 margin-top −21px과 같은 자리) */
+@media (max-width: 768px) { .mh-seatrow { align-self: stretch; } .mh-seatrow .mh-seat { flex: 1; } }
+.mh.is-pg .mh-seat .mh-seat-btn.is-p { --pgc: var(--mh-cool); }   /* PRIORITY: 찬 흰색(히어로 측면 별 색) */

@@ -1,0 +1,48 @@
+/* 별 초상(메인 리뉴얼 v2.7, WL:5SIwnbaCn4R57s8EVv0r) — 시안 v2.7 mock.css의 초상 규칙을 옮김. 배지(.pf-chk)·글자 단추(.loop-btn)·막대 후보 ⓑⓒ는 뺐다 */
+.pf { margin: 0; min-width: 0; }
+.pf-stage { position: relative; width: 480px; max-width: 100%; aspect-ratio: 1; }
+/* 캔버스는 초상 상자보다 사방 14% 넓다: 흩어진 별과 커서에 밀린 별이 잘리지 않게. 글 열과 겹치는 왼쪽은 14%만(간격 64 안) */
+.pf-canvas { position: absolute; inset: -14%; width: 128%; height: 128%; pointer-events: none; display: block; }
+.pf-fallback { display: none; width: 100%; height: 100%; }
+.pf.is-flat .pf-canvas { display: none; }
+.pf.is-flat .pf-fallback { display: block; }
+.pf-name { font-size: var(--fs-sm); color: var(--text-primary); font-weight: 500; margin: 0 0 var(--space-sm); }
+.pf-name, .pf-line { text-wrap: pretty; }   /* 390에서 문장 끝 낱말이 혼자 남지 않게(PD 선택 권고) */
+.pf-line { font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--leading-loose); margin: 0; }   /* 시안 1.7 → 토큰(1.7은 loose로 묶임) */
+.pf-decl { max-width: 480px; transition: opacity .6s ease, transform .6s ease; }
+.pf-cap { margin-top: var(--space-lg); max-width: 480px; transition: opacity .6s ease, transform .6s ease; }
+/* v2.1(PD 비평 2): 캡션도 초상이 완성될 때(3.6초) 선언과 함께 나타난다. SINCERITY 낱말 아래에 이름이 먼저 뜨지 않게 */
+.pf:not(.is-done) .pf-decl, .pf:not(.is-done) .pf-cap { opacity: 0; transform: translateY(8px); }
+@media (max-width: 1024px) {
+  .pf-stage { margin: 0; }
+}
+/* v2.1(PD 비평 3): 1440 왼쪽 빈칸 줄이기 — 두 줄 격자. 윗줄 「글 열 | 초상」(글 열은 초상 높이 안 세로 가운데),
+   아랫줄 「선언 | 캡션」. lead3 「…본질,」 바로 아래에서 선언이 이어지고, 캡션은 초상 바로 아래. figure 는 격자에 풀어 넣는다(display: contents) */
+@media not all and (max-width: 1024px) {   /* = 1025px 이상(새 중단점 값을 만들지 않으려고 1024 부정으로 적음) */
+  .philosophy-layout.pf-grid { grid-template-columns: 1fr 1fr; grid-template-areas: "text stage" "decl cap"; column-gap: var(--space-2xl); row-gap: var(--space-lg); align-items: start; }
+  .pf-grid .pf { display: contents; }
+  .pf-grid .philosophy-text { grid-area: text; align-self: center; }
+  .pf-grid .pf-stage { grid-area: stage; }
+  .pf-grid .pf-cap { grid-area: cap; margin-top: 0; }
+  .pf-grid .pf-decl { grid-area: decl; margin-top: 0; }
+}
+@media (max-width: 768px) {
+  /* 초상만 절 안쪽 여백(49)을 넘어 24까지 넓힌다: 292로는 얼굴이 작다(feas 시험) */
+  .pf-stage { width: min(100vw - 2 * var(--space-lg), 480px); max-width: none; margin-left: calc((100% - min(100vw - 2 * var(--space-lg), 480px)) / 2); }   /* 768에서는 480 가운데 */
+  .pf-canvas { inset: -8% -24px; width: calc(100% + 48px); height: 116%; }   /* 좌우는 화면 끝(0)까지만: 가로 넘침 0 */
+}
+
+/* 카드 줄: 절 아래 가로 3칸(라이브 오른쪽 세로 열을 대신함). 768 이하는 라이브 가로 넘김 그대로 */
+.pf-cards { margin-top: var(--space-2xl); }
+@media (min-width: 769px) {
+  .pf-cards .concept-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-lg); }
+  .pf-cards .concept-card:last-child { grid-column: auto; }
+}
+@media (max-width: 768px) { .pf-cards { margin-top: var(--space-xl); } }
+
+/* 진행 막대 줄(v2.7 ⓐ 캡션 글 폭 + 오른쪽 끝 단추). 반복이 꺼져도 줄 자리(2px + 아래 24px)는 남기고 막대·단추만 숨긴다 */
+.pf-pg { --pg: 0; height: 2px;
+  background: linear-gradient(var(--mh-cool), var(--mh-cool)) 0 0 / calc(var(--pg) * 100%) 100% no-repeat, color-mix(in srgb, var(--text-muted) 45%, transparent); }
+.pf-pgrow { display: flex; align-items: center; gap: var(--space-sm); height: 2px; width: 100%; margin: 0 0 var(--space-lg); }
+.pf-pgrow .pf-pg { flex: 1; width: auto; margin: 0; }
+.pf:not(.is-pg) .pf-pg { visibility: hidden; }
