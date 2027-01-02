@@ -1113,7 +1113,7 @@
       "geminiStep4": "Instantly copy the unique key string (starting with AIzaSy...) using the provided button and save it securely.",
       "geminiPriceHeader": "Gemini Pricing & Free Tier",
       "geminiFreeTitle": "Free Tier",
-      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn't use your API key; it runs on Apple on-device translation.\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Once your quota resets, try again with '정밀 재분석' (Re-analyze) in '대화 기록' (History).\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive meetings, use a paid-tier key.",
+      "geminiFreeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nWhen your key is used: Generating the meeting summary and Enhanced Minutes after a session. If you selected Google Gemini and turned on recording, Enhanced Minutes are created automatically. Live caption translation doesn't use your API key; it runs on Apple on-device translation.\nIf you hit the cap: Enhanced Minutes uploads audio, which is a large call, so repeating it many times a day can reach the daily cap. Once your quota resets, try again with '정밀 재분석' (Re-analyze) in '대화 기록' (History).\nData use: On the free tier, Google may use submitted content to improve its products, and human reviewers may read it. For sensitive meetings, use a paid-tier key.",
       "geminiPayTitle": "Pay-as-you-go Tier",
       "geminiPayDesc": "To remove the daily cap, you can register billing. Input costs about $0.075 per 1M tokens.",
       "openaiTitle": "Get an OpenAI API Key",
@@ -1231,7 +1231,7 @@
         ],
         "priceHeader": "Gemini Pricing & Free Tier",
         "freeTitle": "Free Tier",
-        "freeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nData use: On the free tier, Google may use submitted content to improve its products. For sensitive content, use a paid-tier key.",
+        "freeDesc": "Cost: Free\nLimits: Per-model requests per minute (RPM) plus a daily request cap (roughly a few dozen requests per day).\nData use: On the free tier, Google may use submitted content to improve its products, and human reviewers may read it. For sensitive content, use a paid-tier key.",
         "payTitle": "Pay-as-you-go Tier",
         "payDesc": "To remove the daily cap, you can register billing. Input costs about $0.075 per 1M tokens."
       },
