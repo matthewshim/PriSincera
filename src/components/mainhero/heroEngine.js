@@ -5,7 +5,7 @@
    반복(v2.7): 6초 주기, 5회 뒤 정지 — loopCtl.js가 맡는다. 막대는 움직임 시작부터 한 주기 전체(오너 1/2). */
 import { WORDS } from './words';
 import { VERT, FRAG } from './heroShaders';
-import { getLoopCtl, reducedMotion, setPg } from './loopCtl';
+import { getLoopCtl, reducedMotion, setPg, focusInside } from './loopCtl';
 
 export function initHero(root) {
   const cv = root.querySelector('.mh-stage');
@@ -143,14 +143,10 @@ export function initHero(root) {
   // 반복: 조정기에 맡긴다. 막대는 지금 낱말 단추의 윗줄(새 요소 없음), 다른 낱말 줄은 비운다
   const CTL = getLoopCtl();
   let unreg = null;
-  const hov = { v: false }, foc = { v: false };
-  const on = { enter: () => { hov.v = true; }, leave: () => { hov.v = false; }, fin: () => { foc.v = true; }, fout: () => { foc.v = false; } };
   if (CTL.on && S.gl) {
-    root.addEventListener('pointerenter', on.enter); root.addEventListener('pointerleave', on.leave);
-    root.addEventListener('focusin', on.fin); root.addEventListener('focusout', on.fout);
     unreg = CTL.register({ name: 'hero', cyc: 6, motionStart: () => S.motionStart || 0, arriving: () => !S.arrived, moving: () => !!S.moving && S.visible, /* 화면 밖에선 그리기가 멈추므로 움직임으로 세지 않는다(초상이 영영 기다리지 않게) */ endedAt: () => S.motionEnd, dur: () => S.lastMotion || 2.0,
       ratio: () => (S.visible ? S.ratio || 0 : 0),
-      ok: () => S.visible && !hov.v && !foc.v && !root.matches(':focus-within'),
+      ok: () => S.visible && !focusInside(root),
       start() { S.phase = 'rest'; S.form = 1; S.target = S.target > 0.5 ? 0 : 1; S.amp = 0.7; S.moving = true; S.motionStart = performance.now(); loop(); },
       pg(p, prev) { btns.forEach((b) => { const on2 = b.getAttribute('aria-pressed') === 'true'; setPg(b, on2 ? p : 0, on2 ? prev : 1); }); } });
     root.classList.add('is-pg');
@@ -159,8 +155,6 @@ export function initHero(root) {
   return () => {
     S.dead = true; stop(); ro.disconnect(); io.disconnect();
     btns.forEach((b) => b.removeEventListener('click', onClick));
-    root.removeEventListener('pointerenter', on.enter); root.removeEventListener('pointerleave', on.leave);
-    root.removeEventListener('focusin', on.fin); root.removeEventListener('focusout', on.fout);
     if (unreg) unreg();
     root.classList.remove('is-pg');
     const ext = S.gl && S.gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();

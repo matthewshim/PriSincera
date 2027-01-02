@@ -1,5 +1,6 @@
 /* 반복 조정기 — 시안 v2.7 seat.js의 window.__loopCtl을 모듈로 옮김(WL:5SIwnbaCn4R57s8EVv0r).
-   v2.7 명세: 히어로 6초·초상 8초 주기, 5회 뒤 정지. 멈춤 조건 5종: 반복 멈춤 단추·탭 숨김·마우스 올림·포커스·화면 밖.
+   v2.7 명세: 히어로 6초·초상 8초 주기, 5회 뒤 정지. 멈춤 조건: 반복 멈춤 단추·탭 숨김·포커스(재생/멈춤 단추 제외)·화면 밖.
+   「마우스 올림」 멈춤은 뺐다(PD 1/2 22:0x — 히어로가 화면 전체라 데스크톱에서 반복이 사실상 돌지 않았다, 「멈춤 조건 5종」을 대신함).
    한 번에 움직이는 것 ≤1(다른 쪽이 움직이는 중이거나 끝난 지 1.5초 안이면 시작하지 않는다).
    둘 다 보일 때(PD 1/2 21:4x): 보이는 비율이 큰 쪽만 반복하고 다른 쪽은 막대째 멈춘다. 비율이 뒤집혀도 0.5초 유지될 때만 넘긴다.
    진행 막대(오너 1/2 "시작하는 시점부터 올라가야", v2.7 「쉼만 채움·전환 중 비우기」를 대신함):
@@ -10,6 +11,9 @@
    - 5회 뒤: 다섯째 반복 주기의 막대가 100%가 되면 가득 찬 채 정지. */
 const listeners = new Set();
 let ctl = null;
+
+/* 포커스 멈춤(PD 1/2 22:0x): 그 영역 안의 다른 링크·단추에 포커스가 있을 때만. 재생/멈춤 단추(.loop-ico) 자체는 뺀다 */
+export const focusInside = (el) => { const a = typeof document !== 'undefined' && document.activeElement; return !!a && a !== document.body && el.contains(a) && !a.closest('.loop-ico'); };
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -30,7 +34,8 @@ function create() {
   C.isStopped = () => C.paused || (C.items.length > 0 && C.items.every(fin));
   C.notify = () => listeners.forEach((fn) => fn(C.isStopped()));
   C.toggle = () => {
-    if (C.isStopped()) { C.paused = false; C.items.forEach((i) => { if (fin(i)) { i.count = 0; i.el = 0; } }); } else C.paused = true;
+    // ▶를 누르면 그 순간을 주기 시작(0)으로 보고 다시 찬다(PD 1/2). 5회를 다 한 쪽은 횟수도 0으로
+    if (C.isStopped()) { C.paused = false; C.items.forEach((i) => { if (fin(i)) i.count = 0; i.el = 0; }); } else C.paused = true;
     C.notify();
   };
   C.register = (it) => {

@@ -7,7 +7,7 @@
    반복(v2.7): 8초 주기, 5회 뒤 정지 — loopCtl.js가 맡는다. 막대는 움직임 시작부터 한 주기 전체(오너 1/2). */
 import { WORDS } from './words';
 import { PVERT, PFRAG } from './portraitShaders';
-import { getLoopCtl, reducedMotion, setPg } from './loopCtl';
+import { getLoopCtl, reducedMotion, setPg, focusInside } from './loopCtl';
 
 const FADE = 0.1;
 const loadPts = (key) => (key === 'm' ? import('./data/portraitPts_m.js') : import('./data/portraitPts_d.js')).then((m) => m.default);
@@ -149,12 +149,9 @@ export function initPortrait(fig, { onFlat } = {}) {
 
     const CTL = getLoopCtl();
     if (CTL.on) {
-      let hov = false, foc = false;
-      listen(stage, 'pointerenter', () => { hov = true; }); listen(stage, 'pointerleave', () => { hov = false; });
-      listen(fig, 'focusin', () => { foc = true; }); listen(fig, 'focusout', () => { foc = false; });
       unreg = CTL.register({ name: 'portrait', cyc: 8, motionStart: () => S.motionStart || 0, arriving: () => !S.done, moving: () => (!!S.moving || (S.started && !S.done)) && S.visible, endedAt: () => S.motionEnd, dur: () => S.lastMotion || 3.12,
         ratio: () => (S.visible ? S.ratio : 0),
-        ok: () => S.visible && S.done && !hov && !foc && !fig.matches(':focus-within'),
+        ok: () => S.visible && S.done && !focusInside(fig),
         start() { S.looping = true; S.amp = 0.7; S.rep = { e: 0 }; S.moving = true; S.motionStart = performance.now(); S.frozen = false; loop(); },
         pg(p, prev) { setPg(pgEl, p, prev); } });
       fig.classList.add('is-pg');
